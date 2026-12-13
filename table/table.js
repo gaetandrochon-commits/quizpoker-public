@@ -974,6 +974,15 @@ function rgAfter(ok){
  .rgx.ln.x.x{background:#8a949e!important;color:#fff!important;filter:none;opacity:1;text-decoration:line-through}
  .rgx.xt.xt.xt,.rgx.xo.xo.xo{box-shadow:inset 0 0 0 2.5px #e0573f;opacity:1;filter:none}`;document.head.appendChild(st)})();
 
+/* Main préflop en cours gardée au rechargement (son ask 2026-12-13 : recharger pour changer de main = triche) */
+const RGCK='quizpoker.rgcur';
+function rgCurSave(){try{const M=RGmen&&Object.assign({},RGmen,{truth:RGmen.truth?[...RGmen.truth]:null,err:RGmen.err?[...RGmen.err]:null,sel:RGmen.sel?[...RGmen.sel]:null});
+ localStorage.setItem(RGCK,JSON.stringify({d:RGd,ans:RGans,ev:RGev,t0:RGt0,B:RGB,q:RGq,men:M}))}catch(e){}}
+try{const c=JSON.parse(localStorage.getItem(RGCK));if(c&&c.d&&c.d.id){RGd=c.d;RGans=c.ans;RGev=c.ev;RGt0=c.t0||Date.now();RGB=c.B||null;RGq=c.q||[];
+ if(c.men){const M=c.men;['truth','err','sel'].forEach(k=>{if(M[k])M[k]=new Set(M[k])});RGmen=M}}}catch(e){}
+{const r0=rgR;rgR=function(){const x=r0.apply(this,arguments);rgCurSave();return x}}
+addEventListener('pagehide',rgCurSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)rgCurSave()});
+
 /* ===== MINI PARCOURS (son idée 2026-12-13, pour réduire la charge mentale) =====
    Non paramétrable : 1 question du quiz → 8 mains préflop (2 par range, +2 par erreur, max 12)
    → 6 décisions de table Flop + Turn (+1 par erreur, max 8). Lancé par le bouton de l'onglet Série
@@ -985,7 +994,7 @@ function pcSave(){try{PC?localStorage.setItem(PCK,JSON.stringify(PC)):localStora
 function pcNav(sel){setTimeout(()=>{const b=document.querySelector('nav '+sel);if(b)b.click();scrollTo(0,0)},0)}
 function pcStart(){if(pcOn())return;PC={step:'quiz',t:Date.now(),q:{n:0,ok:0},pre:{n:0,ok:0,max:8},tb:{n:0,ok:0,max:6}};pcSave();
  let ids=[];try{off=new Set();ask=false;ids=pool().length?pick(1):[]}catch(e){}
- if(ids.length){start(ids);pcSave();pcNav('[data-tab="today"]')}else pcStep('pre')}
+ if(ids.length){start(ids);pcSave();pcNav('[data-tab="today"]');setTimeout(()=>{if(pcOn('quiz')&&view==='today')rgR()},60)}else pcStep('pre')}
 function pcStep(s){if(!PC)return;PC.step=s;pcSave();
  if(s==='pre'){RGB=null;RGq=[];RGd=rgDeal();RGans=null;pcNav('[data-rgnav]')}
  else if(s==='table'){pcNav('[data-tab="table"]:not([data-rgnav])');let k=0;const go=()=>{if(!pcOn('table'))return;if(!TBR){if(k++<40)setTimeout(go,250);return}
