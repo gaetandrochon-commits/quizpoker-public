@@ -1127,6 +1127,14 @@ body.flon #app .trues{padding-right:40px}body.flon #app .rgf{margin-right:40px}
 @keyframes flpop{0%{transform:scale(.5)}100%{transform:scale(1)}}`;document.head.appendChild(st)}
 setTimeout(()=>flRender(),0);
 
+/* ===== SÉRIE MANUELLE SUPPRIMÉE (son choix 2026-12-13) : le quiz ne vit plus que dans le parcours =====
+   rToday ne rend plus que la carte question d'une série en cours (lancée par le parcours) ; plus d'écran « Nouvelle série »,
+   ni de « Lancer une série », ni d'écran de fin / « Refaire les ratées ». pcBar ajoute la carte parcours. */
+{const r0=rToday;rToday=function(){ask=false;
+  if(!sess||sess.over||!next()){if(sess&&!sess.over)finish();return''}
+  return r0()}
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');
+  if(b&&['ask','go','redo','noask','alltags'].includes(b.dataset.act)){e.stopImmediatePropagation();e.preventDefault()}},true)}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
