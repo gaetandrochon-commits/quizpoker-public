@@ -575,7 +575,7 @@ rStats=function(){ // version simplifiée (son choix) : l'essentiel + thèmes à
   ${(()=>{if(typeof SY==='undefined'||!SY.token)return'';let p={};try{p=JSON.parse(localStorage.getItem('quizpoker.pub'))||{}}catch(e){}return p.err?`<div class="card" style="border-color:var(--ko)"><p class="muted" style="margin:0">⚠ Publication publique en échec : ${esc(p.err)}</p></div>`:p.at?`<p class="muted" style="text-align:center;font-size:11px;margin:6px 0 0">Contenu public publié ✓</p>`:''})()}${location.hash==='#synchro'?rSync():SY.token&&SY.err?`<div class="card" style="border-color:var(--ko)"><p class="muted" style="margin:0">⚠ Synchro en pause : ${esc(SY.err)}. Ouvre l’adresse du site suivie de <b>#synchro</b> pour la régler.</p></div>`:''}`;
 };
 /* Ordre du menu (demande de Gaetan) : Table, Série, Stats, Cours */
-(function(){const n=document.querySelector('nav');if(!n)return;['table','today','stats','list'].forEach(t=>{const b=n.querySelector(`button[data-tab="${t}"]`);if(b)n.appendChild(b)})})();
+(function(){const n=document.querySelector('nav');if(!n)return;['[data-rgnav]','[data-tab="table"]:not([data-rgnav])','[data-tab="today"]','[data-tab="stats"]','[data-tab="list"]'].forEach(q=>{const b=n.querySelector('button'+q);if(b)n.appendChild(b)})})();
 /* ===== Courbes d'évolution par rue (Flop / Turn / River), table et quiz ===== */
 const TB_RUES=['Flop','Turn','River'];
 const tbRueQ=q=>{const m=/^\s*(flop|turn|river)\b/i.exec(q.q||'')||/^(flop|turn|river)$/i.exec(q.tag||'');return m?m[1][0].toUpperCase()+m[1].slice(1).toLowerCase():null};
