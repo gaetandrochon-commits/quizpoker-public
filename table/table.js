@@ -842,8 +842,11 @@ function rgFront(g,r,c){const l=g[r][c];return[[r-1,c],[r+1,c],[r,c-1],[r,c+1]].
 let RGB=null,RGlastQ=null;
 function rgBloc(pool){const now=Date.now();
  if(RGB&&pool.includes(RGB.id)){if(RGlastQ!=null){RGB.n++;if(RGlastQ<.75)RGB.len=RGB.err++?Math.min(14,Math.max(RGB.len,RGB.n+4)):Math.max(RGB.len,10)}RGlastQ=null;if(RGB.n<RGB.len)return RGB.id}
- RGlastQ=null;const prev=RGB&&RGB.id,hist=RGB?RGB.hist:[];let cand=pool.filter(id=>id!==prev&&!hist.slice(-Math.min(3,pool.length-2)).includes(id));if(!cand.length)cand=pool.filter(id=>id!==prev);if(!cand.length)cand=pool;
- const w=cand.map(id=>{const a=rgAcc(id),due=Object.entries(RGM.it).filter(([k,v])=>v.d<=now&&k.startsWith(id+'|')).length;return 1+Math.min(3,due/3)+(a.n<10?1.5:a.p<90?2*(90-a.p)/90+.5:0)});
+ RGlastQ=null;const prev=RGB&&RGB.id,hist=RGB?RGB.hist:[],bs=id=>id.replace(/\d+$/,'');
+ // rotation par SPOT (BTN, SB vs BB, HU SB…) et pas seulement par tapis : jamais 2 blocs de suite sur le même spot, et on évite les 2 derniers spots
+ const hb=hist.map(bs),nB=new Set(pool.map(bs)).size;let cand=pool.filter(id=>!hb.slice(-Math.min(2,nB-1)).includes(bs(id)));if(!cand.length)cand=pool.filter(id=>id!==prev);if(!cand.length)cand=pool;
+ const perB={};cand.forEach(id=>{perB[bs(id)]=(perB[bs(id)]||0)+1});
+ const w=cand.map(id=>{const a=rgAcc(id),due=Object.entries(RGM.it).filter(([k,v])=>v.d<=now&&k.startsWith(id+'|')).length;return(1+Math.min(1,due/6)+(a.n<10?1:a.p<90?(90-a.p)/90+.3:0))/perB[bs(id)]});
  let z=Math.random()*w.reduce((a,b)=>a+b,0),id=cand[0];for(let i=0;i<cand.length;i++){z-=w[i];if(z<=0){id=cand[i];break}}
  RGB={id,n:0,len:2+(Math.random()<.5?1:0),err:0,hist:hist.concat(id).slice(-6)};return id}
 function rgDeal(){RGt0=Date.now();RGmen=null;let pool=rgPool();if(!pool.length)return null;const now=Date.now();if(pool.length>1)pool=[rgBloc(pool)];
