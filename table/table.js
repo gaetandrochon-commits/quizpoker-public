@@ -784,3 +784,75 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if
 (function(){const r0=rTable;const ok=()=>SY&&SY.token&&SY.repo||RG||(()=>{try{return!!localStorage.getItem(RGK+'.g')}catch(e){return false}})();
  rTable=function(){const sw=`<div class="rgsw2"><button data-rg="mode" data-id="table" class="${RGmode!=='ranges'?'on':''}">Table</button><button data-rg="mode" data-id="ranges" class="${RGmode==='ranges'?'on':''}">Ranges préflop</button></div>`;
   return sw+(RGmode==='ranges'?rRanges():r0())}})();
+
+/* ===== RANGES : mode « donne une main » =====
+   Spot + tapis + main, toujours les mêmes boutons. Mains surtout aux frontières. Un spot à la fois jusqu'à 90 % (30 dernières), puis mélange.
+   Progression : localStorage quizpoker.rgm */
+const RGU=[['fold','Fold / Check'],['call','Call (complète)'],['shove','Shove'],['of','Open/fold'],['oc','Open/call'],['ob','Open/broke'],['lf','Limp/fold'],['lci','Limp/call iso'],['lcs','Limp/call vs shove'],['lb','Limp/broke'],['if','Iso/fold'],['ic','Iso/call'],['it','Iso tierstack'],['i4','Iso 4x/3x']];
+const RGUM={btn:{R:'oc',O:'of',G:'shove'},sbbb:{O:'of',Y:'lf',G:'shove',R:'oc',I:'lci',N:'lcs'},sblimp:{Y:'call',G:'shove',P:'it',X:'i4'},bbbtn:{G:'shove',P:'it',X:'i4'},
+ bbsb:{D:'if',G:'shove',P:'it',B:'ic'},husb:{O:'of',Y:'lf',G:'shove',R:'oc',I:'lci',Z:'ob',N:'lcs',K:'lb'},hubb:{P:'it',D:'if',G:'shove',B:'ic'}};
+const rgU=(base,l)=>l=='W'?'fold':RGUM[base][l];
+const RGMK='quizpoker.rgm';let RGM={it:{},h:{}};try{RGM=JSON.parse(localStorage.getItem(RGMK))||RGM}catch(e){}
+let RGsub=(()=>{try{return localStorage.getItem(RGMK+'.sub')||'main'}catch(e){return'main'}})(),RGd=null,RGans=null,RGq=[],RGauto=(()=>{try{return localStorage.getItem(RGMK+'.auto')!=='0'}catch(e){return true}})();
+function rgIds(){return Object.keys(RG||{}).filter(id=>RGA[id.replace(/\d+$/,'')])}
+function rgAcc(id){const h=RGM.h[id]||[];return{n:h.length,p:h.length?Math.round(h.reduce((a,b)=>a+b,0)/h.length*100):0}}
+function rgCurSpot(){return rgIds().filter(id=>{const b=id.replace(/\d+$/,'');return(!RGF.s.length||RGF.s.includes(b))&&(!RGF.b.length||RGF.b.includes(id.slice(b.length)))}).find(id=>{const a=rgAcc(id);return a.n<20||a.p<90})}
+function rgPool(){const ids=rgIds().filter(id=>{const b=id.replace(/\d+$/,'');return(!RGF.s.length||RGF.s.includes(b))&&(!RGF.b.length||RGF.b.includes(id.slice(b.length)))});
+ if(RGauto){const c=rgCurSpot();if(c)return[c]}return ids}
+function rgFront(g,r,c){const l=g[r][c];return[[r-1,c],[r+1,c],[r,c-1],[r,c+1]].some(([a,b])=>a>=0&&b>=0&&a<13&&b<13&&g[a][b]!==l)}
+function rgDeal(){const pool=rgPool();if(!pool.length)return null;const now=Date.now();
+ // 1) mains ratées revenues dans la séance
+ const qi=RGq.findIndex(x=>x.w<=0&&pool.includes(x.id));RGq.forEach(x=>x.w--);if(qi>=0){const x=RGq.splice(qi,1)[0];return{id:x.id,r:x.r,c:x.c}}
+ // 2) mains dues (révision espacée)
+ const due=Object.entries(RGM.it).filter(([k,v])=>v.d<=now&&pool.includes(k.split('|')[0])&&k!==(RGd&&RGd.k));
+ if(due.length&&Math.random()<.4){due.sort((a,b)=>a[1].d-b[1].d);const[k]=due[0],[id,rc]=k.split('|'),[r,c]=rc.split(',').map(Number);return{id,r,c}}
+ // 3) tirage pondéré : frontières x6
+ const id=pool[Math.floor(Math.random()*pool.length)],g=RG[id],w=[];let t=0;
+ for(let r=0;r<13;r++)for(let c=0;c<13;c++){const k=id+'|'+r+','+c,it=RGM.it[k];let x=rgFront(g,r,c)?6:(g[r][c]=='W'?.35:1);if(it&&it.d>now)x*=.15;if(RGd&&RGd.id==id&&RGd.r==r&&RGd.c==c)x=0;w.push([r,c,x]);t+=x}
+ let z=Math.random()*t;for(const[r,c,x]of w){z-=x;if(z<=0)return{id,r,c}}return{id,r:w[0][0],c:w[0][1]}}
+function rgRecord(ok){const d=RGd,k=d.id+'|'+d.r+','+d.c,it=RGM.it[k]||{b:0,n:0,ok:0},now=Date.now();it.n++;
+ if(ok){it.ok++;it.b=Math.min(RGIV.length-1,it.b+1);it.d=now+RGIV[it.b]}else{it.b=0;it.d=now+RGIV[1];RGq.push({id:d.id,r:d.r,c:d.c,w:3+Math.floor(Math.random()*3)})}
+ RGM.it[k]=it;const h=RGM.h[d.id]=RGM.h[d.id]||[];h.push(ok?1:0);if(h.length>30)h.shift();try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}}
+function rRangesHand(){
+ if(!RG){rgLoad();return`<div class="card"><p class="muted" style="margin:0">${RGerr||'Chargement des ranges…'}</p></div>`}
+ if(!RGd){RGd=rgDeal();RGans=null}
+ const ids=rgIds(),cur=RGauto?rgCurSpot():null;
+ const stat=`<details class="rgf"${RGF.open?' open':''}><summary data-rg="fo">${RGauto?(cur?`Progressif : ${RGSP[cur.replace(/\d+$/,'')][1]} ${cur.match(/\d+$/)[0]} BB (${rgAcc(cur).p} % sur ${rgAcc(cur).n})`:'Progressif : tout est à 90 %, mélange'):'Mélange'} · réglages</summary>
+  <div class="rgch"><button class="rgc${RGauto?' on':''}" data-rg="auto" data-id="1">Progressif (un spot jusqu'à 90 %)</button><button class="rgc${RGauto?'':' on'}" data-rg="auto" data-id="0">Mélange</button></div>
+  <div class="rgch">${Object.keys(RGSP).map(s=>`<button class="rgc${RGF.s.includes(s)?' on':''}" data-rg="fs" data-id="${s}">${RGSP[s][0]} · ${RGSP[s][1]}</button>`).join('')}</div>
+  <div class="rgch">${[...new Set(ids.map(id=>id.match(/\d+$/)[0]))].sort((a,b)=>b-a).map(b=>`<button class="rgc${RGF.b.includes(b)?' on':''}" data-rg="fb" data-id="${b}">${b} BB</button>`).join('')}</div>
+  <table class="rgst">${ids.map(id=>{const a=rgAcc(id),b=id.replace(/\d+$/,'');return`<tr${id==cur?' class="cur"':''}><td>${RGSP[b][0]} · ${RGSP[b][1]} · ${id.match(/\d+$/)[0]} BB</td><td>${a.n?a.p+' %':'–'}</td><td class="muted">${a.n}</td></tr>`}).join('')}</table></details>`;
+ const d=RGd;if(!d)return stat+`<div class="card"><p>Aucun spot avec ces filtres.</p></div>`;
+ const base=d.id.replace(/\d+$/,''),[f,s]=RGSP[base],g=RG[d.id],hd=rgHand(d.r,d.c),good=rgU(base,g[d.r][d.c]);
+ const suit=hd.length==2?['♠','♥']:hd[2]=='s'?['♠','♠']:['♠','♥'];
+ const cards=`<div class="rghand"><span class="pc ${suit[0]=='♥'?'rd':''}">${hd[0]}<i>${suit[0]}</i></span><span class="pc ${suit[1]=='♥'?'rd':''}">${hd[1]}<i>${suit[1]}</i></span><b>${hd}</b></div>`;
+ let h=stat+`<div class="card rgcard"><span class="rgtag">${f}</span><div class="rgspot">${s}</div><div class="rgbb">${d.id.match(/\d+$/)[0]} BB</div>${cards}
+  <div class="rgbtn">${RGU.map(([u,l])=>`<button data-rg="ans" data-id="${u}" class="${RGans?(u==good?'good':u==RGans?'bad':'dim'):''}"${RGans?' disabled':''}>${l}</button>`).join('')}</div>`;
+ if(RGans){const ok=RGans==good,lab=(RGU.find(x=>x[0]==good)||[0,good])[1];
+  const fam=d.r==d.c?{h:-1,t:'p'}:d.c>d.r?{h:d.r,t:'s'}:{h:d.c,t:'o'},L=g[d.r][d.c],inF=new Set(rgCells(fam.h,fam.t).map(([r,x])=>r+','+x));
+  let cells='';for(let r=0;r<13;r++)for(let x=0;x<13;x++){const l=g[r][x],fo=l=='W',on=inF.has(r+','+x),me=r==d.r&&x==d.c,fr=on&&rgFront(g,r,x)&&!me;
+   cells+=`<div class="rgx${fo?' f':''}${on?' on':''}${me?' me':''}${fr?' fr':''}"${fo?'':` style="background:${RGCOL[l]};color:${'NBZP'.includes(l)?'#fff':'#13202c'}"`}>${rgHand(r,x)}</div>`}
+  const used=g.join('');const leg=Object.entries(RGA[base]).filter(([l])=>used.includes(l)).map(([l,n])=>`<span><i class="rgsw" style="background:${RGCOL[l]}"></i>${n}</span>`).join('')+(used.includes('W')?`<span><i class="rgsw" style="background:#fff"></i>${RGFOLD[base]}</span>`:'');
+  const band=L=='W'?'':rgFam(g,L,fam.h,fam.t).txt;
+  h+=`<div class="rgres ${ok?'ok':'ko'}">${ok?'✓ Bonne réponse : ':'✗ Bonne réponse : '}<b>${lab}</b>${band?`<div class="rgband">${RGA[base][L]} ${rgFamName(fam.h,fam.t)} : ${band}</div>`:''}</div>
+   <div class="rggrid">${cells}</div><div class="rgleg">${leg}</div><p class="muted" style="font-size:12px;margin:6px 0 0">Ta main est entourée ; les mains à une frontière de sa ligne sont soulignées.</p>
+   <button class="rgbig" data-rg="next">Main suivante</button>`}
+ return h+`</div>`}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if(!b||view!=='table')return;const a=b.dataset.rg,id=b.dataset.id;
+ if(a==='sub'){RGsub=id;try{localStorage.setItem(RGMK+'.sub',id)}catch(e){}render()}
+ else if(a==='ans'&&RGd&&!RGans){RGans=id;const g=RG[RGd.id];rgRecord(id==rgU(RGd.id.replace(/\d+$/,''),g[RGd.r][RGd.c]));render()}
+ else if(a==='next'){RGd=rgDeal();RGans=null;render();scrollTo(0,0)}
+ else if(a==='auto'){RGauto=id==='1';try{localStorage.setItem(RGMK+'.auto',id)}catch(e){}if(!RGans){RGd=rgDeal()}render()}
+ else if((a==='fs'||a==='fb')&&RGsub==='main'&&!RGans){setTimeout(()=>{RGd=rgDeal();render()},0)}});
+(function(){const st=document.createElement('style');st.textContent=`
+.rgsub{display:flex;gap:6px;margin:0 0 10px}.rgsub button{flex:1;min-height:36px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:600;font-size:13px;cursor:pointer}.rgsub button.on{background:var(--soft);border-color:var(--gold);color:var(--gold)}
+.rghand{display:flex;align-items:center;gap:8px;margin:12px 0 4px}.rghand .pc{width:44px;height:60px;border-radius:7px;background:#fff;color:#13202c;border:1px solid #c9d2dc;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:22px;line-height:1}
+.rghand .pc i{font-style:normal;font-size:16px}.rghand .pc.rd{color:#c23f37}.rghand b{font-size:22px;margin-left:6px}
+.rgbtn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}.rgbtn button{min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:700;font-size:13px;cursor:pointer;padding:4px}
+.rgbtn button.good{background:#2f8f5b;color:#fff;border-color:#2f8f5b}.rgbtn button.bad{background:#c23f37;color:#fff;border-color:#c23f37}.rgbtn button.dim{opacity:.45}
+.rgres{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:15px}.rgres.ok{background:#2f8f5b22;color:var(--ink)}.rgres.ko{background:#c23f3722}.rgband{font-size:14px;margin-top:4px}
+.rgx.me{box-shadow:inset 0 0 0 3px #e0573f,0 0 0 2px #e0573f;opacity:1;z-index:1}.rgx.fr{text-decoration:underline;text-decoration-thickness:2px}
+.rgst{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.rgst td{padding:3px 4px;border-bottom:1px solid var(--line)}.rgst td+td{text-align:right}.rgst tr.cur td{color:var(--gold);font-weight:700}`;document.head.appendChild(st)})();
+(function(){const r1=rTable;rTable=function(){const h=r1();if(RGmode!=='ranges')return h;const i=h.indexOf('</div>')+6;
+ const sub=`<div class="rgsub"><button data-rg="sub" data-id="main" class="${RGsub!=='plage'?'on':''}">Donne une main</button><button data-rg="sub" data-id="plage" class="${RGsub==='plage'?'on':''}">Plages de … à …</button></div>`;
+ return h.slice(0,i)+sub+(RGsub==='plage'?h.slice(i):rRangesHand())}})();
