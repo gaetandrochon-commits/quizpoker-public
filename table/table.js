@@ -856,7 +856,7 @@ function rRangesHand(){
  const suit=hd.length==2?['♠','♥']:hd[2]=='s'?['♠','♠']:['♠','♥'];
  const cards=`<div class="rghand"><span class="pc ${suit[0]=='♥'?'rd':''}">${hd[0]}<i>${suit[0]}</i></span><span class="pc ${suit[1]=='♥'?'rd':''}">${hd[1]}<i>${suit[1]}</i></span><b>${hd}</b></div>`;
  let h=stat+`<div class="card rgcard"><span class="rgtag">${f}</span><div class="rgspot">${s}</div><div class="rgbb">${d.id.match(/\d+$/)[0]} BB</div>${cards}
-  <div class="rgbtn">${RGU.map(([u,l])=>{const col=RGBC[u];return`<button data-rg="ans" data-id="${u}" class="${RGans?(u==good?'good':u==RGans?'bad':'dim'):''}" style="background:${col};color:${['lcs','ob','ic','it','oc'].includes(u)?'#fff':'#13202c'}"${RGans?' disabled':''}>${u=='fold'?RGFOLD[base]:l}${RGans&&u==good?' ✓':RGans&&u==RGans?' ✗':''}</button>`}).join('')}</div>`;
+  <div class="rgbtn">${RGU.map(([u,l])=>{const col=RGBC[u];return`<button data-rg="ans" data-id="${u}" class="${RGans?(u==good?'good':u==RGans?'bad':'dim'):''}"${RGans&&u!=good&&u!=RGans?' hidden':''} style="background:${col};color:${['lcs','ob','ic','it','oc'].includes(u)?'#fff':'#13202c'}"${RGans?' disabled':''}>${u=='fold'?RGFOLD[base]:l}${RGans&&u==good?' ✓':RGans&&u==RGans?' ✗':''}</button>`}).join('')}</div>`;
  if(RGans){const ok=RGans==good,lab=(RGU.find(x=>x[0]==good)||[0,good])[1];
   const fam=d.r==d.c?{h:-1,t:'p'}:d.c>d.r?{h:d.r,t:'s'}:{h:d.c,t:'o'},L=g[d.r][d.c],FF=rgFam(g,L,fam.h,fam.t),me0=d.r+','+d.c,inF=new Set(FF.runs.find(r=>r.includes(me0))||[me0]);
   let cells='';for(let r=0;r<13;r++)for(let x=0;x<13;x++){const l=g[r][x],fo=l=='W',on=inF.has(r+','+x),me=r==d.r&&x==d.c,fr=false;
@@ -864,8 +864,8 @@ function rRangesHand(){
   const used=g.join('');const leg=Object.entries(RGA[base]).filter(([l])=>used.includes(l)).map(([l,n])=>`<span><i class="rgsw" style="background:${RGCOL[l]}"></i>${n}</span>`).join('')+(used.includes('W')?`<span><i class="rgsw" style="background:#fff"></i>${RGFOLD[base]}</span>`:'');
   const rn=FF.runs.find(r=>r.includes(me0))||[me0],hh=k=>{const[a,b]=k.split(',').map(Number);return rgHand(a,b)},band=rn.length>1?`${hh(rn[0])} → <b>${hh(rn[rn.length-1])}</b>`:`<b>${hh(rn[0])}</b>`;
   h+=`<div class="rgres ${ok?'ok':'ko'}">${ok?'✓ Bonne réponse : ':'✗ Bonne réponse : '}<b>${lab}</b><div class="rgband">${L=='W'?RGFOLD[base]:RGA[base][L]} ${rgFamName(fam.h,fam.t)} : ${band}</div></div>
-   <div class="rggrid">${cells}</div><div class="rgleg">${leg}</div><p class="muted" style="font-size:12px;margin:6px 0 0">Ta main est entourée ; en couleur, la plage de mains où elle se trouve.</p>
-   ${ok?`<p class="rgin" style="margin-bottom:6px"><b>Et ta range mentale de cette ligne, elle était bonne ?</b></p><div class="rggr"><button class="r" data-rg="self" data-id="0">Raté<small>j'ai eu de la chance</small></button><button class="h" data-rg="self" data-id="1">Hésité<small>pas sûr</small></button><button class="s" data-rg="self" data-id="2">Range sue<small>nickel</small></button></div>`:'<button class="rgbig" data-rg="next">Main suivante</button>'}`}
+   ${ok?`<p class="rgin" style="margin-bottom:6px"><b>Et ta range mentale de cette ligne, elle était bonne ?</b></p><div class="rggr"><button class="r" data-rg="self" data-id="0">Raté<small>j'ai eu de la chance</small></button><button class="h" data-rg="self" data-id="1">Hésité<small>pas sûr</small></button><button class="s" data-rg="self" data-id="2">Range sue<small>nickel</small></button></div>`:'<button class="rgbig" data-rg="next">Main suivante</button>'}
+   <div class="rggrid">${cells}</div><div class="rgleg">${leg}</div><p class="muted" style="font-size:12px;margin:6px 0 0">Ta main est entourée ; en couleur, la plage de mains où elle se trouve.</p>`}
  return h+`</div>`}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if(!b||view!=='table')return;const a=b.dataset.rg,id=b.dataset.id;
  if(a==='sub'){RGsub=id;try{localStorage.setItem(RGMK+'.sub',id)}catch(e){}rgR()}
