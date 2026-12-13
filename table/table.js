@@ -809,6 +809,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if
 (function(){const r0=rTable;const ok=()=>SY&&SY.token&&SY.repo||RG||(()=>{try{return!!localStorage.getItem(RGK+'.g')}catch(e){return false}})();
  rTable=function(){if(RGmode==='ranges'){rgNav();return rRangesHand()}rgNav();return r0()}})();
 
+var RGt0=0,RGev=null,RGmen=null;
 /* ===== RANGES : mode « donne une main » =====
    Spot + tapis + main, toujours les mêmes boutons. Mains surtout aux frontières. Un spot à la fois jusqu'à 90 % (30 dernières), puis mélange.
    Progression : localStorage quizpoker.rgm */
@@ -825,7 +826,7 @@ function rgCurSpot(){return rgIds().filter(id=>{const b=id.replace(/\d+$/,'');re
 function rgPool(){const ids=rgIds().filter(id=>{const b=id.replace(/\d+$/,'');return(!RGF.s.length||RGF.s.includes(b))&&(!RGF.b.length||RGF.b.includes(id.slice(b.length)))});
  if(RGauto){const c=rgCurSpot();if(c)return[c]}return ids}
 function rgFront(g,r,c){const l=g[r][c];return[[r-1,c],[r+1,c],[r,c-1],[r,c+1]].some(([a,b])=>a>=0&&b>=0&&a<13&&b<13&&g[a][b]!==l)}
-function rgDeal(){const pool=rgPool();if(!pool.length)return null;const now=Date.now();
+function rgDeal(){RGt0=Date.now();RGmen=null;const pool=rgPool();if(!pool.length)return null;const now=Date.now();
  // 1) mains ratées revenues dans la séance
  const qi=RGq.findIndex(x=>x.w<=0&&pool.includes(x.id));RGq.forEach(x=>x.w--);if(qi>=0){const x=RGq.splice(qi,1)[0];return{id:x.id,r:x.r,c:x.c}}
  // 2) mains dues (révision espacée)
@@ -864,13 +865,15 @@ function rRangesHand(){
   const used=g.join('');const leg=Object.entries(RGA[base]).filter(([l])=>used.includes(l)).map(([l,n])=>`<span><i class="rgsw" style="background:${RGCOL[l]}"></i>${n}</span>`).join('')+(used.includes('W')?`<span><i class="rgsw" style="background:#fff"></i>${RGFOLD[base]}</span>`:'');
   const rn=FF.runs.find(r=>r.includes(me0))||[me0],hh=k=>{const[a,b]=k.split(',').map(Number);return rgHand(a,b)},band=rn.length>1?`${hh(rn[0])} → <b>${hh(rn[rn.length-1])}</b>`:`<b>${hh(rn[0])}</b>`;
   h+=`<div class="rgres ${ok?'ok':'ko'}">${ok?'✓ Bonne réponse : ':'✗ Bonne réponse : '}<b>${lab}</b><div class="rgband">${L=='W'?RGFOLD[base]:RGA[base][L]} ${rgFamName(fam.h,fam.t)} : ${band}</div></div>
-   ${ok?`<p class="rgin" style="margin-bottom:6px"><b>Et ta range mentale de cette ligne, elle était bonne ?</b></p><div class="rggr"><button class="r" data-rg="self" data-id="0">Raté<small>j'ai eu de la chance</small></button><button class="h" data-rg="self" data-id="1">Hésité<small>pas sûr</small></button><button class="s" data-rg="self" data-id="2">Range sue<small>nickel</small></button></div>`:'<button class="rgbig" data-rg="next">Main suivante</button>'}
+   ${rgAfter(ok)}
    <div class="rggrid">${cells}</div><div class="rgleg">${leg}</div><p class="muted" style="font-size:12px;margin:6px 0 0">Ta main est entourée ; en couleur, la plage de mains où elle se trouve.</p>`}
  return h+`</div>`}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if(!b||view!=='table')return;const a=b.dataset.rg,id=b.dataset.id;
  if(a==='sub'){RGsub=id;try{localStorage.setItem(RGMK+'.sub',id)}catch(e){}rgR()}
- else if(a==='ans'&&RGd&&!RGans){RGans=id;const g=RG[RGd.id];if(id!=rgU(RGd.id.replace(/\d+$/,''),g[RGd.r][RGd.c]))rgRecord(0);rgR()}
- else if(a==='self'&&RGd&&RGans){rgRecord([.25,.75,1][+id]);if(+id<2)rgForce();RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}
+ else if(a==='ans'&&RGd&&!RGans){RGans=id;const g=RG[RGd.id],gd=rgU(RGd.id.replace(/\d+$/,''),g[RGd.r][RGd.c]);RGev={t:Date.now(),id:RGd.id,hd:rgHand(RGd.r,RGd.c),a:id,g:gd,dt:RGt0?Date.now()-RGt0:null};if(id!=gd){rgRecord(0);rgLog()}rgR()}
+ else if(a==='self'&&RGd&&RGans&&!RGmen){if(RGev)RGev.self=+id;if(+id==2){rgRecord(1);rgLog();RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}else{rgMenStart(+id);rgR()}}
+ else if(a==='menok'&&RGmen&&!RGmen.done){rgMenEnd();rgR()}
+ else if(a==='mennext'&&RGmen){RGmen=null;RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}
  else if(a==='next'){RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}
  else if(a==='auto'){RGauto=id==='1';try{localStorage.setItem(RGMK+'.auto',id)}catch(e){}if(!RGans){RGd=rgDeal()}rgR()}
  else if((a==='fs'||a==='fb')&&RGsub==='main'&&!RGans){setTimeout(()=>{RGd=rgDeal();rgR()},0)}});
@@ -899,6 +902,54 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('nav [data-tab=
 rgNav();
 /* le rendu de démarrage a eu lieu avant ce bloc : on ré-affiche si on est sur la vue table (onglet Préflop restauré) */
 try{if(view==='table')rgR()}catch(e){}
+
+/* ===== RANGES : range mentale + journal complet (sa demande 2026-12-13) =====
+   Bonne réponse mais range « Hésité/Raté » : il colorie au doigt sa range mentale sur la ligne de la main ; écart = mains en trop + mains oubliées.
+   Journal de TOUTES les données (main, réponse, bonne action, temps, auto-éval, range mentale, écart) : localStorage quizpoker.rglog,
+   sauvegardé dans le dépôt de synchro : ranges/journal/<appareil>.json (avec la progression RGM). */
+const RGLOGK='quizpoker.rglog';let RGLOG=[];try{RGLOG=JSON.parse(localStorage.getItem(RGLOGK))||[]}catch(e){}
+const RGDEV=(()=>{try{let d=localStorage.getItem('quizpoker.dev');if(!d){d=Math.random().toString(36).slice(2,8);localStorage.setItem('quizpoker.dev',d)}return d}catch(e){return'x'}})();
+function rgLog(){if(!RGev)return;RGLOG.push(RGev);RGev=null;try{localStorage.setItem(RGLOGK,JSON.stringify(RGLOG))}catch(e){}rgSyncLater()}
+let rgSyT=null,rgSyBusy=false;
+function rgSyncLater(){clearTimeout(rgSyT);rgSyT=setTimeout(rgSync,20000)}
+async function rgSync(){if(rgSyBusy||typeof SY==='undefined'||!SY.token||!SY.repo||typeof ghPut!=='function')return;rgSyBusy=true;
+ try{const body={dev:RGDEV,maj:Date.now(),ua:navigator.userAgent.slice(0,80),progression:RGM,journal:RGLOG};
+  await ghPut('ranges/journal/'+RGDEV+'.json',new TextEncoder().encode(JSON.stringify(body)),'Préflop : journal')}catch(e){}rgSyBusy=false}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&rgSyT){clearTimeout(rgSyT);rgSyT=null;rgSync()}});
+function rgLineOf(d){return d.r==d.c?rgCells(-1,'p'):d.c>d.r?rgCells(d.r,'s'):rgCells(d.c,'o')}
+function rgMenStart(self){const d=RGd,cs=rgLineOf(d);RGmen={self,cells:cs.map(([r,c])=>r+','+c),sel:new Set([d.r+','+d.c]),done:false}}
+function rgMenEnd(){const d=RGd,g=RG[d.id],L=g[d.r][d.c],cs=RGmen.cells,me=d.r+','+d.c,i0=cs.indexOf(me);
+ let a=i0,b=i0;const lt=k=>{const[r,c]=cs[k].split(',').map(Number);return g[r][c]};while(a>0&&lt(a-1)==L)a--;while(b<cs.length-1&&lt(b+1)==L)b++;
+ const truth=new Set(cs.slice(a,b+1)),sel=RGmen.sel,trop=[...sel].filter(k=>!truth.has(k)),oubli=[...truth].filter(k=>!sel.has(k)),ec=trop.length+oubli.length;
+ Object.assign(RGmen,{done:true,truth,trop,oubli,ec});
+ const q=Math.max(0,.75-.1*ec);rgRecord(q);
+ // priorité proportionnelle à l'écart : chaque case fausse rapproche la prochaine révision
+ const it=RGM.it[d.id+'|'+d.r+','+d.c];if(it&&ec>0){it.b=Math.max(0,it.b-ec);it.d=Date.now()+Math.round(RGIV[1]/(1+ec));RGq=RGq.filter(x=>!(x.id==d.id&&x.r==d.r&&x.c==d.c));RGq.push({id:d.id,r:d.r,c:d.c,w:Math.max(1,8-ec)});try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}}
+ if(ec>0||RGmen.self==0)rgForce();
+ const hk=k=>{const[r,c]=k.split(',').map(Number);return rgHand(r,c)};
+ if(RGev)Object.assign(RGev,{mental:[...sel].map(hk),vraie:[...truth].map(hk),trop:trop.map(hk),oubli:oubli.map(hk),ecart:ec,q});rgLog()}
+function rgAfter(ok){
+ if(!ok)return'<button class="rgbig" data-rg="next">Main suivante</button>';
+ if(!RGmen)return ok?`<p class="rgin" style="margin-bottom:6px"><b>Et ta range mentale de cette ligne, elle était bonne ?</b></p><div class="rggr"><button class="r" data-rg="self" data-id="0">Raté<small>j'ai eu de la chance</small></button><button class="h" data-rg="self" data-id="1">Hésité<small>pas sûr</small></button><button class="s" data-rg="self" data-id="2">Range sue<small>nickel</small></button></div>`:'<button class="rgbig" data-rg="next">Main suivante</button>';
+ const d=RGd,g=RG[d.id],base=d.id.replace(/\d+$/,''),L=g[d.r][d.c],m=RGmen;
+ const chips=m.cells.map(k=>{const[r,c]=k.split(',').map(Number),on=m.sel.has(k);let cl='';if(m.done){cl=m.truth.has(k)?(on?' ok':' oubli'):(on?' trop':'')}
+  return`<div class="rgmc${on?' on':''}${cl}" data-rgmc="${k}"${on&&!m.done?` style="background:${RGCOL[L]||'#d5dbe2'}"`:m.done&&m.truth.has(k)?` style="background:${RGCOL[L]||'#d5dbe2'}"`:''}>${rgHand(r,c)}</div>`}).join('');
+ if(!m.done)return`<p class="rgin" style="margin-bottom:6px"><b>Colorie ta range mentale</b> : les mains de cette ligne que tu voyais en <b>${L=='W'?RGFOLD[base]:RGA[base][L]}</b>. Glisse le doigt pour colorier ou effacer.</p>
+  <div class="rgml" id="rgml">${chips}</div><button class="rgbig" data-rg="menok">Valider ma range</button>`;
+ const hk=k=>{const[r,c]=k.split(',').map(Number);return rgHand(r,c)};
+ const verdict=m.ec==0?'✓ Range mentale juste':`✗ ${m.ec} case${m.ec>1?'s':''} d'écart`;
+ return`<div class="rgres ${m.ec==0?'ok':'ko'}">${verdict}${m.trop.length?`<div class="rgband">En trop : <b>${m.trop.map(hk).join(', ')}</b></div>`:''}${m.oubli.length?`<div class="rgband">Oubliées : <b>${m.oubli.map(hk).join(', ')}</b></div>`:''}</div>
+  <div class="rgml">${chips}</div><button class="rgbig" data-rg="mennext">Main suivante</button>`}
+(function(){let drag=null;
+ const hit=(x,y)=>{const e=document.elementFromPoint(x,y);return e&&e.closest('[data-rgmc]')};
+ const apply=c=>{if(!c||!RGmen||RGmen.done)return;const k=c.dataset.rgmc;if(drag.done.has(k))return;drag.done.add(k);
+  const d=RGd,L=RG[d.id][d.r][d.c];if(drag.on){RGmen.sel.add(k);c.classList.add('on');c.style.background=RGCOL[L]||'#d5dbe2'}else{RGmen.sel.delete(k);c.classList.remove('on');c.style.background=''}};
+ document.addEventListener('pointerdown',ev=>{const c=ev.target.closest('[data-rgmc]');if(!c||!RGmen||RGmen.done)return;ev.preventDefault();drag={on:!RGmen.sel.has(c.dataset.rgmc),done:new Set()};apply(c)});
+ document.addEventListener('pointermove',ev=>{if(drag)apply(hit(ev.clientX,ev.clientY))});
+ const end=()=>{drag=null};document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+ const st=document.createElement('style');st.textContent=`.rgml{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0 4px;touch-action:none;user-select:none;-webkit-user-select:none}
+ .rgmc{min-height:42px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+ .rgmc.on{color:#13202c}.rgmc.trop{box-shadow:inset 0 0 0 3px #e0573f}.rgmc.oubli{box-shadow:inset 0 0 0 3px #e0573f;opacity:.75}.rgmc.ok{box-shadow:inset 0 0 0 2px #2f8f5b}`;document.head.appendChild(st)})();
 
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
