@@ -550,10 +550,10 @@ function rTableStats(){
   if(!L.length)return`<div class="card"><h2>Table</h2><p class="muted" style="margin:6px 0 0">Aucune main sur cette période.</p>${tbCourbe('t',TB.jr,'mains')}</div>`;
   const n=L.reduce((a,x)=>a+x.n,0),ok=L.reduce((a,x)=>a+(ST[x.s.id].ok),0);
   const weak=L.filter(x=>x.p<90);
-  return`<div class="card"><h2>Table</h2><div class="grid" style="margin-top:12px">
+  return`<div class="card"><h2>Table</h2>${window.SGC?'':`<div class="grid" style="margin-top:12px">
   <div><div class="big">${Math.round(ok/n*100)}%</div><span class="muted">réussite</span></div>
   <div><div class="big">${n}</div><span class="muted">mains jouées</span></div>
-  <div><div class="big" style="color:${weak.length?'var(--ko)':'var(--ok)'}">${weak.length}</div><span class="muted">spot${weak.length>1?'s':''} à travailler</span></div></div>${tbCourbe('t',TB.jr,'mains')}
+  <div><div class="big" style="color:${weak.length?'var(--ko)':'var(--ok)'}">${weak.length}</div><span class="muted">spot${weak.length>1?'s':''} à travailler</span></div></div>`}${tbCourbe('t',TB.jr,'mains')}
   <h2 style="margin-top:16px">Par spot</h2><p class="muted" style="margin:2px 0 4px">Dans l'ordre du cours. <b style="color:var(--ko)">En rouge</b> : à travailler (sous l'objectif de 90 %). Touche un spot pour voir le détail.</p>
   ${L.map(x=>{const w=x.p<90;return`<details class="tdet" data-sp="${esc(x.s.id)}"${tbDetOpen.has(x.s.id)?' open':''}><summary><div class="thb"><span class="nm2"${w?' style="color:var(--ko);font-weight:700"':''}>${esc(tbNomLong(x.s))}</span><div class="bar"><i style="width:${x.p}%${w?';background:var(--ko)':''}"></i></div><span class="tpc">${x.p} % <small>(${ST[x.s.id].ok}/${x.n})</small></span></div></summary>${tbDetail(x.s)}</details>`}).join('')}
   ${weak.length?`<button class="b main xl" style="width:100%;margin-top:12px" data-tb="travail">Travailler ${weak.length>1?'ces spots':'ce spot'} à la table</button>`:''}</div>`;
@@ -898,3 +898,50 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('nav [data-tab=
 rgNav();
 /* le rendu de démarrage a eu lieu avant ce bloc : on ré-affiche si on est sur la vue table (onglet Préflop restauré) */
 try{if(view==='table')rgR()}catch(e){}
+
+/* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
+   Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
+   Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
+window.SGC=1;
+const SGK='quizpoker.rgj';let SGJ={};try{SGJ=JSON.parse(localStorage.getItem(SGK))||{}}catch(e){}
+const sgSave=()=>{try{localStorage.setItem(SGK,JSON.stringify(SGJ))}catch(e){}};
+try{if(!localStorage.getItem(SGK+'.init')){const d=today(),e=SGJ[d]=SGJ[d]||{};Object.entries((RGM&&RGM.h)||{}).forEach(([id,h])=>{if(h.length&&!e[id])e[id]={n:h.length,s:h.reduce((a,b)=>a+b,0)}});sgSave();localStorage.setItem(SGK+'.init','1')}}catch(e){}
+if(typeof rgRecord==='function'&&!rgRecord._sg){const r0=rgRecord;rgRecord=function(q){try{if(RGd){const d=today(),e=SGJ[d]=SGJ[d]||{},x=e[RGd.id]=e[RGd.id]||{n:0,s:0};x.n++;x.s+=q;sgSave()}}catch(e){}return r0.apply(this,arguments)};rgRecord._sg=1}
+const sgPct=(a,n)=>n?Math.round(a/n*100):null;
+const sgBar=(nom,p,ok,n,extra)=>{const w=p<90;return`<div class="thb"><span class="nm2"${w?' style="color:var(--ko);font-weight:700"':''}>${nom}</span><div class="bar"><i style="width:${p}%${w?';background:var(--ko)':''}"></i></div><span class="tpc">${p} % <small>(${ok}/${n})</small></span></div>${extra||''}`};
+function sgPre(){const d0=tbDeb(tbPer()),id={};Object.entries(SGJ).forEach(([d,e])=>{if(d<d0)return;Object.entries(e).forEach(([k,x])=>{const y=id[k]=id[k]||{n:0,s:0};y.n+=x.n;y.s+=x.s})});
+  const base={};Object.entries(id).forEach(([k,x])=>{const b=k.replace(/\d+$/,''),y=base[b]=base[b]||{n:0,s:0,ids:[]};y.n+=x.n;y.s+=x.s;y.ids.push(k)});
+  const n=Object.values(id).reduce((a,x)=>a+x.n,0),s=Object.values(id).reduce((a,x)=>a+x.s,0);
+  const weak=Object.keys(id).filter(k=>id[k].n>=5&&id[k].s/id[k].n<.9);return{id,base,n,p:sgPct(s,n),weak}}
+function sgQuiz(){const d0=tbDeb(tbPer()),H=S.hist.filter(h=>h.d>=d0),n=H.reduce((a,h)=>a+h.total,0),ok=H.reduce((a,h)=>a+h.ok,0);
+  const th={};H.forEach(h=>Object.entries(h.th||{}).forEach(([t,x])=>{const e=th[t]=th[t]||{ok:0,n:0};e.ok+=x.ok;e.n+=x.n}));
+  const ths=Object.keys(th).filter(t=>th[t].n).map(t=>({t,ok:th[t].ok,n:th[t].n,p:sgPct(th[t].ok,th[t].n)})).sort((a,b)=>{const o=S.tagOrder||[],x=o.indexOf(a.t),y=o.indexOf(b.t);return(x<0?999:x)-(y<0?999:y)});
+  return{n,ok,p:sgPct(ok,n),ths,weak:ths.filter(x=>x.p<90)}}
+function sgTable(){if(!TBR)return{n:0,p:null,weak:[]};const A=tbAgg().st;let n=0,ok=0;const weak=[];TBR.spots.forEach(s=>{const x=A[s.id];if(!x)return;const m=x.ok+x.ko;n+=m;ok+=x.ok;if(m&&x.ok/m<.9)weak.push(s.id)});return{n,p:sgPct(ok,n),weak}}
+const SG_G=[['pre','Préflop','mains'],['table','Table','mains'],['quiz','Quiz','questions']];
+function rPreStats(P){const nb=k=>k.match(/\d+$/)[0];
+  if(!P.n)return`<div class="card"><h2>Préflop</h2><p class="muted" style="margin:6px 0 0">Aucune main préflop sur cette période.</p></div>`;
+  const bases=Object.keys(RGSP).filter(b=>P.base[b]);
+  return`<div class="card"><h2>Préflop</h2><p class="muted" style="margin:2px 0 4px">Par spot, dans l'ordre des ranges. Le % compte « Range sue » 100, « Hésité » 75, « Raté » 25, erreur 0. <b style="color:var(--ko)">En rouge</b> : sous 90 %. Touche un spot pour le détail par tapis.</p>
+  ${bases.map(b=>{const x=P.base[b],p=sgPct(x.s,x.n),ids=x.ids.sort((u,v)=>nb(v)-nb(u));return`<details class="tdet" data-sp="rg-${b}"${tbDetOpen.has('rg-'+b)?' open':''}><summary>${sgBar(esc(RGSP[b][0]+' · '+RGSP[b][1]),p,Math.round(x.s),x.n)}</summary><div class="tdlist">${ids.map(k=>{const y=P.id[k],q=sgPct(y.s,y.n);return`<div class="tdrow${q<90?' ko':''}"><span class="tdtx">${nb(k)} BB</span><b>${q} % <small>(${Math.round(y.s)}/${y.n})</small></b></div>`}).join('')}</div></details>`}).join('')}
+  ${P.weak.length?`<button class="b main xl" style="width:100%;margin-top:12px" data-sg="rgtravail">Travailler ${P.weak.length>1?'ces spots':'ce spot'} en préflop</button>`:''}</div>`}
+function rQuizStats(Q){const streak=streakDays();
+  return`<div class="card"><h2>Quiz</h2><p class="muted" style="margin:2px 0 0">${streak?`${streak} jour${streak>1?'s':''} d’affilée 🔥`:''}</p>${tbCourbe('q',tbQuizJours(),'questions')}
+  ${Q.ths.length?`<h2 style="margin-top:16px">Par thème</h2><p class="muted" style="margin:2px 0 4px">Dans l'ordre du cours. <b style="color:var(--ko)">En rouge</b> : sous 90 %.</p>${Q.ths.map(x=>sgBar(esc(x.t||'Sans thème'),x.p,x.ok,x.n)).join('')}`:`<p class="muted">Aucune série sur cette période.</p>`}</div>`}
+rStats=function(){
+  let P={n:0,p:null,weak:[],id:{},base:{}};try{P=sgPre()}catch(e){}
+  const T=sgTable(),Q=sgQuiz(),V={pre:P,table:T,quiz:Q};
+  let g=TB.sg;if(!V[g])g=SG_G.map(x=>x[0]).find(k=>V[k].n)||'table';
+  const tiles=`<div class="sgt">${SG_G.map(([k,l,u])=>{const x=V[k],w=x.weak.length;return`<button class="sgtile${k===g?' on':''}" data-sg="g" data-id="${k}"><span class="sgn">${l}</span><span class="sgp" style="color:${x.p==null?'var(--muted)':x.p<90?'var(--ko)':'var(--ok)'}">${x.p==null?'–':x.p+' %'}</span><span class="sgs">${x.n} ${u}</span><span class="sgs"${w?' style="color:var(--ko);font-weight:700"':''}>${w?w+' à travailler':x.n?'objectif tenu':''}</span></button>`}).join('')}</div>`;
+  let det='';try{det=g==='pre'?rPreStats(P):g==='table'?rTableStats():rQuizStats(Q)}catch(e){console.error(e)}
+  return`${tbPerBar()}${tiles}${det}
+  ${(()=>{if(typeof SY==='undefined'||!SY.token)return'';let p={};try{p=JSON.parse(localStorage.getItem('quizpoker.pub'))||{}}catch(e){}return p.err?`<div class="card" style="border-color:var(--ko)"><p class="muted" style="margin:0">⚠ Publication publique en échec : ${esc(p.err)}</p></div>`:p.at?`<p class="muted" style="text-align:center;font-size:11px;margin:6px 0 0">Contenu public publié ✓</p>`:''})()}${location.hash==='#synchro'?rSync():SY.token&&SY.err?`<div class="card" style="border-color:var(--ko)"><p class="muted" style="margin:0">⚠ Synchro en pause : ${esc(SY.err)}. Ouvre l’adresse du site suivie de <b>#synchro</b> pour la régler.</p></div>`:''}`};
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-sg]');if(!b||view!=='stats')return;
+  if(b.dataset.sg==='g'){TB.sg=b.dataset.id;tbSave();rgR()}
+  else if(b.dataset.sg==='rgtravail'){const P=sgPre();RGF.s=[...new Set(P.weak.map(k=>k.replace(/\d+$/,'')))];RGF.b=[...new Set(P.weak.map(k=>k.match(/\d+$/)[0]))];try{localStorage.setItem(RGK+'.f',JSON.stringify(RGF))}catch(e){}RGd=null;RGans=null;
+    const n=document.querySelector('nav [data-rgnav]');if(n)n.click()}});
+(function(){const st=document.createElement('style');st.textContent=`.sgt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.sgtile{display:flex;flex-direction:column;align-items:center;gap:1px;padding:9px 4px 8px;border-radius:12px;border:1px solid var(--line);background:var(--card,#fff);color:var(--ink);cursor:pointer;font:inherit}
+.sgtile.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}.sgn{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.sgtile.on .sgn{color:var(--gold)}
+.sgp{font-size:24px;font-weight:800;line-height:1.15}.sgs{font-size:11.5px;color:var(--muted);min-height:14px}`;document.head.appendChild(st)})();
+try{if(view==='stats')rgR()}catch(e){console.error(e)}
