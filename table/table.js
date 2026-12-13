@@ -686,3 +686,94 @@ if(typeof SY!=='undefined'&&SY.token)setTimeout(tbPublier,8000);
 /* DÉMARRAGE : toujours en DERNIER (toutes les constantes ci-dessus doivent exister avant le premier affichage) */
 try{tbPushReps()}catch(e){}
 try{if(view==='table'||view==='stats')render()}catch(e){console.error(e)}
+
+/* ===== RANGES PRÉFLOP (flashcards) =====
+   Données privées : ranges/grilles.json dans le dépôt de synchro (jamais publiées, pas dans ce fichier).
+   Visible seulement sur un appareil synchronisé. Progression : localStorage quizpoker.ranges. */
+let RG=null,RGerr='',RGmode=(()=>{try{return localStorage.getItem('quizpoker.tbmode')||'table'}catch(e){return'table'}})(),RGcur=null,RGshow=false,RGlast=null,RGload=false;
+const RGK='quizpoker.ranges',RK13='AKQJT98765432';
+let RGP={};try{RGP=JSON.parse(localStorage.getItem(RGK))||{}}catch(e){}
+let RGF={s:[],b:[]};try{RGF=JSON.parse(localStorage.getItem(RGK+'.f'))||{s:[],b:[]}}catch(e){}
+const RGCOL={R:'#c23f37',O:'#e08238',G:'#519c57',Y:'#ecc94b',I:'#9aa2ae',N:'#14214a',P:'#7f5ad0',X:'#a8743e',D:'#b8983a',B:'#6b4426',Z:'#8a3a22',K:'#e88ab8'};
+const RGSP={btn:['3-way','BTN premier à parler'],sbbb:['3-way','SB vs BB (BTN fold)'],sblimp:['3-way','SB vs BTN limp'],bbbtn:['3-way','BB vs BTN limp (SB fold)'],bbsb:['3-way','BB vs SB limp (BTN fold)'],husb:['HU','SB premier à parler'],hubb:['HU','BB vs SB limp']};
+const RGA={btn:{R:'Open/call',O:'Open/fold',G:'Shove'},sbbb:{O:'Open/fold',Y:'Limp/fold',G:'Shove',R:'Open/call',I:'Limp/call iso',N:'Limp/call vs shove'},
+ sblimp:{Y:'Call',G:'Shove',P:'Iso tierstack',X:'Iso (4x, 3x)'},bbbtn:{G:'Shove',P:'Iso tierstack',X:'Iso (4x, 3x)'},bbsb:{D:'Iso/fold',G:'Shove',P:'Iso tierstack',B:'Iso/call'},
+ husb:{O:'Open/fold',Y:'Limp/fold',G:'Shove',R:'Open/call',I:'Limp/call iso',Z:'Open/broke',N:'Limp/call vs shove',K:'Limp/broke'},hubb:{P:'Iso tierstack',D:'Iso/fold',G:'Shove',B:'Iso/call'}};
+const RGFOLD={btn:'Fold',sbbb:'Fold',sblimp:'Fold',bbbtn:'Check',bbsb:'Check',husb:'Fold',hubb:'Check'};
+const RGIV=[60e3,10*60e3,864e5,3*864e5,7*864e5,16*864e5,35*864e5,70*864e5];
+const rgHand=(r,c)=>r==c?RK13[r]+RK13[r]:RK13[Math.min(r,c)]+RK13[Math.max(r,c)]+(c>r?'s':'o');
+function rgRuns(cells){const out=[],bt=[];let i=0;while(i<cells.length){if(!cells[i][2]){i++;continue}let j=i;while(j+1<cells.length&&cells[j+1][2])j++;
+ const a=rgHand(cells[i][0],cells[i][1]),b=rgHand(cells[j][0],cells[j][1]);out.push(i==0&&j>i?b+'+':i==j?a:a+'-'+b);bt.push(cells[j][0]+','+cells[j][1]);i=j+1}return[out,bt]}
+function rgAnalyse(g,L){const lines=[],bot=new Set(),add=([o,b])=>{b.forEach(x=>bot.add(x));return o};
+ const p=add(rgRuns([...Array(13)].map((_,k)=>[k,k,g[k][k]==L])));if(p.length)lines.push(['Paires',p.join(', ')]);
+ for(let h=0;h<12;h++){const s=[],o=[];for(let x=h+1;x<13;x++){s.push([h,x,g[h][x]==L]);o.push([x,h,g[x][h]==L])}
+  const rs=add(rgRuns(s)),ro=add(rgRuns(o)),parts=[];if(rs.length)parts.push(rs.join(', '));if(ro.length)parts.push(ro.join(', '));if(parts.length)lines.push([RK13[h]+'x',parts.join(' · ')])}
+ return{lines,bot}}
+let RGC=[];
+async function rgLoad(){if(RGload)return;RGload=true;
+ const c=(()=>{try{return JSON.parse(localStorage.getItem(RGK+'.g'))}catch(e){return null}})();
+ if(SY&&SY.token&&SY.repo){try{const r=await fetch(`https://api.github.com/repos/${SY.repo}/contents/ranges/grilles.json`,{cache:'no-store',headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github.raw'}});
+  if(r.ok){RG=await r.json();try{localStorage.setItem(RGK+'.g',JSON.stringify(RG))}catch(e){}}}catch(e){}}
+ if(!RG){try{const r=await fetch(PUB_BASE+'ranges/grilles.json',{cache:'no-store'});if(r.ok){RG=await r.json();try{localStorage.setItem(RGK+'.g',JSON.stringify(RG))}catch(e){}}}catch(e){}}
+ if(!RG&&c)RG=c;if(!RG)RGerr='Ranges indisponibles pour le moment (pas de connexion ?).';
+ RGC=[];if(RG)for(const id in RG){const base=id.replace(/\d+$/,''),g=RG[id];if(!RGA[base])continue;for(const L in RGA[base])if(g.some(r=>r.includes(L)))RGC.push({k:id+':'+L,id,base,bb:id.slice(base.length),L,name:RGA[base][L]})}
+ RGcur=rgPick();if(view==='table')render()}
+const rgIn=c=>(!RGF.s.length||RGF.s.includes(c.base))&&(!RGF.b.length||RGF.b.includes(c.bb));
+function rgPick(){const now=Date.now(),A=RGC.filter(rgIn),L=A.filter(c=>c.k!==RGlast||A.length==1);
+ const due=L.filter(c=>RGP[c.k]&&RGP[c.k].d<=now).sort((a,b)=>RGP[a.k].d-RGP[b.k].d);if(due.length)return due[0];
+ const nw=L.filter(c=>!RGP[c.k]);return nw.length?nw[Math.floor(Math.random()*nw.length)]:null}
+function rgWhen(t){const m=Math.round((t-Date.now())/6e4);return m<60?`dans ${Math.max(1,m)} min`:m<1440?`dans ${Math.round(m/60)} h`:`dans ${Math.round(m/1440)} j`}
+function rRanges(){
+ if(!RG){rgLoad();return`<div class="card"><p class="muted" style="margin:0">${RGerr||'Chargement des ranges…'}</p></div>`}
+ const now=Date.now(),A=RGC.filter(rgIn);let due=0,nw=0,ok=0;A.forEach(c=>{const p=RGP[c.k];if(!p)nw++;else if(p.d<=now)due++;else if(p.b>=3)ok++});
+ const bbs=[...new Set(RGC.map(c=>c.bb))].sort((a,b)=>b-a),nf=RGF.s.length+RGF.b.length;
+ const fil=`<details class="rgf"${RGF.open?' open':''}><summary data-rg="fo">Spots et tapis : ${nf?(RGF.s.length?RGF.s.length+' spot'+(RGF.s.length>1?'s':''):'tous spots')+', '+(RGF.b.length?RGF.b.map(b=>b+' BB').join(', '):'tous tapis'):'tout'}</summary>
+  <div class="rgch">${Object.keys(RGSP).map(s=>`<button class="rgc${RGF.s.includes(s)?' on':''}" data-rg="fs" data-id="${s}">${RGSP[s][0]} · ${RGSP[s][1]}</button>`).join('')}</div>
+  <div class="rgch">${bbs.map(b=>`<button class="rgc${RGF.b.includes(b)?' on':''}" data-rg="fb" data-id="${b}">${b} BB</button>`).join('')}</div></details>`;
+ const cnt=`<div class="rgcnt"><span><b>${due}</b> à revoir</span><span><b>${nw}</b> nouvelles</span><span><b>${ok}</b> acquises</span><span><b>${A.length}</b> cartes</span></div>`;
+ const c=RGcur;
+ if(!c){const nx=A.filter(c=>RGP[c.k]).sort((a,b)=>RGP[a.k].d-RGP[b.k].d)[0];
+  return cnt+fil+`<div class="card rgcard" style="text-align:center"><h2>Rien à revoir pour l'instant</h2><p class="muted">${nx?'Prochaine carte '+rgWhen(RGP[nx.k].d)+'.':''}</p><button class="rgbig" data-rg="adv">Réviser quand même</button></div>`}
+ const [f,s]=RGSP[c.base];
+ let h=`<div class="card rgcard"><span class="rgtag">${f}</span><div class="rgspot">${s}</div><div class="rgbb">${c.bb} BB</div><div class="rgask">Bottoms <i class="rgsw" style="background:${RGCOL[c.L]}"></i><b>${c.name}</b> ?</div>`;
+ if(!RGshow)return cnt+fil+h+`<button class="rgbig" data-rg="flip">Voir la réponse</button></div>`;
+ const g=RG[c.id],{lines,bot}=rgAnalyse(g,c.L);let cells='';
+ for(let r=0;r<13;r++)for(let x=0;x<13;x++){const l=g[r][x],on=l==c.L,fo=l=='W';
+  cells+=`<div class="rgx${fo?' f':''}${on?' on':''}${on&&bot.has(r+','+x)?' bt':''}"${fo?'':` style="background:${RGCOL[l]};color:${'NBZP'.includes(l)?'#fff':'#13202c'}"`}>${rgHand(r,x)}</div>`}
+ const used=g.join('');
+ const leg=Object.entries(RGA[c.base]).filter(([l])=>used.includes(l)).map(([l,n])=>`<span><i class="rgsw" style="background:${RGCOL[l]}"></i>${n}</span>`).join('')+(used.includes('W')?`<span><i class="rgsw" style="background:#fff"></i>${RGFOLD[c.base]}</span>`:'');
+ return cnt+fil+h+`<div class="rggrid">${cells}</div><div class="rgleg">${leg}</div><div class="rgtxt">${lines.map(([a,b])=>`${a} : <b>${b}</b>`).join('<br>')}</div>
+  <p class="muted" style="font-size:12px;margin:8px 0 0">Cadre = bottom de chaque ligne.</p>
+  <div class="rggr"><button class="r" data-rg="g" data-id="0">Raté<small>revient vite</small></button><button class="h" data-rg="g" data-id="1">Hésité<small>bientôt</small></button><button class="s" data-rg="g" data-id="2">Su<small>plus tard</small></button></div></div>`}
+function rgGrade(q){const k=RGcur.k,p=RGP[k]||{b:0,n:0,ok:0},now=Date.now();p.n++;
+ if(q==0){p.b=0;p.d=now+RGIV[0]}else if(q==1){p.b=Math.max(1,p.b);p.d=now+RGIV[p.b]}else{p.ok++;p.b=Math.min(RGIV.length-1,p.b+1+(p.n==1?1:0));p.d=now+RGIV[p.b]}
+ p.t=now;RGP[k]=p;RGlast=k;try{localStorage.setItem(RGK,JSON.stringify(RGP))}catch(e){}RGshow=false;RGcur=rgPick()}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if(!b||view!=='table')return;const a=b.dataset.rg,id=b.dataset.id;
+ if(a==='mode'){RGmode=id;try{localStorage.setItem('quizpoker.tbmode',id)}catch(e){}render();return}
+ if(a==='fo'){ev.preventDefault();RGF.open=!RGF.open}
+ else if(a==='fs'||a==='fb'){const t=a==='fs'?'s':'b',arr=RGF[t];arr.includes(id)?arr.splice(arr.indexOf(id),1):arr.push(id);if(!RGcur||!rgIn(RGcur)||!RGshow){RGshow=false;RGcur=rgPick()}}
+ else if(a==='flip')RGshow=true;
+ else if(a==='g'){rgGrade(+id);scrollTo(0,0)}
+ else if(a==='adv'){const A=RGC.filter(rgIn);RGcur=A.slice().sort((x,y)=>(RGP[x.k]?.d||0)-(RGP[y.k]?.d||0)).find(c=>c.k!==RGlast)||A[0];RGshow=false}
+ try{localStorage.setItem(RGK+'.f',JSON.stringify(RGF))}catch(e){}render()});
+(function(){const st=document.createElement('style');st.textContent=`
+.rgsw2{display:flex;gap:6px;margin:0 0 10px}.rgsw2 button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}
+.rgsw2 button.on{background:var(--gold);border-color:var(--gold);color:#fff}
+.rgcnt{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:0 0 8px}.rgcnt b{color:var(--ink);font-size:15px}
+.rgf{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px}.rgf summary{cursor:pointer;font-weight:600;font-size:14px}
+.rgch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rgc{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:99px;padding:6px 11px;font-weight:600;font-size:13px;min-height:34px;cursor:pointer}.rgc.on{background:var(--gold);border-color:var(--gold);color:#fff}
+.rgtag{display:inline-block;font-size:12px;font-weight:700;color:var(--gold);border:1px solid var(--gold);border-radius:6px;padding:1px 7px}
+.rgspot{font-size:21px;font-weight:800;line-height:1.15;margin:8px 0 2px}.rgbb{font-size:36px;font-weight:800;line-height:1.05;color:var(--gold)}
+.rgask{margin-top:12px;font-size:17px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rgsw{width:16px;height:16px;border-radius:4px;display:inline-block;border:1px solid #0003;flex:none}
+.rgbig{width:100%;margin-top:14px;border:0;border-radius:12px;background:var(--gold);color:#fff;font-weight:700;font-size:16px;min-height:50px;cursor:pointer}
+.rggrid{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:2px;margin-top:12px}
+.rgx{aspect-ratio:1;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:clamp(8px,2.4vw,11px);font-weight:700;letter-spacing:-.03em;opacity:.4}
+.rgx.on{opacity:1}.rgx.bt{box-shadow:inset 0 0 0 2.5px #0f2a43}.rgx.f{background:var(--soft);color:var(--muted);opacity:1}
+.rgleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:12px;color:var(--muted)}.rgleg span{display:flex;align-items:center;gap:5px}.rgleg .rgsw{width:12px;height:12px}
+.rgtxt{margin-top:10px;font-size:14px;line-height:1.6}
+.rggr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}.rggr button{border:0;border-radius:12px;min-height:52px;font-weight:700;font-size:15px;color:#fff;cursor:pointer}
+.rggr small{display:block;font-weight:400;font-size:12px;opacity:.85}.rggr .r{background:#c23f37}.rggr .h{background:#d98a2b}.rggr .s{background:#2f8f5b}`;document.head.appendChild(st)})();
+(function(){const r0=rTable;const ok=()=>SY&&SY.token&&SY.repo||RG||(()=>{try{return!!localStorage.getItem(RGK+'.g')}catch(e){return false}})();
+ rTable=function(){const sw=`<div class="rgsw2"><button data-rg="mode" data-id="table" class="${RGmode!=='ranges'?'on':''}">Table</button><button data-rg="mode" data-id="ranges" class="${RGmode==='ranges'?'on':''}">Ranges préflop</button></div>`;
+  return sw+(RGmode==='ranges'?rRanges():r0())}})();
