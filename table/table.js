@@ -876,7 +876,8 @@ function rRangesHand(){
  if(RGans){const ok=RGans==good,lab=(RGU.find(x=>x[0]==good)||[0,good])[1];
   const fam=d.r==d.c?{h:-1,t:'p'}:d.c>d.r?{h:d.r,t:'s'}:{h:d.c,t:'o'},L=g[d.r][d.c],FF=rgFam(g,L,fam.h,fam.t),me0=d.r+','+d.c,inF=new Set(FF.runs.find(r=>r.includes(me0))||[me0]);
   let cells='';for(let r=0;r<13;r++)for(let x=0;x<13;x++){const l=g[r][x],fo=l=='W',on=inF.has(r+','+x),me=r==d.r&&x==d.c,fr=false;
-   cells+=`<div class="rgx${fo?' f':''}${on?' on':''}${me?' me':''}${fr?' fr':''}"${fo?'':` style="background:${RGCOL[l]};color:${'NBZP'.includes(l)?'#fff':'#13202c'}"`}>${rgHand(r,x)}</div>`}
+   const k=r+','+x,M=RGmen,ln=M&&M.cells.includes(k)&&!me,mc=!ln?'':!M.done?' ln'+(M.err.has(k)?' x':''):(M.trop.includes(k)?' xt':M.oubli.includes(k)?' xo':'');
+   cells+=`<div class="rgx${fo?' f':''}${on?' on':''}${me?' me':''}${fr?' fr':''}${mc}"${ln&&!M.done?` data-rgmc="${k}"`:''}${fo?'':` style="background:${RGCOL[l]};color:${'NBZP'.includes(l)?'#fff':'#13202c'}"`}>${rgHand(r,x)}</div>`}
   const used=g.join('');const leg=Object.entries(RGA[base]).filter(([l])=>used.includes(l)).map(([l,n])=>`<span><i class="rgsw" style="background:${RGCOL[l]}"></i>${n}</span>`).join('')+(used.includes('W')?`<span><i class="rgsw" style="background:#fff"></i>${RGFOLD[base]}</span>`:'');
   const rn=FF.runs.find(r=>r.includes(me0))||[me0],hh=k=>{const[a,b]=k.split(',').map(Number);return rgHand(a,b)},band=rn.length>1?`${hh(rn[0])} → <b>${hh(rn[rn.length-1])}</b>`:`<b>${hh(rn[0])}</b>`;
   h+=`<div class="rgres ${ok?'ok':'ko'}">${ok?'✓ Bonne réponse : ':'✗ Bonne réponse : '}<b>${lab}</b>${ok&&RGev&&RGev.tainted?'<div class="rgband muted">Ligne ratée il y a peu : cette réponse compte peu, la ligne reviendra plus tard.</div>':''}<div class="rgband">${L=='W'?RGFOLD[base]:RGA[base][L]} ${rgFamName(fam.h,fam.t)} : ${band}</div></div>
@@ -947,25 +948,18 @@ function rgAfter(ok){
  if(!ok)return'<button class="rgbig" data-rg="next">Main suivante</button>';
  if(!RGmen)return ok?`<p class="rgin" style="margin-bottom:6px"><b>Et ta range mentale de cette ligne, elle était bonne ?</b></p><div class="rggr"><button class="r" data-rg="self" data-id="0">Raté<small>j'ai eu de la chance</small></button><button class="h" data-rg="self" data-id="1">Hésité<small>pas sûr</small></button><button class="s" data-rg="self" data-id="2">Range sue<small>nickel</small></button></div>`:'<button class="rgbig" data-rg="next">Main suivante</button>';
  const d=RGd,g=RG[d.id],base=d.id.replace(/\d+$/,''),L=g[d.r][d.c],m=RGmen;
- const chips=m.cells.map(k=>{const[r,c]=k.split(',').map(Number),t=m.truth.has(k);let cl='';if(m.done){const on=m.sel.has(k);cl=t?(on?' ok':' oubli'):(on?' trop':'')}else if(m.err.has(k))cl=' x';
-  return`<div class="rgmc${t?' on':''}${cl}" data-rgmc="${k}"${t?` style="background:${RGCOL[L]||'#d5dbe2'}"`:''}>${rgHand(r,c)}</div>`}).join('');
- if(!m.done)return`<p class="rgin" style="margin-bottom:6px">Voici la bonne bande en <b>${L=='W'?RGFOLD[base]:RGA[base][L]}</b>. <b>Touche seulement les cases où tu t'étais trompé</b> (glisse pour en marquer plusieurs). Aucune erreur ? Valide directement.</p>
-  <div class="rgml" id="rgml">${chips}</div><button class="rgbig" data-rg="menok">Valider ${m.err.size?`(${m.err.size} erreur${m.err.size>1?'s':''})`:'(aucune erreur)'}</button>`;
+ if(!m.done)return`<p class="rgin" style="margin-bottom:6px"><b>Touche sur le tableau les cases où tu t'étais trompé</b> (cases encadrées = ta ligne). Elles se grisent ; retouche pour annuler. Aucune erreur ? Valide directement.</p>
+  <button class="rgbig" data-rg="menok">Valider ${m.err.size?`(${m.err.size} erreur${m.err.size>1?'s':''})`:'(aucune erreur)'}</button>`;
  const hk=k=>{const[r,c]=k.split(',').map(Number);return rgHand(r,c)};
  const verdict=m.ec==0?'✓ Range mentale juste':`✗ ${m.ec} case${m.ec>1?'s':''} d'écart`;
  return`<div class="rgres ${m.ec==0?'ok':'ko'}">${verdict}${m.trop.length?`<div class="rgband">En trop : <b>${m.trop.map(hk).join(', ')}</b></div>`:''}${m.oubli.length?`<div class="rgband">Oubliées : <b>${m.oubli.map(hk).join(', ')}</b></div>`:''}</div>
-  <div class="rgml">${chips}</div><button class="rgbig" data-rg="mennext">Main suivante</button>`}
-(function(){let drag=null;
- const hit=(x,y)=>{const e=document.elementFromPoint(x,y);return e&&e.closest('[data-rgmc]')};
- const apply=c=>{if(!c||!RGmen||RGmen.done)return;const k=c.dataset.rgmc;if(drag.done.has(k))return;drag.done.add(k);
-  if(k==RGd.r+','+RGd.c)return;if(drag.on){RGmen.err.add(k);c.classList.add('x')}else{RGmen.err.delete(k);c.classList.remove('x')}
-  const bt=document.querySelector('[data-rg=menok]'),n=RGmen.err.size;if(bt)bt.textContent=`Valider ${n?`(${n} erreur${n>1?'s':''})`:'(aucune erreur)'}`};
- document.addEventListener('pointerdown',ev=>{const c=ev.target.closest('[data-rgmc]');if(!c||!RGmen||RGmen.done)return;ev.preventDefault();drag={on:!RGmen.err.has(c.dataset.rgmc),done:new Set()};apply(c)});
- document.addEventListener('pointermove',ev=>{if(drag)apply(hit(ev.clientX,ev.clientY))});
- const end=()=>{drag=null};document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
- const st=document.createElement('style');st.textContent=`.rgml{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0 4px;touch-action:none;user-select:none;-webkit-user-select:none}
- .rgmc{min-height:42px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer}
- .rgmc.on{color:#13202c}.rgmc.trop{box-shadow:inset 0 0 0 3px #e0573f}.rgmc.oubli{box-shadow:inset 0 0 0 3px #e0573f;opacity:.75}.rgmc.ok{box-shadow:inset 0 0 0 2px #2f8f5b}.rgmc{position:relative}.rgmc.x{box-shadow:inset 0 0 0 3px #e0573f}.rgmc.x::after{content:'✗';position:absolute;top:1px;right:4px;font-size:11px;color:#e0573f}`;document.head.appendChild(st)})();
+  <button class="rgbig" data-rg="mennext">Main suivante</button>`}
+(function(){document.addEventListener('click',ev=>{const c=ev.target.closest('[data-rgmc]');if(!c||!RGmen||RGmen.done)return;const k=c.dataset.rgmc;
+  if(RGmen.err.has(k)){RGmen.err.delete(k);c.classList.remove('x')}else{RGmen.err.add(k);c.classList.add('x')}
+  const bt=document.querySelector('[data-rg=menok]'),n=RGmen.err.size;if(bt)bt.textContent=`Valider ${n?`(${n} erreur${n>1?'s':''})`:'(aucune erreur)'}`});
+ const st=document.createElement('style');st.textContent=`.rgx.ln{box-shadow:inset 0 0 0 1.5px #0f2a43;cursor:pointer}
+ .rgx.ln.x.x{background:#8a949e!important;color:#fff!important;filter:none;opacity:1;text-decoration:line-through}
+ .rgx.xt.xt.xt,.rgx.xo.xo.xo{box-shadow:inset 0 0 0 2.5px #e0573f;opacity:1;filter:none}`;document.head.appendChild(st)})();
 
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
