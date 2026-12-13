@@ -695,7 +695,7 @@ const RGK='quizpoker.ranges3',RK13='AKQJT98765432';
 let RGP={};try{RGP=JSON.parse(localStorage.getItem(RGK))||{}}catch(e){}
 let RGF={s:[],b:[]};try{RGF=JSON.parse(localStorage.getItem(RGK+'.f'))||{s:[],b:[]}}catch(e){}
 const RGCOL={R:'#c23f37',O:'#e08238',G:'#519c57',Y:'#ecc94b',I:'#9aa2ae',N:'#14214a',P:'#7f5ad0',X:'#a8743e',D:'#b8983a',B:'#6b4426',Z:'#8a3a22',K:'#e88ab8'};
-const RGSP={btn:['3-way','BTN premier à parler'],sbbb:['3-way','SB vs BB (BTN fold)'],sblimp:['3-way','SB vs BTN limp'],bbbtn:['3-way','BB vs BTN limp (SB fold)'],bbsb:['3-way','BB vs SB limp (BTN fold)'],husb:['HU','SB premier à parler'],hubb:['HU','BB vs SB limp']};
+const RGSP={btn:['3-way','BTN'],sbbb:['3-way','SB vs BB (BTN fold)'],sblimp:['3-way','SB vs BTN limp'],bbbtn:['3-way','BB vs BTN limp (SB fold)'],bbsb:['3-way','BB vs SB limp (BTN fold)'],husb:['HU','SB'],hubb:['HU','BB vs SB limp']};
 const RGA={btn:{R:'Open/call',O:'Open/fold',G:'Shove'},sbbb:{O:'Open/fold',Y:'Limp/fold',G:'Shove',R:'Open/call',I:'Limp/call iso',N:'Limp/call vs shove'},
  sblimp:{Y:'Call',G:'Shove',P:'Iso tierstack',X:'Iso (4x, 3x)'},bbbtn:{G:'Shove',P:'Iso tierstack',X:'Iso (4x, 3x)'},bbsb:{D:'Iso/fold',G:'Shove',P:'Iso tierstack',B:'Iso/call'},
  husb:{O:'Open/fold',Y:'Limp/fold',G:'Shove',R:'Open/call',I:'Limp/call iso',Z:'Open/broke',N:'Limp/call vs shove',K:'Limp/broke'},hubb:{P:'Iso tierstack',D:'Iso/fold',G:'Shove',B:'Iso/call'}};
