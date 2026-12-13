@@ -1094,7 +1094,7 @@ function sgQuiz(){const d0=tbDeb(tbPer()),H=S.hist.filter(h=>h.d>=d0),n=H.reduce
   const ths=Object.keys(th).filter(t=>th[t].n).map(t=>({t,ok:th[t].ok,n:th[t].n,p:sgPct(th[t].ok,th[t].n)})).sort((a,b)=>{const o=S.tagOrder||[],x=o.indexOf(a.t),y=o.indexOf(b.t);return(x<0?999:x)-(y<0?999:y)});
   return{n,ok,p:sgPct(ok,n),ths,weak:ths.filter(x=>x.p<90)}}
 function sgTable(){if(!TBR)return{n:0,p:null,weak:[]};const A=tbAgg().st;let n=0,ok=0;const weak=[];TBR.spots.forEach(s=>{const x=A[s.id];if(!x)return;const m=x.ok+x.ko;n+=m;ok+=x.ok;if(m&&x.ok/m<.9)weak.push(s.id)});return{n,p:sgPct(ok,n),weak}}
-const SG_G=[['pre','Préflop','mains'],['table','Table','mains'],['quiz','Quiz','questions']];
+const SG_G=[['pre','Préflop','mains'],['table','Table','mains']]; // Quiz retiré des stats (son choix 2026-12-13)
 function rPreStats(P){const nb=k=>k.match(/\d+$/)[0];
   if(!P.n)return`<div class="card"><h2>Préflop</h2><p class="muted" style="margin:6px 0 0">Aucune main préflop sur cette période.</p></div>`;
   const bases=Object.keys(RGSP).filter(b=>P.base[b]);
@@ -1107,7 +1107,7 @@ function rQuizStats(Q){const streak=streakDays();
 rStats=function(){
   let P={n:0,p:null,weak:[],id:{},base:{}};try{P=sgPre()}catch(e){}
   const T=sgTable(),Q=sgQuiz(),V={pre:P,table:T,quiz:Q};
-  let g=TB.sg;if(!V[g])g=SG_G.map(x=>x[0]).find(k=>V[k].n)||'table';
+  let g=TB.sg;if(!V[g]||!SG_G.some(x=>x[0]===g))g=SG_G.map(x=>x[0]).find(k=>V[k].n)||'table';
   const tiles=`<div class="sgt">${SG_G.map(([k,l,u])=>{const x=V[k],w=x.weak.length;return`<button class="sgtile${k===g?' on':''}" data-sg="g" data-id="${k}"><span class="sgn">${l}</span><span class="sgp" style="color:${x.p==null?'var(--muted)':x.p<90?'var(--ko)':'var(--ok)'}">${x.p==null?'–':x.p+' %'}</span><span class="sgs">${x.n} ${u}</span><span class="sgs"${w?' style="color:var(--ko);font-weight:700"':''}>${w?w+' à travailler':x.n?'objectif tenu':''}</span></button>`}).join('')}</div>`;
   let det='';try{det=g==='pre'?rPreStats(P):g==='table'?rTableStats():rQuizStats(Q)}catch(e){console.error(e)}
   return`${tbPerBar()}${tiles}${det}
@@ -1116,7 +1116,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-sg]');if
   if(b.dataset.sg==='g'){TB.sg=b.dataset.id;tbSave();rgR()}
   else if(b.dataset.sg==='rgtravail'){const P=sgPre();RGF.s=[...new Set(P.weak.map(k=>k.replace(/\d+$/,'')))];RGF.b=[...new Set(P.weak.map(k=>k.match(/\d+$/)[0]))];try{localStorage.setItem(RGK+'.f',JSON.stringify(RGF))}catch(e){}RGd=null;RGans=null;
     const n=document.querySelector('nav [data-rgnav]');if(n)n.click()}});
-(function(){const st=document.createElement('style');st.textContent=`.sgt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+(function(){const st=document.createElement('style');st.textContent=`.sgt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}
 .sgtile{display:flex;flex-direction:column;align-items:center;gap:1px;padding:9px 4px 8px;border-radius:12px;border:1px solid var(--line);background:var(--card,#fff);color:var(--ink);cursor:pointer;font:inherit}
 .sgtile.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}.sgn{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.sgtile.on .sgn{color:var(--gold)}
 .sgp{font-size:24px;font-weight:800;line-height:1.15}.sgs{font-size:11.5px;color:var(--muted);min-height:14px}`;document.head.appendChild(st)})();
