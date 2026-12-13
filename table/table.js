@@ -987,7 +987,7 @@ function rgCurSave(){try{const M=RGmen&&Object.assign({},RGmen,{truth:RGmen.trut
 try{const c=JSON.parse(localStorage.getItem(RGCK));if(c&&c.d&&c.d.id){RGd=c.d;RGans=c.ans;RGev=c.ev;RGt0=c.t0||Date.now();RGB=c.B||null;RGq=c.q||[];
  if(c.men){const M=c.men;['truth','err','sel'].forEach(k=>{if(M[k])M[k]=new Set(M[k])});RGmen=M}}}catch(e){}
 {const r0=rgR;rgR=function(){const x=r0.apply(this,arguments);rgCurSave();return x}}
-addEventListener('pagehide',rgCurSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)rgCurSave()});
+addEventListener('pagehide',rgCurSave);addEventListener('resize',()=>{try{flRender()}catch(e){}});document.addEventListener('visibilitychange',()=>{if(document.hidden)rgCurSave()});
 
 /* ===== MINI PARCOURS (son idée 2026-12-13, pour réduire la charge mentale) =====
    Non paramétrable : 1 question du quiz → 8 mains préflop (2 par range, +2 par erreur, max 12)
@@ -1088,25 +1088,38 @@ try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',
    Préflop : victoire = bonne action et pas « Raté » (erreur ou « Raté » = remise à 0). localStorage quizpoker.flammes */
 const FLK='quizpoker.flammes';let FL={pre:{c:0,best:0},tb:{c:0,best:0}};try{FL=Object.assign(FL,JSON.parse(localStorage.getItem(FLK))||{})}catch(e){}
 function flAdd(k,win){const f=FL[k];const up=win;f.c=win?f.c+1:0;if(f.c>f.best)f.best=f.c;try{localStorage.setItem(FLK,JSON.stringify(FL))}catch(e){}flRender(k,up)}
-function flRender(k0,pop){document.querySelectorAll('nav .fl').forEach(e=>e.remove());[['pre','.rgcard'],['tb','.ttab']].forEach(([k,sel])=>{const b=document.querySelector(sel);if(!b)return;
- let e=b.querySelector('.fl');const c=FL[k].c,show=c>0&&!(typeof pcOn==='function'&&pcOn());if(!show){if(e)e.remove();return}
- if(!e){e=document.createElement('span');e.className='fl';e.innerHTML='<svg viewBox="0 0 24 30" aria-hidden="true"><defs><linearGradient id="flg'+k+'" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e8431f"/><stop offset=".6" stop-color="#f7931e"/><stop offset="1" stop-color="#ffd23f"/></linearGradient></defs><path d="M12 1c1.2 4.2 5.6 6.8 7.6 11.2 2.3 5.2-.4 15.8-7.6 15.8S2.1 23 4.1 16.9c1-3 3-4.4 3.6-7.4 1.9 1.6 2.3 3.6 2.3 5.4 2-3.1 3.2-8 2-13.9z" fill="url(#flg'+k+')"/></svg><b></b>';b.appendChild(e)}
- e.querySelector('b').textContent=c;e.classList.toggle('hot',c>=5);e.title='Série en cours : '+c+' · record '+FL[k].best;
- if(pop&&k===k0){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}})}
+function flRender(k0,pop){document.querySelectorAll('nav .fl,.rgcard>.fl,.ttab>.fl').forEach(e=>e.remove());
+ // une seule flamme, au même endroit dans les 2 jeux : à droite de la 1re ligne (réglages préflop / rues de la table)
+ const k=RGmode==='ranges'?'pre':'tb',row=document.querySelector(k==='pre'?'#app .rgf':'#app .trues'),c=FL[k].c;
+ const show=view==='table'&&row&&c>0&&!(PC&&PC.step&&PC.step!=='fin');document.body.classList.toggle('flon',!!show);
+ let e=document.getElementById('flfix');if(!show){if(e)e.remove();return}
+ if(!e){e=document.createElement('div');e.id='flfix';e.className='fl';e.innerHTML=`<svg viewBox="0 0 32 40" aria-hidden="true"><defs>
+  <linearGradient id="flo" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3d00"/><stop offset=".55" stop-color="#ff8a00"/><stop offset="1" stop-color="#ffc400"/></linearGradient>
+  <linearGradient id="fli" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffd54a"/><stop offset="1" stop-color="#fff6c2"/></linearGradient></defs>
+  <path class="flo" d="M16 1c2 6 9 9.5 11.5 16.5C30 25 25 39 16 39S2 31 4.5 23c1.4-4.4 4.3-6.6 5.2-10.6 2.4 2 3 4.6 3 6.8C15.4 14.6 17.4 8.6 16 1z" fill="url(#flo)"/>
+  <path class="fli" d="M16 15c1.4 3.4 6.5 6.2 6.5 12C22.5 33 19.4 38 16 38s-7-3.4-7-8.6c0-3.4 1.9-5.5 3-7.6.9 1.4 1.4 2.6 1.4 4.1C15.3 22.7 16.5 19.7 16 15z" fill="url(#fli)"/>
+  <text x="16" y="34" text-anchor="middle"></text></svg>`;document.body.appendChild(e)}
+ const t=e.querySelector('text');t.textContent=c;t.setAttribute('font-size',c>99?8.5:c>9?10.5:12);
+ const r=row.getBoundingClientRect();e.style.top=(r.top+scrollY+2)+'px';
+ e.classList.toggle('hot',c>=5);e.title='Série en cours : '+c+' · record '+FL[k].best;
+ if(pop&&k===k0){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}}
 {const r0=rgRecord;rgRecord=function(q){const x=r0.apply(this,arguments);if(!(PC&&PC.step&&PC.step!=='fin')){const e=RGev;flAdd('pre',!!(e&&e.a===e.g&&e.self!==0&&q>0))}return x}} // victoire = bonne action ET pas « Raté » (son règle 2026-12-13)
 // Table : une MAIN entière = 1 victoire (son choix 2026-12-13), quel que soit le nombre de rues jouées ; une erreur sur n'importe quelle rue = remise à 0
 FL.h=FL.h||{n:0,fail:0};
 {const j0=tbJour;tbJour=function(rue,ok){const x=j0.apply(this,arguments);if(!(PC&&PC.step&&PC.step!=='fin')){if(ok)FL.h.n++;else{FL.h.fail=1;flAdd('tb',false)}try{localStorage.setItem(FLK,JSON.stringify(FL))}catch(e){}}return x}}
 {const n0=tbNew;tbNew=function(){if(FL.h.n&&!FL.h.fail&&!(PC&&PC.step&&PC.step!=='fin'))flAdd('tb',true);FL.h={n:0,fail:0};try{localStorage.setItem(FLK,JSON.stringify(FL))}catch(e){}return n0.apply(this,arguments)}}
-{const st=document.createElement('style');st.textContent=`.rgcard,.ttab{position:relative}
-.fl{position:absolute;top:10px;right:12px;z-index:3;width:30px;height:37px;pointer-events:none;animation:flk 1.6s ease-in-out infinite;transform-origin:50% 100%}
-.ttab>.fl{top:auto;bottom:6px;right:10px}
-.fl svg{width:100%;height:100%;display:block;filter:drop-shadow(0 0 3px rgba(247,147,30,.55))}
-.fl b{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:14px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(120,30,0,.8);line-height:1}
-.fl.hot svg{filter:drop-shadow(0 0 6px rgba(255,190,60,.95))}
-.fl.pop{animation:flpop .45s ease-out,flk 1.6s ease-in-out .45s infinite}
-@keyframes flk{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.07,1.12) rotate(2deg)}}
-@keyframes flpop{0%{transform:scale(.6)}60%{transform:scale(1.35)}100%{transform:scale(1)}}`;document.head.appendChild(st)}
+{const st=document.createElement('style');st.textContent=`.fl{position:absolute;right:14px;z-index:5;width:26px;height:32px;pointer-events:none}
+.fl svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 2px 4px rgba(255,90,0,.35))}
+.fl .flo{transform-box:fill-box;transform-origin:50% 100%;animation:flo 1.15s ease-in-out infinite}
+.fl .fli{transform-box:fill-box;transform-origin:50% 100%;animation:fli .8s ease-in-out infinite alternate}
+.fl text{font:800 12px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;fill:#6b1f00}
+.fl.hot svg{animation:flglow 1.4s ease-in-out infinite}
+.fl.pop{animation:flpop .5s cubic-bezier(.3,1.6,.5,1)}
+body.flon #app .trues{padding-right:40px}body.flon #app .rgf{margin-right:40px}
+@keyframes flo{0%,100%{transform:scale(1,1) skewX(0)}30%{transform:scale(.97,1.06) skewX(-2deg)}65%{transform:scale(1.03,.97) skewX(2deg)}}
+@keyframes fli{0%{transform:scale(1,.92) translateY(1px)}100%{transform:scale(.94,1.08)}}
+@keyframes flglow{0%,100%{filter:drop-shadow(0 2px 4px rgba(255,90,0,.4))}50%{filter:drop-shadow(0 0 9px rgba(255,170,0,.95))}}
+@keyframes flpop{0%{transform:scale(.5)}100%{transform:scale(1)}}`;document.head.appendChild(st)}
 setTimeout(()=>flRender(),0);
 
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
