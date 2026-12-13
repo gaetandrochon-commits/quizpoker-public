@@ -941,7 +941,7 @@ function rgLog(){if(!RGev)return;RGLOG.push(RGev);RGev=null;try{localStorage.set
 let rgSyT=null,rgSyBusy=false;
 function rgSyncLater(){clearTimeout(rgSyT);rgSyT=setTimeout(rgSync,20000)}
 async function rgSync(){if(rgSyBusy||typeof SY==='undefined'||!SY.token||!SY.repo||typeof ghPut!=='function')return;rgSyBusy=true;
- try{const body={dev:RGDEV,maj:Date.now(),ua:navigator.userAgent.slice(0,80),progression:RGM,journal:RGLOG};
+ try{const body={dev:RGDEV,maj:Date.now(),ua:navigator.userAgent.slice(0,80),progression:RGM,journal:RGLOG,parcours:typeof PCH!=='undefined'?PCH:[]};
   await ghPut('ranges/journal/'+RGDEV+'.json',new TextEncoder().encode(JSON.stringify(body)),'Préflop : journal')}catch(e){}rgSyBusy=false}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&rgSyT){clearTimeout(rgSyT);rgSyT=null;rgSync()}});
 function rgLineOf(d){return d.r==d.c?rgCells(-1,'p'):d.c>d.r?rgCells(d.r,'s'):rgCells(d.c,'o')}
@@ -972,6 +972,55 @@ function rgAfter(ok){
  const st=document.createElement('style');st.textContent=`.rgx.ln{box-shadow:inset 0 0 0 1.5px #0f2a43;cursor:pointer}
  .rgx.ln.x.x{background:#8a949e!important;color:#fff!important;filter:none;opacity:1;text-decoration:line-through}
  .rgx.xt.xt.xt,.rgx.xo.xo.xo{box-shadow:inset 0 0 0 2.5px #e0573f;opacity:1;filter:none}`;document.head.appendChild(st)})();
+
+/* ===== MINI PARCOURS (son idée 2026-12-13, pour réduire la charge mentale) =====
+   Non paramétrable : 1 question du quiz → 8 mains préflop (2 par range, +2 par erreur, max 12)
+   → 6 décisions de table Flop + Turn (+1 par erreur, max 8). Lancé par le bouton de l'onglet Série
+   ou par l'adresse #parcours (clic sur la notification). État : localStorage quizpoker.pc ; historique quizpoker.pch. */
+var PC=null;const PCK='quizpoker.pc',PCHK='quizpoker.pch';let PCH=[];try{PC=JSON.parse(localStorage.getItem(PCK));PCH=JSON.parse(localStorage.getItem(PCHK))||[]}catch(e){}
+if(PC&&(PC.step==='fin'||Date.now()-PC.t>3*3600e3))PC=null;
+const pcOn=s=>PC&&PC.step===(s||PC.step)&&PC.step!=='fin';
+function pcSave(){try{PC?localStorage.setItem(PCK,JSON.stringify(PC)):localStorage.removeItem(PCK);localStorage.setItem(PCHK,JSON.stringify(PCH.slice(-500)))}catch(e){}}
+function pcNav(sel){setTimeout(()=>{const b=document.querySelector('nav '+sel);if(b)b.click();scrollTo(0,0)},0)}
+function pcStart(){if(pcOn())return;PC={step:'quiz',t:Date.now(),q:{n:0,ok:0},pre:{n:0,ok:0,max:8},tb:{n:0,ok:0,max:6}};pcSave();
+ let ids=[];try{off=new Set();ask=false;ids=pool().length?pick(1):[]}catch(e){}
+ if(ids.length){start(ids);pcSave();pcNav('[data-tab="today"]')}else pcStep('pre')}
+function pcStep(s){if(!PC)return;PC.step=s;pcSave();
+ if(s==='pre'){RGB=null;RGq=[];RGd=rgDeal();RGans=null;pcNav('[data-rgnav]')}
+ else if(s==='table'){pcNav('[data-tab="table"]:not([data-rgnav])');let k=0;const go=()=>{if(!pcOn('table'))return;if(!TBR){if(k++<40)setTimeout(go,250);return}
+  if(!PC.tbPrev){PC.tbPrev={rues:TB.rues,rue:TB.rue,f:TB.f}};const dispo=tbRuesDispo();TB.rues=['Flop','Turn'].filter(x=>dispo.includes(x));if(!TB.rues.length)TB.rues=[dispo[0]];TB.rue=TB.rues[0];TB.f=[];TB.file=[];tbNew();tbSave();pcSave();if(view==='table')render()};setTimeout(go,30)}}
+function pcRestore(){if(PC&&PC.tbPrev){Object.assign(TB,PC.tbPrev);PC.tbPrev=null;try{tbNew();tbSave()}catch(e){}}}
+function pcEnd(){if(!PC)return;pcRestore();PC.step='fin';PCH.push({t:PC.t,fin:Date.now(),q:PC.q,pre:{n:PC.pre.n,ok:PC.pre.ok},tb:{n:PC.tb.n,ok:PC.tb.ok}});const r=PC;PC=null;pcSave();try{rgSyncLater()}catch(e){}pcFin(r)}
+function pcStop(){pcRestore();PC=null;pcSave();document.getElementById('pcbar')?.remove();try{rgR()}catch(e){}}
+// branchements (chaînés : les autres blocs peuvent aussi envelopper ces fonctions)
+{const f0=finish;finish=function(){f0.apply(this,arguments);if(pcOn('quiz')){const r=Object.values(sess.res);PC.q={n:r.length,ok:r.filter(Boolean).length};sess=null;try{saveSess()}catch(e){}pcStep('pre')}}}
+{const p0=rgPool;rgPool=function(){return pcOn('pre')?rgIds():p0()}}
+{const r0=rgRecord;rgRecord=function(q){r0.apply(this,arguments);if(pcOn('pre')){PC.pre.n++;if(q>=.75)PC.pre.ok++;else PC.pre.max=Math.min(12,PC.pre.max+2);pcSave();pcBar()}}}
+{const d0=rgDeal;rgDeal=function(){if(pcOn('pre')&&PC.pre.n>=PC.pre.max){pcStep('table');RGB=null}return d0.apply(this,arguments)}}
+{const j0=tbJour;tbJour=function(rue,ok){j0.apply(this,arguments);if(pcOn('table')){PC.tb.n++;if(ok)PC.tb.ok++;else PC.tb.max=Math.min(8,PC.tb.max+1);pcSave();pcBar()}}}
+{const n0=tbNext;tbNext=function(){if(pcOn('table')&&PC.tb.n>=PC.tb.max){clearTimeout(tbT);tbWin=false;pcEnd();return}return n0.apply(this,arguments)}}
+function pcBar(){const app=document.getElementById('app');if(!app)return;let b=document.getElementById('pcbar');
+ if(!pcOn()){if(b)b.remove();if(view==='today'&&(!sess||sess.over)&&!document.getElementById('pcgo')){const g=document.createElement('div');g.id='pcgo';g.className='card';
+   g.innerHTML='<button class="pcgo" data-pc="go">▶ Mini parcours<small>1 question · préflop · table · ~4 min</small></button>';app.prepend(g)}return}
+ document.getElementById('pcgo')?.remove();
+ const st=(k,lab,x,tot)=>`<span class="${PC.step===k?'on':x>=tot?'ok':''}">${lab} ${x}/${tot}</span>`;
+ const h=`<b>Parcours</b>${st('quiz','Quiz',PC.q.n,1)}${st('pre','Préflop',PC.pre.n,PC.pre.max)}${st('table','Table',PC.tb.n,PC.tb.max)}<button data-pc="stop" aria-label="Arrêter">✕</button>`;
+ if(!b){b=document.createElement('div');b.id='pcbar';app.prepend(b)}else if(app.firstChild!==b)app.prepend(b);if(b.innerHTML!==h)b.innerHTML=h}
+function pcFin(r){const m=Math.max(1,Math.round((Date.now()-r.t)/60e3)),o=document.createElement('div');o.id='pcfin';
+ const nt=typeof Notification!=='undefined'&&Notification.permission==='granted'&&localStorage.getItem('quizpoker.push');
+ o.innerHTML=`<div class="card"><h3 style="margin:0 0 6px">✓ Parcours terminé</h3><p style="margin:0 0 10px">${m} min · Quiz ${r.q.ok}/${r.q.n} · Préflop ${r.pre.ok}/${r.pre.n} · Table ${r.tb.ok}/${r.tb.n}</p>
+ ${nt?'<p class="muted" style="margin:0 0 10px">À la prochaine notif !</p>':typeof pushOn==='function'?'<button class="rgbig" data-pc="push" style="margin-bottom:8px">🔔 Activer un rappel toutes les heures</button>':''}<button class="rgbig" data-pc="close">OK</button></div>`;document.body.appendChild(o)}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-pc]');if(!b)return;const a=b.dataset.pc;
+ if(a==='go')pcStart();else if(a==='stop')pcStop();else if(a==='close'){document.getElementById('pcfin')?.remove();try{render()}catch(e){}}
+ else if(a==='push'&&typeof pushOn==='function')pushOn().then(ok=>{b.textContent=ok?'🔔 Rappels activés':'Notifications refusées ou indisponibles sur ce navigateur'})});
+new MutationObserver(()=>pcBar()).observe(document.getElementById('app'),{childList:true});
+{const st=document.createElement('style');st.textContent=`#pcbar{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;font-size:12px;padding:6px 10px;margin:0 0 8px;border-radius:10px;background:#0f2a43;color:#cfe3ee;overflow:hidden}
+#pcbar span{white-space:nowrap;opacity:.7}#pcbar span.on{opacity:1;color:#fff;font-weight:800}#pcbar span.ok{opacity:.9;color:#8fd6a8}#pcbar b{color:#fff;margin-right:2px}
+#pcbar button{margin-left:auto;background:none;border:0;color:#cfe3ee;font-size:15px;padding:0 2px;cursor:pointer}
+.pcgo{width:100%;border:0;border-radius:12px;background:#00819c;color:#fff;font-weight:800;font-size:17px;padding:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}.pcgo small{font-weight:500;font-size:12px;opacity:.85}
+#pcfin{position:fixed;inset:0;background:rgba(15,42,67,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:20px}#pcfin .card{max-width:360px;width:100%}`;document.head.appendChild(st)}
+function pcHash(){if(/parcours/.test(location.hash+location.search)){try{history.replaceState(null,'',location.pathname)}catch(e){}setTimeout(pcStart,400)}}
+window.addEventListener('hashchange',pcHash);pcHash();setTimeout(pcBar,0);
 
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
