@@ -807,8 +807,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if
 .rggr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}.rggr button{border:0;border-radius:12px;min-height:52px;font-weight:700;font-size:15px;color:#fff;cursor:pointer}
 .rggr small{display:block;font-weight:400;font-size:12px;opacity:.85}.rggr .r{background:#c23f37}.rggr .h{background:#d98a2b}.rggr .s{background:#2f8f5b}`;document.head.appendChild(st)})();
 (function(){const r0=rTable;const ok=()=>SY&&SY.token&&SY.repo||RG||(()=>{try{return!!localStorage.getItem(RGK+'.g')}catch(e){return false}})();
- rTable=function(){const sw=`<div class="rgsw2"><button data-rg="mode" data-id="table" class="${RGmode!=='ranges'?'on':''}">Table</button><button data-rg="mode" data-id="ranges" class="${RGmode==='ranges'?'on':''}">Ranges préflop</button></div>`;
-  return sw+(RGmode==='ranges'?rRanges():r0())}})();
+ rTable=function(){if(RGmode==='ranges'){rgNav();return rRangesHand()}rgNav();return r0()}})();
 
 /* ===== RANGES : mode « donne une main » =====
    Spot + tapis + main, toujours les mêmes boutons. Mains surtout aux frontières. Un spot à la fois jusqu'à 90 % (30 dernières), puis mélange.
@@ -884,7 +883,16 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if
 .rgres{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:15px}.rgres.ok{background:#2f8f5b22;color:var(--ink)}.rgres.ko{background:#c23f3722}.rgband{font-size:14px;margin-top:4px}
 .rgx.me.me.me{box-shadow:inset 0 0 0 3px #e0573f,0 0 0 2px #e0573f;opacity:1;z-index:1}.rgx.fr{text-decoration:underline;text-decoration-thickness:2px}
 .rgst{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.rgst td{padding:3px 4px;border-bottom:1px solid var(--line)}.rgst td+td{text-align:right}.rgst tr.cur td{color:var(--gold);font-weight:700}`;document.head.appendChild(st)})();
-(function(){const r1=rTable;rTable=function(){const h=r1();if(RGmode!=='ranges')return h;const i=h.indexOf('</div>')+6;
- const sub=`<div class="rgsub"><button data-rg="sub" data-id="main" class="${RGsub!=='plage'&&RGsub!=='ligne'?'on':''}">Donne une main</button><button data-rg="sub" data-id="plage" class="${RGsub==='plage'?'on':''}">Plages de mains</button><button data-rg="sub" data-id="ligne" class="${RGsub==='ligne'?'on':''}">Ligne complète</button></div>`;
- return h.slice(0,i)+rRangesHand()}})();
 
+
+
+/* Onglet « Préflop » dans la barre du haut (ajouté par ce fichier : pas besoin de redéployer index.html).
+   Il ouvre la vue Table en mode ranges ; le bouton Table ouvre la table post-flop. */
+function rgNav(){requestAnimationFrame(()=>{const nav=document.querySelector('nav');if(!nav)return;let b=nav.querySelector('[data-rgnav]');
+ if(!b){const t=nav.querySelector('[data-tab="table"]');if(!t)return;b=document.createElement('button');b.dataset.tab='table';b.dataset.rgnav='1';
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/></svg>Préflop';t.after(b)}
+ const t=nav.querySelector('[data-tab="table"]:not([data-rgnav])'),on=view==='table';
+ t.classList.toggle('on',on&&RGmode!=='ranges');b.classList.toggle('on',on&&RGmode==='ranges');
+ if(on&&RGmode==='ranges'){b.setAttribute('aria-current','page');t.removeAttribute('aria-current')}else if(on){t.setAttribute('aria-current','page');b.removeAttribute('aria-current')}else b.removeAttribute('aria-current')})}
+document.addEventListener('click',ev=>{const b=ev.target.closest('nav [data-tab="table"]');if(!b)return;const m=b.dataset.rgnav?'ranges':'table';if(m!==RGmode){RGmode=m;try{localStorage.setItem('quizpoker.tbmode',m)}catch(e){}if(view==='table')setTimeout(()=>{rgR();scrollTo(0,0)},0)}},true);
+rgNav();
