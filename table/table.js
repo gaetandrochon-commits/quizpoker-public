@@ -810,6 +810,16 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if
  rTable=function(){if(RGmode==='ranges'){rgNav();return rRangesHand()}rgNav();return r0()}})();
 
 var RGt0=0,RGev=null,RGmen=null;
+/* MAÎTRISE PAR LIGNE (sa demande 2026-12-13) : une erreur = toute la ligne non maîtrisée.
+   Les réponses sur cette ligne dans les 30 min qui suivent l'erreur (il vient de voir la correction) comptent peu ;
+   la ligne revient plus tard (prochaine séance / jours suivants) pour une vraie vérification. RGM.ln[clé] = {b,d,err,n} */
+const RGTAINT=30*60e3;
+function rgLineKey(d){return d.id+'|'+(d.r==d.c?'p':d.c>d.r?'s'+d.r:'o'+d.c)}
+function rgLn(d){RGM.ln=RGM.ln||{};const k=rgLineKey(d);return RGM.ln[k]||(RGM.ln[k]={b:0,d:0,err:0,n:0})}
+function rgTainted(d){const l=rgLn(d);return l.err&&Date.now()-l.err<RGTAINT}
+function rgLineErr(d){const l=rgLn(d),now=Date.now();l.err=now;l.b=0;l.n++;l.d=now+4*3600e3}
+function rgLineOk(d,q){const l=rgLn(d),now=Date.now();l.n++;if(rgTainted(d))return;if(q>=1){l.b=Math.min(RGIV.length-1,l.b+1);l.d=now+RGIV[Math.max(2,l.b)]}else if(q<.75){rgLineErr(d)}}
+function rgQ(q){return RGd&&rgTainted(RGd)?Math.min(q,.5):q}
 /* ===== RANGES : mode « donne une main » =====
    Spot + tapis + main, toujours les mêmes boutons. Mains surtout aux frontières. Un spot à la fois jusqu'à 90 % (30 dernières), puis mélange.
    Progression : localStorage quizpoker.rgm */
@@ -829,6 +839,11 @@ function rgFront(g,r,c){const l=g[r][c];return[[r-1,c],[r+1,c],[r,c-1],[r,c+1]].
 function rgDeal(){RGt0=Date.now();RGmen=null;const pool=rgPool();if(!pool.length)return null;const now=Date.now();
  // 1) mains ratées revenues dans la séance
  const qi=RGq.findIndex(x=>x.w<=0&&pool.includes(x.id));RGq.forEach(x=>x.w--);if(qi>=0){const x=RGq.splice(qi,1)[0];return{id:x.id,r:x.r,c:x.c}}
+ // 1b) lignes à revérifier (erreur passée, plus « fraîche ») : une main frontière de la ligne
+ RGM.ln=RGM.ln||{};const dl=Object.entries(RGM.ln).filter(([k,l])=>l.d&&l.d<=now&&now-l.err>=RGTAINT&&pool.includes(k.split('|')[0]));
+ if(dl.length&&Math.random()<.5){const[k]=dl.sort((a,b)=>a[1].d-b[1].d)[0],[id,lk]=k.split('|'),g=RG[id],t=lk[0],h=+lk.slice(1),cs=t=='p'?rgCells(-1,'p'):rgCells(h,t);
+  const fr=cs.filter(([r,c],i)=>i>0&&g[cs[i-1][0]][cs[i-1][1]]!==g[r][c]||i<cs.length-1&&g[cs[i+1][0]][cs[i+1][1]]!==g[r][c]);const pk=(fr.length?fr:cs)[Math.floor(Math.random()*(fr.length||cs.length))];
+  RGM.ln[k].d=now+3600e3;return{id,r:pk[0],c:pk[1]}}
  // 2) mains dues (révision espacée)
  const due=Object.entries(RGM.it).filter(([k,v])=>v.d<=now&&pool.includes(k.split('|')[0])&&k!==(RGd&&RGd.k));
  if(due.length&&Math.random()<.4){due.sort((a,b)=>a[1].d-b[1].d);const[k]=due[0],[id,rc]=k.split('|'),[r,c]=rc.split(',').map(Number);return{id,r,c}}
@@ -864,14 +879,14 @@ function rRangesHand(){
    cells+=`<div class="rgx${fo?' f':''}${on?' on':''}${me?' me':''}${fr?' fr':''}"${fo?'':` style="background:${RGCOL[l]};color:${'NBZP'.includes(l)?'#fff':'#13202c'}"`}>${rgHand(r,x)}</div>`}
   const used=g.join('');const leg=Object.entries(RGA[base]).filter(([l])=>used.includes(l)).map(([l,n])=>`<span><i class="rgsw" style="background:${RGCOL[l]}"></i>${n}</span>`).join('')+(used.includes('W')?`<span><i class="rgsw" style="background:#fff"></i>${RGFOLD[base]}</span>`:'');
   const rn=FF.runs.find(r=>r.includes(me0))||[me0],hh=k=>{const[a,b]=k.split(',').map(Number);return rgHand(a,b)},band=rn.length>1?`${hh(rn[0])} → <b>${hh(rn[rn.length-1])}</b>`:`<b>${hh(rn[0])}</b>`;
-  h+=`<div class="rgres ${ok?'ok':'ko'}">${ok?'✓ Bonne réponse : ':'✗ Bonne réponse : '}<b>${lab}</b><div class="rgband">${L=='W'?RGFOLD[base]:RGA[base][L]} ${rgFamName(fam.h,fam.t)} : ${band}</div></div>
+  h+=`<div class="rgres ${ok?'ok':'ko'}">${ok?'✓ Bonne réponse : ':'✗ Bonne réponse : '}<b>${lab}</b>${ok&&RGev&&RGev.tainted?'<div class="rgband muted">Ligne ratée il y a peu : cette réponse compte peu, la ligne reviendra plus tard.</div>':''}<div class="rgband">${L=='W'?RGFOLD[base]:RGA[base][L]} ${rgFamName(fam.h,fam.t)} : ${band}</div></div>
    ${rgAfter(ok)}
    <div class="rggrid">${cells}</div><div class="rgleg">${leg}</div><p class="muted" style="font-size:12px;margin:6px 0 0">Ta main est entourée ; en couleur, la plage de mains où elle se trouve.</p>`}
  return h+`</div>`}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if(!b||view!=='table')return;const a=b.dataset.rg,id=b.dataset.id;
  if(a==='sub'){RGsub=id;try{localStorage.setItem(RGMK+'.sub',id)}catch(e){}rgR()}
- else if(a==='ans'&&RGd&&!RGans){RGans=id;const g=RG[RGd.id],gd=rgU(RGd.id.replace(/\d+$/,''),g[RGd.r][RGd.c]);RGev={t:Date.now(),id:RGd.id,hd:rgHand(RGd.r,RGd.c),a:id,g:gd,dt:RGt0?Date.now()-RGt0:null};if(id!=gd){rgRecord(0);rgLog()}rgR()}
- else if(a==='self'&&RGd&&RGans&&!RGmen){if(RGev)RGev.self=+id;if(+id==2){rgRecord(1);rgLog();RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}else{rgMenStart(+id);rgR()}}
+ else if(a==='ans'&&RGd&&!RGans){RGans=id;const g=RG[RGd.id],gd=rgU(RGd.id.replace(/\d+$/,''),g[RGd.r][RGd.c]);RGev={t:Date.now(),id:RGd.id,hd:rgHand(RGd.r,RGd.c),a:id,g:gd,dt:RGt0?Date.now()-RGt0:null};RGev.tainted=rgTainted(RGd);RGev.ligne=rgLineKey(RGd);if(id!=gd){rgRecord(0);rgLineErr(RGd);rgLog()}rgR()}
+ else if(a==='self'&&RGd&&RGans&&!RGmen){if(RGev)RGev.self=+id;if(+id==2){const q=rgQ(1);rgRecord(q);rgLineOk(RGd,q);if(RGev)RGev.q=q;rgLog();RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}else{rgMenStart(+id);rgR()}}
  else if(a==='menok'&&RGmen&&!RGmen.done){rgMenEnd();rgR()}
  else if(a==='mennext'&&RGmen){RGmen=null;RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}
  else if(a==='next'){RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}
@@ -922,7 +937,7 @@ function rgMenEnd(){const d=RGd,g=RG[d.id],L=g[d.r][d.c],cs=RGmen.cells,me=d.r+'
  let a=i0,b=i0;const lt=k=>{const[r,c]=cs[k].split(',').map(Number);return g[r][c]};while(a>0&&lt(a-1)==L)a--;while(b<cs.length-1&&lt(b+1)==L)b++;
  const truth=new Set(cs.slice(a,b+1)),sel=RGmen.sel,trop=[...sel].filter(k=>!truth.has(k)),oubli=[...truth].filter(k=>!sel.has(k)),ec=trop.length+oubli.length;
  Object.assign(RGmen,{done:true,truth,trop,oubli,ec});
- const q=Math.max(0,.75-.1*ec);rgRecord(q);
+ const q=rgQ(Math.max(0,.75-.1*ec));rgRecord(q);if(ec>0||RGmen.self==0)rgLineErr(d);else rgLineOk(d,q);
  // priorité proportionnelle à l'écart : chaque case fausse rapproche la prochaine révision
  const it=RGM.it[d.id+'|'+d.r+','+d.c];if(it&&ec>0){it.b=Math.max(0,it.b-ec);it.d=Date.now()+Math.round(RGIV[1]/(1+ec));RGq=RGq.filter(x=>!(x.id==d.id&&x.r==d.r&&x.c==d.c));RGq.push({id:d.id,r:d.r,c:d.c,w:Math.max(1,8-ec)});try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}}
  if(ec>0||RGmen.self==0)rgForce();
