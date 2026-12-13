@@ -1036,7 +1036,9 @@ function pcBtn(){const r=pcReste();return r>0?`<button class="pcgo wait" data-pc
  :'<button class="pcgo" data-pc="go">▶ Mini parcours<small>1 question · préflop · table · ~4 min</small></button>'}
 function pcBar(){const app=document.getElementById('app');if(!app)return;let b=document.getElementById('pcbar');
  if(!pcOn()){if(b)b.remove();if(view==='today'&&(!sess||sess.over)&&!document.getElementById('pcgo')){const g=document.createElement('div');g.id='pcgo';g.className='card';
-   const on=localStorage.getItem('quizpoker.push');g.innerHTML=pcInfo()+pcBtn()+(typeof pushPossible==='function'&&pushPossible()?`<button class="pclk" data-pc="${on?'pushoff':'push'}">${on?'🔔 Rappel à la fin du compteur · couper':'🔔 Me prévenir quand le compteur est fini'}</button>`:'');app.prepend(g)}return}
+   const on=localStorage.getItem('quizpoker.push');g.innerHTML=pcInfo()+pcBtn()+(typeof pushPossible==='function'&&pushPossible()?`<button class="pclk" data-pc="${on?'pushoff':'push'}">${on?'🔔 Rappel à la fin du compteur · couper':'🔔 Me prévenir quand le compteur est fini'}</button>`:'');app.prepend(g)}
+  // plus de série lancée à la main (son choix 2026-12-13) : l'onglet Série ne montre que le parcours
+  if(view==='today'&&(!sess||sess.over))[...app.children].forEach(c=>{if(c.id!=='pcgo'&&c.style.display!=='none')c.style.display='none'});return}
  document.getElementById('pcgo')?.remove();
  const st=(k,lab,x,tot)=>`<span class="${PC.step===k?'on':x>=tot?'ok':''}">${lab} ${x}/${tot}</span>`;
  const h=`<b>Parcours</b>${st('quiz','Quiz',PC.q.n,1)}${st('pre','Préflop',PC.pre.n,PC.pre.max)}${st('table','Table',PC.tb.n,PC.tb.max)}<button data-pc="stop" aria-label="Arrêter">✕</button>`;
