@@ -694,6 +694,7 @@ try{if(view==='table'||view==='stats'){render._force=1;render()}}catch(e){consol
    Données privées : ranges/grilles.json dans le dépôt de synchro (jamais publiées, pas dans ce fichier).
    Visible seulement sur un appareil synchronisé. Progression : localStorage quizpoker.ranges. */
 let RG=null,RGerr='',RGmode=(()=>{try{return localStorage.getItem('quizpoker.tbmode')||'table'}catch(e){return'table'}})(),RGcur=null,RGshow=false,RGlast=null,RGload=false;
+function rgR(){render._force=1;try{render()}finally{render._force=0}}
 const RGK='quizpoker.ranges5',RK13='AKQJT98765432';
 let RGP={};try{RGP=JSON.parse(localStorage.getItem(RGK))||{}}catch(e){}
 let RGF={s:[],b:[]};try{RGF=JSON.parse(localStorage.getItem(RGK+'.f'))||{s:[],b:[]}}catch(e){}
@@ -731,7 +732,7 @@ async function rgLoad(){if(RGload)return;RGload=true;
  if(!RG){try{const r=await fetch(PUB_BASE+'ranges/grilles.json',{cache:'no-store'});if(r.ok){RG=await r.json();try{localStorage.setItem(RGK+'.g',JSON.stringify(RG))}catch(e){}}}catch(e){}}
  if(!RG&&c)RG=c;if(!RG)RGerr='Ranges indisponibles pour le moment (pas de connexion ?).';
  RGC=[];if(RG)for(const id in RG){const base=id.replace(/\d+$/,''),g=RG[id];if(!RGA[base])continue;for(const L in RGA[base])for(let h=-1;h<12;h++)for(const t of h<0?['p']:['s','o']){const f=rgFamB(g,L,h,t);if(f.any&&!f.triv)RGC.push({k:id+':'+L+':'+h+t,id,base,bb:id.slice(base.length),L,h,t,name:RGA[base][L]})}}
- RGcur=rgPick();if(view==='table')render()}
+ RGcur=rgPick();if(view==='table')rgR()}
 const rgIn=c=>(!RGF.s.length||RGF.s.includes(c.base))&&(!RGF.b.length||RGF.b.includes(c.bb));
 function rgPick(){const now=Date.now(),A=RGC.filter(rgIn),L=A.filter(c=>c.k!==RGlast||A.length==1);
  const due=L.filter(c=>RGP[c.k]&&RGP[c.k].d<=now).sort((a,b)=>RGP[a.k].d-RGP[b.k].d);if(due.length)return due[0];
@@ -773,7 +774,7 @@ function rgGrade(q){const k=RGcur.k,p=RGP[k]||{b:0,n:0,ok:0},now=Date.now();p.n+
  if(q==0){p.b=0;p.d=now+RGIV[0]}else if(q==1){p.b=Math.max(1,p.b);p.d=now+RGIV[p.b]}else{p.ok++;p.b=Math.min(RGIV.length-1,p.b+1+(p.n==1?1:0));p.d=now+RGIV[p.b]}
  p.t=now;RGP[k]=p;RGlast=k;try{localStorage.setItem(RGK,JSON.stringify(RGP))}catch(e){}RGshow=false;RGcur=rgPick()}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if(!b||view!=='table')return;const a=b.dataset.rg,id=b.dataset.id;
- if(a==='mode'){RGmode=id;try{localStorage.setItem('quizpoker.tbmode',id)}catch(e){}render();return}
+ if(a==='mode'){RGmode=id;try{localStorage.setItem('quizpoker.tbmode',id)}catch(e){}rgR();return}
  if(a==='fo'){ev.preventDefault();RGF.open=!RGF.open}
  else if(a==='fs'||a==='fb'){const t=a==='fs'?'s':'b',arr=RGF[t];arr.includes(id)?arr.splice(arr.indexOf(id),1):arr.push(id);if(!RGcur||!rgIn(RGcur)||!RGshow){RGshow=false;RGcur=rgPick()}}
  else if(a==='flip'){RGshow=true;if(RGin)RGin.res='ko';rgRec(0)}
@@ -786,7 +787,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if
    else{RGin.res='ko';RGin.bad=a1<0?'?':a1==b1?hh(a1):hh(a1)+' → '+hh(b1);RGshow=true;rgRec(0)}}}
  else if(a==='g'){rgGrade(+id);scrollTo(0,0)}
  else if(a==='adv'){const A=RGC.filter(rgIn);RGcur=A.slice().sort((x,y)=>(RGP[x.k]?.d||0)-(RGP[y.k]?.d||0)).find(c=>c.k!==RGlast)||A[0];RGshow=false}
- try{localStorage.setItem(RGK+'.f',JSON.stringify(RGF))}catch(e){}render()});
+ try{localStorage.setItem(RGK+'.f',JSON.stringify(RGF))}catch(e){}rgR()});
 (function(){const st=document.createElement('style');st.textContent=`
 .rgsw2{display:flex;gap:6px;margin:0 0 10px}.rgsw2 button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}
 .rgsw2 button.on{background:var(--gold);border-color:var(--gold);color:#fff}
@@ -834,9 +835,13 @@ function rgDeal(){const pool=rgPool();if(!pool.length)return null;const now=Date
  const id=pool[Math.floor(Math.random()*pool.length)],g=RG[id],w=[];let t=0;
  for(let r=0;r<13;r++)for(let c=0;c<13;c++){const k=id+'|'+r+','+c,it=RGM.it[k];let x=rgFront(g,r,c)?6:(g[r][c]=='W'?.35:1);if(it&&it.d>now)x*=.15;if(RGd&&RGd.id==id&&RGd.r==r&&RGd.c==c)x=0;w.push([r,c,x]);t+=x}
  let z=Math.random()*t;for(const[r,c,x]of w){z-=x;if(z<=0)return{id,r,c}}return{id,r:w[0][0],c:w[0][1]}}
-function rgRecord(ok){const d=RGd,k=d.id+'|'+d.r+','+d.c,it=RGM.it[k]||{b:0,n:0,ok:0},now=Date.now();it.n++;
- if(ok){it.ok++;it.b=Math.min(RGIV.length-1,it.b+1);it.d=now+RGIV[it.b]}else{it.b=0;it.d=now+RGIV[1];RGq.push({id:d.id,r:d.r,c:d.c,w:3+Math.floor(Math.random()*3)})}
- RGM.it[k]=it;const h=RGM.h[d.id]=RGM.h[d.id]||[];h.push(ok?1:0);if(h.length>30)h.shift();try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}}
+function rgForce(){ // range mentale pas sûre : on enchaîne sur les frontières des AUTRES actions de la même ligne
+ const d=RGd,g=RG[d.id],cs=d.r==d.c?rgCells(-1,'p'):d.c>d.r?rgCells(d.r,'s'):rgCells(d.c,'o'),L=cs.map(([r,c])=>g[r][c]),me=g[d.r][d.c],out=[];
+ cs.forEach(([r,c],k)=>{if(r==d.r&&c==d.c)return;if((k>0&&L[k-1]!==L[k])||(k<L.length-1&&L[k+1]!==L[k]))out.push([r,c,L[k]===me?1:0])});
+ out.sort((a,b)=>a[2]-b[2]||Math.random()-.5);RGq=RGq.filter(x=>x.id!==d.id||x.w>0);out.slice(0,3).forEach(([r,c],i)=>RGq.push({id:d.id,r,c,w:i}))}
+function rgRecord(q){const d=RGd,k=d.id+'|'+d.r+','+d.c,it=RGM.it[k]||{b:0,n:0,ok:0},now=Date.now();it.n++;
+ if(q>=1){it.ok++;it.b=Math.min(RGIV.length-1,it.b+1);it.d=now+RGIV[it.b]}else if(q>=.75){it.ok++;it.b=Math.max(1,it.b);it.d=now+RGIV[it.b]}else{it.b=0;it.d=now+RGIV[1];RGq.push({id:d.id,r:d.r,c:d.c,w:3+Math.floor(Math.random()*3)})}
+ RGM.it[k]=it;const h=RGM.h[d.id]=RGM.h[d.id]||[];h.push(q);if(h.length>30)h.shift();try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}}
 function rRangesHand(){
  if(!RG){rgLoad();return`<div class="card"><p class="muted" style="margin:0">${RGerr||'Chargement des ranges…'}</p></div>`}
  if(!RGd){RGd=rgDeal();RGans=null}
@@ -860,14 +865,15 @@ function rRangesHand(){
   const rn=FF.runs.find(r=>r.includes(me0))||[me0],hh=k=>{const[a,b]=k.split(',').map(Number);return rgHand(a,b)},band=rn.length>1?`${hh(rn[0])} → <b>${hh(rn[rn.length-1])}</b>`:`<b>${hh(rn[0])}</b>`;
   h+=`<div class="rgres ${ok?'ok':'ko'}">${ok?'✓ Bonne réponse : ':'✗ Bonne réponse : '}<b>${lab}</b><div class="rgband">${L=='W'?RGFOLD[base]:RGA[base][L]} ${rgFamName(fam.h,fam.t)} : ${band}</div></div>
    <div class="rggrid">${cells}</div><div class="rgleg">${leg}</div><p class="muted" style="font-size:12px;margin:6px 0 0">Ta main est entourée ; en couleur, la plage de mains où elle se trouve.</p>
-   <button class="rgbig" data-rg="next">Main suivante</button>`}
+   ${ok?`<p class="rgin" style="margin-bottom:6px"><b>Et ta range mentale de cette ligne, elle était bonne ?</b></p><div class="rggr"><button class="r" data-rg="self" data-id="0">Raté<small>j'ai eu de la chance</small></button><button class="h" data-rg="self" data-id="1">Hésité<small>pas sûr</small></button><button class="s" data-rg="self" data-id="2">Range sue<small>nickel</small></button></div>`:'<button class="rgbig" data-rg="next">Main suivante</button>'}`}
  return h+`</div>`}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if(!b||view!=='table')return;const a=b.dataset.rg,id=b.dataset.id;
- if(a==='sub'){RGsub=id;try{localStorage.setItem(RGMK+'.sub',id)}catch(e){}render()}
- else if(a==='ans'&&RGd&&!RGans){RGans=id;const g=RG[RGd.id];rgRecord(id==rgU(RGd.id.replace(/\d+$/,''),g[RGd.r][RGd.c]));render()}
- else if(a==='next'){RGd=rgDeal();RGans=null;render();scrollTo(0,0)}
- else if(a==='auto'){RGauto=id==='1';try{localStorage.setItem(RGMK+'.auto',id)}catch(e){}if(!RGans){RGd=rgDeal()}render()}
- else if((a==='fs'||a==='fb')&&RGsub==='main'&&!RGans){setTimeout(()=>{RGd=rgDeal();render()},0)}});
+ if(a==='sub'){RGsub=id;try{localStorage.setItem(RGMK+'.sub',id)}catch(e){}rgR()}
+ else if(a==='ans'&&RGd&&!RGans){RGans=id;const g=RG[RGd.id];if(id!=rgU(RGd.id.replace(/\d+$/,''),g[RGd.r][RGd.c]))rgRecord(0);rgR()}
+ else if(a==='self'&&RGd&&RGans){rgRecord([.25,.75,1][+id]);if(+id<2)rgForce();RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}
+ else if(a==='next'){RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}
+ else if(a==='auto'){RGauto=id==='1';try{localStorage.setItem(RGMK+'.auto',id)}catch(e){}if(!RGans){RGd=rgDeal()}rgR()}
+ else if((a==='fs'||a==='fb')&&RGsub==='main'&&!RGans){setTimeout(()=>{RGd=rgDeal();rgR()},0)}});
 (function(){const st=document.createElement('style');st.textContent=`
 .rgkl{font-size:12px;font-weight:700;color:var(--muted);margin:8px 0 4px}.rgin{font-size:14px;margin:12px 0 8px;line-height:1.5}.rgkp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.rgkp button{min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}.rgkp button.sel{background:var(--gold);color:#fff;border-color:var(--gold)}.rgkp button.got{background:#2f8f5b;color:#fff;border-color:#2f8f5b}.rgno{background:var(--soft)!important;color:var(--ink)!important;border:1px solid var(--line)!important}
 .rgsub{display:flex;gap:6px;margin:0 0 10px}.rgsub button{flex:1;min-height:36px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:600;font-size:13px;cursor:pointer}.rgsub button.on{background:var(--soft);border-color:var(--gold);color:var(--gold)}
