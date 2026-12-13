@@ -1001,7 +1001,7 @@ function pcStop(){pcRestore();PC=null;pcSave();document.getElementById('pcbar')?
 {const n0=tbNext;tbNext=function(){if(pcOn('table')&&PC.tb.n>=PC.tb.max){clearTimeout(tbT);tbWin=false;pcEnd();return}return n0.apply(this,arguments)}}
 function pcBar(){const app=document.getElementById('app');if(!app)return;let b=document.getElementById('pcbar');
  if(!pcOn()){if(b)b.remove();if(view==='today'&&(!sess||sess.over)&&!document.getElementById('pcgo')){const g=document.createElement('div');g.id='pcgo';g.className='card';
-   g.innerHTML='<button class="pcgo" data-pc="go">▶ Mini parcours<small>1 question · préflop · table · ~4 min</small></button>';app.prepend(g)}return}
+   const on=localStorage.getItem('quizpoker.push');g.innerHTML='<button class="pcgo" data-pc="go">▶ Mini parcours<small>1 question · préflop · table · ~4 min</small></button>'+(typeof pushPossible==='function'&&pushPossible()?`<button class="pclk" data-pc="${on?'pushoff':'push'}">${on?'🔔 Rappel toutes les heures (9 h – 22 h) · couper':'🔔 Me le rappeler toutes les heures'}</button>`:'');app.prepend(g)}return}
  document.getElementById('pcgo')?.remove();
  const st=(k,lab,x,tot)=>`<span class="${PC.step===k?'on':x>=tot?'ok':''}">${lab} ${x}/${tot}</span>`;
  const h=`<b>Parcours</b>${st('quiz','Quiz',PC.q.n,1)}${st('pre','Préflop',PC.pre.n,PC.pre.max)}${st('table','Table',PC.tb.n,PC.tb.max)}<button data-pc="stop" aria-label="Arrêter">✕</button>`;
@@ -1009,18 +1009,32 @@ function pcBar(){const app=document.getElementById('app');if(!app)return;let b=d
 function pcFin(r){const m=Math.max(1,Math.round((Date.now()-r.t)/60e3)),o=document.createElement('div');o.id='pcfin';
  const nt=typeof Notification!=='undefined'&&Notification.permission==='granted'&&localStorage.getItem('quizpoker.push');
  o.innerHTML=`<div class="card"><h3 style="margin:0 0 6px">✓ Parcours terminé</h3><p style="margin:0 0 10px">${m} min · Quiz ${r.q.ok}/${r.q.n} · Préflop ${r.pre.ok}/${r.pre.n} · Table ${r.tb.ok}/${r.tb.n}</p>
- ${nt?'<p class="muted" style="margin:0 0 10px">À la prochaine notif !</p>':typeof pushOn==='function'?'<button class="rgbig" data-pc="push" style="margin-bottom:8px">🔔 Activer un rappel toutes les heures</button>':''}<button class="rgbig" data-pc="close">OK</button></div>`;document.body.appendChild(o)}
+ ${nt?'<p class="muted" style="margin:0 0 10px">À la prochaine notif !</p>':typeof pushPossible==='function'&&pushPossible()?'<button class="rgbig" data-pc="push" style="margin-bottom:8px">🔔 Activer un rappel toutes les heures</button>':''}<button class="rgbig" data-pc="close">OK</button></div>`;document.body.appendChild(o)}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-pc]');if(!b)return;const a=b.dataset.pc;
  if(a==='go')pcStart();else if(a==='stop')pcStop();else if(a==='close'){document.getElementById('pcfin')?.remove();try{render()}catch(e){}}
- else if(a==='push'&&typeof pushOn==='function')pushOn().then(ok=>{b.textContent=ok?'🔔 Rappels activés':'Notifications refusées ou indisponibles sur ce navigateur'})});
+ else if(a==='push'&&typeof pushOn==='function'){b.textContent='…';pushOn().then(ok=>{b.textContent=ok?'🔔 Rappels activés (toutes les heures, 9 h – 22 h)':'Notifications refusées ou indisponibles sur ce navigateur'})}
+ else if(a==='pushoff'){b.textContent='…';pushOff().then(()=>{b.textContent='🔕 Rappels coupés'})}});
 new MutationObserver(()=>pcBar()).observe(document.getElementById('app'),{childList:true});
 {const st=document.createElement('style');st.textContent=`#pcbar{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;font-size:12px;padding:6px 10px;margin:0 0 8px;border-radius:10px;background:#0f2a43;color:#cfe3ee;overflow:hidden}
 #pcbar span{white-space:nowrap;opacity:.7}#pcbar span.on{opacity:1;color:#fff;font-weight:800}#pcbar span.ok{opacity:.9;color:#8fd6a8}#pcbar b{color:#fff;margin-right:2px}
 #pcbar button{margin-left:auto;background:none;border:0;color:#cfe3ee;font-size:15px;padding:0 2px;cursor:pointer}
-.pcgo{width:100%;border:0;border-radius:12px;background:#00819c;color:#fff;font-weight:800;font-size:17px;padding:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}.pcgo small{font-weight:500;font-size:12px;opacity:.85}
+.pcgo{width:100%;border:0;border-radius:12px;background:#00819c;color:#fff;font-weight:800;font-size:17px;padding:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}.pcgo small{font-weight:500;font-size:12px;opacity:.85}.pclk{display:block;margin:8px auto 0;background:none;border:0;color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline}
 #pcfin{position:fixed;inset:0;background:rgba(15,42,67,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:20px}#pcfin .card{max-width:360px;width:100%}`;document.head.appendChild(st)}
 function pcHash(){if(/parcours/.test(location.hash+location.search)){try{history.replaceState(null,'',location.pathname)}catch(e){}setTimeout(pcStart,400)}}
 window.addEventListener('hashchange',pcHash);pcHash();setTimeout(pcBar,0);
+
+/* Rappels (notifications) : abonnement web push de cet appareil, rangé dans notif/abonnements/<appareil>.json du dépôt privé.
+   L'envoi est fait chaque heure par .github/workflows/rappels.yml (notif/envoyer.js). Le clic ouvre /#parcours. */
+const PCVAPID='BHo5NPw2rv2d-jwr9N5cofpy1X1mHwyfgy_wa4Rob_blNPlcW_z7cEsHrDmrNxyuaxZAASQJ7iGsthlBi0n3cBY';
+function pcB64(s){s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+const pushPossible=()=>'serviceWorker' in navigator&&'PushManager' in window&&typeof SY!=='undefined'&&SY.token&&SY.repo;
+async function pushEcrire(off){const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+ if(!sub&&!off)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pcB64(PCVAPID)});
+ await ghPut('notif/abonnements/'+RGDEV+'.json',new TextEncoder().encode(JSON.stringify({dev:RGDEV,maj:Date.now(),ua:navigator.userAgent.slice(0,80),off:!!off,sub:sub?sub.toJSON():null},null,1)),off?'Rappels coupés':'Rappels : abonnement')}
+async function pushOn(){try{if(!pushPossible())return false;if(await Notification.requestPermission()!=='granted')return false;
+ await pushEcrire(false);localStorage.setItem('quizpoker.push','1');return true}catch(e){console.warn('rappels',e);return false}}
+async function pushOff(){try{await pushEcrire(true)}catch(e){}localStorage.removeItem('quizpoker.push')}
+try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.parcours)pcStart()})}catch(e){}
 
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
