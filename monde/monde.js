@@ -134,7 +134,7 @@ function build(){const P=mvP(),E=mvEtat(P,MVS.n),own=E.own;
  const seen=Math.min(MVS.vu||0,MVS.n);for(let q=Math.max(seen,MVS.n-25);q<MVS.n;q++){const s=P[q];if(!s.k)continue;let x,z,y;if(s.l===-1){[x,z]=[-HALF+(+s.k.split(',')[0])*8+4,-HALF+(+s.k.split(',')[1])*8+4]}else{const lots=E.lots[s.k]||[],busy=lots.filter(Boolean).length,b=bio(...s.k.split(',').map(Number));[x,z]=lotPos(s.k,s.l,'CVPBH'.includes(b)&&busy>=3)}y=H(x,z)+.15;
   const r=new THREE.Mesh(new THREE.RingGeometry(s.l===-1?3.6:1.1,s.l===-1?3.9:1.35,40),new THREE.MeshBasicMaterial({color:0xf2b84b,transparent:true,side:THREE.DoubleSide,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.set(x,y,z);world.add(r);marks.push({r,t0:t})}
  return E}
-function focus(E){const P=mvP();let x=0,z=0,n=0;E.own.forEach(k=>{const [i,j]=k.split(',').map(Number);x+=-HALF+i*8+4;z+=-HALF+j*8+4;n++});x/=n;z/=n;
+function focus(E){const P=mvP();let x=0,z=0,n=0;E.own.forEach(k=>{const [i,j]=k.split(',').map(Number);x+=-HALF+i*8+4;z+=-HALF+j*8+4;n++});if(!n){x=-HALF+6*8+4;z=x;n=1}else{x/=n;z/=n}
  const d=Math.min(120,16+Math.sqrt(n)*9);ctl.target.set(x,0,z);cam.position.set(x+d*.5,d*.75,z+d*.75);ctl.update()}
 const sky=new THREE.Color(),DAY=new THREE.Color(0x87c6e8),NIGHT=new THREE.Color(0x0b1430),SUN=new THREE.Color(0xfff2d6),MOON=new THREE.Color(0x8fa8ff),v3=new THREE.Vector3();
 function loop(){if(!running)return;const now=performance.now(),dt=Math.min(.05,(now-tPrev)/1000||0);tPrev=now;t+=dt;

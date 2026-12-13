@@ -1193,7 +1193,7 @@ let MVP=null;const mvP=()=>MVP||(MVP=mvPlan());
 function mvSave(){try{localStorage.setItem(MVK,JSON.stringify(MVS))}catch(e){}}
 const mvFmt=x=>{x=Math.round(x);return x>=1e6?(x/1e6).toLocaleString('fr-FR',{maximumFractionDigits:x>=1e8?0:1})+' M€':x.toLocaleString('fr-FR')+' €'};
 function mvGain(x,why){x=Math.round(x);if(!(x>0))return[];MVS.e+=x;MVS.g+=x;const P=mvP(),a=[];
- while(MVS.n<P.length&&MVS.e>=P[MVS.n].prix){const s=P[MVS.n];MVS.e-=s.prix;MVS.v+=s.prix;MVS.n++;a.push(s.nom)}
+ a.push(...mvAchete());
  MVS.h.unshift({t:Date.now(),x,why,a:a.slice(0,30),na:a.length});MVS.h=MVS.h.slice(0,40);mvSave();mvToast(x,why,a);
  try{window.MV3D&&MV3D.refresh()}catch(e){}try{mvPanel()}catch(e){}return a}
 function mvResume(a){if(!a.length)return'';const c={};a.forEach(n=>c[n]=(c[n]||0)+1);return Object.entries(c).map(([n,k])=>k>1?k+' × '+n:n).join(', ')}
@@ -1220,9 +1220,9 @@ function mvLoad3D(){if(window.MV3D)return Promise.resolve();if(MVload)return MVl
 function mvOpen(){if(document.getElementById('mv'))return;const o=document.createElement('div');o.id='mv';
  o.innerHTML=`<div class="mvtop"><button type="button" data-mv="close" aria-label="Fermer">✕</button><b>Ma ville</b><span class="mvsolde"></span></div>
  <div class="mvmap" id="mvmap"><div class="mvload">Chargement de ta ville…</div><div class="mvctl"><button type="button" data-mv="dn" aria-label="Jour ou nuit">◐</button><button type="button" data-mv="home" aria-label="Recentrer">⌂</button></div></div>
- <div class="mvbas" id="mvbas"></div>`;document.body.appendChild(o);document.body.classList.add('mvon');
+ <div class="mvbas" id="mvbas"></div>`;document.body.appendChild(o);document.body.classList.add('mvon');MVtab='';mvAchete();
  try{history.pushState({mv:1},'')}catch(e){}mvPanel();
- mvLoad3D().then(()=>MV3D.mount(document.getElementById('mvmap'),(n,t)=>{const l=o.querySelector('.mvload');if(l)l.textContent='Chargement de ta ville… '+n+' / '+t})).then(()=>{o.querySelector('.mvload')?.remove();setTimeout(()=>{MVS.vu=MVS.n;mvSave()},1500)})
+ mvLoad3D().then(()=>MV3D.mount(document.getElementById('mvmap'),(n,t)=>{const l=o.querySelector('.mvload');if(l)l.textContent='Chargement de ta ville… '+n+' / '+t})).then(()=>{o.querySelector('.mvload')?.remove();mvPanel();setTimeout(()=>{MVS.vu=MVS.n;mvSave()},1500)})
   .catch(e=>{const l=o.querySelector('.mvload');if(l)l.textContent='Impossible de charger la 3D (connexion ?).'})}
 function mvClose(fromPop){const o=document.getElementById('mv');if(!o)return;try{window.MV3D&&MV3D.stop()}catch(e){}o.remove();document.body.classList.remove('mvon');if(!fromPop)try{history.back()}catch(e){}}
 addEventListener('popstate',()=>{if(document.getElementById('mv'))mvClose(true)});
@@ -1231,27 +1231,32 @@ function mvPanel(){const b=document.getElementById('mvbas');if(!b)return;const P
  const th=c=>window.MV3D&&c?`<img src="${MV3D.thumb(c)}" alt="">`:'';
  b.innerHTML=s?`<div class="mvnext">${th(s.c||'')}<div><small>Prochain achat automatique</small><b>${s.nom}</b><span>${mvFmt(s.prix)} · il te manque ${mvFmt(Math.max(0,s.prix-MVS.e))}</span><i><u style="width:${pc}%"></u></i></div></div>`:'<div class="mvnext"><b>Ta ville est complète !</b></div>';
  b.innerHTML+=`<div class="mvstat"><span><b>${E.own.size}</b> / ${P.filter(x=>x.l===-1).length} terrains</span><span><b>${mvFmt(MVS.v)}</b> de valeur</span><span><b>${MVS.n}</b> achats</span></div>
- <details class="mvd"><summary>Comment gagner de l'argent</summary><p>Parcours fini : <b>${mvFmt(MVGAIN.parcours)}</b> + loyers de ta ville (${mvFmt(MVGAIN.loyer*MVS.v)} en ce moment)<br>Série de 10 bonnes réponses d'affilée : <b>${mvFmt(MVGAIN.serie)}</b> (série en cours : ${MVS.s||0})<br>10 parcours dans la journée : bonus <b>${mvFmt(MVGAIN.objectif)}</b><br>Les achats se font tout seuls, dans l'ordre, dès que tu as assez.</p></details>
- <details class="mvd" id="mvshop"><summary>Catalogue et prix</summary><div class="mvcat"></div></details>
- <details class="mvd"><summary>Derniers gains</summary>${MVS.h.slice(0,12).map(h=>`<p class="mvh"><b>+${mvFmt(h.x)}</b> ${h.why}${h.na?`<br><small>🏗 ${mvResume(h.a)}${h.na>h.a.length?' …':''}</small>`:''}</p>`).join('')||'<p>Rien encore : fais un parcours !</p>'}</details>`}
+ <div class="mvtabs">${[['gagner','Gagner'],['cat','Prix'],['hist','Historique']].map(([k,n])=>`<button type="button" data-mvt="${k}" class="${MVtab===k?'on':''}">${n}</button>`).join('')}</div>`+
+ (MVtab==='gagner'?`<div class="mvd"><p>Parcours fini : <b>${mvFmt(MVGAIN.parcours)}</b> + loyers de ta ville (${mvFmt(MVGAIN.loyer*MVS.v)} en ce moment)<br>Série de 10 bonnes réponses d'affilée : <b>${mvFmt(MVGAIN.serie)}</b> (série en cours : ${MVS.s||0})<br>10 parcours dans la journée : bonus <b>${mvFmt(MVGAIN.objectif)}</b><br>Les terrains et bâtiments s'achètent et se placent tout seuls, dans l'ordre, dès que tu as assez.</p></div>`:
+  MVtab==='cat'?`<div class="mvd" id="mvshop"><div class="mvcat"></div></div>`:
+  MVtab==='hist'?`<div class="mvd">${MVS.h.slice(0,12).map(h=>`<p class="mvh"><b>+${mvFmt(h.x)}</b> ${h.why}${h.na?`<br><small>🏗 ${mvResume(h.a)}${h.na>h.a.length?' …':''}</small>`:''}</p>`).join('')||'<p>Rien encore : fais un parcours !</p>'}</div>`:'');
+ if(MVtab==='cat')mvShop();document.getElementById('mv')?.classList.toggle('mvopen',!!MVtab)}
+var MVtab='';
+function mvAchete(){const P=mvP(),a=[];while(MVS.n<P.length&&MVS.e>=P[MVS.n].prix){const s=P[MVS.n];MVS.e-=s.prix;MVS.v+=s.prix;MVS.n++;a.push(s.nom)}if(a.length)mvSave();return a}
 function mvShop(){const d=document.querySelector('#mvshop .mvcat');if(!d)return;const P=mvP(),E=mvEtat(P,MVS.n),cnt={};Object.values(E.lots).forEach(L=>L.forEach(c=>{if(c)cnt[c]=(cnt[c]||0)+1}));cnt.Y=E.yachts;cnt.G=E.ballons;
  d.innerHTML=Object.entries(MV_ITEM).sort((a,b)=>a[1][1]-b[1][1]).map(([c,[nm,p]])=>`<div class="mvit ${cnt[c]?'ok':''}">${window.MV3D?`<img src="${MV3D.thumb(c)}" alt="">`:''}<b>${nm}</b><span>${mvFmt(p)}</span><small>${cnt[c]?'× '+cnt[c]:'pas encore'}</small></div>`).join('')+
  Object.entries(MV_BIO).filter(([k])=>k!=='~'&&k!=='V').map(([k,[nm,p]])=>`<div class="mvit ter ${[...E.own].some(x=>{const [i,j]=x.split(',');return mvBio(+i,+j)===k})?'ok':''}"><b>Terrain</b><b>${nm}</b><span>dès ${mvFmt(p)}</span></div>`).join('')}
 document.addEventListener('click',e=>{if(e.target.closest('nav [data-mvnav]')){e.preventDefault();mvOpen();return}if(e.target.closest('[data-mvopen]')){document.getElementById('pcfin')?.remove();mvOpen();return}
+ const t=e.target.closest('#mv [data-mvt]');if(t){MVtab=MVtab===t.dataset.mvt?'':t.dataset.mvt;mvPanel();return}
  const b=e.target.closest('#mv [data-mv]');if(!b)return;const a=b.dataset.mv;if(a==='close')mvClose();else if(a==='dn'&&window.MV3D)b.title=MV3D.jourNuit();else if(a==='home'&&window.MV3D)MV3D.recentrer()});
-document.addEventListener('toggle',e=>{if(e.target.id==='mvshop'&&e.target.open)mvShop()},true);
 {const st=document.createElement('style');st.textContent=`#mv{position:fixed;inset:0;z-index:60;background:#0d1623;color:#eef4fb;display:flex;flex-direction:column}
-#mv .mvtop{display:flex;align-items:center;gap:10px;padding:8px 10px;background:#0f2a43}#mv .mvtop b{flex:1;font-size:17px}#mv .mvtop button{width:40px;height:40px;border:0;border-radius:10px;background:rgba(255,255,255,.1);color:#fff;font-size:18px}
+#mv .mvtop{display:flex;align-items:center;gap:10px;padding:5px 10px;background:#0f2a43}#mv .mvtop b{flex:1;font-size:17px}#mv .mvtop button{width:36px;height:36px;border:0;border-radius:10px;background:rgba(255,255,255,.1);color:#fff;font-size:18px}
 #mv .mvsolde{font-weight:800;color:#f2b84b;font-size:18px}
 #mv .mvmap{position:relative;flex:1;min-height:0;background:#87c6e8;overflow:hidden}#mv .mvmap canvas{display:block;width:100%;height:100%;touch-action:none}
 #mv .mvload{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;background:#0d1623;z-index:3}
 #mv .mvctl{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:2}#mv .mvctl button{width:40px;height:40px;border:0;border-radius:10px;background:rgba(13,22,35,.72);color:#fff;font-size:17px}
 .mvlbl{position:absolute;left:0;top:0;background:rgba(13,22,35,.82);border-radius:9px;padding:2px 9px;font-size:12px;line-height:1.25;text-align:center;pointer-events:none;white-space:nowrap;z-index:1;color:#fff}.mvlbl b{display:block}.mvlbl span{color:#f2b84b;font-weight:700}.mvlbl.nx{box-shadow:0 0 0 2px #f2b84b}
-#mv .mvbas{max-height:42vh;overflow:auto;padding:8px 12px 14px;background:#0d1623}
-#mv .mvnext{display:flex;gap:10px;align-items:center;background:#16263a;border-radius:12px;padding:8px}#mv .mvnext img{width:56px;height:56px;border-radius:8px;background:#24405e}#mv .mvnext>div{flex:1}
-#mv .mvnext small{display:block;color:#9fb2c6;font-size:12px}#mv .mvnext b{display:block;font-size:16px}#mv .mvnext span{font-size:13px;color:#cfe0f0}#mv .mvnext i{display:block;height:6px;border-radius:3px;background:#24405e;margin-top:5px;overflow:hidden}#mv .mvnext u{display:block;height:100%;background:#f2b84b}
-#mv .mvstat{display:flex;justify-content:space-between;gap:6px;margin:8px 0;font-size:13px;color:#9fb2c6}#mv .mvstat b{color:#fff}
-#mv .mvd{background:#16263a;border-radius:12px;padding:8px 10px;margin-top:6px;font-size:14px}#mv .mvd summary{font-weight:700;cursor:pointer}#mv .mvd p{margin:6px 0 0;line-height:1.45}#mv .mvh small{color:#9fb2c6}
+#mv .mvbas{max-height:24vh;overflow:auto;padding:6px 10px 10px;background:#0d1623;flex:none}#mv.mvopen .mvbas{max-height:52vh}
+#mv .mvtabs{display:flex;gap:6px}#mv .mvtabs button{flex:1;border:0;border-radius:9px;padding:7px 0;background:#16263a;color:#cfe0f0;font-size:13px;font-weight:700}#mv .mvtabs button.on{background:#f2b84b;color:#0d1623}
+#mv .mvnext{display:flex;gap:8px;align-items:center;background:#16263a;border-radius:10px;padding:6px 8px}#mv .mvnext img{width:42px;height:42px;border-radius:8px;background:#24405e}#mv .mvnext>div{flex:1}
+#mv .mvnext small{display:block;color:#9fb2c6;font-size:11px}#mv .mvnext b{display:block;font-size:14px}#mv .mvnext span{font-size:12px;color:#cfe0f0}#mv .mvnext i{display:block;height:6px;border-radius:3px;background:#24405e;margin-top:5px;overflow:hidden}#mv .mvnext u{display:block;height:100%;background:#f2b84b}
+#mv .mvstat{display:flex;justify-content:space-between;gap:6px;margin:6px 2px;font-size:12px;color:#9fb2c6}#mv .mvstat b{color:#fff}
+#mv .mvd{background:#16263a;border-radius:10px;padding:6px 10px 8px;margin-top:6px;font-size:13px}#mv .mvd summary{font-weight:700;cursor:pointer}#mv .mvd p{margin:6px 0 0;line-height:1.45}#mv .mvh small{color:#9fb2c6}
 #mv .mvcat{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin-top:8px}#mv .mvit{background:#0f2a43;border-radius:10px;padding:6px;text-align:center;font-size:12px;opacity:.6}#mv .mvit.ok{opacity:1;box-shadow:inset 0 0 0 2px #f2b84b}
 #mv .mvit img{width:100%;aspect-ratio:1;border-radius:8px;background:#24405e;display:block}#mv .mvit b{display:block;font-size:13px}#mv .mvit span{color:#f2b84b;font-weight:700;display:block}#mv .mvit small{color:#9fb2c6}
 body.mvon{overflow:hidden}
