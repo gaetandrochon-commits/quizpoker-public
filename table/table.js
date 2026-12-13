@@ -877,5 +877,61 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if
 .rgst{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.rgst td{padding:3px 4px;border-bottom:1px solid var(--line)}.rgst td+td{text-align:right}.rgst tr.cur td{color:var(--gold);font-weight:700}`;document.head.appendChild(st)})();
 (function(){const r1=rTable;rTable=function(){const h=r1();if(RGmode!=='ranges')return h;const i=h.indexOf('</div>')+6;
  const sub=`<div class="rgsub"><button data-rg="sub" data-id="main" class="${RGsub!=='plage'&&RGsub!=='ligne'?'on':''}">Donne une main</button><button data-rg="sub" data-id="plage" class="${RGsub==='plage'?'on':''}">Plages de mains</button><button data-rg="sub" data-id="ligne" class="${RGsub==='ligne'?'on':''}">Ligne complète</button></div>`;
- return h.slice(0,i)+rRangesHand()}})();
+ return h.slice(0,i)+sub+(RGsub==='plage'?h.slice(i):RGsub==='ligne'?rRangesLine():rRangesHand())}})();
 
+
+/* ===== RANGES : mode « Ligne complète » =====
+   Spot + tapis + ligne (ex. Ko = AKo, KK, KQo … K2o). On peint la ligne de haut en bas : choisir l'action, toucher la dernière main de ce bloc.
+   Correction auto main par main. Progression : localStorage quizpoker.rgl */
+const RGUC={fold:'#d5dbe2',call:'#ecc94b',shove:'#519c57',of:'#e08238',oc:'#c23f37',ob:'#8a3a22',lf:'#f3dc7a',lci:'#9aa2ae',lcs:'#14214a',lb:'#e88ab8',if:'#b8983a',ic:'#6b4426',it:'#7f5ad0',i4:'#a8743e'};
+const rgUL=u=>(RGU.find(x=>x[0]==u)||[0,u])[1],rgUT=u=>['lcs','ob','ic','it'].includes(u)?'#fff':'#13202c';
+const RGLK='quizpoker.rgl';let RGLP={};try{RGLP=JSON.parse(localStorage.getItem(RGLK))||{}}catch(e){}
+let RGLc=null,RGLs=null,RGLlast=null;
+function rgLineCells(h,t){if(t=='p')return[...Array(13)].map((_,k)=>[k,k]);const a=[];for(let o=0;o<13;o++){if(o==h)a.push([h,h]);else{const lo=Math.min(o,h),hi=Math.max(o,h);a.push(t=='s'?[lo,hi]:[hi,lo])}}return a}
+function rgLineName(h,t){return t=='p'?'Paires':RK13[h]+t}
+function rgLines(){const out=[];for(const id of rgIds()){const base=id.replace(/\d+$/,''),bb=id.slice(base.length);if((RGF.s.length&&!RGF.s.includes(base))||(RGF.b.length&&!RGF.b.includes(bb)))continue;const g=RG[id];
+ for(let h=-1;h<13;h++)for(const t of h<0?['p']:['s','o']){const cs=rgLineCells(h,t),ls=new Set(cs.map(([r,c])=>g[r][c]));if(ls.size<2)continue;out.push({k:id+'|'+h+t,id,base,bb,h,t})}}return out}
+function rgLinePick(){const L=rgLines(),now=Date.now(),A=L.filter(c=>c.k!==RGLlast||L.length==1);
+ const due=A.filter(c=>RGLP[c.k]&&RGLP[c.k].d<=now).sort((a,b)=>RGLP[a.k].d-RGLP[b.k].d);if(due.length)return due[0];
+ const nw=A.filter(c=>!RGLP[c.k]);if(nw.length)return nw[Math.floor(Math.random()*nw.length)];
+ return A.slice().sort((a,b)=>RGLP[a.k].d-RGLP[b.k].d)[0]||null}
+function rgSegs(cs,us){const o=[];let i=0;while(i<cs.length){let j=i;while(j+1<cs.length&&us[j+1]==us[i])j++;const a=rgHand(...cs[i]),b=rgHand(...cs[j]);o.push(`<span><i class="rgsw" style="background:${RGUC[us[i]]}"></i>${rgUL(us[i])} : <b>${i==j?a:a+' → '+b}</b></span>`);i=j+1}return o.join('')}
+function rRangesLine(){
+ if(!RG){rgLoad();return`<div class="card"><p class="muted" style="margin:0">${RGerr||'Chargement des ranges…'}</p></div>`}
+ if(!RGLc||!rgLines().some(c=>c.k==RGLc.k)){RGLc=rgLinePick();RGLs=null}
+ const L=rgLines(),now=Date.now();let due=0,nw=0,ok=0;L.forEach(c=>{const p=RGLP[c.k];if(!p)nw++;else if(p.d<=now)due++;else if(p.b>=3)ok++});
+ const bbs=[...new Set(rgIds().map(id=>id.match(/\d+$/)[0]))].sort((a,b)=>b-a),nf=RGF.s.length+RGF.b.length;
+ const fil=`<details class="rgf"${RGF.open?' open':''}><summary data-rg="fo">Spots et tapis : ${nf?(RGF.s.length?RGF.s.length+' spot'+(RGF.s.length>1?'s':''):'tous spots')+', '+(RGF.b.length?RGF.b.map(b=>b+' BB').join(', '):'tous tapis'):'tout'}</summary>
+  <div class="rgch">${Object.keys(RGSP).map(s=>`<button class="rgc${RGF.s.includes(s)?' on':''}" data-rg="fs" data-id="${s}">${RGSP[s][0]} · ${RGSP[s][1]}</button>`).join('')}</div>
+  <div class="rgch">${bbs.map(b=>`<button class="rgc${RGF.b.includes(b)?' on':''}" data-rg="fb" data-id="${b}">${b} BB</button>`).join('')}</div></details>`;
+ const cnt=`<div class="rgcnt"><span><b>${due}</b> à revoir</span><span><b>${nw}</b> nouvelles</span><span><b>${ok}</b> acquises</span><span><b>${L.length}</b> lignes</span></div>`;
+ const c=RGLc;if(!c)return cnt+fil+`<div class="card"><p>Aucune ligne avec ces filtres.</p></div>`;
+ if(!RGLs||RGLs.k!==c.k)RGLs={k:c.k,paint:[],act:null,res:null};
+ const st=RGLs,[f,sp]=RGSP[c.base],g=RG[c.id],cs=rgLineCells(c.h,c.t),exp=cs.map(([r,x])=>rgU(c.base,g[r][x]));
+ let h=cnt+fil+`<div class="card rgcard"><span class="rgtag">${f}</span><div class="rgspot">${sp}</div><div class="rgbb">${c.bb} BB</div><div class="rgask">Ligne <span class="rgfam">${rgLineName(c.h,c.t)}</span> : toutes les actions, de haut en bas ?</div>`;
+ const chips=cs.map(([r,x],i)=>{const u=st.res?exp[i]:st.paint[i],bad=st.res&&st.paint[i]!==exp[i];
+  return`<button class="rglc${bad?' bad':''}" data-rg="lp" data-id="${i}"${u?` style="background:${RGUC[u]};color:${rgUT(u)}"`:''}${st.res?' disabled':''}>${rgHand(r,x)}${bad?'<i>✗</i>':''}</button>`}).join('');
+ if(!st.res){const next=st.paint.length<cs.length?rgHand(...cs[st.paint.length]):'';
+  h+=`<p class="rgin">1) Choisis l'action. 2) Touche la <b>dernière main</b> qui la joue${next?` (le bloc part de <b>${next}</b>)`:''}. Recommence jusqu'en bas.</p>
+   <div class="rgpal">${RGU.map(([u,l])=>`<button data-rg="la" data-id="${u}" class="${st.act==u?'on':''}"><i class="rgsw" style="background:${RGUC[u]}"></i>${l}</button>`).join('')}</div>
+   <div class="rglin">${chips}</div><div class="rggr2"><button data-rg="lx">Effacer</button><button data-rg="lno">Je ne sais pas</button></div></div>`;return h}
+ const ok2=st.res=='ok';
+ h+=`<div class="rgres ${ok2?'ok':'ko'}">${ok2?'✓ Ligne parfaite !':'✗ Les mains marquées ✗ sont fausses'}</div><div class="rglin">${chips}</div>
+  <div class="rgleg" style="flex-direction:column;align-items:flex-start;font-size:14px;color:var(--ink)">${rgSegs(cs,exp)}</div>
+  ${!ok2&&st.paint.length==cs.length?`<p class="muted" style="font-size:13px;margin:8px 0 0">Ta réponse :</p><div class="rgleg" style="flex-direction:column;align-items:flex-start">${rgSegs(cs,st.paint)}</div>`:''}
+  <button class="rgbig" data-rg="lnext">Ligne suivante</button></div>`;return h}
+function rgLRec(ok){const k=RGLc.k,p=RGLP[k]||{b:0,n:0,ok:0},now=Date.now();p.n++;if(ok){p.ok++;p.b=Math.min(RGIV.length-1,p.b+1+(p.n==1?1:0))}else p.b=0;p.d=now+RGIV[p.b];p.t=now;RGLP[k]=p;RGLlast=k;try{localStorage.setItem(RGLK,JSON.stringify(RGLP))}catch(e){}}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if(!b||view!=='table'||RGsub!=='ligne')return;const a=b.dataset.rg,id=b.dataset.id,st=RGLs;
+ if(a==='la'&&st&&!st.res){st.act=id;render()}
+ else if(a==='lp'&&st&&!st.res&&st.act){const i=+id,c=RGLc,cs=rgLineCells(c.h,c.t);if(i<st.paint.length){st.paint.length=i}for(let k=st.paint.length;k<=i;k++)st.paint[k]=st.act;
+  if(st.paint.length==cs.length){const g=RG[c.id],ok=cs.every(([r,x],k)=>rgU(c.base,g[r][x])==st.paint[k]);st.res=ok?'ok':'ko';rgLRec(ok)}render()}
+ else if(a==='lx'&&st&&!st.res){st.paint=[];render()}
+ else if(a==='lno'&&st&&!st.res){st.res='ko';rgLRec(false);render()}
+ else if(a==='lnext'){RGLc=rgLinePick();RGLs=null;render();scrollTo(0,0)}
+ else if(a==='fs'||a==='fb'){setTimeout(()=>{if(!RGLs||!RGLs.paint.length){RGLc=null}render()},0)}});
+(function(){const st=document.createElement('style');st.textContent=`
+.rgpal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:10px}.rgpal button{display:flex;align-items:center;gap:6px;min-height:38px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:600;font-size:13px;padding:4px 8px;cursor:pointer;text-align:left}
+.rgpal button.on{border:2px solid var(--gold);background:var(--card)}
+.rglin{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:8px}.rglc{min-height:46px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:14px;cursor:pointer;position:relative}
+.rglc.bad{box-shadow:0 0 0 3px #e0573f}.rglc i{position:absolute;top:1px;right:4px;font-style:normal;font-size:11px;color:#e0573f}
+.rggr2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.rggr2 button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:700;cursor:pointer}`;document.head.appendChild(st)})();
