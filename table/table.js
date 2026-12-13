@@ -999,29 +999,34 @@ function pcStop(){pcRestore();PC=null;pcSave();document.getElementById('pcbar')?
 {const d0=rgDeal;rgDeal=function(){if(pcOn('pre')&&PC.pre.n>=PC.pre.max){pcStep('table');RGB=null}return d0.apply(this,arguments)}}
 {const j0=tbJour;tbJour=function(rue,ok){j0.apply(this,arguments);if(pcOn('table')){PC.tb.n++;if(ok)PC.tb.ok++;else PC.tb.max=Math.min(8,PC.tb.max+1);pcSave();pcBar()}}}
 {const n0=tbNext;tbNext=function(){if(pcOn('table')&&PC.tb.n>=PC.tb.max){clearTimeout(tbT);tbWin=false;pcEnd();return}return n0.apply(this,arguments)}}
+const PCOBJ=10;function pcJour(){const d0=new Date();d0.setHours(0,0,0,0);return PCH.filter(p=>p.fin>=+d0).length}
+function pcReste(){const last=PCH.length?PCH[PCH.length-1].fin:0;return last+3600e3-Date.now()}
+const pcHm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+function pcInfo(){const n=pcJour(),r=pcReste();return`<div class="pcinfo"><span class="${n>=PCOBJ?'ok':''}">Aujourd'hui <b>${n}/${PCOBJ}</b>${n>=PCOBJ?' ✓':''}</span><span>${r>0?`Prochain à <b>${pcHm(Date.now()+r)}</b> (${Math.ceil(r/60e3)} min)`:'<b>C\'est l\'heure !</b>'}</span></div>`}
 function pcBar(){const app=document.getElementById('app');if(!app)return;let b=document.getElementById('pcbar');
  if(!pcOn()){if(b)b.remove();if(view==='today'&&(!sess||sess.over)&&!document.getElementById('pcgo')){const g=document.createElement('div');g.id='pcgo';g.className='card';
-   const on=localStorage.getItem('quizpoker.push');g.innerHTML='<button class="pcgo" data-pc="go">▶ Mini parcours<small>1 question · préflop · table · ~4 min</small></button>'+(typeof pushPossible==='function'&&pushPossible()?`<button class="pclk" data-pc="${on?'pushoff':'push'}">${on?'🔔 Rappel toutes les heures (9 h – 22 h) · couper':'🔔 Me le rappeler toutes les heures'}</button>`:'');app.prepend(g)}return}
+   const on=localStorage.getItem('quizpoker.push');g.innerHTML=pcInfo()+'<button class="pcgo" data-pc="go">▶ Mini parcours<small>1 question · préflop · table · ~4 min</small></button>'+(typeof pushPossible==='function'&&pushPossible()?`<button class="pclk" data-pc="${on?'pushoff':'push'}">${on?'🔔 Rappel à la fin du compteur · couper':'🔔 Me prévenir quand le compteur est fini'}</button>`:'');app.prepend(g)}return}
  document.getElementById('pcgo')?.remove();
  const st=(k,lab,x,tot)=>`<span class="${PC.step===k?'on':x>=tot?'ok':''}">${lab} ${x}/${tot}</span>`;
  const h=`<b>Parcours</b>${st('quiz','Quiz',PC.q.n,1)}${st('pre','Préflop',PC.pre.n,PC.pre.max)}${st('table','Table',PC.tb.n,PC.tb.max)}<button data-pc="stop" aria-label="Arrêter">✕</button>`;
  if(!b){b=document.createElement('div');b.id='pcbar';app.prepend(b)}else if(app.firstChild!==b)app.prepend(b);if(b.innerHTML!==h)b.innerHTML=h}
 function pcFin(r){const m=Math.max(1,Math.round((Date.now()-r.t)/60e3)),o=document.createElement('div');o.id='pcfin';
  const nt=typeof Notification!=='undefined'&&Notification.permission==='granted'&&localStorage.getItem('quizpoker.push');
- o.innerHTML=`<div class="card"><h3 style="margin:0 0 6px">✓ Parcours terminé</h3><p style="margin:0 0 10px">${m} min · Quiz ${r.q.ok}/${r.q.n} · Préflop ${r.pre.ok}/${r.pre.n} · Table ${r.tb.ok}/${r.tb.n}</p>
- ${nt?'<p class="muted" style="margin:0 0 10px">À la prochaine notif !</p>':typeof pushPossible==='function'&&pushPossible()?'<button class="rgbig" data-pc="push" style="margin-bottom:8px">🔔 Activer un rappel toutes les heures</button>':''}<button class="rgbig" data-pc="close">OK</button></div>`;document.body.appendChild(o)}
+ o.innerHTML=`<div class="card"><h3 style="margin:0 0 6px">✓ Parcours terminé</h3><p style="margin:0 0 6px">${m} min · Quiz ${r.q.ok}/${r.q.n} · Préflop ${r.pre.ok}/${r.pre.n} · Table ${r.tb.ok}/${r.tb.n}</p>
+ <p style="margin:0 0 10px"><b>${pcJour()}/${PCOBJ}</b> aujourd'hui${pcJour()>=PCOBJ?' ✓ objectif atteint':''} · compteur relancé : prochain à <b>${pcHm(Date.now()+3600e3)}</b></p>
+ ${nt?'<p class="muted" style="margin:0 0 10px">Je te préviens quand le compteur est fini.</p>':typeof pushPossible==='function'&&pushPossible()?'<button class="rgbig" data-pc="push" style="margin-bottom:8px">🔔 Me prévenir à la fin du compteur</button>':''}<button class="rgbig" data-pc="close">OK</button></div>`;document.body.appendChild(o)}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-pc]');if(!b)return;const a=b.dataset.pc;
  if(a==='go')pcStart();else if(a==='stop')pcStop();else if(a==='close'){document.getElementById('pcfin')?.remove();try{render()}catch(e){}}
- else if(a==='push'&&typeof pushOn==='function'){b.textContent='…';pushOn().then(ok=>{b.textContent=ok?'🔔 Rappels activés (toutes les heures, 9 h – 22 h)':'Notifications refusées ou indisponibles sur ce navigateur'})}
+ else if(a==='push'&&typeof pushOn==='function'){b.textContent='…';pushOn().then(ok=>{b.textContent=ok?'🔔 Rappels activés (fin du compteur, puis chaque heure)':'Notifications refusées ou indisponibles sur ce navigateur'})}
  else if(a==='pushoff'){b.textContent='…';pushOff().then(()=>{b.textContent='🔕 Rappels coupés'})}});
 new MutationObserver(()=>pcBar()).observe(document.getElementById('app'),{childList:true});
 {const st=document.createElement('style');st.textContent=`#pcbar{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;font-size:12px;padding:6px 10px;margin:0 0 8px;border-radius:10px;background:#0f2a43;color:#cfe3ee;overflow:hidden}
 #pcbar span{white-space:nowrap;opacity:.7}#pcbar span.on{opacity:1;color:#fff;font-weight:800}#pcbar span.ok{opacity:.9;color:#8fd6a8}#pcbar b{color:#fff;margin-right:2px}
 #pcbar button{margin-left:auto;background:none;border:0;color:#cfe3ee;font-size:15px;padding:0 2px;cursor:pointer}
-.pcgo{width:100%;border:0;border-radius:12px;background:#00819c;color:#fff;font-weight:800;font-size:17px;padding:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}.pcgo small{font-weight:500;font-size:12px;opacity:.85}.pclk{display:block;margin:8px auto 0;background:none;border:0;color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline}
+.pcgo{width:100%;border:0;border-radius:12px;background:#00819c;color:#fff;font-weight:800;font-size:17px;padding:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}.pcgo small{font-weight:500;font-size:12px;opacity:.85}.pcinfo{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin:0 0 10px;color:var(--muted)}.pcinfo b{color:var(--ink)}.pcinfo .ok b{color:#2f8f5b}.pclk{display:block;margin:8px auto 0;background:none;border:0;color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline}
 #pcfin{position:fixed;inset:0;background:rgba(15,42,67,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:20px}#pcfin .card{max-width:360px;width:100%}`;document.head.appendChild(st)}
 function pcHash(){if(/parcours/.test(location.hash+location.search)){try{history.replaceState(null,'',location.pathname)}catch(e){}setTimeout(pcStart,400)}}
-window.addEventListener('hashchange',pcHash);pcHash();setTimeout(pcBar,0);
+window.addEventListener('hashchange',pcHash);pcHash();setTimeout(pcBar,0);setInterval(()=>{const e=document.querySelector('#pcgo .pcinfo');if(e)e.outerHTML=pcInfo()},30000);
 
 /* Rappels (notifications) : abonnement web push de cet appareil, rangé dans notif/abonnements/<appareil>.json du dépôt privé.
    L'envoi est fait chaque heure par .github/workflows/rappels.yml (notif/envoyer.js). Le clic ouvre /#parcours. */
