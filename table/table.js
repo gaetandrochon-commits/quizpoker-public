@@ -1096,7 +1096,7 @@ function flAdd(k,win){const f=FL[k];const up=win;f.c=win?f.c+1:0;if(f.c>f.best)f
 function flRender(k0,pop){document.querySelectorAll('nav .fl,.rgcard>.fl,.ttab>.fl').forEach(e=>e.remove());
  // une seule flamme, au même endroit dans les 2 jeux : à droite de la 1re ligne (réglages préflop / rues de la table)
  const k=RGmode==='ranges'?'pre':'tb',row=document.querySelector(k==='pre'?'#app .rgf':'#app .trues'),c=FL[k].c;
- const show=view==='table'&&row&&c>0&&!(PC&&PC.step&&PC.step!=='fin');document.body.classList.toggle('flon',!!show);
+ const bst=FL[k].best||0,show=view==='table'&&row&&(c>0||bst>0)&&!(PC&&PC.step&&PC.step!=='fin');document.body.classList.toggle('flon',!!show);
  let e=document.getElementById('flfix');if(!show){if(e)e.remove();return}
  if(!e){e=document.createElement('div');e.id='flfix';e.className='fl';e.innerHTML=`<svg viewBox="0 0 32 40" aria-hidden="true"><defs>
   <linearGradient id="flo" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3d00"/><stop offset=".55" stop-color="#ff8a00"/><stop offset="1" stop-color="#ffc400"/></linearGradient>
@@ -1104,6 +1104,9 @@ function flRender(k0,pop){document.querySelectorAll('nav .fl,.rgcard>.fl,.ttab>.
   <path class="flo" d="M16 1c2 6 9 9.5 11.5 16.5C30 25 25 39 16 39S2 31 4.5 23c1.4-4.4 4.3-6.6 5.2-10.6 2.4 2 3 4.6 3 6.8C15.4 14.6 17.4 8.6 16 1z" fill="url(#flo)"/>
   <path class="fli" d="M16 15c1.4 3.4 6.5 6.2 6.5 12C22.5 33 19.4 38 16 38s-7-3.4-7-8.6c0-3.4 1.9-5.5 3-7.6.9 1.4 1.4 2.6 1.4 4.1C15.3 22.7 16.5 19.7 16 15z" fill="url(#fli)"/>
   <text x="16" y="34" text-anchor="middle"></text></svg>`;document.body.appendChild(e)}
+ // record (son idée 2026-12-13 : défi = battre son record), sous la flamme ; flamme éteinte si série à 0
+ let rc=e.querySelector('.flrec');if(!rc){rc=document.createElement('b');rc.className='flrec';e.appendChild(rc)}
+ rc.textContent=c>0&&c>=bst?'Record !':'Rec. '+bst;rc.classList.toggle('nv',c>0&&c>=bst);e.classList.toggle('off0',c===0);
  const t=e.querySelector('text');t.textContent=c;t.setAttribute('font-size',c>99?8.5:c>9?10.5:12);
  const r=row.getBoundingClientRect();e.style.top=(r.top+scrollY+2)+'px';
  e.classList.toggle('hot',c>=5);e.title='Série en cours : '+c+' · record '+FL[k].best;
@@ -1114,13 +1117,15 @@ FL.h=FL.h||{n:0,fail:0};
 {const j0=tbJour;tbJour=function(rue,ok){const x=j0.apply(this,arguments);if(!(PC&&PC.step&&PC.step!=='fin')){if(ok)FL.h.n++;else{FL.h.fail=1;flAdd('tb',false)}try{localStorage.setItem(FLK,JSON.stringify(FL))}catch(e){}}return x}}
 {const n0=tbNew;tbNew=function(){if(FL.h.n&&!FL.h.fail&&!(PC&&PC.step&&PC.step!=='fin'))flAdd('tb',true);FL.h={n:0,fail:0};try{localStorage.setItem(FLK,JSON.stringify(FL))}catch(e){}return n0.apply(this,arguments)}}
 {const st=document.createElement('style');st.textContent=`.fl{position:absolute;right:14px;z-index:5;width:26px;height:32px;pointer-events:none}
+.fl .flrec{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:0;line-height:1;font-size:9px;font-weight:700;white-space:nowrap;color:var(--muted);letter-spacing:-.02em}
+.fl .flrec.nv{color:#ff8a00}.fl.off0 svg{opacity:.4;filter:grayscale(1);animation:none}.fl.off0 svg *{animation:none}
 .fl svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 2px 4px rgba(255,90,0,.35))}
 .fl .flo{transform-box:fill-box;transform-origin:50% 100%;animation:flo 1.15s ease-in-out infinite}
 .fl .fli{transform-box:fill-box;transform-origin:50% 100%;animation:fli .8s ease-in-out infinite alternate}
 .fl text{font:800 12px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;fill:#6b1f00}
 .fl.hot svg{animation:flglow 1.4s ease-in-out infinite}
 .fl.pop{animation:flpop .5s cubic-bezier(.3,1.6,.5,1)}
-body.flon #app .trues{padding-right:40px}body.flon #app .rgf{margin-right:40px}
+body.flon #app .trues{padding-right:40px;margin-bottom:14px}body.flon #app .rgf{margin-right:40px}
 @keyframes flo{0%,100%{transform:scale(1,1) skewX(0)}30%{transform:scale(.97,1.06) skewX(-2deg)}65%{transform:scale(1.03,.97) skewX(2deg)}}
 @keyframes fli{0%{transform:scale(1,.92) translateY(1px)}100%{transform:scale(.94,1.08)}}
 @keyframes flglow{0%,100%{filter:drop-shadow(0 2px 4px rgba(255,90,0,.4))}50%{filter:drop-shadow(0 0 9px rgba(255,170,0,.95))}}
