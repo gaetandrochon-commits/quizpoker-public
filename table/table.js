@@ -743,7 +743,7 @@ function rRanges(){
  if(!c){const nx=A.filter(c=>RGP[c.k]).sort((a,b)=>RGP[a.k].d-RGP[b.k].d)[0];
   return cnt+fil+`<div class="card rgcard" style="text-align:center"><h2>Rien à revoir pour l'instant</h2><p class="muted">${nx?'Prochaine carte '+rgWhen(RGP[nx.k].d)+'.':''}</p><button class="rgbig" data-rg="adv">Réviser quand même</button></div>`}
  const [f,s]=RGSP[c.base];
- let h=`<div class="card rgcard"><span class="rgtag">${f}</span><div class="rgspot">${s}</div><div class="rgbb">${c.bb} BB</div><div class="rgask"><i class="rgsw" style="background:${RGCOL[c.L]}"></i><b>${c.name}</b> <span class="rgfam">${rgFamName(c.h,c.t)}</span> : de … à … ?</div>`;
+ let h=`<div class="card rgcard"><span class="rgtag">${f}</span><div class="rgspot">${s}</div><div class="rgbb">${c.bb} BB</div><div class="rgask"><i class="rgsw" style="background:${RGCOL[c.L]}"></i><b>${c.name}</b> <span class="rgfam">${rgFamName(c.h,c.t)}</span> : de ${c.h<0?'??':RK13[c.h]+'?'+c.t} à ${c.h<0?'??':RK13[c.h]+'?'+c.t} ?</div>`;
  if(!RGshow)return cnt+fil+h+`<button class="rgbig" data-rg="flip">Voir la réponse</button></div>`;
  const g=RG[c.id],F=rgFam(g,c.L,c.h,c.t),bot=F.bot,inF=F.cells;let cells='';
  for(let r=0;r<13;r++)for(let x=0;x<13;x++){const l=g[r][x],fo=l=='W',on=inF.has(r+','+x);
@@ -855,5 +855,5 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if
 .rgx.me.me.me{box-shadow:inset 0 0 0 3px #e0573f,0 0 0 2px #e0573f;opacity:1;z-index:1}.rgx.fr{text-decoration:underline;text-decoration-thickness:2px}
 .rgst{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.rgst td{padding:3px 4px;border-bottom:1px solid var(--line)}.rgst td+td{text-align:right}.rgst tr.cur td{color:var(--gold);font-weight:700}`;document.head.appendChild(st)})();
 (function(){const r1=rTable;rTable=function(){const h=r1();if(RGmode!=='ranges')return h;const i=h.indexOf('</div>')+6;
- const sub=`<div class="rgsub"><button data-rg="sub" data-id="main" class="${RGsub!=='plage'?'on':''}">Donne une main</button><button data-rg="sub" data-id="plage" class="${RGsub==='plage'?'on':''}">Plages de … à …</button></div>`;
+ const sub=`<div class="rgsub"><button data-rg="sub" data-id="main" class="${RGsub!=='plage'?'on':''}">Donne une main</button><button data-rg="sub" data-id="plage" class="${RGsub==='plage'?'on':''}">Plages de mains</button></div>`;
  return h.slice(0,i)+sub+(RGsub==='plage'?h.slice(i):rRangesHand())}})();
