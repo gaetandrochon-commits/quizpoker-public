@@ -932,10 +932,10 @@ async function rgSync(){if(rgSyBusy||typeof SY==='undefined'||!SY.token||!SY.rep
   await ghPut('ranges/journal/'+RGDEV+'.json',new TextEncoder().encode(JSON.stringify(body)),'Préflop : journal')}catch(e){}rgSyBusy=false}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&rgSyT){clearTimeout(rgSyT);rgSyT=null;rgSync()}});
 function rgLineOf(d){return d.r==d.c?rgCells(-1,'p'):d.c>d.r?rgCells(d.r,'s'):rgCells(d.c,'o')}
-function rgMenStart(self){const d=RGd,cs=rgLineOf(d);RGmen={self,cells:cs.map(([r,c])=>r+','+c),sel:new Set([d.r+','+d.c]),done:false}}
-function rgMenEnd(){const d=RGd,g=RG[d.id],L=g[d.r][d.c],cs=RGmen.cells,me=d.r+','+d.c,i0=cs.indexOf(me);
- let a=i0,b=i0;const lt=k=>{const[r,c]=cs[k].split(',').map(Number);return g[r][c]};while(a>0&&lt(a-1)==L)a--;while(b<cs.length-1&&lt(b+1)==L)b++;
- const truth=new Set(cs.slice(a,b+1)),sel=RGmen.sel,trop=[...sel].filter(k=>!truth.has(k)),oubli=[...truth].filter(k=>!sel.has(k)),ec=trop.length+oubli.length;
+function rgTruth(d,cs){const g=RG[d.id],L=g[d.r][d.c],i0=cs.indexOf(d.r+','+d.c);let a=i0,b=i0;const lt=k=>{const[r,c]=cs[k].split(',').map(Number);return g[r][c]};while(a>0&&lt(a-1)==L)a--;while(b<cs.length-1&&lt(b+1)==L)b++;return new Set(cs.slice(a,b+1))}
+// on montre la BONNE bande ; il touche seulement les cases où il s'était trompé (pas de coloriage de l'erreur)
+function rgMenStart(self){const d=RGd,cells=rgLineOf(d).map(([r,c])=>r+','+c);RGmen={self,cells,truth:rgTruth(d,cells),err:new Set(),done:false}}
+function rgMenEnd(){const d=RGd,truth=RGmen.truth,err=RGmen.err,sel=new Set(RGmen.cells.filter(k=>truth.has(k)!=err.has(k)));RGmen.sel=sel;const trop=[...sel].filter(k=>!truth.has(k)),oubli=[...truth].filter(k=>!sel.has(k)),ec=trop.length+oubli.length;
  Object.assign(RGmen,{done:true,truth,trop,oubli,ec});
  const q=rgQ(Math.max(0,.75-.1*ec));rgRecord(q);if(ec>0||RGmen.self==0)rgLineErr(d);else rgLineOk(d,q);
  // priorité proportionnelle à l'écart : chaque case fausse rapproche la prochaine révision
@@ -947,10 +947,10 @@ function rgAfter(ok){
  if(!ok)return'<button class="rgbig" data-rg="next">Main suivante</button>';
  if(!RGmen)return ok?`<p class="rgin" style="margin-bottom:6px"><b>Et ta range mentale de cette ligne, elle était bonne ?</b></p><div class="rggr"><button class="r" data-rg="self" data-id="0">Raté<small>j'ai eu de la chance</small></button><button class="h" data-rg="self" data-id="1">Hésité<small>pas sûr</small></button><button class="s" data-rg="self" data-id="2">Range sue<small>nickel</small></button></div>`:'<button class="rgbig" data-rg="next">Main suivante</button>';
  const d=RGd,g=RG[d.id],base=d.id.replace(/\d+$/,''),L=g[d.r][d.c],m=RGmen;
- const chips=m.cells.map(k=>{const[r,c]=k.split(',').map(Number),on=m.sel.has(k);let cl='';if(m.done){cl=m.truth.has(k)?(on?' ok':' oubli'):(on?' trop':'')}
-  return`<div class="rgmc${on?' on':''}${cl}" data-rgmc="${k}"${on&&!m.done?` style="background:${RGCOL[L]||'#d5dbe2'}"`:m.done&&m.truth.has(k)?` style="background:${RGCOL[L]||'#d5dbe2'}"`:''}>${rgHand(r,c)}</div>`}).join('');
- if(!m.done)return`<p class="rgin" style="margin-bottom:6px"><b>Colorie ta range mentale</b> : les mains de cette ligne que tu voyais en <b>${L=='W'?RGFOLD[base]:RGA[base][L]}</b>. Glisse le doigt pour colorier ou effacer.</p>
-  <div class="rgml" id="rgml">${chips}</div><button class="rgbig" data-rg="menok">Valider ma range</button>`;
+ const chips=m.cells.map(k=>{const[r,c]=k.split(',').map(Number),t=m.truth.has(k);let cl='';if(m.done){const on=m.sel.has(k);cl=t?(on?' ok':' oubli'):(on?' trop':'')}else if(m.err.has(k))cl=' x';
+  return`<div class="rgmc${t?' on':''}${cl}" data-rgmc="${k}"${t?` style="background:${RGCOL[L]||'#d5dbe2'}"`:''}>${rgHand(r,c)}</div>`}).join('');
+ if(!m.done)return`<p class="rgin" style="margin-bottom:6px">Voici la bonne bande en <b>${L=='W'?RGFOLD[base]:RGA[base][L]}</b>. <b>Touche seulement les cases où tu t'étais trompé</b> (glisse pour en marquer plusieurs). Aucune erreur ? Valide directement.</p>
+  <div class="rgml" id="rgml">${chips}</div><button class="rgbig" data-rg="menok">Valider ${m.err.size?`(${m.err.size} erreur${m.err.size>1?'s':''})`:'(aucune erreur)'}</button>`;
  const hk=k=>{const[r,c]=k.split(',').map(Number);return rgHand(r,c)};
  const verdict=m.ec==0?'✓ Range mentale juste':`✗ ${m.ec} case${m.ec>1?'s':''} d'écart`;
  return`<div class="rgres ${m.ec==0?'ok':'ko'}">${verdict}${m.trop.length?`<div class="rgband">En trop : <b>${m.trop.map(hk).join(', ')}</b></div>`:''}${m.oubli.length?`<div class="rgband">Oubliées : <b>${m.oubli.map(hk).join(', ')}</b></div>`:''}</div>
@@ -958,13 +958,14 @@ function rgAfter(ok){
 (function(){let drag=null;
  const hit=(x,y)=>{const e=document.elementFromPoint(x,y);return e&&e.closest('[data-rgmc]')};
  const apply=c=>{if(!c||!RGmen||RGmen.done)return;const k=c.dataset.rgmc;if(drag.done.has(k))return;drag.done.add(k);
-  const d=RGd,L=RG[d.id][d.r][d.c];if(drag.on){RGmen.sel.add(k);c.classList.add('on');c.style.background=RGCOL[L]||'#d5dbe2'}else{RGmen.sel.delete(k);c.classList.remove('on');c.style.background=''}};
- document.addEventListener('pointerdown',ev=>{const c=ev.target.closest('[data-rgmc]');if(!c||!RGmen||RGmen.done)return;ev.preventDefault();drag={on:!RGmen.sel.has(c.dataset.rgmc),done:new Set()};apply(c)});
+  if(k==RGd.r+','+RGd.c)return;if(drag.on){RGmen.err.add(k);c.classList.add('x')}else{RGmen.err.delete(k);c.classList.remove('x')}
+  const bt=document.querySelector('[data-rg=menok]'),n=RGmen.err.size;if(bt)bt.textContent=`Valider ${n?`(${n} erreur${n>1?'s':''})`:'(aucune erreur)'}`};
+ document.addEventListener('pointerdown',ev=>{const c=ev.target.closest('[data-rgmc]');if(!c||!RGmen||RGmen.done)return;ev.preventDefault();drag={on:!RGmen.err.has(c.dataset.rgmc),done:new Set()};apply(c)});
  document.addEventListener('pointermove',ev=>{if(drag)apply(hit(ev.clientX,ev.clientY))});
  const end=()=>{drag=null};document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
  const st=document.createElement('style');st.textContent=`.rgml{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0 4px;touch-action:none;user-select:none;-webkit-user-select:none}
  .rgmc{min-height:42px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer}
- .rgmc.on{color:#13202c}.rgmc.trop{box-shadow:inset 0 0 0 3px #e0573f}.rgmc.oubli{box-shadow:inset 0 0 0 3px #e0573f;opacity:.75}.rgmc.ok{box-shadow:inset 0 0 0 2px #2f8f5b}`;document.head.appendChild(st)})();
+ .rgmc.on{color:#13202c}.rgmc.trop{box-shadow:inset 0 0 0 3px #e0573f}.rgmc.oubli{box-shadow:inset 0 0 0 3px #e0573f;opacity:.75}.rgmc.ok{box-shadow:inset 0 0 0 2px #2f8f5b}.rgmc{position:relative}.rgmc.x{box-shadow:inset 0 0 0 3px #e0573f}.rgmc.x::after{content:'✗';position:absolute;top:1px;right:4px;font-size:11px;color:#e0573f}`;document.head.appendChild(st)})();
 
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
