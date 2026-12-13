@@ -843,6 +843,9 @@ let RGB=null,RGlastQ=null;
 function rgBloc(pool){const now=Date.now();
  if(RGB&&pool.includes(RGB.id)){if(RGlastQ!=null){RGB.n++;if(RGlastQ<.75)RGB.len=RGB.err++?Math.min(14,Math.max(RGB.len,RGB.n+4)):Math.max(RGB.len,10)}RGlastQ=null;if(RGB.n<RGB.len)return RGB.id}
  RGlastQ=null;const prev=RGB&&RGB.id,hist=RGB?RGB.hist:[],bs=id=>id.replace(/\d+$/,'');
+ // parcours : le 1er bloc préflop porte sur le spot le plus faible (% le plus bas sur ses 30 dernières mains, + mains à revoir)
+ if(PC&&PC.step==='pre'&&!PC.faible){const sc=pool.map(id=>{const a=rgAcc(id),due=Object.entries(RGM.it).filter(([k,v])=>v.d<=now&&k.startsWith(id+'|')).length;return[id,(a.n>=5?100-a.p:25)+Math.min(30,2*due)+Math.random()]}).sort((x,y)=>y[1]-x[1]);
+  const id=sc[0][0];PC.faible=id;try{pcSave()}catch(e){}RGB={id,n:0,len:3,err:0,hist:hist.concat(id).slice(-6)};return id}
  // rotation par SPOT (BTN, SB vs BB, HU SB…) et pas seulement par tapis : jamais 2 blocs de suite sur le même spot, et on évite les 2 derniers spots
  const hb=hist.map(bs),nB=new Set(pool.map(bs)).size;let cand=pool.filter(id=>!hb.slice(-Math.min(2,nB-1)).includes(bs(id)));if(!cand.length)cand=pool.filter(id=>id!==prev);if(!cand.length)cand=pool;
  const perB={};cand.forEach(id=>{perB[bs(id)]=(perB[bs(id)]||0)+1});
