@@ -709,12 +709,13 @@ function rgAnalyse(g,L){const lines=[],bot=new Set(),add=([o,b])=>{b.forEach(x=>
  for(let h=0;h<12;h++){const s=[],o=[];for(let x=h+1;x<13;x++){s.push([h,x,g[h][x]==L]);o.push([x,h,g[x][h]==L])}
   const rs=add(rgRuns(s)),ro=add(rgRuns(o)),parts=[];if(rs.length)parts.push(rs.join(', '));if(ro.length)parts.push(ro.join(', '));if(parts.length)lines.push([RK13[h]+'x',parts.join(' · ')])}
  return{lines,bot}}
-function rgCells(h,t){if(h<0)return[...Array(13)].map((_,k)=>[k,k]);const a=[];for(let x=h+1;x<13;x++)a.push(t=='s'?[h,x]:[x,h]);return a}
-function rgFam(g,L,h,t){const cs=rgCells(h,t),bot=new Set(),parts=[];let i=0;
+function rgCells(h,t){if(h<0)return[...Array(13)].map((_,k)=>[k,k]);const a=[[h,h]];for(let x=h+1;x<13;x++)a.push(t=='s'?[h,x]:[x,h]);return a}
+function rgFam(g,L,h,t){const cs=rgCells(h,t),bot=new Set(),parts=[],runs=[];let i=0;
  while(i<cs.length){if(g[cs[i][0]][cs[i][1]]!=L){i++;continue}let j=i;while(j+1<cs.length&&g[cs[j+1][0]][cs[j+1][1]]==L)j++;
-  const a=rgHand(...cs[i]),b=rgHand(...cs[j]);parts.push(i==j?`<b>${a}</b>`:`${a} → <b>${b}</b>`);bot.add(cs[j][0]+','+cs[j][1]);i=j+1}
+  const a=rgHand(...cs[i]),b=rgHand(...cs[j]);parts.push(i==j?`<b>${a}</b>`:`${a} → <b>${b}</b>`);bot.add(cs[j][0]+','+cs[j][1]);runs.push(cs.slice(i,j+1).map(x=>x[0]+','+x[1]));i=j+1}
  const all=parts.length==1&&g[cs[0][0]][cs[0][1]]==L&&g[cs[cs.length-1][0]][cs[cs.length-1][1]]==L;
- return{any:parts.length>0,triv:all,txt:parts.join(', '),bot}}
+ const onlyP=h>=0&&runs.length==1&&runs[0].length==1&&runs[0][0]==h+','+h;
+ return{any:parts.length>0,triv:all||onlyP,txt:parts.join(', '),bot,runs,cells:new Set(runs.flat())}}
 const rgFamName=(h,t)=>h<0?'paires':RK13[h]+'x'+t;
 let RGC=[];
 async function rgLoad(){if(RGload)return;RGload=true;
@@ -744,7 +745,7 @@ function rRanges(){
  const [f,s]=RGSP[c.base];
  let h=`<div class="card rgcard"><span class="rgtag">${f}</span><div class="rgspot">${s}</div><div class="rgbb">${c.bb} BB</div><div class="rgask"><i class="rgsw" style="background:${RGCOL[c.L]}"></i><b>${c.name}</b> <span class="rgfam">${rgFamName(c.h,c.t)}</span> : de … à … ?</div>`;
  if(!RGshow)return cnt+fil+h+`<button class="rgbig" data-rg="flip">Voir la réponse</button></div>`;
- const g=RG[c.id],F=rgFam(g,c.L,c.h,c.t),bot=F.bot,inF=new Set(rgCells(c.h,c.t).map(([r,x])=>r+','+x));let cells='';
+ const g=RG[c.id],F=rgFam(g,c.L,c.h,c.t),bot=F.bot,inF=F.cells;let cells='';
  for(let r=0;r<13;r++)for(let x=0;x<13;x++){const l=g[r][x],fo=l=='W',on=inF.has(r+','+x);
   cells+=`<div class="rgx${fo?' f':''}${on?' on':''}${l==c.L&&bot.has(r+','+x)?' bt':''}"${fo?'':` style="background:${RGCOL[l]};color:${'NBZP'.includes(l)?'#fff':'#13202c'}"`}>${rgHand(r,x)}</div>`}
  const used=g.join('');
@@ -776,7 +777,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if
 .rgbig{width:100%;margin-top:14px;border:0;border-radius:12px;background:var(--gold);color:#fff;font-weight:700;font-size:16px;min-height:50px;cursor:pointer}
 .rggrid{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:2px;margin-top:12px}
 .rgx{aspect-ratio:1;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:clamp(8px,2.4vw,11px);font-weight:700;letter-spacing:-.03em;opacity:.4}
-.rgx.on{opacity:1}.rgx.bt{box-shadow:inset 0 0 0 2px #0f2a43,inset 0 0 0 3.5px #fff}.rgx.f{background:var(--soft);color:var(--muted)}.rgx.f.on{background:#fff;color:#8a97a5}
+.rgx.on{opacity:1}.rgx.bt{box-shadow:inset 0 0 0 2px #0f2a43,inset 0 0 0 3.5px #fff}.rgx.f{background:var(--soft);color:var(--muted)}.rgx.f.on{background:#fff;color:#13202c;box-shadow:inset 0 0 0 1.5px #5b6b7c}
 .rgleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:12px;color:var(--muted)}.rgleg span{display:flex;align-items:center;gap:5px}.rgleg .rgsw{width:12px;height:12px}
 .rgtxt{margin-top:10px;font-size:17px;line-height:1.5}.rgfam{font-weight:800;background:var(--soft);border-radius:6px;padding:1px 8px}
 .rggr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}.rggr button{border:0;border-radius:12px;min-height:52px;font-weight:700;font-size:15px;color:#fff;cursor:pointer}
@@ -829,13 +830,13 @@ function rRangesHand(){
  let h=stat+`<div class="card rgcard"><span class="rgtag">${f}</span><div class="rgspot">${s}</div><div class="rgbb">${d.id.match(/\d+$/)[0]} BB</div>${cards}
   <div class="rgbtn">${RGU.map(([u,l])=>`<button data-rg="ans" data-id="${u}" class="${RGans?(u==good?'good':u==RGans?'bad':'dim'):''}"${RGans?' disabled':''}>${l}</button>`).join('')}</div>`;
  if(RGans){const ok=RGans==good,lab=(RGU.find(x=>x[0]==good)||[0,good])[1];
-  const fam=d.r==d.c?{h:-1,t:'p'}:d.c>d.r?{h:d.r,t:'s'}:{h:d.c,t:'o'},L=g[d.r][d.c],inF=new Set(rgCells(fam.h,fam.t).map(([r,x])=>r+','+x));
-  let cells='';for(let r=0;r<13;r++)for(let x=0;x<13;x++){const l=g[r][x],fo=l=='W',on=inF.has(r+','+x),me=r==d.r&&x==d.c,fr=on&&rgFront(g,r,x)&&!me;
+  const fam=d.r==d.c?{h:-1,t:'p'}:d.c>d.r?{h:d.r,t:'s'}:{h:d.c,t:'o'},L=g[d.r][d.c],FF=rgFam(g,L,fam.h,fam.t),me0=d.r+','+d.c,inF=new Set(FF.runs.find(r=>r.includes(me0))||[me0]);
+  let cells='';for(let r=0;r<13;r++)for(let x=0;x<13;x++){const l=g[r][x],fo=l=='W',on=inF.has(r+','+x),me=r==d.r&&x==d.c,fr=false;
    cells+=`<div class="rgx${fo?' f':''}${on?' on':''}${me?' me':''}${fr?' fr':''}"${fo?'':` style="background:${RGCOL[l]};color:${'NBZP'.includes(l)?'#fff':'#13202c'}"`}>${rgHand(r,x)}</div>`}
   const used=g.join('');const leg=Object.entries(RGA[base]).filter(([l])=>used.includes(l)).map(([l,n])=>`<span><i class="rgsw" style="background:${RGCOL[l]}"></i>${n}</span>`).join('')+(used.includes('W')?`<span><i class="rgsw" style="background:#fff"></i>${RGFOLD[base]}</span>`:'');
-  const band=L=='W'?'':rgFam(g,L,fam.h,fam.t).txt;
-  h+=`<div class="rgres ${ok?'ok':'ko'}">${ok?'✓ Bonne réponse : ':'✗ Bonne réponse : '}<b>${lab}</b>${band?`<div class="rgband">${RGA[base][L]} ${rgFamName(fam.h,fam.t)} : ${band}</div>`:''}</div>
-   <div class="rggrid">${cells}</div><div class="rgleg">${leg}</div><p class="muted" style="font-size:12px;margin:6px 0 0">Ta main est entourée ; les mains à une frontière de sa ligne sont soulignées.</p>
+  const rn=FF.runs.find(r=>r.includes(me0))||[me0],hh=k=>{const[a,b]=k.split(',').map(Number);return rgHand(a,b)},band=rn.length>1?`${hh(rn[0])} → <b>${hh(rn[rn.length-1])}</b>`:`<b>${hh(rn[0])}</b>`;
+  h+=`<div class="rgres ${ok?'ok':'ko'}">${ok?'✓ Bonne réponse : ':'✗ Bonne réponse : '}<b>${lab}</b><div class="rgband">${L=='W'?RGFOLD[base]:RGA[base][L]} ${rgFamName(fam.h,fam.t)} : ${band}</div></div>
+   <div class="rggrid">${cells}</div><div class="rgleg">${leg}</div><p class="muted" style="font-size:12px;margin:6px 0 0">Ta main est entourée ; en couleur, la plage de mains où elle se trouve.</p>
    <button class="rgbig" data-rg="next">Main suivante</button>`}
  return h+`</div>`}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if(!b||view!=='table')return;const a=b.dataset.rg,id=b.dataset.id;
