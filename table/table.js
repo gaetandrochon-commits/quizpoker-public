@@ -1,0 +1,688 @@
+/* MODULE TABLE (essai) : chargé par index.html depuis le dépôt (table/table.js). Modifier ici = mise à jour sans redéployer. */
+/* ----- MOTEUR : lecture des cartes (force de la main, tirages, texture du board) + conditions des règles ----- */
+const TB_RG='23456789TJQKA', TB_SUITS='shdc';
+const tbRv=c=>TB_RG.indexOf(c[0])+2;
+const TB_NIV={PP_SOUS:5,QUATRIEME:8,TROISIEME:10,PP_ENTRE:15,DEUXIEME:20,TOP:30,OVERPAIRE:40,DOUBLE:50,BRELAN:60,QUINTE:70,COULEUR:80,FULL:90,CARRE:100,QF:110};
+const TB_NOMR={2:'2',3:'3',4:'4',5:'5',6:'6',7:'7',8:'8',9:'9',10:'T',11:'J',12:'Q',13:'K',14:'A'};
+function tbStraightIn(set){ // set de rangs (2..14) : y a-t-il 5 rangs consécutifs ?
+  const s=new Set(set);if(s.has(14))s.add(1);
+  for(let lo=1;lo<=10;lo++){let ok=true;for(let k=0;k<5;k++)if(!s.has(lo+k)){ok=false;break}if(ok)return true}
+  return false;
+}
+function tbWindows(){const w=[];for(let lo=1;lo<=10;lo++)w.push([lo,lo+1,lo+2,lo+3,lo+4].map(x=>x===1?14:x));return w}
+function tbBoard(board){
+  const r=board.map(tbRv), cnt={};r.forEach(x=>cnt[x]=(cnt[x]||0)+1);
+  const sc={};board.forEach(c=>sc[c[1]]=(sc[c[1]]||0)+1);
+  const maxS=Math.max(...Object.values(sc)), dist=[...new Set(r)].sort((a,b)=>b-a);
+  // quinte possible : 3 rangs différents du board dans une même fenêtre de 5
+  const quintePossible=tbWindows().some(w=>dist.filter(x=>w.includes(x)).length>=3);
+  const haute=Math.max(...r), boardDouble=dist.length<board.length, boardBrelan=Object.values(cnt).some(n=>n>=3);
+  const couleur4=maxS>=4, quinte4=tbWindows().some(w=>dist.filter(x=>w.includes(x)).length>=4);
+  const monotone=maxS>=3, tirageCouleur=maxS>=2, sec=!quintePossible&&!tirageCouleur;
+  const tex=[];
+  tex.push(TB_NOMR[haute]+'-high');
+  tex.push(maxS>=4?'4 cartes à la couleur':monotone?(board.length>3?'3 cartes à la couleur':'monotone (3-flush)'):maxS===2?'deux couleurs (flush draw possible)':'arc-en-ciel');
+  if(boardBrelan)tex.push('brelan au board');else if(boardDouble)tex.push(board.length>3?'doublette':'doublé');
+  if(quintePossible)tex.push('quinte possible (3-straight)');
+  tex.push(sec?'board sec':'board à tirages');
+  // turn : « bonne turn » pour le bluff = au-dessus des 2 plus petites cartes du flop, jamais sur une doublette
+  let turnR=0,bonneTurn=false;
+  if(board.length===4){turnR=r[3];const f=r.slice(0,3).sort((a,b)=>a-b);bonneTurn=turnR>f[1]&&!boardDouble}
+  const boardDeuxPaires=board.length-dist.length>=2&&!boardBrelan;
+  return{couleur4,quinte4,turnR,bonneTurn,boardDeuxPaires,haute,monotone,quintePossible,tirageCouleur,sec,boardDouble,boardBrelan,dist,texte:tex.join(', ')};
+}
+function tbMain(hole,board){
+  const B=tbBoard(board), all=hole.concat(board);
+  const h=hole.map(tbRv), br=board.map(tbRv), bcnt={};br.forEach(x=>bcnt[x]=(bcnt[x]||0)+1);
+  const allR=all.map(tbRv), acnt={};allR.forEach(x=>acnt[x]=(acnt[x]||0)+1);
+  const sc={};all.forEach(c=>sc[c[1]]=(sc[c[1]]||0)+1);
+  const flush=Object.values(sc).some(n=>n>=5);
+  const straight=tbStraightIn(allR);
+  let sf=false;if(flush){const s=Object.keys(sc).find(k=>sc[k]>=5);sf=tbStraightIn(all.filter(c=>c[1]===s).map(tbRv))}
+  const pp=h[0]===h[1], hi=Math.max(...h), lo=Math.min(...h), dist=B.dist;
+  const vals=Object.values(acnt).sort((a,b)=>b-a);
+  let force='rien',niveau=0,paire='',kicker=0,ppBoardDouble=false,txt='';
+  const heroIn=r=>h.includes(r);
+  if(sf){force='qf';niveau=TB_NIV.QF;txt='Quinte flush'}
+  else if(vals[0]===4&&heroIn(+Object.keys(acnt).find(k=>acnt[k]===4))){force='carre';niveau=TB_NIV.CARRE;txt='Carré'}
+  else if(vals[0]>=3&&vals[1]>=2&&!B.boardBrelan&&(pp?(bcnt[h[0]]>=1):(bcnt[h[0]]&&bcnt[h[1]]))){force='full';niveau=TB_NIV.FULL;txt='Full'}
+  else if(flush){force='couleur';niveau=TB_NIV.COULEUR;txt='Couleur'}
+  else if(straight){force='quinte';niveau=TB_NIV.QUINTE;txt='Quinte'}
+  else if(pp&&bcnt[h[0]]===1){force='brelan';niveau=TB_NIV.BRELAN;txt='Brelan (set de '+TB_NOMR[h[0]]+')'}
+  else if(!pp&&(bcnt[h[0]]===2||bcnt[h[1]]===2)){const r=bcnt[h[0]]===2?h[0]:h[1];force='brelan';niveau=TB_NIV.BRELAN;txt='Brelan de '+TB_NOMR[r]}
+  else if(!pp&&bcnt[h[0]]&&bcnt[h[1]]){force='double';niveau=TB_NIV.DOUBLE;txt='Double paire ('+TB_NOMR[hi]+' et '+TB_NOMR[lo]+')'}
+  else if(pp){
+    force='paire';ppBoardDouble=B.boardDouble;
+    const nd=dist.filter(x=>bcnt[x]<2);
+    // règle Spin pro : sur un board doublé, la paire du board est la top paire ; une paire en main au-dessus des autres cartes = 2e paire
+    if(B.boardDouble&&!B.boardBrelan&&nd.length&&h[0]>nd[0]&&!bcnt[h[0]]){ppBoardDouble=false;paire='2e';niveau=TB_NIV.DEUXIEME;txt='Paire de '+TB_NOMR[h[0]]+TB_NOMR[h[0]]+' en main = 2e paire (la paire du board compte comme 1ère paire)'}
+    else if(h[0]>dist[0]){paire='overpaire';niveau=TB_NIV.OVERPAIRE;txt='Overpaire ('+TB_NOMR[h[0]]+TB_NOMR[h[0]]+')'}
+    else if(h[0]<dist[dist.length-1]){paire='pp_sous';niveau=TB_NIV.PP_SOUS;txt='Paire de '+TB_NOMR[h[0]]+' en main, sous tout le board'}
+    else{paire='pp_entre';niveau=TB_NIV.PP_ENTRE;txt='Paire de '+TB_NOMR[h[0]]+' en main, sous la top carte'}
+    if(B.boardDouble&&ppBoardDouble)txt+=' (board doublé)';
+  }
+  else if(bcnt[h[0]]||bcnt[h[1]]){
+    const r=bcnt[h[0]]?h[0]:h[1], k=r===h[0]?h[1]:h[0];
+    // règle Spin pro : la paire du board (doublette) compte comme 1ère paire (si vilain a la carte, il a brelan)
+    const dbl=B.boardDouble&&!B.boardBrelan, idx=dbl?dist.filter(x=>bcnt[x]<2).indexOf(r)+1:dist.indexOf(r);
+    force='paire';kicker=k;paire=['top','2e','3e','4e'][idx];niveau=[TB_NIV.TOP,TB_NIV.DEUXIEME,TB_NIV.TROISIEME,TB_NIV.QUATRIEME][idx];
+    txt=['Top paire','2e paire','3e paire','4e paire'][idx]+' ('+TB_NOMR[r]+'), kicker '+TB_NOMR[k];
+    if(dbl)txt+=' (la paire du board compte comme 1ère paire)';
+  }
+  else{txt='Hauteur '+(hi===14?'As':TB_NOMR[hi])}
+  // tirages (seulement si la main n'est pas déjà quinte / couleur)
+  let fd=false,bdfd=false;
+  if(niveau<TB_NIV.QUINTE||force==='brelan'||force==='double'){
+    for(const s of TB_SUITS){const n=sc[s]||0,inH=hole.filter(c=>c[1]===s).length;
+      if(!flush&&n===4&&inH>=1)fd=true;
+      if(!flush&&n===3&&inH>=1)bdfd=true;}
+  }
+  let outs=0;
+  if(!straight){for(let x=2;x<=14;x++){if(allR.includes(x))continue;if(tbStraightIn(allR.concat([x])))outs++}}
+  // une carte qui ne complète qu'avec les 4 cartes du board ne compte pas (impossible au flop, garde-fou)
+  const oesd=outs>=2, gutshot=outs===1;
+  const bset=new Set(br);
+  const bdsd=!straight&&!oesd&&!gutshot&&tbWindows().some(w=>{const inW=new Set(allR.filter(x=>w.includes(x)));return inW.size>=3&&h.some(x=>w.includes(x)&&!bset.has(x))});
+  const oc=h.filter(x=>x>B.haute).length;
+  if(fd||board.length>3)bdfd=false;
+  const monster=fd&&(oesd||(gutshot&&oc>=1)||oc>=2);
+  const m111=bdfd&&bdsd&&oc>=1;
+  const tir=[];if(monster)tir.push('monster draw');if(fd)tir.push('flushdraw');if(oesd)tir.push('OESD');if(gutshot)tir.push('gutshot');
+  if(!fd&&!oesd&&!gutshot&&niveau===0&&oc)tir.push(oc===2?'2 overcards':'1 overcard');
+  if(m111&&niveau===0)tir.push('méthode 1-1-1');
+  const texte=txt+(tir.length?' + '+tir.join(', '):'');
+  return Object.assign({},B,{force,niveau,paire,kicker,as:h.includes(14),hauteur:hi,fd,oesd,gutshot,tirage:fd||oesd||gutshot,monster,oc,bdfd,bdsd,m111,ppBoardDouble,texteMain:texte,texteBoard:B.texte});
+}
+/* conditions des règles : petit langage sûr (pas d'eval) */
+function tbEval(expr,vars){
+  const toks=[];const re=/\s*(&&|\|\||==|!=|>=|<=|[()!<>]|'[^']*'|-?\d+(?:\.\d+)?|[A-Za-z_][\w]*)/y;
+  let m,i=0;re.lastIndex=0;
+  while(re.lastIndex<expr.length){const p=re.lastIndex;m=re.exec(expr);if(!m){if(/^\s*$/.test(expr.slice(p)))break;throw new Error('condition illisible : '+expr)}toks.push(m[1])}
+  const peek=()=>toks[i], next=()=>toks[i++];
+  const val=t=>{
+    if(t==='true')return true;if(t==='false')return false;
+    if(/^'/.test(t))return t.slice(1,-1);
+    if(/^-?\d/.test(t))return +t;
+    if(t in TB_NIV)return TB_NIV[t];
+    if(t in vars)return vars[t];
+    throw new Error('mot inconnu dans une règle : '+t);
+  };
+  function prim(){const t=next();if(t==='('){const v=or();next();return v}if(t==='!')return !prim();return val(t)}
+  function cmp(){let a=prim();const op=peek();if(['==','!=','>=','<=','>','<'].includes(op)){next();const b=prim();
+    return op==='=='?a===b:op==='!='?a!==b:op==='>='?a>=b:op==='<='?a<=b:op==='>'?a>b:a<b}return a}
+  function and(){let a=cmp();while(peek()==='&&'){next();const b=cmp();a=a&&b}return a}
+  function or(){let a=and();while(peek()==='||'){next();const b=and();a=a||b}return a}
+  return !!or();
+}
+function tbJuge(spot,vars){
+  for(const e of spot.exclure||[])if(tbEval(e.si,vars))return{exclu:e.raison};
+  const fill=t=>t.replace(/\{(\w+)\}/g,(_,n)=>n==='haute'?TB_NOMR[vars.haute]:n==='psb'?String(vars.psb).replace('.',','):(vars[n]??''));
+  for(let k=0;k<spot.regles.length;k++){const r=spot.regles[k];if(tbEval(r.si,vars)){
+    const o={action:r.action,regle:k,pourquoi:fill(r.pourquoi)};if(r.aussi&&(!r.aussiSi||tbEval(r.aussiSi,vars))){o.aussi=r.aussi;if(r.aussiPq)o.pourquoi+=' '+fill(r.aussiPq)} // autres réponses acceptées (aussiSi = seulement si)
+    if(r.difficile){const ok=tbEval(r.difficile.si,vars);if(ok||r.difficile.sinon)o.dif={action:ok?r.difficile.action:r.difficile.sinon,pourquoi:fill(r.difficile.pourquoi)}}
+    return o}}
+  return{exclu:'Aucune règle ne couvre ce cas.'};
+}
+/* ranges préflop : « 22+, A2s+, K9o+, QJ » */
+function tbRange(str){
+  const set=new Set();const R='23456789TJQKA';
+  for(let t of (str||'').split(',')){t=t.trim();if(!t)continue;
+    const plus=t.endsWith('+');if(plus)t=t.slice(0,-1);
+    const a=t[0],b=t[1],suf=t[2]||'';
+    if(a===b){const i=R.indexOf(a);for(let j=i;j<(plus?13:i+1);j++)set.add(R[j]+R[j]);continue}
+    const ia=R.indexOf(a),ib=R.indexOf(b);
+    for(let j=ib;j<(plus?ia:ib+1);j++){if(suf!=='o')set.add(a+R[j]+'s');if(suf!=='s')set.add(a+R[j]+'o')}
+  }
+  return set;
+}
+function tbClasse(c1,c2){const R='23456789TJQKA';let a=c1,b=c2;if(R.indexOf(a[0])<R.indexOf(b[0]))[a,b]=[b,a];
+  return a[0]===b[0]?a[0]+b[0]:a[0]+b[0]+(a[1]===b[1]?'s':'o')}
+/* ----- TABLE : tirage des donnes, rendu de la table, correction, signalements ----- */
+const TBK='quizpoker.table';const TB_VER='13/12 14:20';
+let TB=(()=>{try{return JSON.parse(localStorage.getItem(TBK))||{}}catch(e){return{}}})();
+TB.f=TB.f||[];if(TB.niv===undefined)TB.niv=TB.dur?2:0;TB.dur=TB.niv===2;if(TB.auto===undefined)TB.auto=true;TB.st=TB.st||{};TB.rep=TB.rep||[];
+let TBR=(()=>{try{return JSON.parse(localStorage.getItem(TBK+'.regles'))}catch(e){return null}})();
+let tbNote='',tbPli=false,tbFbAnim=false,tbRz=false,tbErr='',tbLoaded=0,tbRepOpen=false,tbMsg='',tbWin=false,tbAnim=false,tbT=null;
+const tbSave=()=>{try{localStorage.setItem(TBK,JSON.stringify(TB))}catch(e){}};
+async function tbLoad(){
+  tbLoaded=Date.now();
+  try{
+    let j=null;
+    if(typeof SY!=='undefined'&&SY.token&&SY.repo){const r=await gh('table/regles.json',{raw:true});if(r)j=await r.json()}
+    if(!j){try{const r=await fetch('https://raw.githubusercontent.com/gaetandrochon-commits/quizpoker-public/main/table/regles.json',{cache:'no-store'});if(r.ok)j=await r.json()}catch(e){}}
+    if(!j){const r=await fetch('contenu/table.json',{cache:'no-store'});if(r.ok)j=await r.json()}
+    if(j&&Array.isArray(j.spots)){TBR=j;tbErr='';if(typeof tbJrInit==='function')tbJrInit();try{localStorage.setItem(TBK+'.regles',JSON.stringify(j))}catch(e){}}
+    else if(!TBR)tbErr='Règles introuvables.';
+  }catch(e){if(!TBR)tbErr='Règles non chargées : '+e.message}
+  if(view==='table')render();
+}
+const tbRnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+const tbPick=a=>a[tbRnd(a.length)];
+const tbR1=x=>Math.round(x*2)/2; // au demi-BB
+const tbFmt=x=>(Math.round(x*100)/100).toString().replace('.',',');
+function tbDeck(){const d=[];for(const r of TB_RG)for(const s of TB_SUITS)d.push(r+s);for(let i=d.length-1;i>0;i--){const j=tbRnd(i+1);[d[i],d[j]]=[d[j],d[i]]}return d}
+const tbRangeCache={};
+function tbHole(deck,rangeName){
+  const str=(TBR.ranges||{})[rangeName]||TBR.ranges.toutes;
+  const set=tbRangeCache[str]||(tbRangeCache[str]=tbRange(str));
+  for(let k=0;k<300;k++){const i=tbRnd(deck.length);let j=tbRnd(deck.length-1);if(j>=i)j++;
+    if(set.has(tbClasse(deck[i],deck[j]))){const h=[deck[i],deck[j]];[i,j].sort((a,b)=>b-a).forEach(x=>deck.splice(x,1));return h}}
+  return deck.splice(0,2);
+}
+const TB_POS=['BTN','SB','BB'];
+/* une donne : sièges, récit préflop, pot, stacks, cartes */
+function tbScenario(kind){
+  const deck=tbDeck(), P={};TB_POS.forEach(p=>P[p]={pos:p,stack:tbR1(8+tbRnd(35)/2),inv:0,st:'in',act:''});
+  const L=[];let hero,vil,pot,potType='relance',rangeN,adv=1,profil=tbPick(['passif','agressif']),flop=[];
+  const pay=(p,x)=>{P[p].inv=x};
+  const fold=p=>{P[p].st='fold';L.push(p+' se couche')};
+  if(kind==='cbet_ip'||kind==='raise_cbet'){
+    const v=tbRnd(4);
+    if(v===0){hero='BTN';vil='BB';L.push('BTN (toi) raise 2 BB');pay('SB',.5);fold('SB');pay('BTN',2);pay('BB',2);L.push('BB call');rangeN='ouvre'}
+    else if(v===1){hero='BTN';vil='SB';L.push('BTN (toi) raise 2 BB');pay('BTN',2);pay('SB',2);L.push('SB call');pay('BB',1);fold('BB');rangeN='ouvre'}
+    else if(v===2){hero='BB';vil='SB';fold('BTN');L.push('SB limp');L.push('BB (toi) raise 3 BB');L.push('SB call');pay('SB',3);pay('BB',3);rangeN='ouvre'}
+    else{hero='BTN';vil='BB';L.push('BTN (toi) limp');pay('SB',.5);fold('SB');L.push('BB check');pay('BTN',1);pay('BB',1);potType='limpe';rangeN='limp'} // l'initiative va au limper BTN (investi volontairement)
+    flop.push(vil+' check');P[vil].act='Check';
+  }else if(kind==='cbet_3w'){ // 3-way : je suis BTN, les 2 blindes checkent
+    hero='BTN';vil='SB';
+    if(tbRnd(2)){L.push('BTN (toi) raise 2 BB');L.push('SB call');L.push('BB call');TB_POS.forEach(p=>pay(p,2));rangeN='ouvre'}
+    else{potType='limpe';L.push('BTN (toi) limp');L.push('SB complète');L.push('BB check');TB_POS.forEach(p=>pay(p,1));rangeN='limp'}
+    flop.push('SB check');flop.push('BB check');P.SB.act='Check';P.BB.act='Check';
+  }else if(kind==='vs_cbet'){ // vilain a relancé préflop, je call, il CBET
+    const v=tbRnd(4);
+    if(v===0){hero='BB';vil='BTN';L.push('BTN raise 2 BB');pay('SB',.5);fold('SB');L.push('BB (toi) call');pay('BTN',2);pay('BB',2);rangeN='defend';flop.push('BB (toi) check')}
+    else if(v===1){hero='SB';vil='BTN';L.push('BTN raise 2 BB');L.push('SB (toi) call');pay('BTN',2);pay('SB',2);pay('BB',1);fold('BB');rangeN='defend';flop.push('SB (toi) check')}
+    else if(v===2){hero='BB';vil='SB';fold('BTN');L.push('SB raise 2 BB');L.push('BB (toi) call');pay('SB',2);pay('BB',2);rangeN='defend'}
+    else{hero='SB';vil='BB';fold('BTN');L.push('SB (toi) limp');L.push('BB raise 3 BB');L.push('SB (toi) call');pay('SB',3);pay('BB',3);rangeN='limp';flop.push('SB (toi) check')}
+  }else if(kind==='vs_donk'){ // j'ai relancé préflop, vilain call puis mise le premier
+    const v=tbRnd(3);
+    if(v===0){hero='BTN';vil='BB';L.push('BTN (toi) raise 2 BB');pay('SB',.5);fold('SB');pay('BTN',2);pay('BB',2);L.push('BB call');rangeN='ouvre'}
+    else if(v===1){hero='BTN';vil='SB';L.push('BTN (toi) raise 2 BB');pay('BTN',2);pay('SB',2);L.push('SB call');pay('BB',1);fold('BB');rangeN='ouvre'}
+    else{hero='BB';vil='SB';fold('BTN');L.push('SB limp');L.push('BB (toi) raise 3 BB');L.push('SB call');pay('SB',3);pay('BB',3);rangeN='ouvre'}
+  }else{ // donk : je parle en premier, sans être l'agresseur
+    adv=tbRnd(2)?1:2;
+    if(adv===1){const v=tbRnd(3);
+      if(v===0){hero='BB';vil='BTN';L.push('BTN raise 2 BB');pay('SB',.5);fold('SB');L.push('BB (toi) call');pay('BTN',2);pay('BB',2);rangeN='defend'}
+      else if(v===1){hero='SB';vil='BTN';L.push('BTN raise 2 BB');L.push('SB (toi) call');pay('BTN',2);pay('SB',2);pay('BB',1);fold('BB');rangeN='defend'}
+      else{hero='SB';vil='BB';fold('BTN');L.push('SB (toi) limp');L.push('BB raise 3 BB');L.push('SB (toi) call');pay('SB',3);pay('BB',3);rangeN='limp'}
+    }else{
+      vil='BTN';hero=tbRnd(2)?'SB':'BB';
+      if(tbRnd(2)){potType='limpe';L.push('BTN limp');L.push('SB '+(hero==='SB'?'(toi) ':'')+'complète');L.push('BB '+(hero==='BB'?'(toi) ':'')+'check');TB_POS.forEach(p=>pay(p,1));rangeN=hero==='SB'?'limp':'toutes'}
+      else{L.push('BTN raise 2 BB');L.push('SB '+(hero==='SB'?'(toi) ':'')+'call');L.push('BB '+(hero==='BB'?'(toi) ':'')+'call');TB_POS.forEach(p=>pay(p,2));rangeN='defend'}
+      if(hero==='BB'){flop.push('SB check');P.SB.act='Check'}
+    }
+  }
+  pot=TB_POS.reduce((a,p)=>a+P[p].inv,0);
+  // stacks : contre 1 joueur au donk, on fixe nettement sous ou au-dessus de 2 PSB
+  if(kind==='donk'&&adv===1){
+    const short=tbRnd(2)===0, psb=short?0.6+tbRnd(14)/10:2.1+tbRnd(40)/10;
+    const eff=Math.max(1,tbR1(psb*pot));P[hero].stack=eff+P[hero].inv;P[vil].stack=eff+P[vil].inv+tbR1(tbRnd(12));if(tbRnd(2))[P[hero].stack,P[vil].stack]=[P[vil].stack,P[hero].stack];
+  }
+  TB_POS.forEach(p=>{P[p].stack=Math.max(P[p].stack,P[p].inv+3)});
+  let mise=0;
+  if(kind==='vs_cbet'||kind==='vs_donk'){ // sizing de vilain : petit (≤ 1,5 BB) ou gros (≥ 1,51 BB)
+    // répartition réaliste : surtout 1 ou 1,5 BB, parfois plus, rarement beaucoup plus
+    const t=tbRnd(100);mise=t<32?1:t<62?1.5:t<66?1.25:t<78?2:t<88?tbPick([2.5,3]):Math.max(3.5,tbR1(pot*(0.75+tbRnd(4)/8)));
+    P[vil].stack=Math.max(P[vil].stack,P[vil].inv+mise+2);P[hero].stack=Math.max(P[hero].stack,P[hero].inv+mise+1);P[vil].bet=mise;P[vil].act='Mise';
+    flop.push(vil+' mise '+tbFmt(mise)+' BB'+(kind==='vs_donk'?' (donkbet)':''));
+  }
+  const hole=tbHole(deck,rangeN);flop=[...flop];const board=deck.splice(0,3);
+  const live=TB_POS.filter(p=>P[p].st!=='fold'&&p!==hero);
+  // stack effectif : à 2 = le plus petit ; à 3 = (plus petit + 2e plus petit + 1) / 2
+  const st=[hero,...live].map(p=>P[p].stack-P[p].inv).sort((a,b)=>a-b);
+  // si c'est moi le plus petit stack : c'est lui le stack effectif (sa règle, 2026-12-13)
+  const moi=P[hero].stack-P[hero].inv,effB=st.length>2&&moi>st[0]?(st[0]+st[1]+1)/2:st[0];
+  return{kind,P,hero,vil,L,flop,pot,mise,potType,adv:live.length,profil,hole,board,effB,psb:Math.round(effB/pot*10)/10};
+}
+function tbVars(d){const m=tbMain(d.hole,d.board);return Object.assign(m,{misePct:d.misePct||0,turnNom:m.turnR?TB_NOMR[m.turnR]:'',adv:d.adv,pot:d.potType,profil:d.profil,psb:d.psb,mise:d.mise||0,stackMise:d.mise?Math.round(d.effB/d.mise*10)/10:99})}
+const tbRegles=sp=>sp.reglesDe?Object.assign({},sp,{exclure:(TBR.spots.find(x=>x.id===sp.reglesDe)||sp).exclure,regles:(TBR.spots.find(x=>x.id===sp.reglesDe)||sp).regles}):sp;
+// spots où je me trompe le plus = tirés plus souvent (taux lissé : (ok+1)/(n+2), poids de 0,5 à 3)
+const tbTaux=id=>{const x=TB.st[id]||{ok:0,ko:0};return(x.ok+1)/(x.ok+x.ko+2)};
+// erreurs par règle (spot + action + type de main) : TB.rk[spot][n° de règle] = {ok,ko}
+/* questions du quiz ratées → leurs spots et règles reviennent plus souvent (lien dans regles.json « questions ») */
+function tbQErr(){const o={};if(!TBR||!TBR.questions||typeof S==='undefined')return o;
+  Object.entries(TBR.questions).forEach(([id,m])=>{if(id[0]==='_')return;const q=S.questions.find(x=>x.id===id);if(!q)return;const n=(q.ok||0)+(q.ko||0);if(!n)return;
+    const e=(q.ko||0)/(n+1);if(!e)return;Object.entries(m).forEach(([sp,rs])=>{const z=o[sp]=o[sp]||{tout:0,r:{}};if(!rs.length)z.tout+=e;else rs.forEach(i=>z.r[i]=(z.r[i]||0)+e)})});return o}
+function tbRegleCible(sp){const R=tbRegles(sp).regles,st=(TB.rk||{})[sp.id]||{},qe=tbQErr()[sp.id]||{tout:0,r:{}};
+  const w=R.map((r,i)=>{const x=st[i]||{ok:0,ko:0};return .3+4*x.ko/(x.ok+x.ko+1)+3*(qe.r[i]||0)});
+  let t=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<w.length;i++){t-=w[i];if(t<=0)return i}return w.length-1}
+function tbPickW(a){const qe=tbQErr();const w=a.map(id=>{const z=qe[id];return .5+2.5*(1-tbTaux(id))+(z?1.5*Math.min(1,z.tout+Object.values(z.r).reduce((x,y)=>x+y,0)):0)});let r=Math.random()*w.reduce((x,y)=>x+y,0);for(let i=0;i<a.length;i++){r-=w[i];if(r<=0)return a[i]}return a[a.length-1]}
+// main ratée : elle revient quelques donnes plus tard (mêmes cartes)
+// la main telle qu'elle a commencé (pour « Rejouer » : on repart du flop)
+function tbDebut(d){const c=JSON.parse(JSON.stringify(d));delete c.debut;return c}
+function tbFile(d){const k=x=>x.spot+x.hole.join('')+x.board.join('');TB.file=(TB.file||[]).filter(x=>k(x.d)!==k(d));TB.file.push({d:JSON.parse(JSON.stringify(d)),n:3+tbRnd(3)});if(TB.file.length>12)TB.file.shift()}
+function tbNew(){
+  if(!TBR)return;
+  const ids=tbIds();
+  if(TB.file&&TB.file.length){TB.file.forEach(x=>x.n--);const i=TB.file.findIndex(x=>x.n<=0&&ids.includes(x.d.spot)&&TBR.spots.some(s=>s.id===x.d.spot));
+    if(i>=0){TB.d=TB.file.splice(i,1)[0].d;TB.d.revient=true;TB.d.debut=tbDebut(TB.d);TB.ans=null;tbRepOpen=false;tbMsg='';tbSave();return}}
+  const direct=ids.filter(id=>{const s=TBR.spots.find(x=>x.id===id);return !(s&&s.avant&&ids.includes(s.avant))});
+  const tDir=ids.filter(id=>{const s=TBR.spots.find(x=>x.id===id);return s&&s.turn&&!direct.includes(id)});
+  // équilibre des rues (son choix 2026-12-13) : sur les 40 dernières décisions, autant de turn que de flop.
+  // La plupart des turns partent du flop (main qui continue, flop compté) ; si la turn reste en retard, la donne commence directement à la turn.
+  const rh=(TB.rh||[]).slice(-40),nF=rh.filter(x=>x==='Flop').length,nT=rh.filter(x=>x==='Turn').length;
+  const tDirect=tDir.length&&nF-nT>=3, tViaFlop=tDir.length&&!tDirect&&nT<nF+2&&Math.random()<.4;
+  const pid=tbPickW(tDirect||tViaFlop?tDir:direct.length?direct:ids);let spot=TBR.spots.find(s=>s.id===pid)||TBR.spots[0];
+  // spot qui suit un autre (1C après 1A) coché seul : je joue quand même ma mise d'abord (non comptée), puis vilain relance
+  let apres=null;if(spot.avant&&!spot.turn&&!ids.includes(spot.avant)){apres=spot;spot=TBR.spots.find(s=>s.id===apres.avant)}
+  // donne turn avec le Flop coché aussi (son choix 2026-12-13) : je joue d'abord le flop (main qui continue, coup non compté), puis la turn
+  let versT=null;if(!tDirect&&spot.turn&&spot.avant&&ids.includes(spot.avant)){versT=spot;spot=TBR.spots.find(s=>s.id===versT.avant)}
+  const contT=a=>versT.turn==='barrel'?(a!=='check'&&a!=='tapis'&&a!=='fold'):versT.turn==='vs_barrel'?a==='call':a==='check';
+  const target=tbPick(apres?spot.actions.filter(a=>a.id!=='check'):spot.actions).id;let best=null;
+  // une fois sur deux : je vise la règle précise (action + type de main) où je me trompe le plus
+  // règle à fréquence imposée (champ « freq » dans regles.json, ex. monster draw en 2A : son choix)
+  let force=-1;if(!apres&&!versT)(tbRegles(spot).regles||[]).forEach((r,i)=>{if(force<0&&r.freq&&Math.random()<r.freq)force=i});
+  const cible=force>=0?force:!apres&&!versT&&Math.random()<.5?tbRegleCible(spot):-1;
+  // flop : 15 % des donnes sur board monotone (3-flush) pour tester les petits pièges (son choix)
+  const piege=!spot.turn&&!apres&&!versT&&Math.random()<.15;
+  for(let k=0,K=force>=0?4000:800;k<K;k++){
+    const d=spot.turn?tbTurnDirect(spot):tbScenario(spot.scenario);if(!d)continue;const v=tbVars(d);
+    if(piege&&k<600&&!v.monotone)continue;
+    if(spot.avant){const pre=TBR.spots.find(s=>s.id===spot.avant);const j0=tbJuge(pre,v);if(j0.exclu||j0.action==='check')continue;d.pre=j0.action}
+    const j=tbJuge(tbRegles(spot),v);if(j.exclu)continue;
+    if(apres){if(j.action==='check'||j.action==='tapis'||tbJuge(tbRegles(apres),v).exclu)continue}
+    if(versT){if(!contT(j.action))continue;d.spot=spot.id;d.j=j;best=d;break}
+    d.spot=spot.id;d.j=j;
+    if(cible>=0?j.regle===cible:j.action===target){best=d;break}
+    if(!best)best=d;
+  }
+  if(!best){tbErr='Impossible de tirer une donne pour '+spot.id;return}
+  const d=best;
+  if(spot.scenario==='raise_cbet')tbRaise(d,d.pre);
+  // coup qui continue : si le spot suivant (ex. 1C après 1A) est aussi coché, vilain relance parfois ma mise
+  const nx=versT?null:apres||TBR.spots.find(s=>s.avant===spot.id&&!s.turn&&ids.includes(s.id));
+  if(apres)d.sansStat=true;
+  if(versT)d.turnPick=versT.id;
+  if(nx&&d.j.action!=='check'&&(apres||tbRnd(100)<50+40*(1-tbTaux(nx.id)))){const j2=tbJuge(tbRegles(nx),tbVars(d));if(!j2.exclu)d.suite={spot:nx.id,j:j2}}
+  d.debut=tbDebut(d);TB.d=d;TB.ans=null;tbRepOpen=false;tbMsg='';tbSave();
+}
+// je mise (taille = ma réponse en Difficile, sinon celle de la fiche), vilain relance 3x ou tapis
+// ma mise au flop en BB : ma réponse en Difficile (25, 50, 75…), sinon celle de la fiche (« petit » = 25 % RP / 50 % LP)
+function tbMaMise(d,act){const f=/^\d+$/.test(act)?act/100:act==='75'?.75:d.potType==='relance'?.25:.5;return Math.max(.5,Math.round(d.pot*f*4)/4)}
+function tbRaise(d,act){
+  const bet=tbMaMise(d,act);
+  const vb=d.P[d.vil].stack-d.P[d.vil].inv, hb=d.P[d.hero].stack-d.P[d.hero].inv;
+  d.P[d.hero].bet=Math.min(bet,hb-1);let rz=tbR1(d.P[d.hero].bet*3);
+  if(rz>=vb*0.7){rz=vb;d.P[d.vil].act='Tapis'}else d.P[d.vil].act='Raise';
+  d.P[d.vil].bet=rz;d.flop=[d.vil+' check',d.hero+' (toi) mise '+tbFmt(d.P[d.hero].bet)+' BB',d.vil+(rz===vb?' tapis ':' raise à ')+tbFmt(rz)+' BB'];
+}
+// suite du même coup (mêmes cartes) : vilain relance ma mise
+function tbSuite(){const d=TB.d,a=TB.ans;if(!d||!a)return false;
+  if(!d.suite||a==='check'||a==='tapis'){const nx=tbTurnNext(d,a);return nx?tbVersTurn(d,a,nx):false}
+  d.spot=d.suite.spot;d.j=d.suite.j;d.pre=a;delete d.suite;delete d.sansStat;tbRaise(d,a);d.rep=false;
+  TB.ans=null;tbRepOpen=false;tbMsg='';tbSave();return true}
+/* mode Difficile : tous les boutons, plusieurs réponses justes possibles */
+const tbDur=sp=>TB.dur&&sp.difficile;
+function tbBonnes0(sp,d){const x=d.j.aussi||[];if(!tbDur(sp))return[d.j.action,...x];if(d.j.dif)return[d.j.dif.action,...x];return[...(sp.difficile.equiv[d.j.action]||[d.j.action]),...x]}
+// vilain déjà à tapis : on ne peut plus que payer ou se coucher (tapis / raise = call)
+const tbVilAI=d=>d&&d.vil&&d.P[d.vil]&&d.P[d.vil].act==='Tapis';
+function tbBonnes(sp,d){const b=tbBonnes0(sp,d);return tbVilAI(d)?[...new Set(b.map(x=>x==='tapis'||x==='raise'?'call':x))]:b}
+// mode facile : le bouton Raise affiche ma taille (3x sa mise, au moins 75 % du pot) ou Tapis si mon stack < 5x sa mise (Règles communes)
+function tbRaiseLab(d){const m=d.mise||(d.P[d.vil]&&d.P[d.vil].bet)||0;if(!m)return'Raise';const reste=d.P[d.hero].stack-d.P[d.hero].inv;
+  if(reste<5*m)return'Tapis';const rz=Math.max(3*m,Math.round(.75*(d.pot+m)*2)/2);return rz>=reste?'Tapis':'Raise '+tbFmt(rz)+' BB'}
+function tbRaiseTxt(d){const m=d.mise||(d.P[d.vil]&&d.P[d.vil].bet)||0,reste=d.P[d.hero].stack-d.P[d.hero].inv,l=tbRaiseLab(d);
+  return l==='Tapis'?`Tapis : mon stack (${tbFmt(reste)} BB) < 5x sa mise (${tbFmt(5*m)} BB)`:`${l.replace('Raise ','')} = 3x sa mise, au moins 75 % du pot (tapis si mon stack < 5x sa mise)`}
+function tbActs(sp,d){let A=tbDur(sp)?sp.difficile.actions:sp.actions;if(!tbDur(sp)&&!tbVilAI(d))A=A.map(a=>a.id==='raise'?Object.assign({},a,{label:tbRaiseLab(d)}):a);return tbVilAI(d)?A.filter(a=>a.id!=='tapis'&&a.id!=='raise').map(a=>a.id==='call'?Object.assign({},a,{label:'Call (vilain à tapis)'}):a):A}
+// vue d'ensemble du spot (sur une erreur) : la grille de la fiche, la ligne de la bonne action en évidence
+function tbGrille(sp,d,v){const g=(sp.grille||[]).find(x=>tbEval(x.si,v));if(!g)return'';
+  return`<div class="tgr"><div class="tgt">${esc(g.titre)}</div>${g.l.map(([a,lab,m])=>`<div class="tgrl${a===d.j.action?' on':''}"><span class="tga a-${esc(a)}">${esc(lab)}</span><span>${esc(m)}</span></div>`).join('')}${sp.grilleNote&&tbDur(sp)?`<div class="tgn">${esc(sp.grilleNote)}</div>`:''}</div>`}
+// correction : le spot en une ligne, puis la grille de la fiche ligne par ligne ; ma main en évidence dans sa ligne
+// découpe une case de la grille en lignes (· ;) et en éléments (,) ; l'élément qui correspond à ma main est en gras
+const tbMots=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-z0-9+]+(?:-[a-z0-9]+)*/g)||[];
+const TB_VIDE=new Set(['et','ou','de','la','le','les','du','sur','un','une','a','au','en','avec','seul','seulement','je','mon','ma','vs','ici','bb','pot','x']);
+const tbVirg=t=>{const o=[];let dep=0,cur='';for(let i=0;i<t.length;i++){const c=t[i];if(c==='(')dep++;if(c===')')dep--;if(c===','&&!dep&&t[i+1]===' '){o.push(cur);cur='';i++;continue}cur+=c}o.push(cur);return o};
+function tbSeg(m,pq,mn){const P=new Set(tbMots(pq||'').filter(w=>!TB_VIDE.has(w))),H=new Set(tbMots(mn||'').filter(w=>!TB_VIDE.has(w)));let best=null,bs=0;
+  const L=m.split(/ · | ; /).map(x=>{const k=x.match(/^(value|bluff)\s*:\s*/i);const items=tbVirg(k?x.slice(k[0].length):x);
+    items.forEach((it,i)=>{if(!pq)return;const w=tbMots(it).filter(x=>!TB_VIDE.has(x));let sc=w.filter(x=>P.has(x)).length+2*w.filter(x=>H.has(x)).length;if(k&&P.has(k[1].toLowerCase()))sc+=.5;if(sc>bs){bs=sc;best=it}});return{k,items}});
+  return L.map(({k,items})=>`<div class="tsg">${k?`<i>${esc(k[1][0].toUpperCase()+k[1].slice(1))}</i> `:''}${items.map(it=>it===best?`<b>${esc(it)}</b>`:esc(it)).join(', ')}</div>`).join('')}
+function tbVue(sp,d,v){const g=(sp.grille||[]).find(x=>tbEval(x.si,v)),pq=tbPq(sp,d);
+  const head=`<div class="tvspot">${esc(tbNomLong(sp))}${g?` · <span>${esc(g.titre)}</span>`:''}</div>`;
+  if(!g)return head+`<div class="tpq">${esc(pq)}</div>`;
+  return head+`<div class="tgr">${g.l.map(([a,lab,m])=>{const on=a===d.j.action;return`<div class="tgrl${on?' on':''}"><span class="tga a-${esc(a)}">${esc(lab)}</span><div>${tbSeg(m,on?pq:'',on?v.texteMain:'')}${on?`<div class="tmy">Ta main : ${esc(v.texteMain)}<br>${esc(pq)}</div>`:''}</div></div>`}).join('')}${sp.grilleNote&&tbDur(sp)?`<div class="tgn">${esc(sp.grilleNote)}</div>`:''}</div>`}
+const tbPq=(sp,d)=>{const t=tbDur(sp)&&d.j.dif?d.j.dif.pourquoi:d.j.pourquoi;return tbVilAI(d)&&['tapis','raise'].includes(tbBonnes0(sp,d)[0])?t+' Vilain est déjà à tapis : je paie (call).':t};
+// postflop, l'ordre de parole est SB, BB, BTN : je suis IP si je parle après tous les joueurs encore en jeu
+const TB_ORD=['SB','BB','BTN'];
+const tbIPp=(d,q)=>TB_POS.filter(p=>p!==q&&d.P[p].st!=='fold').every(p=>TB_ORD.indexOf(p)<TB_ORD.indexOf(q));
+const tbIP=d=>tbIPp(d,d.hero);
+/* ---- TURN ---- */
+// rues cochées (plusieurs possibles : Flop + Turn = la main s'enchaîne du flop à la turn)
+function tbRuesDispo(){return[...new Set(TBR.spots.map(s=>s.rue||'Flop'))]}
+function tbRuesOn(){const dispo=tbRuesDispo();let r=(TB.rues||[TB.rue||'Flop']).filter(x=>dispo.includes(x));return r.length?r:[dispo[0]]}
+function tbPool(){const rs=tbRuesOn();return TBR.spots.filter(s=>rs.includes(s.rue||'Flop')).map(s=>s.id)}
+function tbIds(){const pool=tbPool();const ids=(TB.f||[]).filter(x=>pool.includes(x));return ids.length?ids:pool}
+const tbJoue=(d,p)=>p+(p===d.hero?' (toi)':'');
+// le coup passe à la turn : on solde le flop, on tire la 4e carte, les joueurs avant moi parlent
+function tbTurn(d,type,o){
+  o=o||{};const live=TB_POS.filter(p=>d.P[p].st!=='fold'),ordre=TB_ORD.filter(p=>live.includes(p)),avant=ordre.slice(0,ordre.indexOf(d.hero));
+  if(type==='barrel'){const b=o.bet||Math.max(.5,Math.round(d.pot*.5*4)/4);
+    d.flop=[...avant.map(p=>p+' check'),tbJoue(d,d.hero)+' mise '+tbFmt(b)+' BB',...live.filter(p=>p!==d.hero).map(p=>p+' call')];live.forEach(p=>d.P[p].inv+=b)}
+  else if(type==='stab'||type==='vs_stab'){d.flop=ordre.map(p=>tbJoue(d,p)+' check')}
+  else{d.flop=[...d.flop,tbJoue(d,d.hero)+' call'];d.P[d.hero].inv+=d.mise;d.P[d.vil].inv+=d.mise}
+  live.forEach(p=>{d.P[p].bet=0;d.P[p].act=''});
+  d.pot=TB_POS.reduce((a,p)=>a+d.P[p].inv,0);
+  const used=new Set(d.hole.concat(d.board)),reste=[];for(const r of TB_RG)for(const su of TB_SUITS)if(!used.has(r+su))reste.push(r+su);
+  d.board=d.board.slice(0,3).concat([o.carte&&reste.includes(o.carte)?o.carte:tbPick(reste)]);
+  d.turn=[];d.mise=0;d.misePct=0;
+  if(type==='vs_barrel'||type==='vs_stab'){
+    if(ordre.indexOf(d.hero)<ordre.indexOf(d.vil)){d.turn.push(tbJoue(d,d.hero)+' check');d.P[d.hero].act='Check'}
+    const t=tbRnd(100),pct=t<15?33:t<50?50:t<75?66:t<90?75:100,m=Math.max(1,tbR1(d.pot*pct/100));
+    d.mise=m;d.misePct=pct;
+    if(d.P[d.vil].stack-d.P[d.vil].inv<m+2)d.P[d.vil].stack=d.P[d.vil].inv+m+2+tbRnd(10);
+    if(d.P[d.hero].stack-d.P[d.hero].inv<m+1)d.P[d.hero].stack=d.P[d.hero].inv+m+1+tbRnd(10);
+    d.P[d.vil].bet=m;d.P[d.vil].act='Mise';d.turn.push(d.vil+' mise '+tbFmt(m)+' BB ('+tbPctNom(pct)+')');
+  }else{avant.forEach(p=>{d.turn.push(p+' check');d.P[p].act='Check'})}
+  live.forEach(p=>{if(d.P[p].stack-d.P[p].inv<2)d.P[p].stack=d.P[p].inv+2+tbRnd(8)});
+  const st=live.map(p=>d.P[p].stack-d.P[p].inv).sort((a,b)=>a-b);
+  const moi=d.P[d.hero].stack-d.P[d.hero].inv;d.effB=st.length>2&&moi>st[0]?(st[0]+st[1]+1)/2:st[0];d.psb=Math.round(d.effB/d.pot*10)/10;
+  d.kind=type;d.adv=live.length-1;d.initPerdue=type==='stab'||type==='vs_stab';
+  return d;
+}
+const tbPctNom=p=>({33:'1/3 pot',50:'1/2 pot',66:'2/3 pot',75:'3/4 pot',100:'pot'})[p]||p+' %';
+// turn jouée seule : le flop est joué automatiquement (de façon cohérente avec la fiche Flop)
+function tbTurnDirect(sp){
+  const fl=TBR.spots.find(s=>s.id===sp.avant);
+  for(let k=0;k<25;k++){let d,bet=0;
+    if(sp.turn==='barrel'){d=tbScenario(tbPick(['cbet_ip','cbet_ip','cbet_3w']));if(fl){const j=tbJuge(tbRegles(fl),tbVars(d));if(j.exclu||j.action==='check')continue;bet=tbMaMise(d,j.action)}}
+    else if(sp.turn==='stab'){d=tbScenario(tbPick(['cbet_ip','donk']))}
+    else if(sp.turn==='vs_stab'){d=tbScenario(tbPick(['cbet_ip','donk']));if(d.adv!==1)continue;if(d.kind==='cbet_ip')d.vil=TB_POS.find(p=>p!==d.hero&&d.P[p].st!=='fold')}
+    else{d=tbScenario('vs_cbet');if(fl){const j=tbJuge(tbRegles(fl),tbVars(d));if(j.exclu||j.action!=='call')continue}}
+    return tbTurn(d,sp.turn,{bet})}
+  return null;
+}
+// après ma réponse au flop : quel spot turn suit (si la Turn est cochée aussi) ?
+function tbTurnNext(d,a){const cur=TBR.spots.find(s=>s.id===d.spot);if(!cur||(cur.rue||'Flop')!=='Flop')return null;
+  const ts=d.spot==='1A'?(a==='check'?['stab','vs_stab']:a==='tapis'?[]:['barrel']):d.spot==='2A'?(a==='call'?['vs_barrel']:[]):[];
+  const ids=tbIds(),c=TBR.spots.filter(s=>ts.includes(s.turn)&&s.avant===d.spot&&ids.includes(s.id));if(!c.length)return null;
+  if(d.turnPick&&c.some(s=>s.id===d.turnPick))return TBR.spots.find(s=>s.id===d.turnPick);
+  d.turnPick=tbPickW(c.map(s=>s.id));return TBR.spots.find(s=>s.id===d.turnPick)}
+function tbVersTurn(d,a,sp){
+  for(let k=0;k<40;k++){const c=JSON.parse(JSON.stringify(d));tbTurn(c,sp.turn,{bet:a!=='check'?tbMaMise(c,a):0,carte:k===0&&d.debut?d.debut.turnCarte:null});
+    const j=tbJuge(tbRegles(sp),tbVars(c));if(j.exclu)continue;
+    if(c.debut)c.debut.turnCarte=c.board[3];c.spot=sp.id;c.j=j;delete c.suite;delete c.sansStat;c.rep=false;TB.d=c;TB.ans=null;tbRepOpen=false;tbMsg='';tbSave();return true}
+  return false;
+}
+/* panneau de correction : se plie (on revoit la table) / se déplie, sans re-rendu (pas de saut) */
+function tbPliSet(v){tbPli=v;const f=document.getElementById('tfb');if(f){f.classList.remove('anim');f.classList.toggle('pli',v);if(!v)f.scrollTop=0}}
+document.addEventListener('click',ev=>{const f=document.getElementById('tfb');if(!f||view!=='table')return;
+  if(ev.target.closest('button,textarea,a,input,summary,details,[data-tb="pli"]'))return;
+  if(f.contains(ev.target)){tbPliSet(!tbPli);return}
+  if(!tbPli)tbPliSet(true)});
+/* ---- rendu ---- */
+const TB_SYM={s:'♠',h:'♥',d:'♦',c:'♣'};
+const tbCard=(c,cls='')=>`<span class="tc ${cls} s${c[1]}"><b>${c[0]==='T'?'10':c[0]}</b><i>${TB_SYM[c[1]]}</i></span>`;
+const tbCarteTxt=c=>(c[0]==='T'?'10':c[0])+TB_SYM[c[1]];
+const tbBack=()=>`<span class="tc bk"></span>`;
+function tbSeat(d,p,where){
+  const s=d.P[p],me=p===d.hero,folded=s.st==='fold',behind=s.stack-s.inv-(s.bet||0);
+  const cards=me?`<div class="tcs hero">${d.hole.map(c=>tbCard(c,'big')).join('')}</div>`:(folded?'':`<div class="tcs">${tbBack()}${tbBack()}</div>`);
+  const tag=s.act?`<span class="tact ${s.act==='Check'?'ck':s.act==='Mise'?'bt':'rz'}">${s.act}</span>`:folded?`<span class="tact fd">Couché</span>`:'';
+  const init=!d.initPerdue&&(['cbet_ip','raise_cbet','cbet_3w','barrel'].includes(d.kind)?d.hero:d.vil)===p;
+  const pos=folded?'':`<span class="tpos${tbIPp(d,p)?' ip':''}">${tbIPp(d,p)?'IP':'OOP'}${init?' · init':''}</span>`;
+  return`<div class="tseat ${where}${folded?' out':''}${me?' me':''}">${cards}<div class="tpl"><span class="tav">${p}</span>${p==='BTN'?'<span class="tdl">D</span>':''}<span class="tinf"><b>${me?'Toi':(d.vil===p||d.adv===2?'Vilain':'Joueur')}${!me&&p===d.vil&&d.profil?' · '+d.profil:''}${pos}</b><small>${tbFmt(behind)} BB</small></span></div><div class="tactrow">${tag}${!me&&s.bet?`<div class="tbet"><span class="tchip"></span>${tbFmt(s.bet)} BB</div>`:''}</div></div>`;
+}
+function tbTable(d){
+  const i=TB_POS.indexOf(d.hero),left=TB_POS[(i+1)%3],right=TB_POS[(i+2)%3];
+  const where={[d.hero]:'sb0',[left]:'sl',[right]:'sr'};
+  const bets=TB_POS.filter(p=>d.P[p].bet&&p===d.hero).map(p=>`<div class="tbet ${where[p]}"><span class="tchip"></span>${tbFmt(d.P[p].bet)} BB</div>`).join('');
+  return`<div class="ttab"><div class="trail"><div class="tfelt">
+    <div class="tpot">Pot ${d.potType==='limpe'?'limpé':'relancé'} <b>${tbFmt(d.pot)} BB</b><span class="teff">Eff. ${tbFmt(d.effB)} BB</span></div>${(()=>{const m=TB_POS.reduce((t,q)=>t+(d.P[q]&&d.P[q].bet||0),0);return m?`<div class="tpot ttot">Pot total <b>${tbFmt(d.pot+m)} BB</b></div>`:''})()}
+    <div class="tboard">${d.board.map(c=>tbCard(c)).join('')}</div>
+  </div></div>${tbSeat(d,left,'sl')}${tbSeat(d,right,'sr')}${tbSeat(d,d.hero,'sb0')}${bets}</div>`;
+}
+function rTable(){
+  if(!TBR){if(!tbLoaded)tbLoad();return`<div class="card"><h2>Table d'entraînement</h2><p class="muted">${tbErr?esc(tbErr):'Chargement des règles…'}</p></div>`}
+  if(Date.now()-tbLoaded>120000)tbLoad();
+  if(!TB.d||!TBR.spots.some(s=>s.id===TB.d.spot))tbNew();
+  const d=TB.d;if(!d)return`<div class="card"><p>${esc(tbErr)}</p></div>`;
+  const spot=TBR.spots.find(s=>s.id===d.spot), on=new Set(TB.f.length?TB.f:TBR.spots.map(s=>s.id));
+  const tot=Object.values(TB.st).reduce((a,x)=>({ok:a.ok+x.ok,n:a.n+x.ok+x.ko}),{ok:0,n:0});
+  const ans=TB.ans, good=d.j.action, bonnes=tbBonnes(spot,d), A=tbActs(spot,d), gLab=bonnes.map(x=>(A.find(a=>a.id===x)||{label:x}).label).join(' ou ');
+  const rues=tbRuesDispo(), ron=tbRuesOn(), on2=new Set(tbIds());
+  const fil=`<div class="trues">${['Flop','Turn','River'].map(r=>`<button class="true${ron.includes(r)?' on':''}" data-tb="rue" data-id="${r}"${rues.includes(r)?'':' disabled'}>${r}</button>`).join('')}<button class="tauto tdur${TB.niv?' on n'+TB.niv:''}" data-tb="dur" aria-pressed="${TB.niv>0}">${['Facile','Moyen','Difficile'][TB.niv]}</button><button class="tauto${TB.auto?' on':''}" data-tb="auto" aria-pressed="${TB.auto}">Auto</button><span class="tsc">${tot.n?`${tot.ok}/${tot.n}`:''}</span></div>
+  <div class="tfil">${TBR.spots.filter(s=>ron.includes(s.rue||'Flop')).map(s=>`<button class="tchipf${on2.has(s.id)?' on':''}${s.id===d.spot&&!TB.niv?' cur':''}" data-tb="f" data-id="${esc(s.id)}"><b>${esc(s.id)}</b> ${esc(s.nom)}</button>`).join('')}</div>`;
+  const recit=`<div class="trec"><span><b>Préflop</b> ${d.L.map(esc).join(' · ')}</span>${d.flop.length?`<span><b>Flop</b> ${d.flop.map(esc).join(' · ')}</span>`:''}${d.board.length>3?`<span><b>Turn</b> ${esc(tbCarteTxt(d.board[3]))}${d.turn&&d.turn.length?' · '+d.turn.map(esc).join(' · '):''}</span>`:''}</div>`;
+  const acts=`<div class="tacts${A.length>4?' n7':A.length===4?' n4':''}">${A.map(a=>{let c='';if(ans){if(bonnes.includes(a.id))c=' good';else if(a.id===ans)c=' bad';else c=' dim'}
+    return`<button class="tab2${c}" data-tb="ans" data-id="${esc(a.id)}"${ans?' disabled':''}>${esc(a.label)}${a.note?`<small>${esc(a.note)}</small>`:''}</button>`}).join('')}</div>`;
+  let fb='';
+  if(ans){const v=tbVars(d),ok=bonnes.includes(ans);
+    fb=`<div class="tfb ${ok?'ok':'ko'}${tbPli?' pli':''}${tbFbAnim?' anim':''}" id="tfb"><div class="tfh" data-tb="pli">${ok?'✓ Bonne réponse'+(bonnes.length>1?' ('+esc(gLab)+')':''):'✗ Bonne réponse : '+esc(gLab)}<span class="tpli" aria-hidden="true"></span></div>
+    <div class="tfbody">
+    ${tbVue(spot,d,v)}
+    ${tbEqHtml(d)}
+    ${A.some(x=>x.id==='raise')&&!tbVilAI(d)?`<div class="tfl"><span>Mon raise</span><b>${esc(tbRaiseTxt(d))}</b></div>`:''}
+    <details class="tdon"><summary>Détail de la donne</summary>
+    <div class="tfl"><span>Ma main</span><b>${esc(v.texteMain)}</b></div>
+    <div class="tfl"><span>Board</span><b>${esc(v.texteBoard)}</b></div>
+    ${d.misePct?`<div class="tfl"><span>Sizing</span><b>Vilain mise ${tbFmt(d.mise)} BB = ${tbPctNom(d.misePct)} (${d.misePct} %)</b></div>`:d.mise?`<div class="tfl"><span>Sizing</span><b>Vilain mise ${tbFmt(d.mise)} BB : ${d.mise<=1.5?'≤ 1,5 BB (petit)':'≥ 1,51 BB (gros)'}</b></div>`:''}
+    ${spot.scenario==='donk'?`<div class="tfl"><span>Contexte</span><b>${d.adv===2?`3-way, ${d.potType==='limpe'?'pot limpé':'pot relancé, vilain IP '+d.profil}`:`HU, stack eff. ${tbFmt(d.effB)} BB pour un pot de ${tbFmt(d.pot)} BB = ${tbFmt(d.psb)} PSB`}</b></div>`:''}
+    </details>
+    <div class="tfs"><span>${esc(spot.source)}</span>${tbCoursId(spot)?`<button class="tlink" data-tb="cours">📖 Cours</button>`:''}${tbRepOpen||d.rep?'':`<button class="tlink" data-tb="rep">⚑ Signaler</button>`}</div>
+    ${tbRepOpen?`<div class="trep"><textarea id="tbnote" rows="2" placeholder="Qu’est-ce qui te paraît faux ? (facultatif)">${esc(tbNote)}</textarea><div class="row"><button class="b small main" data-tb="repgo">Envoyer le signalement</button><button class="b small" data-tb="repno">Annuler</button></div></div>`:''}
+    ${tbMsg?`<p class="muted" style="margin:8px 0 0">${esc(tbMsg)}</p>`:''}
+    </div>
+    <div class="row tfbtn">${ok?'':`<button class="b xl" data-tb="rejouer" title="Rejouer cette main">↺ Rejouer</button>`}<button class="b main xl grow" data-tb="next">${(d.suite&&ans!=='check'&&ans!=='tapis')||tbTurnNext(d,ans)?'Suite du coup':'Donne suivante'}</button></div></div>`}
+  if(tbWin){fb='';
+    var win=`<div class="twin" data-tb="skip"><span class="twc">✓</span><b>${esc((A.find(a=>a.id===ans)||{label:ans}).label)}</b></div>`}
+  const dealCls=(tbAnim?' deal':'')+(tbRz?' rz':'');tbAnim=false;tbRz=false;tbFbAnim=false;
+  requestAnimationFrame(tbFit);
+  return`<div class="tp">${fil}<div class="twrap${dealCls}">${tbTable(d)}${win||''}</div>${recit}${acts}${fb}</div>`;
+}
+function tbNext(){clearTimeout(tbT);tbWin=false;tbPli=false;const suite=tbSuite();if(!suite){tbNew();tbAnim=true}else tbRz=true;if(view==='table'){tbTop();render();tbTop()}}
+// remonte en haut tout de suite et encore après l'affichage (téléphone : la barre d'adresse qui revient décale la page)
+function tbTop(){const go=()=>window.scrollTo({top:0,left:0,behavior:'instant'});if(document.activeElement)document.activeElement.blur();go();requestAnimationFrame(go);setTimeout(go,80);setTimeout(go,350)}
+/* table à la taille de l'écran : tout (filtres, table, actions) tient sans faire défiler */
+// hauteur d'écran stable (100svh = barre d'adresse affichée) : la table ne bouge plus quand on fait défiler
+let tbH=0,tbW=0;function tbVh(){if(!tbH||innerWidth!==tbW){const e=document.createElement('div');e.style.cssText='position:fixed;top:0;height:100svh;width:0;visibility:hidden';document.body.appendChild(e);tbH=e.offsetHeight||innerHeight;e.remove();tbW=innerWidth}return tbH}
+function tbFit(){const t=document.querySelector('.ttab');if(!t)return;t.style.width='';
+  const tp=document.querySelector('.tp'),fb=document.getElementById('tfb'),acts=document.querySelector('.tacts');
+  const bottom=acts.getBoundingClientRect().bottom+scrollY, top=tp.getBoundingClientRect().top+scrollY;
+  const others=bottom-top-t.offsetHeight, hdr=document.querySelector('header').offsetHeight;
+  const avail=tbVh()-hdr-others-14, w=Math.min(t.parentNode.clientWidth,Math.max(240,avail*1.18));
+  t.style.width=w+'px';void fb}
+addEventListener('resize',()=>{if(view==='table'&&innerWidth!==tbW){tbH=0;tbFit()}}); // seulement si la largeur change (rotation), pas au défilement
+// raccourci vers le cours PDF du spot (le coup en cours reste là au retour)
+function tbCoursId(sp){if(!sp.cours||typeof S==='undefined')return null;const c=(S.courses||[]).find(x=>x.tag===sp.cours.tag);return c?c.id:null}
+/* ---- signalements : gardés sur l'appareil puis envoyés dans le dépôt (table/signalements.json) ---- */
+async function tbPushReps(){
+  if(!TB.rep.length||typeof SY==='undefined'||!SY.token||!SY.repo)return false;
+  try{
+    let list=[];const r=await gh('table/signalements.json',{raw:true});if(r)list=await r.json();
+    list=list.concat(TB.rep);
+    await ghPut('table/signalements.json',new TextEncoder().encode(JSON.stringify(list,null,1)),'Table : signalement');
+    TB.rep=[];tbSave();return true;
+  }catch(e){return false}
+}
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-tb]');if(!b)return;
+  const a=b.dataset.tb;
+  if(a==='rue'){const r=b.dataset.id,on=new Set(tbRuesOn());if(on.has(r)){if(on.size>1)on.delete(r)}else on.add(r);TB.rues=['Flop','Turn','River'].filter(x=>on.has(x));TB.rue=TB.rues[0];tbNew();tbSave()}
+  else if(a==='f'){const all=tbPool();let on=new Set(tbIds());
+    if(on.has(b.dataset.id)){if(on.size>1)on.delete(b.dataset.id)}else on.add(b.dataset.id);
+    TB.f=on.size===all.length?[]:[...on];if(TB.d&&!on.has(TB.d.spot))tbNew();tbSave()}
+  else if(a==='ans'){if(TB.ans)return;TB.ans=b.dataset.id;const s=TB.d.sansStat?{ok:0,ko:0}:TB.st[TB.d.spot]||(TB.st[TB.d.spot]={ok:0,ko:0});const ok=tbBonnes(TBR.spots.find(x=>x.id===TB.d.spot),TB.d).includes(TB.ans);ok?s.ok++:s.ko++;if(!TB.d.sansStat){(TB.rh=TB.rh||[]).push((TBR.spots.find(x=>x.id===TB.d.spot)||{}).rue||'Flop');if(TB.rh.length>60)TB.rh.splice(0,TB.rh.length-60);tbJour((TBR.spots.find(x=>x.id===TB.d.spot)||{}).rue||'Flop',ok);tbJourSp(TB.d.spot,TB.d.j.regle,ok)}if(!TB.d.sansStat&&TB.d.j.regle!=null){const rk=TB.rk||(TB.rk={}),m=rk[TB.d.spot]||(rk[TB.d.spot]={}),x=m[TB.d.j.regle]||(m[TB.d.j.regle]={ok:0,ko:0});ok?x.ok++:x.ko++}tbSave();
+    if(ok&&TB.auto){tbWin=true;render();clearTimeout(tbT);tbT=setTimeout(tbNext,650);return} // bonne réponse : animation puis main suivante
+    if(!ok)tbFile(TB.d.debut||TB.d);tbPli=!ok;tbFbAnim=true;render();return} // mauvaise réponse : panneau plié par défaut (son choix) ; la correction s'ouvre en panneau par-dessus le bas de l'écran : la page ne défile jamais
+  else if(a==='next'){tbNext();return}
+  else if(a==='rejouer'){clearTimeout(tbT);tbWin=false;if(TB.d.debut){const keep=TB.d.debut;TB.d=JSON.parse(JSON.stringify(keep));TB.d.debut=keep}TB.ans=null;tbPli=false;tbRepOpen=false;tbMsg='';tbAnim=true;tbSave();render();tbTop();return}
+  else if(a==='skip'){clearTimeout(tbT);tbWin=false;tbPli=false;tbFbAnim=true}
+  else if(a==='pli'){tbPliSet(!tbPli);return} // pause : correction complète
+  else if(a==='auto'){TB.auto=!TB.auto;tbSave()}
+  else if(a==='dur'){TB.niv=(TB.niv+1)%3;const o=TB.dur;TB.dur=TB.niv===2;if(TB.ans||o!==TB.dur)tbNew();tbSave()}
+  else if(a==='cours'){const sp=TBR.spots.find(x=>x.id===TB.d.spot),id=tbCoursId(sp);if(id&&typeof openCours==='function')openCours(id,{t:sp.cours.t||0,l:0});return}
+  else if(a==='rep'){tbRepOpen=true;render();const t=document.getElementById('tbnote');if(t)t.focus();return}
+  else if(a==='repno'){tbRepOpen=false;tbNote=''}
+  else if(a==='repgo'){const d=TB.d,v=tbVars(d);
+    TB.rep.push({date:new Date().toISOString(),spot:d.spot,main:d.hole.join(' '),board:d.board.join(' '),lecture:v.texteMain+' | '+v.texteBoard,
+      contexte:{hero:d.hero,adv:d.adv,pot:d.potType,profil:d.profil,psb:d.psb,preflop:d.L,flop:d.flop},reponse:TB.ans,attendu:tbBonnes(TBR.spots.find(x=>x.id===d.spot),d).join('|'),mode:['facile','moyen','difficile'][TB.niv],regle:d.j.regle,pourquoi:tbPq(TBR.spots.find(x=>x.id===d.spot),d),
+      note:tbNote||(document.getElementById('tbnote')||{}).value||''});tbNote='';
+    d.rep=true;tbRepOpen=false;tbMsg='Signalement enregistré, merci.';tbSave();
+    tbPushReps().then(ok=>{tbMsg=ok?'Signalement envoyé : on corrigera la règle.':'Signalement gardé sur ce téléphone (envoyé dès que la synchro marche).';if(view==='table')render()});}
+  render();
+});
+/* ---- stats de la Table (affichées dans l'onglet Stats) ---- */
+// détail d'un spot : où ça pèche précisément (règle = action + type de main)
+function tbDetail(sp){const R=tbRegles(sp).regles,st=((TBA||tbAgg()).rk)[sp.id]||{};
+  const L=Object.keys(st).map(i=>({i,r:R[i],x:st[i]})).filter(o=>o.r&&o.x.ok+o.x.ko).map(o=>({...o,n:o.x.ok+o.x.ko,p:Math.round(o.x.ok/(o.x.ok+o.x.ko)*100)})).sort((a,b)=>(+a.i)-(+b.i));
+  if(!L.length)return`<p class="muted tdl0">Pas encore de détail : il se remplit au fil des mains.</p>`;
+  const lab=id=>((sp.actions.concat((sp.difficile||{}).actions||[])).find(a=>a.id===id)||{label:id}).label;
+  return`<div class="tdlist">${L.map(o=>`<div class="tdrow${o.p<90?' ko':''}"><span class="tga a-${esc(o.r.action)}">${esc(lab(o.r.action))}</span><span class="tdtx">${esc(o.r.pourquoi.replace(/\s*\([^)]*\{[^}]*\}[^)]*\)/g,'').replace(/\{[^}]*\}/g,'…'))}</span><b>${o.p} % <small>(${o.x.ok}/${o.n})</small></b></div>`).join('')}</div>`}
+// stats : noms du cours en clair, détails ouverts gardés ouverts même si la page se redessine
+const tbNomLong=s=>(s.rue||'Flop')+' · '+(s.titre||s.nom);
+const tbDetOpen=new Set();
+document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('tdet')){t.open?tbDetOpen.add(t.dataset.sp):tbDetOpen.delete(t.dataset.sp)}},true);
+/* ---- période des stats (son choix : Auj. / 3 j / 7 j / 30 j) ---- */
+const TB_PER=[[1,'Auj.'],[3,'3 j'],[7,'7 j'],[30,'30 j']];
+const tbPer=()=>TB_PER.some(x=>x[0]===TB.per)?TB.per:7;
+const tbDeb=n=>new Date(Date.now()-(n-1)*864e5).toLocaleDateString('sv-SE');
+function tbJourSp(sp,rg,ok){const d=today(),a=TB.js||(TB.js={}),e=(a[d]=a[d]||{}),x=e[sp]=e[sp]||{ok:0,ko:0};ok?x.ok++:x.ko++;
+  if(rg!=null){const b=TB.jk||(TB.jk={}),f=(b[d]=b[d]||{}),g=f[sp]=f[sp]||{},y=g[rg]=g[rg]||{ok:0,ko:0};ok?y.ok++:y.ko++}}
+function tbAgg(){const d0=tbDeb(tbPer()),st={},rk={};
+  Object.entries(TB.js||{}).forEach(([d,e])=>{if(d<d0)return;Object.entries(e).forEach(([sp,x])=>{const y=st[sp]=st[sp]||{ok:0,ko:0};y.ok+=x.ok;y.ko+=x.ko})});
+  Object.entries(TB.jk||{}).forEach(([d,e])=>{if(d<d0)return;Object.entries(e).forEach(([sp,m])=>{const g=rk[sp]=rk[sp]||{};Object.entries(m).forEach(([r,x])=>{const y=g[r]=g[r]||{ok:0,ko:0};y.ok+=x.ok;y.ko+=x.ko})})});
+  return{st,rk}}
+const tbPerBar=()=>`<div class="tper"><span class="muted">Période</span>${TB_PER.map(([n,l])=>`<button class="tperb${tbPer()===n?' on':''}" data-per="${n}">${l}</button>`).join('')}</div>`;
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-per]');if(!b)return;TB.per=+b.dataset.per;tbSave();render()});
+let TBA=null;
+function rTableStats(){
+  if(!TBR){if(!tbLoaded)tbLoad().then(()=>{if(TBR&&view==='stats')render()});return''}
+  TBA=tbAgg();const ST=TBA.st;
+  const L=TBR.spots.map(s=>{const x=ST[s.id]||{ok:0,ko:0},n=x.ok+x.ko;return{s,n,p:n?Math.round(x.ok/n*100):null}}).filter(x=>x.n);
+  if(!L.length)return`<div class="card"><h2>Table</h2><p class="muted" style="margin:6px 0 0">Aucune main sur cette période.</p>${tbCourbe('t',TB.jr,'mains')}</div>`;
+  const n=L.reduce((a,x)=>a+x.n,0),ok=L.reduce((a,x)=>a+(ST[x.s.id].ok),0);
+  const weak=L.filter(x=>x.p<90);
+  return`<div class="card"><h2>Table</h2><div class="grid" style="margin-top:12px">
+  <div><div class="big">${Math.round(ok/n*100)}%</div><span class="muted">réussite</span></div>
+  <div><div class="big">${n}</div><span class="muted">mains jouées</span></div>
+  <div><div class="big" style="color:${weak.length?'var(--ko)':'var(--ok)'}">${weak.length}</div><span class="muted">spot${weak.length>1?'s':''} à travailler</span></div></div>${tbCourbe('t',TB.jr,'mains')}
+  <h2 style="margin-top:16px">Par spot</h2><p class="muted" style="margin:2px 0 4px">Dans l'ordre du cours. <b style="color:var(--ko)">En rouge</b> : à travailler (sous l'objectif de 90 %). Touche un spot pour voir le détail.</p>
+  ${L.map(x=>{const w=x.p<90;return`<details class="tdet" data-sp="${esc(x.s.id)}"${tbDetOpen.has(x.s.id)?' open':''}><summary><div class="thb"><span class="nm2"${w?' style="color:var(--ko);font-weight:700"':''}>${esc(tbNomLong(x.s))}</span><div class="bar"><i style="width:${x.p}%${w?';background:var(--ko)':''}"></i></div><span class="tpc">${x.p} % <small>(${ST[x.s.id].ok}/${x.n})</small></span></div></summary>${tbDetail(x.s)}</details>`}).join('')}
+  ${weak.length?`<button class="b main xl" style="width:100%;margin-top:12px" data-tb="travail">Travailler ${weak.length>1?'ces spots':'ce spot'} à la table</button>`:''}</div>`;
+}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-tb="travail"]');if(!b)return;
+  const A=tbAgg().st;const weak=TBR.spots.filter(s=>{const x=A[s.id]||{ok:0,ko:0},n=x.ok+x.ko;return n&&x.ok/n<.9});
+  if(!weak.length)return;TB.rues=[...new Set(weak.map(s=>s.rue||'Flop'))];TB.rue=TB.rues[0];TB.f=weak.map(s=>s.id);tbNew();tbSave();
+  const t=document.querySelector('[data-tab="table"]');if(t)t.click()});
+/* ---- onglet Stats simplifié : remplace rStats d'index.html (mise à jour sans redéployer) ---- */
+rStats=function(){ // version simplifiée (son choix) : l'essentiel + thèmes à travailler + stats de la Table
+  const d0=tbDeb(tbPer()),H=S.hist.filter(h=>h.d>=d0), tot=H.reduce((a,h)=>a+h.total,0), ok=H.reduce((a,h)=>a+h.ok,0), streak=streakDays();
+  const th={};H.forEach(h=>Object.entries(h.th||{}).forEach(([t,x])=>{const e=th[t]=th[t]||{ok:0,ko:0};e.ok+=x.ok;e.ko+=x.n-x.ok}));
+  const ths=Object.keys(th).filter(t=>th[t].ok+th[t].ko).map(t=>({t,ok:th[t].ok,p:Math.round(th[t].ok/(th[t].ok+th[t].ko)*100),n:th[t].ok+th[t].ko})).sort((a,b)=>{const o=S.tagOrder||[],x=o.indexOf(a.t),y=o.indexOf(b.t);return(x<0?999:x)-(y<0?999:y)});
+  return`${tbPerBar()}${typeof rTableStats==='function'?rTableStats():''}<div class="card"><h2>Questions</h2><div class="grid" style="margin-top:12px">
+  <div><div class="big">${tot?Math.round(ok/tot*100):0}%</div><span class="muted">réussite</span></div>
+  <div><div class="big">${tot}</div><span class="muted">réponses</span></div>
+  <div><div class="big">${streak}${streak?'<span style="font-size:15px"> 🔥</span>':''}</div><span class="muted">jour${streak>1?'s':''} d’affilée</span></div></div>${tbCourbe('q',tbQuizJours(),'questions')}
+  ${ths.length?`<h2 style="margin-top:16px">Par thème</h2><p class="muted" style="margin:2px 0 4px">Dans l'ordre du cours. <b style="color:var(--ko)">En rouge</b> : à travailler (sous l'objectif de 90 %).</p>${ths.map(x=>`<div class="thb"><span class="nm2"${x.p<90?' style="color:var(--ko);font-weight:700"':''}>${esc(x.t||'Sans thème')}</span><div class="bar"><i style="width:${x.p}%${x.p<90?';background:var(--ko)':''}"></i></div><span class="tpc">${x.p} % <small>(${x.ok}/${x.n})</small></span></div>`).join('')}`:''}</div>
+  ${(()=>{if(typeof SY==='undefined'||!SY.token)return'';let p={};try{p=JSON.parse(localStorage.getItem('quizpoker.pub'))||{}}catch(e){}return p.err?`<div class="card" style="border-color:var(--ko)"><p class="muted" style="margin:0">⚠ Publication publique en échec : ${esc(p.err)}</p></div>`:p.at?`<p class="muted" style="text-align:center;font-size:11px;margin:6px 0 0">Contenu public publié ✓</p>`:''})()}${location.hash==='#synchro'?rSync():SY.token&&SY.err?`<div class="card" style="border-color:var(--ko)"><p class="muted" style="margin:0">⚠ Synchro en pause : ${esc(SY.err)}. Ouvre l’adresse du site suivie de <b>#synchro</b> pour la régler.</p></div>`:''}`;
+};
+/* Ordre du menu (demande de Gaetan) : Table, Série, Stats, Cours */
+(function(){const n=document.querySelector('nav');if(!n)return;['table','today','stats','list'].forEach(t=>{const b=n.querySelector(`button[data-tab="${t}"]`);if(b)n.appendChild(b)})})();
+/* ===== Courbes d'évolution par rue (Flop / Turn / River), table et quiz ===== */
+const TB_RUES=['Flop','Turn','River'];
+const tbRueQ=q=>{const m=/^\s*(flop|turn|river)\b/i.exec(q.q||'')||/^(flop|turn|river)$/i.exec(q.tag||'');return m?m[1][0].toUpperCase()+m[1].slice(1).toLowerCase():null};
+// quiz : chaque série terminée garde le détail par rue (dans l'historique synchronisé)
+if(typeof finish==='function'&&!finish._tb){const f0=finish;finish=function(){const was=sess&&sess.over;const r=f0.apply(this,arguments);
+  try{if(!was&&sess&&sess.entry&&!sess.entry.rues){const o={};Object.entries(sess.res).forEach(([id,ok])=>{const q=byId(id),k=q&&tbRueQ(q);if(!k)return;const e=o[k]=o[k]||{ok:0,n:0};e.n++;if(ok)e.ok++});sess.entry.rues=o;const t={};Object.entries(sess.res).forEach(([id,ok])=>{const q=byId(id);if(!q)return;const e=t[q.tag||'']=t[q.tag||'']||{ok:0,n:0};e.n++;if(ok)e.ok++});sess.entry.th=t;save()}}catch(e){}return r};finish._tb=1}
+// table : journal par jour et par rue
+function tbJour(rue,ok){const j=TB.jr||(TB.jr={}),d=today(),e=(j[d]=j[d]||{}),x=e[rue]=e[rue]||{ok:0,n:0};x.n++;if(ok)x.ok++}
+function tbQuizJours(){const j={};(S.hist||[]).forEach(h=>{if(!h.rues)return;const e=j[h.d]=j[h.d]||{};Object.entries(h.rues).forEach(([k,v])=>{const x=e[k]=e[k]||{ok:0,n:0};x.ok+=v.ok;x.n+=v.n})});return j}
+const TB_MIN=10;
+function tbCourbe(id,jr,unite){
+  const days=Object.keys(jr||{}).sort().filter(d=>TB_RUES.some(r=>jr[d][r]&&jr[d][r].n>=TB_MIN));
+  const lg=`<div class="tcleg">${TB_RUES.map(r=>`<span><i class="tc-${r}"></i>${r}</span>`).join('')}<span><i class="tcobj"></i>Objectif 90 %</span></div>`;
+  if(!days.length)return`<h2 style="margin-top:16px">Évolution</h2>${lg}<p class="muted" style="margin:4px 0">La courbe se remplit dès qu'une journée compte au moins ${TB_MIN} ${unite} d'une même rue.</p>`;
+  const W=320,H=150,L=30,R=10,T=8,B=20,n=days.length,X=i=>n<2?(L+W-R)/2:L+i*(W-L-R)/(n-1),Y=p=>T+(100-p)*(H-T-B)/100;
+  const grid=[0,50,100].map(p=>`<line x1="${L}" x2="${W-R}" y1="${Y(p)}" y2="${Y(p)}" class="tcg"/><text x="${L-5}" y="${Y(p)+3}" class="tcax" text-anchor="end">${p}</text>`).join('')+`<line x1="${L}" x2="${W-R}" y1="${Y(90)}" y2="${Y(90)}" class="tcobjl"/>`;
+  const fd=d=>d.slice(8,10)+'/'+d.slice(5,7);
+  const xl=`<text x="${X(0)}" y="${H-5}" class="tcax" text-anchor="${n<2?'middle':'start'}">${fd(days[0])}</text>`+(n>1?`<text x="${X(n-1)}" y="${H-5}" class="tcax" text-anchor="end">${fd(days[n-1])}</text>`:'');
+  const lines=TB_RUES.map(r=>{const pts=days.map((d,i)=>{const x=jr[d][r];return x&&x.n>=TB_MIN?[X(i),Y(Math.round(x.ok/x.n*100))]:null});
+    const seg=[];let c=[];pts.forEach(p=>{if(p)c.push(p);else{if(c.length)seg.push(c);c=[]}});if(c.length)seg.push(c);
+    return seg.map(s=>s.length>1?`<polyline class="tcl tc-${r}" points="${s.map(p=>p.join(',')).join(' ')}"/>`:'').join('')+pts.filter(Boolean).map(p=>`<circle class="tcp tc-${r}" cx="${p[0]}" cy="${p[1]}" r="4"/>`).join('')}).join('');
+  const hit=days.map((d,i)=>{const w=n<2?W-L-R:(W-L-R)/(n-1);return`<rect class="tchit" data-tc="${id}" data-i="${i}" x="${X(i)-w/2}" y="0" width="${w}" height="${H}"/>`}).join('');
+  const last=days[n-1];
+  window.TB_TC=window.TB_TC||{};TB_TC[id]={days,jr,unite};
+  return`<h2 style="margin-top:16px">Évolution</h2>${lg}<div class="tcbox"><svg viewBox="0 0 ${W} ${H}" class="tcsvg" role="img" aria-label="Réussite par jour et par rue">${grid}${xl}${lines}${hit}</svg></div><div class="tcinfo" id="tci-${id}">${tbTcTxt(id,n-1)}</div><p class="muted" style="margin:2px 0 0;font-size:11.5px">Un point = une journée, compté seulement à partir de ${TB_MIN} ${unite} dans la rue. Touche la courbe pour voir un jour.</p>`}
+function tbTcTxt(id,i){const o=TB_TC[id],d=o.days[i],e=o.jr[d];return`<b>${d.slice(8,10)}/${d.slice(5,7)}</b> · `+TB_RUES.filter(r=>e[r]&&e[r].n).map(r=>{const x=e[r],p=Math.round(x.ok/x.n*100);return`<span${x.n<TB_MIN?' class="muted"':''}><i class="tcdot tc-${r}"></i>${r} ${p} % (${x.n})</span>`}).join(' ')}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.tchit');if(!t)return;const el=document.getElementById('tci-'+t.dataset.tc);if(el)el.innerHTML=tbTcTxt(t.dataset.tc,+t.dataset.i);document.querySelectorAll(`.tchit[data-tc="${t.dataset.tc}"]`).forEach(x=>x.classList.toggle('on',x===t))});
+/* Amorce unique des courbes (son choix 2026-12-13) : tout ce qu'il a joué avant les courbes compte pour le 1er jour */
+function tbJrInit(){try{if(!TB.jrInit&&TBR){const j=TB.jr||(TB.jr={}),d=today(),e={};TB.jrInit=1;
+  const R=Object.fromEntries(TBR.spots.map(s=>[s.id,s.rue||'Flop']));
+  Object.entries(TB.st||{}).forEach(([id,x])=>{const r=R[id]||'Flop',y=e[r]=e[r]||{ok:0,n:0};y.ok+=x.ok;y.n+=x.ok+x.ko});j[d]=e;tbSave()}}catch(e){}}
+tbJrInit();
+try{if(typeof S!=='undefined'&&!S.rues0&&S.hist&&S.hist.length){const o={};S.questions.forEach(q=>{const k=tbRueQ(q),n=(q.ok||0)+(q.ko||0);if(!k||!n)return;const y=o[k]=o[k]||{ok:0,n:0};y.ok+=q.ok||0;y.n+=n});
+  S.hist.forEach(h=>{delete h.rues});const h=S.hist[S.hist.length-1];h.rues=o;S.rues0=1;save()}}catch(e){}
+
+/* Amorce unique de la période (son choix 2026-12-13) : tout l'historique d'avant compte pour aujourd'hui */
+try{if(!TB.jsInit){TB.jsInit=1;const d=today();TB.js=TB.js||{};TB.jk=TB.jk||{};TB.js[d]=JSON.parse(JSON.stringify(TB.st||{}));TB.jk[d]=JSON.parse(JSON.stringify(TB.rk||{}));tbSave()}}catch(e){}
+try{if(typeof S!=='undefined'&&!S.th0&&S.hist&&S.hist.length){const o={};S.questions.forEach(q=>{const n=(q.ok||0)+(q.ko||0);if(!n)return;const y=o[q.tag||'']=o[q.tag||'']||{ok:0,n:0};y.ok+=q.ok||0;y.n+=n});
+  S.hist.forEach(h=>{delete h.th});S.hist[S.hist.length-1].th=o;S.th0=1;save()}}catch(e){}
+
+/* brouillon du signalement : survit aux ré-affichages (synchro, etc.) */
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='tbnote')tbNote=e.target.value});
+if(typeof render==='function'&&!render._tb){const r0=render;render=function(){const a=document.activeElement,f=a&&a.id==='tbnote',pos=f?a.selectionStart:0;const r=r0.apply(this,arguments);if(f){const t=document.getElementById('tbnote');if(t&&document.activeElement!==t){t.focus();try{t.setSelectionRange(pos,pos)}catch(e){}}}return r};render._tb=1}
+/* ===== Équité (sa demande 2026-12-13) : cote à payer + mon équité contre 2 ranges repères (simulation) ===== */
+const TB_RV='23456789TJQKA';
+function tbRank7(cs){ // cs = ['Kd',...] 5 à 7 cartes → nombre comparable (plus grand = meilleur)
+  const r=cs.map(c=>TB_RV.indexOf(c[0])),su=cs.map(c=>c[1]);const cnt=Array(13).fill(0);r.forEach(x=>cnt[x]++);
+  const fl=['s','h','d','c'].find(x=>su.filter(y=>y===x).length>=5);
+  const st=rs=>{const h=new Set(rs);if(h.has(12))h.add(-1);for(let t=12;t>=3;t--){let ok=true;for(let k=0;k<5;k++)if(!h.has(t-k)){ok=false;break}if(ok)return t}return -1};
+  const enc=(cat,ks)=>{let v=cat;for(let i=0;i<5;i++)v=v*13+(ks[i]??0);return v};
+  if(fl){const fr=cs.filter(c=>c[1]===fl).map(c=>TB_RV.indexOf(c[0]));const sf=st(fr);if(sf>=0)return enc(8,[sf]);}
+  const by=[...cnt.keys()].filter(x=>cnt[x]).sort((a,b)=>cnt[b]-cnt[a]||b-a);
+  if(cnt[by[0]]===4)return enc(7,[by[0],Math.max(...r.filter(x=>x!==by[0]))]);
+  if(cnt[by[0]]===3&&by.length>1&&cnt[by[1]]>=2)return enc(6,[by[0],by[1]]);
+  if(fl)return enc(5,cs.filter(c=>c[1]===fl).map(c=>TB_RV.indexOf(c[0])).sort((a,b)=>b-a));
+  const s5=st(r);if(s5>=0)return enc(4,[s5]);
+  const hi=ex=>[...new Set(r)].filter(x=>!ex.includes(x)).sort((a,b)=>b-a);
+  if(cnt[by[0]]===3)return enc(3,[by[0],...hi([by[0]])]);
+  if(cnt[by[0]]===2&&cnt[by[1]]===2){const p=by.filter(x=>cnt[x]===2).sort((a,b)=>b-a).slice(0,2);return enc(2,[...p,...hi(p)])}
+  if(cnt[by[0]]===2)return enc(1,[by[0],...hi([by[0]])]);
+  return enc(0,hi([]));
+}
+function tbEquite(hole,board,filtre,n=1500){
+  const all=[];for(const rr of TB_RV)for(const ss of 'shdc')all.push(rr+ss);
+  const deck=all.filter(c=>!hole.includes(c)&&!board.includes(c));const vs=[];
+  for(let i=0;i<deck.length;i++)for(let j=i+1;j<deck.length;j++){const v=[deck[i],deck[j]];if(filtre(v))vs.push(v)}
+  if(!vs.length)return null;let w=0;
+  for(let k=0;k<n;k++){const v=vs[Math.floor(Math.random()*vs.length)];const rest=deck.filter(c=>c!==v[0]&&c!==v[1]);const b=board.slice();
+    while(b.length<5){const c=rest.splice(Math.floor(Math.random()*rest.length),1)[0];b.push(c)}
+    const a=tbRank7(hole.concat(b)),o=tbRank7(v.concat(b));w+=a>o?1:a===o?.5:0}
+  return Math.round(w/n*100)}
+const tbEqCache={};
+function tbEqHtml(d){try{
+  const bets=TB_POS.map(p=>d.P[p].bet||0),mine=d.P[d.hero].bet||0,mx=Math.max(...bets);if(!(mx>mine))return'';
+  const reste=d.P[d.hero].stack-d.P[d.hero].inv-mine;const call=Math.min(mx-mine,Math.max(reste,0));
+  const fin=d.pot+bets.reduce((a,b)=>a+b,0)+call;const need=Math.round(call/fin*100);
+  const k=d.hole.join('')+d.board.join('')+mx;let e=tbEqCache[k];
+  if(!e){const top=v=>{const m=tbMain(v,d.board);return m.niveau>=TB_NIV.TOP};const large=v=>{const m=tbMain(v,d.board);return m.niveau>0||m.tirage};
+    e=tbEqCache[k]=[tbEquite(d.hole,d.board,top),tbEquite(d.hole,d.board,large)]}
+  return`<div class="tfl"><span>Équité</span><b>il en faut ${need} % (payer ${tbFmt(call)} BB pour un pot de ${tbFmt(fin)} BB)<br><small>ta main : ${e[0]??'–'} % contre top paire et mieux · ${e[1]??'–'} % contre toute paire ou tirage</small></b></div>`}catch(err){return''}}
+/* ===== PUBLICATION AUTOMATIQUE du contenu public (son choix 2026-12-13) =====
+   Sur SON appareil synchronisé, après chaque synchro : copie dans le dépôt PUBLIC <propriétaire>/quizpoker-public
+   les thèmes théoriques (Préflop, Flop, Turn, River, Règles communes) + leurs cours PDF + la Table. Jamais ses stats ni Review / Patterns / Ranges. */
+const TB_PUBTAG=/^(pr[ée]-?flop|flop|turn|river|r[èe]gles communes)$/i;
+const tbPubRepo=()=>SY.repo?SY.repo.split('/')[0]+'/quizpoker-public':'';
+async function tbGhP(path,o={}){const r=await fetch(`https://api.github.com/repos/${tbPubRepo()}/contents/${path}`,{method:o.method||'GET',cache:'no-store',body:o.body,
+  headers:Object.assign({Authorization:'Bearer '+SY.token,Accept:'application/vnd.github+json'},o.body?{'Content-Type':'application/json'}:{})});
+  if(r.status===404)return null;if(!r.ok)throw new Error(r.status===403?'la clé GitHub n’a pas le droit d’écrire dans quizpoker-public (403)':r.status===401?'clé refusée (401)':'erreur GitHub '+r.status);return r.json()}
+async function tbPutP(path,u8,msg){const j=await tbGhP(path);const r=await tbGhP(path,{method:'PUT',body:JSON.stringify(Object.assign({message:msg,content:b64(u8)},j&&j.sha?{sha:j.sha}:{}))});if(!r)throw new Error('dépôt quizpoker-public introuvable pour la clé (404) : ajoute-le à la clé');return r}
+const tbHash=async u8=>[...new Uint8Array(await crypto.subtle.digest('SHA-1',u8))].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,12);
+let tbPubBusy=false,tbPubT=null;
+async function tbPublier(){if(!SY.token||!SY.repo||tbPubBusy)return;tbPubBusy=true;const PK='quizpoker.pub';let st={};try{st=JSON.parse(localStorage.getItem(PK))||{}}catch(e){}
+  try{const enc=t=>new TextEncoder().encode(t);
+    const courses=[];for(const c of (S.courses||[]).filter(c=>TB_PUBTAG.test(c.tag||''))){const b=await pdfGet(c.id);if(!b)continue;const u8=new Uint8Array(await b.arrayBuffer());const v=await tbHash(u8);
+      if(st['pdf:'+c.id]!==v){await tbPutP('cours/'+c.id+'.pdf',u8,'Cours '+(c.name||c.id));st['pdf:'+c.id]=v;localStorage.setItem(PK,JSON.stringify(st))}
+      courses.push({id:c.id,name:c.name,tag:c.tag||'',file:'cours/'+c.id+'.pdf',v})}
+    const qs=(S.questions||[]).filter(q=>!q.archived&&TB_PUBTAG.test(q.tag||'')).map(q=>({id:q.id,q:q.q,a:q.a,ah:q.ah||'',tag:q.tag||''}));
+    const pub={questions:qs,tagOrder:(S.tagOrder||[]).filter(t=>TB_PUBTAG.test(t)),courses};
+    const body=JSON.stringify(pub),h=await tbHash(enc(body));
+    if(st.contenu!==h){pub.updatedAt=Date.now();await tbPutP('contenu.json',enc(JSON.stringify(pub)),'Contenu public');st.contenu=h;localStorage.setItem(PK,JSON.stringify(st))}
+    // la Table : code + règles (ce que cet appareil a chargé)
+    let code=null;try{code=JSON.parse(localStorage.getItem('quizpoker.table.code'))}catch(e){}
+    const files=[['table/table.js',code&&code.js],['table/table.css',code&&code.css],['table/regles.json',TBR&&JSON.stringify(TBR)]];
+    for(const [f,t] of files){if(!t)continue;const u8=enc(t),v=await tbHash(u8);if(st[f]!==v){await tbPutP(f,u8,'Table');st[f]=v;localStorage.setItem(PK,JSON.stringify(st))}}
+    st.err='';st.at=Date.now()}catch(e){st.err=String(e.message||e)}finally{try{localStorage.setItem(PK,JSON.stringify(st))}catch(e){}tbPubBusy=false}}
+if(typeof pushData==='function'&&!pushData._tb){const p0=pushData;pushData=async function(){const r=await p0.apply(this,arguments);clearTimeout(tbPubT);tbPubT=setTimeout(tbPublier,4000);return r};pushData._tb=1}
+if(typeof SY!=='undefined'&&SY.token)setTimeout(tbPublier,8000);
+/* DÉMARRAGE : toujours en DERNIER (toutes les constantes ci-dessus doivent exister avant le premier affichage) */
+try{tbPushReps()}catch(e){}
+try{if(view==='table'||view==='stats')render()}catch(e){console.error(e)}
