@@ -948,7 +948,7 @@ function rgLog(){if(!RGev)return;RGLOG.push(RGev);RGev=null;try{localStorage.set
 let rgSyT=null,rgSyBusy=false;
 function rgSyncLater(){clearTimeout(rgSyT);rgSyT=setTimeout(rgSync,20000)}
 async function rgSync(){if(rgSyBusy||typeof SY==='undefined'||!SY.token||!SY.repo||typeof ghPut!=='function')return;rgSyBusy=true;
- try{const body={dev:RGDEV,maj:Date.now(),ua:navigator.userAgent.slice(0,80),progression:RGM,journal:RGLOG,parcours:typeof PCH!=='undefined'?PCH:[]};
+ try{const body={dev:RGDEV,maj:Date.now(),ua:navigator.userAgent.slice(0,80),progression:RGM,journal:RGLOG,parcours:typeof PCH!=='undefined'?PCH:[],ville:window.MVS||null};
   await ghPut('ranges/journal/'+RGDEV+'.json',new TextEncoder().encode(JSON.stringify(body)),'Préflop : journal')}catch(e){}rgSyBusy=false}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&rgSyT){clearTimeout(rgSyT);rgSyT=null;rgSync()}});
 function rgLineOf(d){return d.r==d.c?rgCells(-1,'p'):d.c>d.r?rgCells(d.r,'s'):rgCells(d.c,'o')}
@@ -1140,6 +1140,123 @@ setTimeout(()=>flRender(),0);
   return r0()}
  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');
   if(b&&['ask','go','redo','noask','alltags'].includes(b.dataset.act)){e.stopImmediatePropagation();e.preventDefault()}},true)}
+/* ===== MA VILLE (son idée 2026-12-13) : il gagne des € en s'entraînant, la ville s'achète et se construit toute seule =====
+   Gains : parcours fini 150 000 € + loyers (0,06 % de la valeur de la ville), série de 10 bonnes réponses 50 000 €, objectif 10 parcours/jour 500 000 €.
+   Achats : plan fixe (mvPlan) payé dans l'ordre dès que l'argent suffit. État localStorage quizpoker.ville, copié dans le journal synchronisé.
+   La 3D (three.js + modèles Kenney CC0) est dans monde/monde.js du dépôt public, chargée seulement à l'ouverture de l'onglet Ville. */
+/* ===== MA VILLE : carte, prix et plan d'achats automatiques (sans 3D) ===== */
+const MV_N=12,MV_T=8; // 12 x 12 terrains de 8 x 8 cases
+const MV_BM=['NNNNMMMMN~~~','NNMMMLLMM~~~','DDMFFLLFMB~~','DDFFFCCFFB~~','DDFPPCCCPBH~','KDPPCCCCPBH~','KKPPCCVCPBB~','KKKPPCCPPBB~','KKFFPPPPBB~~','~KBBBBBBB~~~','~~~~~~~~~II~','~~A~~~~~~II~'];
+const MV_BIO={V:['Village',0],P:['Campagne',300000],F:['Forêt',400000],C:['Ville',1500000],B:['Plage',2000000],H:['Port',3000000],L:['Lac',2500000],M:['Montagnes',4000000],D:['Désert',3000000],K:['Canyon',5000000],N:['Sommets enneigés',20000000],A:['Île tropicale',80000000],I:['Île du volcan',250000000],'~':['Mer',0]};
+const mvBio=(i,j)=>i<0||j<0||i>=MV_N||j>=MV_N?'~':MV_BM[j][i];
+const mvRnd=(a,b,c=0)=>{const s=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return s-Math.floor(s)};
+// constructions : code -> [nom, prix en €]
+const MV_ITEM={t:['Tente',500],c:['Cabane',25000],f:['Ferme',150000],h:['Maison',350000],k:['Chalet',450000],v:['Villa',1200000],p:['Parasols',8000],o:['Appartements',1800000],
+ m:['Commerces',2000000],i:['Immeuble',5000000],u:['Usine',5000000],b:['Raffinerie',2500000],L:['Phare',1500000],x:['Oasis',900000],y:['Campement',60000],
+ S:['Gratte-ciel',25000000],O:['Observatoire',25000000],R:['Grande roue',15000000],Q:['Château',60000000],Z:['Stade',120000000],G:['Montgolfière',300000],
+ Y:['Yacht',5000000],J:['Aéroport',200000000],W:['Station de ski',35000000],X:['Pyramide',90000000],T:['Tour Horizon',500000000],U:['Resort du volcan',300000000]};
+// constructions par paysage et niveau (0 = vient d'être acheté … 4 = très développé)
+const MV_TY={C:[['t'],['c','h','h'],['h','h','o','m'],['o','i','m','i','h'],['S','S','i','S','m']],V:[['t'],['c','h','h'],['h','h','o','m'],['o','i','i','m'],['S','S','i','S']],
+ P:[['c'],['f','f','c','h'],['f','h','h'],['h','v','h','f'],['v','o','h']],F:[['t'],['c'],['c','k'],['k','k','v'],['k','v']],B:[['t'],['c','p'],['v','p'],['v','o','p'],['i','v','p']],
+ H:[['c'],['u'],['u','b'],['u','u','b'],['u','b','i']],L:[['t'],['c'],['k','c'],['v','k'],['v','v']],M:[['t'],['k'],['k'],['k','k'],['k','v']],N:[['t'],['k'],['k'],['k','k'],['k','v']],
+ D:[['y'],['y'],['y','x'],['x','o'],['o','x']],K:[['y'],['c'],['c','k'],['k','v'],['v','k']],A:[['t'],['c','p'],['v','p'],['v','v','p'],['v','i','p']],I:[['t'],['c'],['k'],['v'],['v']]};
+// monuments (terrain, lot, part du plan à partir de laquelle il arrive : 0..1)
+const MV_RARE=[['6,7',4,.30,'R'],['9,5',4,.22,'L'],['5,5',4,.55,'O'],['3,6',-1,.62,'Z'],['6,5',4,.80,'T'],['4,1',4,.58,'Q'],['5,7',-1,.70,'J'],['0,3',4,.66,'X'],['2,0',4,.75,'W'],['9,10',4,.97,'U']];
+function mvPlan(){
+ const land=[];for(let j=0;j<MV_N;j++)for(let i=0;i<MV_N;i++){const b=MV_BM[j][i];if(b!=='~')land.push([i,j,b])}
+ const far={N:6,A:9,I:12};land.sort((a,b)=>{const d=x=>Math.hypot(x[0]-6,x[1]-6)+(far[x[2]]||0)+mvRnd(x[0],x[1])*.4;return d(a)-d(b)});
+ const NP=Math.ceil(land.length/2),TM=NP+20,acq={};land.forEach((x,k)=>acq[x[0]+','+x[1]]=k<3?k:Math.floor((k+3)/2));
+ const lotsAt=(t)=>{const W={};for(const [i,j,b] of land){const key=i+','+j,k=acq[key];if(t<k)continue;
+   const lvl=t===k?0:Math.min(t<NP*.8?3:4,1+Math.floor((t-k-1)/5)),nat='FMNDKLI'.includes(b);
+   const lots=new Array(9).fill('');const nb=Math.max(1,Math.round([1,5,7,9,9][lvl]*(nat?.6:1)));const ord=[0,1,2,3,5,6,7,8].sort((a,c)=>mvRnd(a,i,j)-mvRnd(c,i,j));ord.unshift(4);
+   for(let n=0;n<nb;n++){const L=MV_TY[b][lvl];lots[ord[n]]=L[Math.floor(mvRnd(ord[n],i*3,j*5)*L.length)]}
+   for(const [kk,l,tm,c] of MV_RARE)if(kk===key&&t>=Math.round(tm*TM)){if(l<0){lots.fill('');lots[4]=c}else lots[l]=c}
+   W[key]={b,lots}}return W};
+ const plan=[];let prev={};
+ for(let t=0;t<=TM;t++){const W=lotsAt(t),step=[];
+  for(const key in W)if(!prev[key]){const [i,j]=key.split(',').map(Number),b=W[key].b;step.push({k:key,l:-1,c:'',prix:Math.round(MV_BIO[b][1]*(1+.25*Math.hypot(i-6,j-6))/10000)*10000,nom:'Terrain : '+MV_BIO[b][0]})}
+  const lotSteps=[];for(const key in W)for(let l=0;l<9;l++){const c=W[key].lots[l],o=prev[key]?prev[key].lots[l]:'';if(c&&c!==o)lotSteps.push({k:key,l,c,prix:MV_ITEM[c][1],nom:MV_ITEM[c][0]})}
+  // un monument qui prend tout le terrain vide les autres lots : pas d'achat pour un lot vidé
+  lotSteps.sort((a,b)=>a.prix-b.prix);step.push(...lotSteps);
+  if(t>NP*.25&&t%2===0)step.push({k:'',l:-2,c:'Y',prix:MV_ITEM.Y[1],nom:'Yacht'});
+  if(t>NP*.15&&t%3===1)step.push({k:'',l:-3,c:'G',prix:MV_ITEM.G[1],nom:'Montgolfière'});
+  plan.push(...step);prev=W}
+ return plan}
+// état de la ville après les n premiers achats du plan
+function mvEtat(plan,n){const own=new Set(),lots={};let yachts=0,ballons=0;
+ for(let q=0;q<n&&q<plan.length;q++){const s=plan[q];if(s.l===-1){own.add(s.k);lots[s.k]=new Array(9).fill('')}else if(s.l===-2)yachts++;else if(s.l===-3)ballons++;else if(lots[s.k]){if('ZJ'.includes(s.c))lots[s.k].fill('');lots[s.k][s.l]=s.c}}
+ return{own,lots,yachts,ballons}}
+
+const MVK='quizpoker.ville',MVGAIN={parcours:150000,loyer:.0006,serie:50000,objectif:500000};
+var MVS=(()=>{try{return JSON.parse(localStorage.getItem(MVK))}catch(e){return null}})()||{e:0,n:0,v:0,g:0,h:[],vu:0,s:0};
+let MVP=null;const mvP=()=>MVP||(MVP=mvPlan());
+function mvSave(){try{localStorage.setItem(MVK,JSON.stringify(MVS))}catch(e){}}
+const mvFmt=x=>{x=Math.round(x);return x>=1e6?(x/1e6).toLocaleString('fr-FR',{maximumFractionDigits:x>=1e8?0:1})+' M€':x.toLocaleString('fr-FR')+' €'};
+function mvGain(x,why){x=Math.round(x);if(!(x>0))return[];MVS.e+=x;MVS.g+=x;const P=mvP(),a=[];
+ while(MVS.n<P.length&&MVS.e>=P[MVS.n].prix){const s=P[MVS.n];MVS.e-=s.prix;MVS.v+=s.prix;MVS.n++;a.push(s.nom)}
+ MVS.h.unshift({t:Date.now(),x,why,a:a.slice(0,30),na:a.length});MVS.h=MVS.h.slice(0,40);mvSave();mvToast(x,why,a);
+ try{window.MV3D&&MV3D.refresh()}catch(e){}try{mvPanel()}catch(e){}return a}
+function mvResume(a){if(!a.length)return'';const c={};a.forEach(n=>c[n]=(c[n]||0)+1);return Object.entries(c).map(([n,k])=>k>1?k+' × '+n:n).join(', ')}
+function mvToast(x,why,a){if(document.getElementById('pcfin'))return;const d=document.createElement('div');d.className='mvtoast';d.innerHTML=`<b>+${mvFmt(x)}</b> ${why}${a.length?`<span>🏗 ${mvResume(a).slice(0,90)}</span>`:''}`;document.body.appendChild(d);setTimeout(()=>d.classList.add('out'),3200);setTimeout(()=>d.remove(),3800)}
+// série de 10 bonnes réponses (préflop, table ; parcours compris)
+function mvRep(ok){if(ok){MVS.s=(MVS.s||0)+1;if(MVS.s%10===0)mvGain(MVGAIN.serie,'· série de '+MVS.s+' bonnes réponses');else mvSave()}else if(MVS.s){MVS.s=0;mvSave()}}
+{const r0=rgRecord;rgRecord=function(q){const x=r0.apply(this,arguments);try{const e=RGev;mvRep(!!(e&&e.a===e.g&&e.self!==0&&q>0))}catch(e){}return x}}
+{const j0=tbJour;tbJour=function(rue,ok){const x=j0.apply(this,arguments);try{mvRep(!!ok)}catch(e){}return x}}
+// parcours fini : salaire + loyers, bonus à l'objectif du jour
+let MVlast=null;
+{const e0=pcEnd;pcEnd=function(){const x=e0.apply(this,arguments);try{const loy=MVGAIN.loyer*MVS.v,auj=PCH.filter(p=>new Date(p.fin).toDateString()===new Date().toDateString()).length;
+  let tot=MVGAIN.parcours+loy,why='· parcours fini'+(loy>=1000?' (dont '+mvFmt(loy)+' de loyers)':'');if(auj===PCOBJ){tot+=MVGAIN.objectif;why+=' + bonus objectif du jour'}
+  const a=mvGain(tot,why);MVlast={x:tot,a};}catch(e){console.warn(e)}return x}}
+{const f0=pcFin;pcFin=function(r){const x=f0.apply(this,arguments);try{const o=document.getElementById('pcfin');if(o&&MVlast){const c=o.querySelector('.card')||o.firstElementChild||o,d=document.createElement('div');d.className='mvfin';
+  d.innerHTML=`<b>+${mvFmt(MVlast.x)}</b> pour ta ville${MVlast.a.length?`<span>🏗 Construit : ${mvResume(MVlast.a).slice(0,120)}</span>`:''}<button type="button" data-mvopen>Voir ma ville</button>`;c.appendChild(d);MVlast=null}}catch(e){}return x}}
+// ----- onglet Ville : bouton dans le menu + écran plein -----
+function mvNav(){const nav=document.querySelector('nav');if(!nav||nav.querySelector('[data-mvnav]'))return;const st=nav.querySelector('[data-tab="stats"]');const b=document.createElement('button');b.type='button';b.dataset.mvnav='1';
+ b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20.5h17M5 20.5V10l4-2.5V20.5M9 20.5V5h6v15.5M15 20.5V9.5l4 2v9"/></svg>Ville';(st||nav.lastElementChild).before(b)}
+setInterval(mvNav,1000);mvNav();
+let MVload=null;
+function mvLoad3D(){if(window.MV3D)return Promise.resolve();if(MVload)return MVload;
+ MVload=fetch((window.MV_BASE||PUB_BASE)+'monde/monde.js',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('monde.js '+r.status);return r.text()}).then(tx=>new Promise((ok,ko)=>{const s=document.createElement('script');s.type='module';s.textContent=tx;document.head.appendChild(s);let n=0;const w=setInterval(()=>{if(window.MV3D){clearInterval(w);ok()}else if(++n>300){clearInterval(w);ko(new Error('3D non chargée'))}},100)}));
+ MVload.catch(()=>{MVload=null});return MVload}
+function mvOpen(){if(document.getElementById('mv'))return;const o=document.createElement('div');o.id='mv';
+ o.innerHTML=`<div class="mvtop"><button type="button" data-mv="close" aria-label="Fermer">✕</button><b>Ma ville</b><span class="mvsolde"></span></div>
+ <div class="mvmap" id="mvmap"><div class="mvload">Chargement de ta ville…</div><div class="mvctl"><button type="button" data-mv="dn" aria-label="Jour ou nuit">◐</button><button type="button" data-mv="home" aria-label="Recentrer">⌂</button></div></div>
+ <div class="mvbas" id="mvbas"></div>`;document.body.appendChild(o);document.body.classList.add('mvon');
+ try{history.pushState({mv:1},'')}catch(e){}mvPanel();
+ mvLoad3D().then(()=>MV3D.mount(document.getElementById('mvmap'),(n,t)=>{const l=o.querySelector('.mvload');if(l)l.textContent='Chargement de ta ville… '+n+' / '+t})).then(()=>{o.querySelector('.mvload')?.remove();setTimeout(()=>{MVS.vu=MVS.n;mvSave()},1500)})
+  .catch(e=>{const l=o.querySelector('.mvload');if(l)l.textContent='Impossible de charger la 3D (connexion ?).'})}
+function mvClose(fromPop){const o=document.getElementById('mv');if(!o)return;try{window.MV3D&&MV3D.stop()}catch(e){}o.remove();document.body.classList.remove('mvon');if(!fromPop)try{history.back()}catch(e){}}
+addEventListener('popstate',()=>{if(document.getElementById('mv'))mvClose(true)});
+function mvPanel(){const b=document.getElementById('mvbas');if(!b)return;const P=mvP(),s=P[MVS.n],sol=document.querySelector('#mv .mvsolde');if(sol)sol.textContent=mvFmt(MVS.e);
+ const pc=s?Math.min(100,MVS.e/s.prix*100):100,E=mvEtat(P,MVS.n);
+ const th=c=>window.MV3D&&c?`<img src="${MV3D.thumb(c)}" alt="">`:'';
+ b.innerHTML=s?`<div class="mvnext">${th(s.c||'')}<div><small>Prochain achat automatique</small><b>${s.nom}</b><span>${mvFmt(s.prix)} · il te manque ${mvFmt(Math.max(0,s.prix-MVS.e))}</span><i><u style="width:${pc}%"></u></i></div></div>`:'<div class="mvnext"><b>Ta ville est complète !</b></div>';
+ b.innerHTML+=`<div class="mvstat"><span><b>${E.own.size}</b> / ${P.filter(x=>x.l===-1).length} terrains</span><span><b>${mvFmt(MVS.v)}</b> de valeur</span><span><b>${MVS.n}</b> achats</span></div>
+ <details class="mvd"><summary>Comment gagner de l'argent</summary><p>Parcours fini : <b>${mvFmt(MVGAIN.parcours)}</b> + loyers de ta ville (${mvFmt(MVGAIN.loyer*MVS.v)} en ce moment)<br>Série de 10 bonnes réponses d'affilée : <b>${mvFmt(MVGAIN.serie)}</b> (série en cours : ${MVS.s||0})<br>10 parcours dans la journée : bonus <b>${mvFmt(MVGAIN.objectif)}</b><br>Les achats se font tout seuls, dans l'ordre, dès que tu as assez.</p></details>
+ <details class="mvd" id="mvshop"><summary>Catalogue et prix</summary><div class="mvcat"></div></details>
+ <details class="mvd"><summary>Derniers gains</summary>${MVS.h.slice(0,12).map(h=>`<p class="mvh"><b>+${mvFmt(h.x)}</b> ${h.why}${h.na?`<br><small>🏗 ${mvResume(h.a)}${h.na>h.a.length?' …':''}</small>`:''}</p>`).join('')||'<p>Rien encore : fais un parcours !</p>'}</details>`}
+function mvShop(){const d=document.querySelector('#mvshop .mvcat');if(!d)return;const P=mvP(),E=mvEtat(P,MVS.n),cnt={};Object.values(E.lots).forEach(L=>L.forEach(c=>{if(c)cnt[c]=(cnt[c]||0)+1}));cnt.Y=E.yachts;cnt.G=E.ballons;
+ d.innerHTML=Object.entries(MV_ITEM).sort((a,b)=>a[1][1]-b[1][1]).map(([c,[nm,p]])=>`<div class="mvit ${cnt[c]?'ok':''}">${window.MV3D?`<img src="${MV3D.thumb(c)}" alt="">`:''}<b>${nm}</b><span>${mvFmt(p)}</span><small>${cnt[c]?'× '+cnt[c]:'pas encore'}</small></div>`).join('')+
+ Object.entries(MV_BIO).filter(([k])=>k!=='~'&&k!=='V').map(([k,[nm,p]])=>`<div class="mvit ter ${[...E.own].some(x=>{const [i,j]=x.split(',');return mvBio(+i,+j)===k})?'ok':''}"><b>Terrain</b><b>${nm}</b><span>dès ${mvFmt(p)}</span></div>`).join('')}
+document.addEventListener('click',e=>{if(e.target.closest('nav [data-mvnav]')){e.preventDefault();mvOpen();return}if(e.target.closest('[data-mvopen]')){document.getElementById('pcfin')?.remove();mvOpen();return}
+ const b=e.target.closest('#mv [data-mv]');if(!b)return;const a=b.dataset.mv;if(a==='close')mvClose();else if(a==='dn'&&window.MV3D)b.title=MV3D.jourNuit();else if(a==='home'&&window.MV3D)MV3D.recentrer()});
+document.addEventListener('toggle',e=>{if(e.target.id==='mvshop'&&e.target.open)mvShop()},true);
+{const st=document.createElement('style');st.textContent=`#mv{position:fixed;inset:0;z-index:60;background:#0d1623;color:#eef4fb;display:flex;flex-direction:column}
+#mv .mvtop{display:flex;align-items:center;gap:10px;padding:8px 10px;background:#0f2a43}#mv .mvtop b{flex:1;font-size:17px}#mv .mvtop button{width:40px;height:40px;border:0;border-radius:10px;background:rgba(255,255,255,.1);color:#fff;font-size:18px}
+#mv .mvsolde{font-weight:800;color:#f2b84b;font-size:18px}
+#mv .mvmap{position:relative;flex:1;min-height:0;background:#87c6e8;overflow:hidden}#mv .mvmap canvas{display:block;width:100%;height:100%;touch-action:none}
+#mv .mvload{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;background:#0d1623;z-index:3}
+#mv .mvctl{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:2}#mv .mvctl button{width:40px;height:40px;border:0;border-radius:10px;background:rgba(13,22,35,.72);color:#fff;font-size:17px}
+.mvlbl{position:absolute;left:0;top:0;background:rgba(13,22,35,.82);border-radius:9px;padding:2px 9px;font-size:12px;line-height:1.25;text-align:center;pointer-events:none;white-space:nowrap;z-index:1;color:#fff}.mvlbl b{display:block}.mvlbl span{color:#f2b84b;font-weight:700}.mvlbl.nx{box-shadow:0 0 0 2px #f2b84b}
+#mv .mvbas{max-height:42vh;overflow:auto;padding:8px 12px 14px;background:#0d1623}
+#mv .mvnext{display:flex;gap:10px;align-items:center;background:#16263a;border-radius:12px;padding:8px}#mv .mvnext img{width:56px;height:56px;border-radius:8px;background:#24405e}#mv .mvnext>div{flex:1}
+#mv .mvnext small{display:block;color:#9fb2c6;font-size:12px}#mv .mvnext b{display:block;font-size:16px}#mv .mvnext span{font-size:13px;color:#cfe0f0}#mv .mvnext i{display:block;height:6px;border-radius:3px;background:#24405e;margin-top:5px;overflow:hidden}#mv .mvnext u{display:block;height:100%;background:#f2b84b}
+#mv .mvstat{display:flex;justify-content:space-between;gap:6px;margin:8px 0;font-size:13px;color:#9fb2c6}#mv .mvstat b{color:#fff}
+#mv .mvd{background:#16263a;border-radius:12px;padding:8px 10px;margin-top:6px;font-size:14px}#mv .mvd summary{font-weight:700;cursor:pointer}#mv .mvd p{margin:6px 0 0;line-height:1.45}#mv .mvh small{color:#9fb2c6}
+#mv .mvcat{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin-top:8px}#mv .mvit{background:#0f2a43;border-radius:10px;padding:6px;text-align:center;font-size:12px;opacity:.6}#mv .mvit.ok{opacity:1;box-shadow:inset 0 0 0 2px #f2b84b}
+#mv .mvit img{width:100%;aspect-ratio:1;border-radius:8px;background:#24405e;display:block}#mv .mvit b{display:block;font-size:13px}#mv .mvit span{color:#f2b84b;font-weight:700;display:block}#mv .mvit small{color:#9fb2c6}
+body.mvon{overflow:hidden}
+.mvtoast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:70;background:#0f2a43;color:#fff;border-radius:14px;padding:8px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:92vw;transition:opacity .5s,transform .5s}.mvtoast b{color:#f2b84b}.mvtoast span{display:block;font-size:12px;color:#cfe0f0}.mvtoast.out{opacity:0;transform:translate(-50%,10px)}
+.mvfin{margin-top:12px;padding:10px;border-radius:12px;background:#0f2a43;color:#fff;font-size:14px;text-align:center}.mvfin b{color:#f2b84b;font-size:18px}.mvfin span{display:block;font-size:12.5px;color:#cfe0f0;margin-top:3px}.mvfin button{margin-top:8px;border:0;border-radius:10px;background:#f2b84b;color:#2b1b00;font-weight:800;padding:8px 14px}`;document.head.appendChild(st)}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
