@@ -751,7 +751,7 @@ function rRanges(){
  const used=g.join('');
  const leg=Object.entries(RGA[c.base]).filter(([l])=>used.includes(l)).map(([l,n])=>`<span><i class="rgsw" style="background:${RGCOL[l]}"></i>${n}</span>`).join('')+(used.includes('W')?`<span><i class="rgsw" style="background:#fff"></i>${RGFOLD[c.base]}</span>`:'');
  return cnt+fil+h+`<div class="rggrid">${cells}</div><div class="rgleg">${leg}</div><div class="rgtxt">${c.name} ${rgFamName(c.h,c.t)} : ${F.txt}</div>
-  <p class="muted" style="font-size:12px;margin:6px 0 0">Cadre = bottom. Les autres lignes sont en grisé, pour le contexte.</p>
+  <p class="muted" style="font-size:12px;margin:6px 0 0">En couleur : la plage demandée. Cadre = bottom.</p>
   <div class="rggr"><button class="r" data-rg="g" data-id="0">Raté<small>revient vite</small></button><button class="h" data-rg="g" data-id="1">Hésité<small>bientôt</small></button><button class="s" data-rg="g" data-id="2">Su<small>plus tard</small></button></div></div>`}
 function rgGrade(q){const k=RGcur.k,p=RGP[k]||{b:0,n:0,ok:0},now=Date.now();p.n++;
  if(q==0){p.b=0;p.d=now+RGIV[0]}else if(q==1){p.b=Math.max(1,p.b);p.d=now+RGIV[p.b]}else{p.ok++;p.b=Math.min(RGIV.length-1,p.b+1+(p.n==1?1:0));p.d=now+RGIV[p.b]}
@@ -777,7 +777,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if
 .rgbig{width:100%;margin-top:14px;border:0;border-radius:12px;background:var(--gold);color:#fff;font-weight:700;font-size:16px;min-height:50px;cursor:pointer}
 .rggrid{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:2px;margin-top:12px}
 .rgx{aspect-ratio:1;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:clamp(8px,2.4vw,11px);font-weight:700;letter-spacing:-.03em;opacity:.4}
-.rgx.on{opacity:1}.rgx.bt{box-shadow:inset 0 0 0 2px #0f2a43,inset 0 0 0 3.5px #fff}.rgx.f{background:var(--soft);color:var(--muted)}.rgx.f.on{background:#fff;color:#13202c;box-shadow:inset 0 0 0 1.5px #5b6b7c}
+.rgx:not(.on):not(.f){filter:grayscale(1);opacity:.3}.rgx.on{opacity:1}.rgx.bt{box-shadow:inset 0 0 0 2px #0f2a43,inset 0 0 0 3.5px #fff}.rgx.f{background:var(--soft);color:var(--muted)}.rgx.f.on{background:#fff;color:#13202c;box-shadow:inset 0 0 0 1.5px #5b6b7c}
 .rgleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:12px;color:var(--muted)}.rgleg span{display:flex;align-items:center;gap:5px}.rgleg .rgsw{width:12px;height:12px}
 .rgtxt{margin-top:10px;font-size:17px;line-height:1.5}.rgfam{font-weight:800;background:var(--soft);border-radius:6px;padding:1px 8px}
 .rggr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}.rggr button{border:0;border-radius:12px;min-height:52px;font-weight:700;font-size:15px;color:#fff;cursor:pointer}
@@ -852,7 +852,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if
 .rgbtn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}.rgbtn button{min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:700;font-size:13px;cursor:pointer;padding:4px}
 .rgbtn button.good{background:#2f8f5b;color:#fff;border-color:#2f8f5b}.rgbtn button.bad{background:#c23f37;color:#fff;border-color:#c23f37}.rgbtn button.dim{opacity:.45}
 .rgres{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:15px}.rgres.ok{background:#2f8f5b22;color:var(--ink)}.rgres.ko{background:#c23f3722}.rgband{font-size:14px;margin-top:4px}
-.rgx.me{box-shadow:inset 0 0 0 3px #e0573f,0 0 0 2px #e0573f;opacity:1;z-index:1}.rgx.fr{text-decoration:underline;text-decoration-thickness:2px}
+.rgx.me.me.me{box-shadow:inset 0 0 0 3px #e0573f,0 0 0 2px #e0573f;opacity:1;z-index:1}.rgx.fr{text-decoration:underline;text-decoration-thickness:2px}
 .rgst{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.rgst td{padding:3px 4px;border-bottom:1px solid var(--line)}.rgst td+td{text-align:right}.rgst tr.cur td{color:var(--gold);font-weight:700}`;document.head.appendChild(st)})();
 (function(){const r1=rTable;rTable=function(){const h=r1();if(RGmode!=='ranges')return h;const i=h.indexOf('</div>')+6;
  const sub=`<div class="rgsub"><button data-rg="sub" data-id="main" class="${RGsub!=='plage'?'on':''}">Donne une main</button><button data-rg="sub" data-id="plage" class="${RGsub==='plage'?'on':''}">Plages de … à …</button></div>`;
