@@ -698,10 +698,10 @@ function rgR(){render._force=1;try{render()}finally{render._force=0}}
 const RGK='quizpoker.ranges5',RK13='AKQJT98765432';
 let RGP={};try{RGP=JSON.parse(localStorage.getItem(RGK))||{}}catch(e){}
 let RGF={s:[],b:[]};try{RGF=JSON.parse(localStorage.getItem(RGK+'.f'))||{s:[],b:[]}}catch(e){}
-const RGCOL={R:'#c23f37',O:'#e08238',G:'#519c57',Y:'#ecc94b',I:'#9aa2ae',N:'#14214a',P:'#7f5ad0',X:'#a8743e',D:'#b8983a',B:'#6b4426',Z:'#8a3a22',K:'#e88ab8'};
+const RGCOL={R:'#c23f37',O:'#e08238',G:'#519c57',Y:'#ecc94b',I:'#9aa2ae',N:'#14214a',P:'#7f5ad0',X:'#6b4426',D:'#b8983a',B:'#6b4426',Z:'#8a3a22',K:'#e88ab8'};
 const RGSP={btn:['3-way','BTN'],sbbb:['3-way','SB vs BB (BTN fold)'],sblimp:['3-way','SB vs BTN limp'],bbbtn:['3-way','BB vs BTN limp (SB fold)'],bbsb:['3-way','BB vs SB limp (BTN fold)'],husb:['HU','SB'],hubb:['HU','BB vs SB limp']};
 const RGA={btn:{R:'Open/call',O:'Open/fold',G:'Shove'},sbbb:{O:'Open/fold',Y:'Limp/fold',G:'Shove',R:'Open/call',I:'Limp/call iso',N:'Limp/call vs shove'},
- sblimp:{Y:'Call',G:'Shove',P:'Iso tierstack',X:'Iso (4x, 3x)'},bbbtn:{G:'Shove',P:'Iso tierstack',X:'Iso (4x, 3x)'},bbsb:{D:'Iso/fold',G:'Shove',P:'Iso tierstack',B:'Iso/call'},
+ sblimp:{Y:'Call',G:'Shove',P:'Iso tierstack',X:'Iso/call'},bbbtn:{G:'Shove',P:'Iso tierstack',X:'Iso/call'},bbsb:{D:'Iso/fold',G:'Shove',P:'Iso tierstack',B:'Iso/call'},
  husb:{O:'Open/fold',Y:'Limp/fold',G:'Shove',R:'Open/call',I:'Limp/call iso',Z:'Open/broke',N:'Limp/call vs shove',K:'Limp/broke'},hubb:{P:'Iso tierstack',D:'Iso/fold',G:'Shove',B:'Iso/call'}};
 const RGFOLD={btn:'Fold',sbbb:'Fold',sblimp:'Fold',bbbtn:'Check',bbsb:'Check',husb:'Fold',hubb:'Check'};
 const RGIV=[60e3,10*60e3,864e5,3*864e5,7*864e5,16*864e5,35*864e5,70*864e5];
@@ -824,8 +824,8 @@ function rgQ(q){return RGd&&rgTainted(RGd)?Math.min(q,.5):q}
    Spot + tapis + main, toujours les mêmes boutons. Mains surtout aux frontières. Un spot à la fois jusqu'à 90 % (30 dernières), puis mélange.
    Progression : localStorage quizpoker.rgm */
 const RGBC={fold:'#ffffff',call:'#ecc94b',shove:'#519c57',of:'#e08238',oc:'#c23f37',ob:'#8a3a22',lf:'#f5e08e',lci:'#9aa2ae',lcs:'#14214a',lb:'#e88ab8',if:'#b8983a',ic:'#6b4426',it:'#7f5ad0',i4:'#a8743e'};
-const RGU=[['fold','Fold / Check'],['call','Call (complète)'],['shove','Shove'],['of','Open/fold'],['oc','Open/call'],['ob','Open/broke'],['lf','Limp/fold'],['lci','Limp/call iso'],['lcs','Limp/call vs shove'],['lb','Limp/broke'],['if','Iso/fold'],['ic','Iso/call'],['it','Iso tierstack'],['i4','Iso 4x/3x']];
-const RGUM={btn:{R:'oc',O:'of',G:'shove'},sbbb:{O:'of',Y:'lf',G:'shove',R:'oc',I:'lci',N:'lcs'},sblimp:{Y:'call',G:'shove',P:'it',X:'i4'},bbbtn:{G:'shove',P:'it',X:'i4'},
+const RGU=[['fold','Fold / Check'],['call','Call (complète)'],['shove','Shove'],['of','Open/fold'],['oc','Open/call'],['ob','Open/broke'],['lf','Limp/fold'],['lci','Limp/call iso'],['lcs','Limp/call vs shove'],['lb','Limp/broke'],['if','Iso/fold'],['ic','Iso/call'],['it','Iso tierstack']];
+const RGUM={btn:{R:'oc',O:'of',G:'shove'},sbbb:{O:'of',Y:'lf',G:'shove',R:'oc',I:'lci',N:'lcs'},sblimp:{Y:'call',G:'shove',P:'it',X:'ic'},bbbtn:{G:'shove',P:'it',X:'ic'},
  bbsb:{D:'if',G:'shove',P:'it',B:'ic'},husb:{O:'of',Y:'lf',G:'shove',R:'oc',I:'lci',Z:'ob',N:'lcs',K:'lb'},hubb:{P:'it',D:'if',G:'shove',B:'ic'}};
 const rgU=(base,l)=>l=='W'?'fold':RGUM[base][l];
 const RGMK='quizpoker.rgm';let RGM={it:{},h:{}};try{RGM=JSON.parse(localStorage.getItem(RGMK))||RGM}catch(e){}
