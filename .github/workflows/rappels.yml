@@ -11,6 +11,6 @@ jobs:
       - uses: actions/checkout@v4
         with: { sparse-checkout: rappels }
       - run: npm i --no-save --no-audit --no-fund --silent web-push@3 >/dev/null 2>&1
-      - run: node rappels/envoyer.js >/dev/null 2>&1
+      - run: node rappels/envoyer.js
         env:
           DATA_TOKEN: ${{ secrets.DATA_TOKEN }}
