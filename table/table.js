@@ -896,3 +896,5 @@ function rgNav(){requestAnimationFrame(()=>{const nav=document.querySelector('na
  if(on&&RGmode==='ranges'){b.setAttribute('aria-current','page');t.removeAttribute('aria-current')}else if(on){t.setAttribute('aria-current','page');b.removeAttribute('aria-current')}else b.removeAttribute('aria-current')})}
 document.addEventListener('click',ev=>{const b=ev.target.closest('nav [data-tab="table"]');if(!b)return;const m=b.dataset.rgnav?'ranges':'table';if(m!==RGmode){RGmode=m;try{localStorage.setItem('quizpoker.tbmode',m)}catch(e){}if(view==='table')setTimeout(()=>{rgR();scrollTo(0,0)},0)}},true);
 rgNav();
+/* le rendu de démarrage a eu lieu avant ce bloc : on ré-affiche si on est sur la vue table (onglet Préflop restauré) */
+try{if(view==='table')rgR()}catch(e){}
