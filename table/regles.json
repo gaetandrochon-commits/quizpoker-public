@@ -1,1 +1,1513 @@
-{"version":1,"maj":"2026-12-13","lisezmoi":["Règles de la Table d'entraînement (onglet Table de l'appli). Modifier ce fichier = changer la correction, sans redéployer : l'appli le relit à chaque ouverture.","Chaque spot : 'regles' est lu de haut en bas, la première condition vraie donne la bonne action et son explication.","'exclure' = cas que le cours ne couvre pas : l'appli ne les tire jamais (pas de fausse correction).","Mots utilisables dans les conditions : voir 'vocabulaire'. Opérateurs : && (et), || (ou), ! (non), == != >= <= > <, parenthèses, textes entre apostrophes."],"vocabulaire":{"haute":"plus haute carte du board (2..14 : T=10, J=11, Q=12, K=13, A=14)","monotone":"board 3-flush (3 cartes de la même couleur)","quintePossible":"board 3-straight : une quinte est possible (3 rangs dans une fenêtre de 5)","tirageCouleur":"au moins 2 cartes de la même couleur au board","sec":"board sec : pas de quinte possible ET pas de flush draw","boardDouble":"board doublé (paire au board)","boardBrelan":"board brelan","niveau":"force de ma main : 0 rien, PP_SOUS, TROISIEME, PP_ENTRE, DEUXIEME, TOP, OVERPAIRE, DOUBLE, BRELAN, QUINTE, COULEUR, FULL, CARRE","paire":"'top', '2e', '3e', 'overpaire', 'pp_entre' (paire en main entre 2 cartes du board), 'pp_sous' (paire en main sous tout le board), '' si pas de paire","kicker":"rang de mon autre carte quand je touche une paire","as":"j'ai un As en main (utile pour 'hauteur As')","fd":"flushdraw","oesd":"tirage quinte par les 2 bouts (ou double gutshot)","gutshot":"tirage quinte ventral","tirage":"gutshot, OESD ou flushdraw","monster":"monster draw : FD + OESD, FD + gutshot + overcard, FD + 2 overcards","oc":"nombre d'overcards (cartes en main au-dessus du board)","m111":"méthode 1-1-1 : backdoor flush + backdoor straight + 1 overcard","ppBoardDouble":"paire en main sur board doublé (cas ambigu)","adv":"nombre d'adversaires encore dans le coup (1 ou 2)","pot":"'limpe' ou 'relance'","profil":"profil de vilain IP : 'passif' ou 'agressif'","psb":"stack effectif / pot (moins de 2 PSB = stack inférieur à 2 fois le pot = psb < 2)","mise":"mise de vilain en BB (sizing du CBET ou du donkbet)","rue":"chaque spot a une 'rue' (Flop, Turn, River) et un 'groupe' pour les filtres","stackMise":"mon stack effectif divisé par la mise de vilain (Règles communes : tapis si < 5)","difficile":"mode Difficile : 'difficile.actions' = tous les boutons, 'difficile.equiv' = quelles actions sont justes pour chaque action du mode facile ; une règle peut avoir 'difficile' {si, action, pourquoi} qui la remplace en mode Difficile ; 'sinon' = action si la condition est fausse","cours":"bouton 📖 Cours de la correction : thème du cours PDF (tag) et position verticale (t : 0 = page 1, 0.5 = page 2 d'une fiche de 2 pages)"},"ranges":{"_note":"Approximations pour rendre les donnes réalistes (pas tirées du cours). À remplacer par tes ranges quand tu veux.","ouvre":"22+,A2+,K2+,Q2+,J2s+,J5o+,T3s+,T6o+,95s+,97o+,85s+,87o,74s+,76o,64s+,53s+,43s","defend":"22+,A2+,K2+,Q2+,J2+,T2s+,T5o+,92s+,96o+,84s+,86o+,74s+,76o,63s+,65o,53s+,43s","limp":"22+,A2+,K2+,Q2+,J2+,T2s+,T5o+,92s+,96o+,84s+,86o+,74s+,76o,63s+,65o,53s+,43s","toutes":"22+,A2+,K2+,Q2+,J2+,T2+,92+,82+,72+,62+,52+,42+,32"},"spots":[{"id":"1A","nom":"CBET IP","source":"Fiche Flop p.1 · A","scenario":"cbet_ip","question":"Flop · Je CBET IP, vilain check : check ou quel sizing ?","actions":[{"id":"check","label":"Check"},{"id":"petit","label":"25 / 50 %","note":"RP 25 · LP 50"},{"id":"75","label":"75 %"}],"exclure":[{"si":"boardBrelan","raison":"Board brelan : pas dans la fiche."},{"si":"haute >= 10 && (monotone || quintePossible)","raison":"Board T-high et + avec 3-flush ou 3-straight : la fiche ne dit pas quoi faire."},{"si":"haute < 10 && paire == 'top' && kicker < 10","raison":"Top paire kicker < T sur board 9-high : pas dans la fiche."},{"si":"haute < 10 && (paire == 'pp_entre' || paire == 'pp_sous' || ppBoardDouble)","raison":"Paire en main sous la top carte sur board 9-high : pas dans la fiche."}],"regles":[{"si":"haute >= 10","action":"petit","pourquoi":"Board {haute}-high (T et +), ni 3-flush ni 3-straight : toutes les catégories de main → 25 % en pot relancé (RP), 50 % en pot limpé (LP).","difficile":{"si":"pot == 'relance'","action":"25","sinon":"50","pourquoi":"Board {haute}-high (T et +), ni 3-flush ni 3-straight : toutes les catégories de main → 25 % en pot relancé (RP), 50 % en pot limpé (LP)."}},{"si":"niveau >= BRELAN","action":"petit","pourquoi":"Board 9-high et moins + brelan ou mieux → 25 % en pot relancé (RP), 50 % en pot limpé (LP).","difficile":{"si":"pot == 'relance'","action":"25","sinon":"50","pourquoi":"Board 9-high et moins + brelan ou mieux → 25 % en pot relancé (RP), 50 % en pot limpé (LP)."}},{"si":"paire == 'overpaire'","action":"75","pourquoi":"Board 9-high et moins + overpaire, qui se range entre top paire kicker T+ et double paire → 75 %."},{"si":"(paire == 'top' && kicker >= 10) || niveau == DOUBLE","action":"75","pourquoi":"Board 9-high et moins + de top paire kicker T+ à double paire → 75 %."},{"si":"paire == '2e'","action":"petit","pourquoi":"Board 9-high et moins + 2e paire → 25 % en pot relancé (RP), 50 % en pot limpé (LP).","difficile":{"si":"pot == 'relance'","action":"25","sinon":"50","pourquoi":"Board 9-high et moins + 2e paire → 25 % en pot relancé (RP), 50 % en pot limpé (LP)."}},{"si":"paire == '3e'","action":"check","pourquoi":"Board 9-high et moins + 3e paire → Check."},{"si":"niveau == 0 && as","action":"check","pourquoi":"Board 9-high et moins + hauteur As → Check."},{"si":"niveau == 0","action":"petit","pourquoi":"Board 9-high et moins + hauteur K et moins → 25 % en pot relancé (RP), 50 % en pot limpé (LP).","difficile":{"si":"pot == 'relance'","action":"25","sinon":"50","pourquoi":"Board 9-high et moins + hauteur K et moins → 25 % en pot relancé (RP), 50 % en pot limpé (LP)."}}],"rue":"Flop","groupe":"Je mise","difficile":{"actions":[{"id":"check","label":"Check"},{"id":"25","label":"25 %"},{"id":"50","label":"50 %"},{"id":"55","label":"55 %"},{"id":"75","label":"75 %"},{"id":"85","label":"85 %"},{"id":"tapis","label":"Tapis"}],"equiv":{"75":["75"],"check":["check"],"petit":["25","50"]}},"cours":{"tag":"FLOP","t":0},"grille":[{"si":"haute >= 10","titre":"Board T-high et + (ni 3-flush ni 3-straight)","l":[["petit","25 % RP / 50 % LP","toutes les mains"]]},{"si":"true","titre":"Board 9-high et moins","l":[["75","75 %","top paire kicker T+, overpaire, double paire"],["petit","25 % RP / 50 % LP","brelan et mieux, 2e paire, hauteur K et moins"],["check","Check","3e paire, hauteur As"]]}],"titre":"CBET IP"},{"id":"1B","nom":"Donkbet","source":"Fiche Flop p.1 · B","scenario":"donk","question":"Flop · Je suis OOP, je parle en premier : je donkbet ?","actions":[{"id":"check","label":"Check"},{"id":"75","label":"Donk 75 %"},{"id":"tapis","label":"Donk tapis"}],"exclure":[{"si":"boardBrelan","raison":"Board brelan : pas dans la fiche."},{"si":"adv == 2 && ppBoardDouble","raison":"Paire en main sur board doublé en 3-way : double paire ou pas ? Cas ambigu."}],"regles":[{"si":"adv == 2 && pot == 'limpe' && niveau >= DOUBLE","action":"75","pourquoi":"Contre 2 joueurs en pot limpé, double paire ou mieux → donkbet value 75 %.","aussi":["tapis"],"aussiSi":"psb < 2","aussiPq":"Moins de 2 PSB ({psb}) : tapis accepté aussi (main surtout value, ça polarise les bluffs)."},{"si":"adv == 2 && pot == 'relance' && profil == 'passif' && niveau >= DOUBLE","action":"75","pourquoi":"Contre 2 joueurs en pot relancé, vilain IP passif + double paire ou mieux → donkbet value 75 %.","aussi":["tapis"],"aussiSi":"psb < 2","aussiPq":"Moins de 2 PSB ({psb}) : tapis accepté aussi (main surtout value, ça polarise les bluffs)."},{"si":"adv == 2 && pot == 'relance' && niveau >= DOUBLE","action":"check","pourquoi":"En pot relancé 3-way, on ne donkbet que si vilain IP est passif. Ici il est agressif → Check."},{"si":"adv == 2","action":"check","pourquoi":"Contre 2 joueurs, on ne donkbet qu'en value avec double paire ou mieux → Check."},{"si":"adv == 1 && psb >= 2","action":"check","pourquoi":"Contre 1 joueur, on ne donkbet que s'il reste moins de 2 PSB. Ici {psb} PSB → Check."},{"si":"adv == 1 && (niveau > 0 || fd || oesd || oc >= 2 || (gutshot && oc >= 1))","action":"tapis","pourquoi":"Contre 1 joueur avec moins de 2 PSB ({psb}) et une main jouable (toutes les paires, 2 overcards, OESD, flushdraw, minimum gutshot + overcard) → donk tapis."},{"si":"adv == 1","action":"check","pourquoi":"Moins de 2 PSB, mais la main est sous le minimum (gutshot + overcard) → Check."}],"rue":"Flop","groupe":"Je mise","difficile":{"actions":[{"id":"check","label":"Check"},{"id":"25","label":"25 %"},{"id":"50","label":"50 %"},{"id":"55","label":"55 %"},{"id":"75","label":"75 %"},{"id":"85","label":"85 %"},{"id":"tapis","label":"Tapis"}],"equiv":{"75":["75"],"check":["check"],"tapis":["tapis"]}},"cours":{"tag":"FLOP","t":0},"grille":[{"si":"adv == 1","titre":"Contre 1 joueur","l":[["tapis","Tapis","moins de 2 PSB + toute paire, 2 overcards, OESD, flushdraw, gutshot + overcard (minimum)"],["check","Check","2 PSB ou plus, ou main sous le minimum"]]},{"si":"true","titre":"Contre 2 joueurs","l":[["75","75 %","double paire et mieux (pot limpé ; pot relancé seulement si vilain IP passif)"],["check","Check","tout le reste"]]}],"titre":"Donkbet"},{"id":"1C","nom":"Raise sur CBET","source":"Fiche Flop p.1 · C","scenario":"raise_cbet","avant":"1A","question":"Flop · Je CBET, vilain raise : tapis, call ou fold ?","actions":[{"id":"fold","label":"Fold"},{"id":"call","label":"Call"},{"id":"tapis","label":"Tapis"}],"exclure":[{"si":"boardBrelan","raison":"Board brelan : pas dans la fiche."},{"si":"paire == 'pp_entre' || paire == 'pp_sous' || ppBoardDouble","raison":"Paire en main sous la top carte : 2e ou 3e paire ? Cas ambigu."}],"regles":[{"si":"(paire == 'top' && kicker >= 10) || niveau >= OVERPAIRE","action":"tapis","pourquoi":"Top paire kicker T+ et mieux → Tapis."},{"si":"monster","action":"tapis","pourquoi":"Monster draw → Tapis, comme top paire kicker T+ (au moins 14 outs, souvent favori contre une top paire ; c'est aussi un raise value partout ailleurs dans le cours)."},{"si":"paire == 'top'","action":"call","pourquoi":"Top paire kicker 9 à 2 → Call."},{"si":"paire == '2e' && kicker >= 10","action":"call","pourquoi":"2e paire kicker T+ → Call."},{"si":"(paire == '2e' || paire == '3e') && gutshot","action":"call","pourquoi":"2e ou 3e paire + gutshot → Call (bottom du call = 3e paire + gutshot)."},{"si":"fd || oesd","action":"call","pourquoi":"Flushdraw ou OESD → Call."},{"si":"true","action":"fold","pourquoi":"Rien de la liste de call (top paire, 2e paire kicker T+, 2e/3e paire + gutshot, flushdraw, OESD) → Fold. Les overcards ne comptent pas."}],"rue":"Flop","groupe":"Je mise","difficile":{"actions":[{"id":"fold","label":"Fold"},{"id":"call","label":"Call"},{"id":"raise","label":"Raise"},{"id":"tapis","label":"Tapis"}],"equiv":{"fold":["fold"],"call":["call"],"tapis":["tapis"]}},"cours":{"tag":"FLOP","t":0},"grille":[{"si":"true","titre":"Vilain raise mon CBET","l":[["tapis","Tapis","top paire kicker T+ et mieux, monster draw"],["call","Call","top paire kicker 9 à 2, 2e paire kicker T+, 2e/3e paire + gutshot, flushdraw, OESD"],["fold","Fold","tout le reste (les overcards ne comptent pas)"]]}],"titre":"Raise sur mon CBET"},{"id":"2A","nom":"Vs CBET","rue":"Flop","groupe":"Vilain mise","source":"Fiche Flop p.2 · A","scenario":"vs_cbet","question":"Flop · Vilain CBET : raise, call ou fold selon son sizing ?","actions":[{"id":"fold","label":"Fold"},{"id":"call","label":"Call"},{"id":"raise","label":"Raise"}],"exclure":[{"si":"boardBrelan","raison":"Board brelan : pas dans la fiche."},{"si":"paire == 'pp_entre' || paire == 'pp_sous' || ppBoardDouble","raison":"Paire en main sous la top carte : 2e ou 3e paire ? Cas ambigu."},{"si":"mise <= 1.5 && sec && (gutshot || m111) && niveau > 0 && !((paire == 'top' && kicker >= 8) || niveau >= OVERPAIRE)","raison":"Paire + gutshot (ou 1-1-1) sur board sec face à un petit sizing : raise bluff ou call ? La fiche ne tranche pas."}],"regles":[{"si":"monster","action":"raise","pourquoi":"Monster draw → raise value, quel que soit le sizing.","difficile":{"si":"stackMise < 5","action":"tapis","pourquoi":"Monster draw → raise value, et comme mon stack fait moins de 5 fois sa mise : tapis (Règles communes)."},"freq":0.15},{"si":"mise <= 1.5 && ((paire == 'top' && kicker >= 8) || niveau >= OVERPAIRE)","action":"raise","pourquoi":"Vilain mise ≤ 1,5 BB + top paire kicker 8+ et mieux → raise value.","difficile":{"si":"stackMise < 5","action":"tapis","pourquoi":"Vilain mise ≤ 1,5 BB + top paire kicker 8+ et mieux → raise value, et comme mon stack fait moins de 5 fois sa mise : tapis (Règles communes)."}},{"si":"mise > 1.5 && ((paire == 'top' && kicker >= 10) || niveau >= OVERPAIRE)","action":"raise","pourquoi":"Vilain mise ≥ 1,51 BB + top paire kicker T+ et mieux → raise value.","difficile":{"si":"stackMise < 5","action":"tapis","pourquoi":"Vilain mise ≥ 1,51 BB + top paire kicker T+ et mieux → raise value, et comme mon stack fait moins de 5 fois sa mise : tapis (Règles communes)."}},{"si":"mise <= 1.5 && (gutshot || m111) && sec","action":"raise","pourquoi":"Vilain mise ≤ 1,5 BB + gutshot / méthode 1-1-1 sur board sec (pas de quinte possible ni de flush draw) → raise bluff."},{"si":"mise <= 1.5 && (niveau >= TROISIEME || oesd || fd)","action":"call","pourquoi":"Vilain mise ≤ 1,5 BB : 3e paire et mieux, OESD, flushdraw → call (bottom du call = 3e paire)."},{"si":"mise > 1.5 && (paire == 'top' || oesd || fd)","action":"call","pourquoi":"Vilain mise ≥ 1,51 BB : top paire, OESD, flushdraw → call."},{"si":"mise > 1.5 && (paire == '2e' || paire == '3e') && tirage","action":"call","pourquoi":"Vilain mise ≥ 1,51 BB : 2e ou 3e paire avec un tirage → call (bottom du call = 3e paire + tirage)."},{"si":"mise > 1.5 && (paire == '2e' || paire == '3e')","action":"fold","pourquoi":"Vilain mise ≥ 1,51 BB : 2e et 3e paire se callent uniquement avec un tirage → fold."},{"si":"mise > 1.5 && (gutshot || m111)","action":"fold","pourquoi":"Vilain mise ≥ 1,51 BB : jamais de raise bluff, et gutshot / 1-1-1 sans paire n'est pas dans la grille de call → fold."},{"si":"gutshot || m111","action":"fold","pourquoi":"Raise bluff seulement sur board sec (pas de quinte possible ET pas de flush draw). Ici le board a des tirages → fold."},{"si":"true","action":"fold","pourquoi":"Rien dans la grille (bottom du call : 3e paire si ≤ 1,5 BB, 3e paire + tirage si ≥ 1,51 BB) → fold."}],"difficile":{"actions":[{"id":"fold","label":"Fold"},{"id":"call","label":"Call"},{"id":"raise","label":"Raise"},{"id":"tapis","label":"Tapis"}],"equiv":{"fold":["fold"],"call":["call"],"raise":["raise"]}},"cours":{"tag":"FLOP","t":0.5},"grille":[{"si":"mise <= 1.5","titre":"Vilain mise ≤ 1,5 BB","l":[["raise","Raise","value : top paire kicker 8+ et mieux, monster draw · bluff : gutshot ou 1-1-1 sur board sec"],["call","Call","3e paire et mieux, OESD, flushdraw"],["fold","Fold","tout le reste"]]},{"si":"true","titre":"Vilain mise ≥ 1,51 BB","l":[["raise","Raise","value : top paire kicker T+ et mieux, monster draw · jamais de bluff"],["call","Call","top paire, OESD, flushdraw ; 2e ou 3e paire avec un tirage"],["fold","Fold","tout le reste"]]}],"grilleNote":"Raise = 3x sa mise ; tapis si mon stack < 5x sa mise.","titre":"Défense vs CBET"},{"id":"T1A","nom":"2 barrel","source":"Fiche Turn p.1 · A","rue":"Turn","groupe":"Je mise","turn":"barrel","avant":"1A","scenario":"turn","question":"Turn · J'ai CBET, vilain call : 2 barrel ou check ?","actions":[{"id":"check","label":"Check"},{"id":"55","label":"55 %"},{"id":"85","label":"85 %"}],"exclure":[{"si":"boardBrelan","raison":"Brelan au board : pas dans la fiche."},{"si":"boardDeuxPaires","raison":"Deux paires au board (ex. 4477) : trop atypique."},{"si":"paire == 'pp_entre' || paire == 'pp_sous'","raison":"Paire en main sous la top carte : cas ambigu."},{"si":"boardDouble && (force == 'double' || ppBoardDouble)","raison":"Doublette au board + double paire ou paire en main : cas non couvert par la règle de la doublette."}],"regles":[{"si":"niveau >= TOP","action":"85","pourquoi":"Top paire et mieux → 2 barrel value 85 %."},{"si":"adv == 1 && niveau == 0 && bonneTurn","action":"55","pourquoi":"Vs 1 joueur, main qui n'a pas touché sur la bonne turn ({turnNom} : au-dessus des 2 plus petites cartes du flop, pas de doublette) → bluff 55 %. But : faire peur avec une range de CBET crédible."},{"si":"adv == 2 && niveau == 0","action":"check","pourquoi":"2 joueurs au flop : jamais de bluff, trop de chances que le vilain restant ait une main forte → Check."},{"si":"niveau == 0 && boardDouble","action":"check","pourquoi":"Jamais de bluff sur une doublette → Check."},{"si":"niveau == 0","action":"check","pourquoi":"Pas la bonne turn : {turnNom} n'est pas au-dessus des 2 plus petites cartes du flop → Check."},{"si":"true","action":"check","pourquoi":"Sous la top paire (2e paire et moins) → Check (le reste)."}],"difficile":{"actions":[{"id":"check","label":"Check"},{"id":"25","label":"25 %"},{"id":"50","label":"50 %"},{"id":"55","label":"55 %"},{"id":"75","label":"75 %"},{"id":"85","label":"85 %"},{"id":"tapis","label":"Tapis"}],"equiv":{"55":["55"],"85":["85"],"check":["check"]}},"cours":{"tag":"Turn","t":0},"grille":[{"si":"adv == 1","titre":"Après mon CBET, vs 1 joueur au flop","l":[["85","85 %","top paire et mieux"],["55","55 %","bluff : main qui n'a pas touché, sur la bonne turn (au-dessus des 2 plus petites du flop, jamais sur doublette)"],["check","Check","le reste + doublette"]]},{"si":"true","titre":"Après mon CBET, vs 2 joueurs au flop","l":[["85","85 %","top paire et mieux"],["check","Check","le reste + doublette · jamais de bluff"]]}],"titre":"2 barrel (après mon CBET)"},{"id":"T1B","nom":"Stab","source":"Fiche Turn p.1 · B","rue":"Turn","groupe":"Je mise","turn":"stab","avant":"1A","scenario":"turn","question":"Turn · Check-check au flop : je stab ?","actions":[{"id":"check","label":"Check"},{"id":"75","label":"75 %"},{"id":"85","label":"85 %"}],"exclure":[{"si":"boardBrelan","raison":"Brelan au board : pas dans la fiche."},{"si":"boardDeuxPaires","raison":"Deux paires au board (ex. 4477) : trop atypique."},{"si":"paire == 'pp_entre' || paire == 'pp_sous'","raison":"Paire en main sous la top carte : cas ambigu."},{"si":"boardDouble && (force == 'double' || ppBoardDouble)","raison":"Doublette au board + double paire ou paire en main : cas non couvert par la règle de la doublette."}],"regles":[{"si":"adv == 2 && niveau >= TOP","action":"75","pourquoi":"Vs 2 joueurs : top paire et mieux → stab value 75 % (85 % accepté aussi).","aussi":["85"]},{"si":"adv == 2","action":"check","pourquoi":"Vs 2 joueurs : value seulement avec top paire et mieux, jamais de bluff → Check."},{"si":"niveau >= DEUXIEME","action":"75","pourquoi":"Vs 1 joueur : 2e paire et mieux → stab value 75 %."},{"si":"niveau == 0 && hauteur <= 12 && boardDouble","action":"75","pourquoi":"Vs 1 joueur : hauteur Q ou moins (ne gagne pas au showdown) + une raison, la doublette → stab bluff 75 %."},{"si":"niveau == 0 && hauteur <= 12 && tirage","action":"75","pourquoi":"Vs 1 joueur : hauteur Q ou moins (ne gagne pas au showdown) + une raison, un tirage → stab bluff 75 %."},{"si":"niveau == 0 && hauteur <= 12","action":"check","pourquoi":"Hauteur Q ou moins mais aucune raison (ni doublette ni tirage) → Check."},{"si":"niveau == 0","action":"check","pourquoi":"Hauteur K ou As : pas de bluff (le bluff, c'est hauteur Q ou moins) → Check."},{"si":"true","action":"check","pourquoi":"3e paire et moins → Check (le reste)."}],"difficile":{"actions":[{"id":"check","label":"Check"},{"id":"25","label":"25 %"},{"id":"50","label":"50 %"},{"id":"55","label":"55 %"},{"id":"75","label":"75 %"},{"id":"85","label":"85 %"},{"id":"tapis","label":"Tapis"}],"equiv":{"75":["75"],"85":["85"],"check":["check"]}},"cours":{"tag":"Turn","t":0},"grille":[{"si":"adv == 1","titre":"Après check-check, vs 1 joueur","l":[["75","75 %","value : 2e paire et mieux · bluff : hauteur Q ou moins + une raison (doublette OU tirage)"],["check","Check","le reste"]]},{"si":"true","titre":"Après check-check, vs 2 joueurs","l":[["75","75 %","top paire et mieux (85 % accepté)"],["check","Check","le reste · jamais de bluff"]]}],"titre":"Stab (après check-check)"},{"id":"T2A","nom":"Vs 2 barrel","source":"Fiche Turn p.2 · A","rue":"Turn","groupe":"Vilain mise","turn":"vs_barrel","avant":"2A","scenario":"turn","question":"Turn · J'ai payé son CBET, vilain 2 barrel : raise, call ou fold ?","actions":[{"id":"fold","label":"Fold"},{"id":"call","label":"Call"},{"id":"raise","label":"Raise"}],"exclure":[{"si":"boardBrelan","raison":"Brelan au board : pas dans la fiche."},{"si":"boardDeuxPaires","raison":"Deux paires au board (ex. 4477) : trop atypique."},{"si":"paire == 'pp_entre' || paire == 'pp_sous'","raison":"Paire en main sous la top carte : cas ambigu."},{"si":"boardDouble && (force == 'double' || ppBoardDouble)","raison":"Doublette au board + double paire ou paire en main : cas non couvert par la règle de la doublette."}],"regles":[{"si":"niveau >= DOUBLE","action":"raise","pourquoi":"Double paire et mieux → raise value.","difficile":{"si":"stackMise < 5","action":"tapis","pourquoi":"Double paire et mieux → raise value, et comme mon stack fait moins de 5 fois sa mise : tapis (Règles communes)."}},{"si":"niveau == 0 && fd && oesd && misePct <= 100","action":"call","pourquoi":"Flushdraw + OESD : énormément d'équité, je call très large, au moins jusqu'au pot (ici {misePct} %). Estimation, pas écrite dans la fiche : à confirmer."},{"si":"(paire == 'top' || paire == 'overpaire') && misePct <= 100","action":"call","pourquoi":"Top paire : call jusqu'à 100 % du pot (ici {misePct} %)."},{"si":"(paire == 'top' || paire == 'overpaire')","action":"fold","pourquoi":"Top paire : call jusqu'à 100 % du pot seulement (ici {misePct} %) → Fold."},{"si":"(paire == '2e' || paire == '3e') && fd && misePct <= 75","action":"call","pourquoi":"Paire + flushdraw : je prends le seuil le plus large des deux, celui du flushdraw (75 %), ici {misePct} % → Call. Déduction de la fiche (elle ne donne que les tirages seuls) : à confirmer."},{"si":"(paire == '2e' || paire == '3e') && oesd && misePct <= 66","action":"call","pourquoi":"Paire + OESD : je prends le seuil le plus large des deux (66 %), ici {misePct} % → Call. Déduction de la fiche : à confirmer."},{"si":"(paire == '2e' || paire == '3e') && (fd || oesd)","action":"fold","pourquoi":"Paire + tirage : même le seuil le plus large des deux est dépassé (ici {misePct} %) → Fold. Déduction de la fiche : à confirmer."},{"si":"fd && misePct <= 75","action":"call","pourquoi":"Flushdraw seul : call jusqu'à 75 % du pot (ici {misePct} %)."},{"si":"fd","action":"fold","pourquoi":"Flushdraw seul : call jusqu'à 75 % du pot seulement (ici {misePct} %) → Fold."},{"si":"oesd && misePct <= 66","action":"call","pourquoi":"OESD seul : call jusqu'à 66 % du pot (ici {misePct} %)."},{"si":"oesd","action":"fold","pourquoi":"OESD seul : call jusqu'à 66 % du pot seulement (ici {misePct} %) → Fold."},{"si":"paire == '2e' && misePct <= 66","action":"call","pourquoi":"2e paire : call jusqu'à 66 % du pot (ici {misePct} %)."},{"si":"paire == '2e'","action":"fold","pourquoi":"2e paire : call jusqu'à 66 % du pot seulement (ici {misePct} %) → Fold."},{"si":"paire == '3e' && misePct <= 33","action":"call","pourquoi":"3e paire : call jusqu'à 33 % du pot (ici {misePct} %)."},{"si":"paire == '3e'","action":"fold","pourquoi":"3e paire : call jusqu'à 33 % du pot seulement (ici {misePct} %) → Fold."},{"si":"true","action":"fold","pourquoi":"Hors de la grille de call (4e paire, gutshot, hauteur…) → Fold. Jamais de raise bluff contre un 2 barrel : vilain représente trop de force."}],"difficile":{"actions":[{"id":"fold","label":"Fold"},{"id":"call","label":"Call"},{"id":"raise","label":"Raise"},{"id":"tapis","label":"Tapis"}],"equiv":{"fold":["fold"],"call":["call"],"raise":["raise"]}},"cours":{"tag":"Turn","t":0.5},"grille":[{"si":"true","titre":"Vilain 2 barrel (sizing en % du pot)","l":[["raise","Raise","double paire et mieux · jamais de bluff"],["call","Call","top paire ≤ 100 % · flushdraw seul ≤ 75 % · OESD seul ≤ 66 % · 2e paire ≤ 66 % · 3e paire ≤ 33 % · paire + tirage : le seuil le plus large · FD + OESD : au moins le pot (à confirmer)"],["fold","Fold","au-dessus de ces sizings, et tout le reste"]]}],"grilleNote":"Raise = 3x sa mise ; tapis si mon stack < 5x sa mise.","titre":"Défense vs 2 barrel"},{"id":"T2B","nom":"Vs stab","source":"Fiche Turn p.2 · A (stab de vilain = comme un 2 barrel)","rue":"Turn","groupe":"Vilain mise","turn":"vs_stab","avant":"1A","scenario":"turn","question":"Turn · Check-check au flop, vilain stab : raise, call ou fold ?","actions":[{"id":"fold","label":"Fold"},{"id":"call","label":"Call"},{"id":"raise","label":"Raise"}],"difficile":{"actions":[{"id":"fold","label":"Fold"},{"id":"call","label":"Call"},{"id":"raise","label":"Raise"},{"id":"tapis","label":"Tapis"}],"equiv":{"fold":["fold"],"call":["call"],"raise":["raise"]}},"cours":{"tag":"Turn","t":0.5},"grille":[{"si":"true","titre":"Vilain stab = comme un 2 barrel (sizing en % du pot)","l":[["raise","Raise","double paire et mieux · jamais de bluff"],["call","Call","top paire ≤ 100 % · flushdraw seul ≤ 75 % · OESD seul ≤ 66 % · 2e paire ≤ 66 % · 3e paire ≤ 33 % · paire + tirage : le seuil le plus large · FD + OESD : au moins le pot (à confirmer)"],["fold","Fold","au-dessus de ces sizings, et tout le reste"]]}],"grilleNote":"Raise = 3x sa mise ; tapis si mon stack < 5x sa mise.","reglesDe":"T2A","titre":"Défense vs stab"}],"questions":{"_lisezmoi":"Lien questions du quiz -> spots/règles de la table : une question ratée fait revenir ces spots et ces règles plus souvent. Format : id question -> {spot: [indices de règles] ou [] = tout le spot}.","mxhzo3yeurk":{"2A":[0,1,2,3],"T2A":[0],"T2B":[0]},"mxhh0z9dwdnn":{"2A":[0],"1C":[1]},"mxgscvr8hrap":{"1A":[]},"mxgsol3g71xv":{"1C":[]},"mxflopbot2":{"1C":[2,3,4,5,6]},"mxgstuuom9za":{"1B":[]},"mxgtfet1o2c4":{"2A":[]},"mxflopbot1":{"2A":[4,5,6,7,10]},"mxgth9xd8ikn":{"2A":[]},"mxhgrizhyrpm":{"2A":[0,1,2]},"mxhh0dybmno8":{"2A":[3,8,9]},"mxflop111":{"2A":[3]},"mxhi2cx7hlpm":{"2A":[8,9],"T1A":[2,3],"T1B":[1]},"mxhi7tra1thx":{"T1A":[3],"T1B":[3]},"mxhiap9ppox7":{"T1A":[0,1]},"mxhii1bvhreg":{"T1A":[]},"mxturnbonne1":{"T1A":[1,4]},"mxhivllhljxj":{"T1B":[]},"mxhpgj44rlxj":{"T2A":[],"T2B":[]},"mxhpjvp3bvhl":{"T2A":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"T2B":[1,2,3,4,5,6,7,8,9,10,11,12,13,14]},"mxhq7wpnolwx":{"T2A":[],"T2B":[]},"mxhqcm4x5xww":{"T2A":[1,4,5,6],"T2B":[1,4,5,6]},"mxturncote02":{"T2A":[],"T2B":[]}}}
+{
+ "version": 1,
+ "maj": "2026-12-13",
+ "lisezmoi": [
+  "Règles de la Table d'entraînement (onglet Table de l'appli). Modifier ce fichier = changer la correction, sans redéployer : l'appli le relit à chaque ouverture.",
+  "Chaque spot : 'regles' est lu de haut en bas, la première condition vraie donne la bonne action et son explication.",
+  "'exclure' = cas que le cours ne couvre pas : l'appli ne les tire jamais (pas de fausse correction).",
+  "Mots utilisables dans les conditions : voir 'vocabulaire'. Opérateurs : && (et), || (ou), ! (non), == != >= <= > <, parenthèses, textes entre apostrophes."
+ ],
+ "vocabulaire": {
+  "haute": "plus haute carte du board (2..14 : T=10, J=11, Q=12, K=13, A=14)",
+  "monotone": "board 3-flush (3 cartes de la même couleur)",
+  "quintePossible": "board 3-straight : une quinte est possible (3 rangs dans une fenêtre de 5)",
+  "tirageCouleur": "au moins 2 cartes de la même couleur au board",
+  "sec": "board sec : pas de quinte possible ET pas de flush draw",
+  "boardDouble": "board doublé (paire au board)",
+  "boardBrelan": "board brelan",
+  "niveau": "force de ma main : 0 rien, PP_SOUS, TROISIEME, PP_ENTRE, DEUXIEME, TOP, OVERPAIRE, DOUBLE, BRELAN, QUINTE, COULEUR, FULL, CARRE",
+  "paire": "'top', '2e', '3e', 'overpaire', 'pp_entre' (paire en main entre 2 cartes du board), 'pp_sous' (paire en main sous tout le board), '' si pas de paire",
+  "kicker": "rang de mon autre carte quand je touche une paire",
+  "as": "j'ai un As en main (utile pour 'hauteur As')",
+  "fd": "flushdraw",
+  "oesd": "tirage quinte par les 2 bouts (ou double gutshot)",
+  "gutshot": "tirage quinte ventral",
+  "tirage": "gutshot, OESD ou flushdraw",
+  "monster": "monster draw : FD + OESD, FD + gutshot + overcard, FD + 2 overcards",
+  "oc": "nombre d'overcards (cartes en main au-dessus du board)",
+  "m111": "méthode 1-1-1 : backdoor flush + backdoor straight + 1 overcard",
+  "ppBoardDouble": "paire en main sur board doublé (cas ambigu)",
+  "adv": "nombre d'adversaires encore dans le coup (1 ou 2)",
+  "pot": "'limpe' ou 'relance'",
+  "profil": "profil de vilain IP : 'passif' ou 'agressif'",
+  "psb": "stack effectif / pot (moins de 2 PSB = stack inférieur à 2 fois le pot = psb < 2)",
+  "mise": "mise de vilain en BB (sizing du CBET ou du donkbet)",
+  "rue": "chaque spot a une 'rue' (Flop, Turn, River) et un 'groupe' pour les filtres",
+  "stackMise": "mon stack effectif divisé par la mise de vilain (Règles communes : tapis si < 5)",
+  "difficile": "mode Difficile : 'difficile.actions' = tous les boutons, 'difficile.equiv' = quelles actions sont justes pour chaque action du mode facile ; une règle peut avoir 'difficile' {si, action, pourquoi} qui la remplace en mode Difficile ; 'sinon' = action si la condition est fausse",
+  "cours": "bouton 📖 Cours de la correction : thème du cours PDF (tag) et position verticale (t : 0 = page 1, 0.5 = page 2 d'une fiche de 2 pages)"
+ },
+ "ranges": {
+  "_note": "Approximations pour rendre les donnes réalistes (pas tirées du cours). À remplacer par tes ranges quand tu veux.",
+  "ouvre": "22+,A2+,K2+,Q2+,J2s+,J5o+,T3s+,T6o+,95s+,97o+,85s+,87o,74s+,76o,64s+,53s+,43s",
+  "defend": "22+,A2+,K2+,Q2+,J2+,T2s+,T5o+,92s+,96o+,84s+,86o+,74s+,76o,63s+,65o,53s+,43s",
+  "limp": "22+,A2+,K2+,Q2+,J2+,T2s+,T5o+,92s+,96o+,84s+,86o+,74s+,76o,63s+,65o,53s+,43s",
+  "toutes": "22+,A2+,K2+,Q2+,J2+,T2+,92+,82+,72+,62+,52+,42+,32"
+ },
+ "spots": [
+  {
+   "id": "1A",
+   "nom": "CBET IP",
+   "source": "Fiche Flop p.1 · A",
+   "scenario": "cbet_ip",
+   "question": "Flop · Je CBET IP, vilain check : check ou quel sizing ?",
+   "actions": [
+    {
+     "id": "check",
+     "label": "Check"
+    },
+    {
+     "id": "petit",
+     "label": "25 / 50 %",
+     "note": "RP 25 · LP 50"
+    },
+    {
+     "id": "75",
+     "label": "75 %"
+    }
+   ],
+   "exclure": [
+    {
+     "si": "boardBrelan",
+     "raison": "Board brelan : pas dans la fiche."
+    },
+    {
+     "si": "haute >= 10 && (monotone || quintePossible)",
+     "raison": "Board T-high et + avec 3-flush ou 3-straight : la fiche ne dit pas quoi faire."
+    },
+    {
+     "si": "haute < 10 && paire == 'top' && kicker < 10",
+     "raison": "Top paire kicker < T sur board 9-high : pas dans la fiche."
+    },
+    {
+     "si": "haute < 10 && (paire == 'pp_entre' || paire == 'pp_sous' || ppBoardDouble)",
+     "raison": "Paire en main sous la top carte sur board 9-high : pas dans la fiche."
+    }
+   ],
+   "regles": [
+    {
+     "si": "haute >= 10",
+     "action": "petit",
+     "pourquoi": "Board {haute}-high (T et +), ni 3-flush ni 3-straight : toutes les catégories de main → 25 % en pot relancé (RP), 50 % en pot limpé (LP).",
+     "difficile": {
+      "si": "pot == 'relance'",
+      "action": "25",
+      "sinon": "50",
+      "pourquoi": "Board {haute}-high (T et +), ni 3-flush ni 3-straight : toutes les catégories de main → 25 % en pot relancé (RP), 50 % en pot limpé (LP)."
+     }
+    },
+    {
+     "si": "niveau >= BRELAN",
+     "action": "petit",
+     "pourquoi": "Board 9-high et moins + brelan ou mieux → 25 % en pot relancé (RP), 50 % en pot limpé (LP).",
+     "difficile": {
+      "si": "pot == 'relance'",
+      "action": "25",
+      "sinon": "50",
+      "pourquoi": "Board 9-high et moins + brelan ou mieux → 25 % en pot relancé (RP), 50 % en pot limpé (LP)."
+     }
+    },
+    {
+     "si": "paire == 'overpaire'",
+     "action": "75",
+     "pourquoi": "Board 9-high et moins + overpaire, qui se range entre top paire kicker T+ et double paire → 75 %."
+    },
+    {
+     "si": "(paire == 'top' && kicker >= 10) || niveau == DOUBLE",
+     "action": "75",
+     "pourquoi": "Board 9-high et moins + de top paire kicker T+ à double paire → 75 %."
+    },
+    {
+     "si": "paire == '2e'",
+     "action": "petit",
+     "pourquoi": "Board 9-high et moins + 2e paire → 25 % en pot relancé (RP), 50 % en pot limpé (LP).",
+     "difficile": {
+      "si": "pot == 'relance'",
+      "action": "25",
+      "sinon": "50",
+      "pourquoi": "Board 9-high et moins + 2e paire → 25 % en pot relancé (RP), 50 % en pot limpé (LP)."
+     }
+    },
+    {
+     "si": "paire == '3e'",
+     "action": "check",
+     "pourquoi": "Board 9-high et moins + 3e paire → Check."
+    },
+    {
+     "si": "niveau == 0 && as",
+     "action": "check",
+     "pourquoi": "Board 9-high et moins + hauteur As → Check."
+    },
+    {
+     "si": "niveau == 0",
+     "action": "petit",
+     "pourquoi": "Board 9-high et moins + hauteur K et moins → 25 % en pot relancé (RP), 50 % en pot limpé (LP).",
+     "difficile": {
+      "si": "pot == 'relance'",
+      "action": "25",
+      "sinon": "50",
+      "pourquoi": "Board 9-high et moins + hauteur K et moins → 25 % en pot relancé (RP), 50 % en pot limpé (LP)."
+     }
+    }
+   ],
+   "rue": "Flop",
+   "groupe": "Je mise",
+   "difficile": {
+    "actions": [
+     {
+      "id": "check",
+      "label": "Check"
+     },
+     {
+      "id": "25",
+      "label": "25 %"
+     },
+     {
+      "id": "50",
+      "label": "50 %"
+     },
+     {
+      "id": "55",
+      "label": "55 %"
+     },
+     {
+      "id": "75",
+      "label": "75 %"
+     },
+     {
+      "id": "85",
+      "label": "85 %"
+     },
+     {
+      "id": "tapis",
+      "label": "Tapis"
+     }
+    ],
+    "equiv": {
+     "check": [
+      "check"
+     ],
+     "petit": [
+      "25",
+      "50"
+     ],
+     "75": [
+      "75"
+     ]
+    }
+   },
+   "cours": {
+    "tag": "FLOP",
+    "t": 0
+   },
+   "grille": [
+    {
+     "si": "haute >= 10",
+     "titre": "Board T-high et + (ni 3-flush ni 3-straight)",
+     "l": [
+      [
+       "petit",
+       "25 % RP / 50 % LP",
+       "toutes les mains"
+      ]
+     ]
+    },
+    {
+     "si": "true",
+     "titre": "Board 9-high et moins",
+     "l": [
+      [
+       "75",
+       "75 %",
+       "top paire kicker T+, overpaire, double paire"
+      ],
+      [
+       "petit",
+       "25 % RP / 50 % LP",
+       "brelan et mieux, 2e paire, hauteur K et moins"
+      ],
+      [
+       "check",
+       "Check",
+       "3e paire, hauteur As"
+      ]
+     ]
+    }
+   ],
+   "titre": "CBET IP"
+  },
+  {
+   "id": "1B",
+   "nom": "Donkbet",
+   "source": "Fiche Flop p.1 · B",
+   "scenario": "donk",
+   "question": "Flop · Je suis OOP, je parle en premier : je donkbet ?",
+   "actions": [
+    {
+     "id": "check",
+     "label": "Check"
+    },
+    {
+     "id": "75",
+     "label": "Donk 75 %"
+    },
+    {
+     "id": "tapis",
+     "label": "Donk tapis"
+    }
+   ],
+   "exclure": [
+    {
+     "si": "boardBrelan",
+     "raison": "Board brelan : pas dans la fiche."
+    },
+    {
+     "si": "adv == 2 && ppBoardDouble",
+     "raison": "Paire en main sur board doublé en 3-way : double paire ou pas ? Cas ambigu."
+    }
+   ],
+   "regles": [
+    {
+     "si": "adv == 2 && pot == 'limpe' && niveau >= DOUBLE",
+     "action": "75",
+     "pourquoi": "Contre 2 joueurs en pot limpé, double paire ou mieux → donkbet value 75 %.",
+     "aussi": [
+      "tapis"
+     ],
+     "aussiSi": "psb < 2",
+     "aussiPq": "Moins de 2 PSB ({psb}) : tapis accepté aussi (main surtout value, ça polarise les bluffs)."
+    },
+    {
+     "si": "adv == 2 && pot == 'relance' && profil == 'passif' && niveau >= DOUBLE",
+     "action": "75",
+     "pourquoi": "Contre 2 joueurs en pot relancé, vilain IP passif + double paire ou mieux → donkbet value 75 %.",
+     "aussi": [
+      "tapis"
+     ],
+     "aussiSi": "psb < 2",
+     "aussiPq": "Moins de 2 PSB ({psb}) : tapis accepté aussi (main surtout value, ça polarise les bluffs)."
+    },
+    {
+     "si": "adv == 2 && pot == 'relance' && niveau >= DOUBLE",
+     "action": "check",
+     "pourquoi": "En pot relancé 3-way, on ne donkbet que si vilain IP est passif. Ici il est agressif → Check."
+    },
+    {
+     "si": "adv == 2",
+     "action": "check",
+     "pourquoi": "Contre 2 joueurs, on ne donkbet qu'en value avec double paire ou mieux → Check."
+    },
+    {
+     "si": "adv == 1 && psb >= 2",
+     "action": "check",
+     "pourquoi": "Contre 1 joueur, on ne donkbet que s'il reste moins de 2 PSB. Ici {psb} PSB → Check."
+    },
+    {
+     "si": "adv == 1 && (niveau > 0 || fd || oesd || oc >= 2 || (gutshot && oc >= 1))",
+     "action": "tapis",
+     "pourquoi": "Contre 1 joueur avec moins de 2 PSB ({psb}) et une main jouable (toutes les paires, 2 overcards, OESD, flushdraw, minimum gutshot + overcard) → donk tapis."
+    },
+    {
+     "si": "adv == 1",
+     "action": "check",
+     "pourquoi": "Moins de 2 PSB, mais la main est sous le minimum (gutshot + overcard) → Check."
+    }
+   ],
+   "rue": "Flop",
+   "groupe": "Je mise",
+   "difficile": {
+    "actions": [
+     {
+      "id": "check",
+      "label": "Check"
+     },
+     {
+      "id": "25",
+      "label": "25 %"
+     },
+     {
+      "id": "50",
+      "label": "50 %"
+     },
+     {
+      "id": "55",
+      "label": "55 %"
+     },
+     {
+      "id": "75",
+      "label": "75 %"
+     },
+     {
+      "id": "85",
+      "label": "85 %"
+     },
+     {
+      "id": "tapis",
+      "label": "Tapis"
+     }
+    ],
+    "equiv": {
+     "check": [
+      "check"
+     ],
+     "75": [
+      "75"
+     ],
+     "tapis": [
+      "tapis"
+     ]
+    }
+   },
+   "cours": {
+    "tag": "FLOP",
+    "t": 0
+   },
+   "grille": [
+    {
+     "si": "adv == 1",
+     "titre": "Contre 1 joueur",
+     "l": [
+      [
+       "tapis",
+       "Tapis",
+       "moins de 2 PSB + toute paire, 2 overcards, OESD, flushdraw, gutshot + overcard (minimum)"
+      ],
+      [
+       "check",
+       "Check",
+       "2 PSB ou plus, ou main sous le minimum"
+      ]
+     ]
+    },
+    {
+     "si": "true",
+     "titre": "Contre 2 joueurs",
+     "l": [
+      [
+       "75",
+       "75 %",
+       "double paire et mieux (pot limpé ; pot relancé seulement si vilain IP passif)"
+      ],
+      [
+       "check",
+       "Check",
+       "tout le reste"
+      ]
+     ]
+    }
+   ],
+   "titre": "Donkbet"
+  },
+  {
+   "id": "1C",
+   "nom": "Raise sur CBET",
+   "source": "Fiche Flop p.1 · C",
+   "scenario": "raise_cbet",
+   "avant": "1A",
+   "question": "Flop · Je CBET, vilain raise : tapis, call ou fold ?",
+   "actions": [
+    {
+     "id": "fold",
+     "label": "Fold"
+    },
+    {
+     "id": "call",
+     "label": "Call"
+    },
+    {
+     "id": "tapis",
+     "label": "Tapis"
+    }
+   ],
+   "exclure": [
+    {
+     "si": "boardBrelan",
+     "raison": "Board brelan : pas dans la fiche."
+    },
+    {
+     "si": "paire == 'pp_entre' || paire == 'pp_sous' || ppBoardDouble",
+     "raison": "Paire en main sous la top carte : 2e ou 3e paire ? Cas ambigu."
+    }
+   ],
+   "regles": [
+    {
+     "si": "(paire == 'top' && kicker >= 10) || niveau >= OVERPAIRE",
+     "action": "tapis",
+     "pourquoi": "Top paire kicker T+ et mieux → Tapis."
+    },
+    {
+     "si": "monster",
+     "action": "tapis",
+     "pourquoi": "Monster draw → Tapis, comme top paire kicker T+ (au moins 14 outs, souvent favori contre une top paire ; c'est aussi un raise value partout ailleurs dans le cours)."
+    },
+    {
+     "si": "paire == 'top'",
+     "action": "call",
+     "pourquoi": "Top paire kicker 9 à 2 → Call."
+    },
+    {
+     "si": "paire == '2e' && kicker >= 10",
+     "action": "call",
+     "pourquoi": "2e paire kicker T+ → Call."
+    },
+    {
+     "si": "(paire == '2e' || paire == '3e') && gutshot",
+     "action": "call",
+     "pourquoi": "2e ou 3e paire + gutshot → Call (bottom du call = 3e paire + gutshot)."
+    },
+    {
+     "si": "fd || oesd",
+     "action": "call",
+     "pourquoi": "Flushdraw ou OESD → Call."
+    },
+    {
+     "si": "true",
+     "action": "fold",
+     "pourquoi": "Rien de la liste de call (top paire, 2e paire kicker T+, 2e/3e paire + gutshot, flushdraw, OESD) → Fold. Les overcards ne comptent pas."
+    }
+   ],
+   "rue": "Flop",
+   "groupe": "Je mise",
+   "difficile": {
+    "actions": [
+     {
+      "id": "fold",
+      "label": "Fold"
+     },
+     {
+      "id": "call",
+      "label": "Call"
+     },
+     {
+      "id": "raise",
+      "label": "Raise"
+     },
+     {
+      "id": "tapis",
+      "label": "Tapis"
+     }
+    ],
+    "equiv": {
+     "fold": [
+      "fold"
+     ],
+     "call": [
+      "call"
+     ],
+     "tapis": [
+      "tapis"
+     ]
+    }
+   },
+   "cours": {
+    "tag": "FLOP",
+    "t": 0
+   },
+   "grille": [
+    {
+     "si": "true",
+     "titre": "Vilain raise mon CBET",
+     "l": [
+      [
+       "tapis",
+       "Tapis",
+       "top paire kicker T+ et mieux, monster draw"
+      ],
+      [
+       "call",
+       "Call",
+       "top paire kicker 9 à 2, 2e paire kicker T+, 2e/3e paire + gutshot, flushdraw, OESD"
+      ],
+      [
+       "fold",
+       "Fold",
+       "tout le reste (les overcards ne comptent pas)"
+      ]
+     ]
+    }
+   ],
+   "titre": "Raise sur mon CBET"
+  },
+  {
+   "id": "2A",
+   "nom": "Vs CBET",
+   "rue": "Flop",
+   "groupe": "Vilain mise",
+   "source": "Fiche Flop p.2 · A",
+   "scenario": "vs_cbet",
+   "question": "Flop · Vilain CBET : raise, call ou fold selon son sizing ?",
+   "actions": [
+    {
+     "id": "fold",
+     "label": "Fold"
+    },
+    {
+     "id": "call",
+     "label": "Call"
+    },
+    {
+     "id": "raise",
+     "label": "Raise"
+    }
+   ],
+   "exclure": [
+    {
+     "si": "boardBrelan",
+     "raison": "Board brelan : pas dans la fiche."
+    },
+    {
+     "si": "paire == 'pp_entre' || paire == 'pp_sous' || ppBoardDouble",
+     "raison": "Paire en main sous la top carte : 2e ou 3e paire ? Cas ambigu."
+    },
+    {
+     "si": "mise <= 1.5 && sec && (gutshot || m111) && niveau > 0 && !((paire == 'top' && kicker >= 8) || niveau >= OVERPAIRE)",
+     "raison": "Paire + gutshot (ou 1-1-1) sur board sec face à un petit sizing : raise bluff ou call ? La fiche ne tranche pas."
+    }
+   ],
+   "regles": [
+    {
+     "si": "monster",
+     "action": "raise",
+     "pourquoi": "Monster draw → raise value, quel que soit le sizing.",
+     "difficile": {
+      "si": "stackMise < 5",
+      "action": "tapis",
+      "pourquoi": "Monster draw → raise value, et comme mon stack fait moins de 5 fois sa mise : tapis (Règles communes)."
+     },
+     "freq": 0.15
+    },
+    {
+     "si": "mise <= 1.5 && ((paire == 'top' && kicker >= 8) || niveau >= OVERPAIRE)",
+     "action": "raise",
+     "pourquoi": "Vilain mise ≤ 1,5 BB + top paire kicker 8+ et mieux → raise value.",
+     "difficile": {
+      "si": "stackMise < 5",
+      "action": "tapis",
+      "pourquoi": "Vilain mise ≤ 1,5 BB + top paire kicker 8+ et mieux → raise value, et comme mon stack fait moins de 5 fois sa mise : tapis (Règles communes)."
+     }
+    },
+    {
+     "si": "mise > 1.5 && ((paire == 'top' && kicker >= 10) || niveau >= OVERPAIRE)",
+     "action": "raise",
+     "pourquoi": "Vilain mise ≥ 1,51 BB + top paire kicker T+ et mieux → raise value.",
+     "difficile": {
+      "si": "stackMise < 5",
+      "action": "tapis",
+      "pourquoi": "Vilain mise ≥ 1,51 BB + top paire kicker T+ et mieux → raise value, et comme mon stack fait moins de 5 fois sa mise : tapis (Règles communes)."
+     }
+    },
+    {
+     "si": "mise <= 1.5 && (gutshot || m111) && sec && stackMise >= 5",
+     "action": "raise",
+     "pourquoi": "Vilain mise ≤ 1,5 BB + gutshot / méthode 1-1-1 sur board sec (pas de quinte possible ni de flush draw), et ça ne commit personne (stack effectif ≥ 5x sa mise) → raise bluff."
+    },
+    {
+     "si": "mise <= 1.5 && (niveau >= TROISIEME || oesd || fd)",
+     "action": "call",
+     "pourquoi": "Vilain mise ≤ 1,5 BB : 3e paire et mieux, OESD, flushdraw → call (bottom du call = 3e paire)."
+    },
+    {
+     "si": "mise > 1.5 && (paire == 'top' || oesd || fd)",
+     "action": "call",
+     "pourquoi": "Vilain mise ≥ 1,51 BB : top paire, OESD, flushdraw → call."
+    },
+    {
+     "si": "mise > 1.5 && (paire == '2e' || paire == '3e') && tirage",
+     "action": "call",
+     "pourquoi": "Vilain mise ≥ 1,51 BB : 2e ou 3e paire avec un tirage → call (bottom du call = 3e paire + tirage)."
+    },
+    {
+     "si": "mise > 1.5 && (paire == '2e' || paire == '3e')",
+     "action": "fold",
+     "pourquoi": "Vilain mise ≥ 1,51 BB : 2e et 3e paire se callent uniquement avec un tirage → fold."
+    },
+    {
+     "si": "mise > 1.5 && (gutshot || m111)",
+     "action": "fold",
+     "pourquoi": "Vilain mise ≥ 1,51 BB : jamais de raise bluff, et gutshot / 1-1-1 sans paire n'est pas dans la grille de call → fold."
+    },
+    {
+     "si": "gutshot || m111",
+     "action": "fold",
+     "pourquoi": "Raise bluff seulement sur board sec (pas de quinte possible ET pas de flush draw). Ici le board a des tirages → fold.",
+     "pqSi": [
+      [
+       "mise <= 1.5 && sec",
+       "Board sec, mais ça commit : le stack effectif fait moins de 5 fois sa mise. On ne raise jamais en bluff quand ça commit moi ou vilain (Règles communes) → fold."
+      ]
+     ]
+    },
+    {
+     "si": "true",
+     "action": "fold",
+     "pourquoi": "Rien dans la grille (bottom du call : 3e paire si ≤ 1,5 BB, 3e paire + tirage si ≥ 1,51 BB) → fold."
+    }
+   ],
+   "difficile": {
+    "actions": [
+     {
+      "id": "fold",
+      "label": "Fold"
+     },
+     {
+      "id": "call",
+      "label": "Call"
+     },
+     {
+      "id": "raise",
+      "label": "Raise"
+     },
+     {
+      "id": "tapis",
+      "label": "Tapis"
+     }
+    ],
+    "equiv": {
+     "fold": [
+      "fold"
+     ],
+     "call": [
+      "call"
+     ],
+     "raise": [
+      "raise"
+     ]
+    }
+   },
+   "cours": {
+    "tag": "FLOP",
+    "t": 0.5
+   },
+   "grille": [
+    {
+     "si": "mise <= 1.5",
+     "titre": "Vilain mise ≤ 1,5 BB",
+     "l": [
+      [
+       "raise",
+       "Raise",
+       "value : top paire kicker 8+ et mieux, monster draw · bluff : gutshot ou 1-1-1 sur board sec, jamais si ça commit (stack eff. < 5x sa mise)"
+      ],
+      [
+       "call",
+       "Call",
+       "3e paire et mieux, OESD, flushdraw"
+      ],
+      [
+       "fold",
+       "Fold",
+       "tout le reste"
+      ]
+     ]
+    },
+    {
+     "si": "true",
+     "titre": "Vilain mise ≥ 1,51 BB",
+     "l": [
+      [
+       "raise",
+       "Raise",
+       "value : top paire kicker T+ et mieux, monster draw · jamais de bluff"
+      ],
+      [
+       "call",
+       "Call",
+       "top paire, OESD, flushdraw ; 2e ou 3e paire avec un tirage"
+      ],
+      [
+       "fold",
+       "Fold",
+       "tout le reste"
+      ]
+     ]
+    }
+   ],
+   "grilleNote": "Raise = 3x sa mise ; tapis si mon stack < 5x sa mise.",
+   "titre": "Défense vs CBET"
+  },
+  {
+   "id": "T1A",
+   "nom": "2 barrel",
+   "source": "Fiche Turn p.1 · A",
+   "rue": "Turn",
+   "groupe": "Je mise",
+   "turn": "barrel",
+   "avant": "1A",
+   "scenario": "turn",
+   "question": "Turn · J'ai CBET, vilain call : 2 barrel ou check ?",
+   "actions": [
+    {
+     "id": "check",
+     "label": "Check"
+    },
+    {
+     "id": "55",
+     "label": "55 %"
+    },
+    {
+     "id": "85",
+     "label": "85 %"
+    }
+   ],
+   "exclure": [
+    {
+     "si": "boardBrelan",
+     "raison": "Brelan au board : pas dans la fiche."
+    },
+    {
+     "si": "boardDeuxPaires",
+     "raison": "Deux paires au board (ex. 4477) : trop atypique."
+    },
+    {
+     "si": "paire == 'pp_entre' || paire == 'pp_sous'",
+     "raison": "Paire en main sous la top carte : cas ambigu."
+    },
+    {
+     "si": "boardDouble && (force == 'double' || ppBoardDouble)",
+     "raison": "Doublette au board + double paire ou paire en main : cas non couvert par la règle de la doublette."
+    }
+   ],
+   "regles": [
+    {
+     "si": "niveau >= TOP",
+     "action": "85",
+     "pourquoi": "Top paire et mieux → 2 barrel value 85 %."
+    },
+    {
+     "si": "adv == 1 && niveau == 0 && bonneTurn",
+     "action": "55",
+     "pourquoi": "Vs 1 joueur, main qui n'a pas touché sur la bonne turn ({turnNom} : au-dessus des 2 plus petites cartes du flop, pas de doublette) → bluff 55 %. But : faire peur avec une range de CBET crédible."
+    },
+    {
+     "si": "adv == 2 && niveau == 0",
+     "action": "check",
+     "pourquoi": "2 joueurs au flop : jamais de bluff, trop de chances que le vilain restant ait une main forte → Check."
+    },
+    {
+     "si": "niveau == 0 && boardDouble",
+     "action": "check",
+     "pourquoi": "Jamais de bluff sur une doublette → Check."
+    },
+    {
+     "si": "niveau == 0",
+     "action": "check",
+     "pourquoi": "Pas la bonne turn : {turnNom} n'est pas au-dessus des 2 plus petites cartes du flop → Check."
+    },
+    {
+     "si": "true",
+     "action": "check",
+     "pourquoi": "Sous la top paire (2e paire et moins) → Check (le reste)."
+    }
+   ],
+   "difficile": {
+    "actions": [
+     {
+      "id": "check",
+      "label": "Check"
+     },
+     {
+      "id": "25",
+      "label": "25 %"
+     },
+     {
+      "id": "50",
+      "label": "50 %"
+     },
+     {
+      "id": "55",
+      "label": "55 %"
+     },
+     {
+      "id": "75",
+      "label": "75 %"
+     },
+     {
+      "id": "85",
+      "label": "85 %"
+     },
+     {
+      "id": "tapis",
+      "label": "Tapis"
+     }
+    ],
+    "equiv": {
+     "check": [
+      "check"
+     ],
+     "55": [
+      "55"
+     ],
+     "85": [
+      "85"
+     ]
+    }
+   },
+   "cours": {
+    "tag": "Turn",
+    "t": 0
+   },
+   "grille": [
+    {
+     "si": "adv == 1",
+     "titre": "Après mon CBET, vs 1 joueur au flop",
+     "l": [
+      [
+       "85",
+       "85 %",
+       "top paire et mieux"
+      ],
+      [
+       "55",
+       "55 %",
+       "bluff : main qui n'a pas touché, sur la bonne turn (au-dessus des 2 plus petites du flop, jamais sur doublette)"
+      ],
+      [
+       "check",
+       "Check",
+       "le reste + doublette"
+      ]
+     ]
+    },
+    {
+     "si": "true",
+     "titre": "Après mon CBET, vs 2 joueurs au flop",
+     "l": [
+      [
+       "85",
+       "85 %",
+       "top paire et mieux"
+      ],
+      [
+       "check",
+       "Check",
+       "le reste + doublette · jamais de bluff"
+      ]
+     ]
+    }
+   ],
+   "titre": "2 barrel (après mon CBET)"
+  },
+  {
+   "id": "T1B",
+   "nom": "Stab",
+   "source": "Fiche Turn p.1 · B",
+   "rue": "Turn",
+   "groupe": "Je mise",
+   "turn": "stab",
+   "avant": "1A",
+   "scenario": "turn",
+   "question": "Turn · Check-check au flop : je stab ?",
+   "actions": [
+    {
+     "id": "check",
+     "label": "Check"
+    },
+    {
+     "id": "75",
+     "label": "75 %"
+    },
+    {
+     "id": "85",
+     "label": "85 %"
+    }
+   ],
+   "exclure": [
+    {
+     "si": "boardBrelan",
+     "raison": "Brelan au board : pas dans la fiche."
+    },
+    {
+     "si": "boardDeuxPaires",
+     "raison": "Deux paires au board (ex. 4477) : trop atypique."
+    },
+    {
+     "si": "paire == 'pp_entre' || paire == 'pp_sous'",
+     "raison": "Paire en main sous la top carte : cas ambigu."
+    },
+    {
+     "si": "boardDouble && (force == 'double' || ppBoardDouble)",
+     "raison": "Doublette au board + double paire ou paire en main : cas non couvert par la règle de la doublette."
+    }
+   ],
+   "regles": [
+    {
+     "si": "adv == 2 && niveau >= TOP",
+     "action": "75",
+     "pourquoi": "Vs 2 joueurs : top paire et mieux → stab value 75 % (85 % accepté aussi).",
+     "aussi": [
+      "85"
+     ]
+    },
+    {
+     "si": "adv == 2",
+     "action": "check",
+     "pourquoi": "Vs 2 joueurs : value seulement avec top paire et mieux, jamais de bluff → Check."
+    },
+    {
+     "si": "niveau >= DEUXIEME",
+     "action": "75",
+     "pourquoi": "Vs 1 joueur : 2e paire et mieux → stab value 75 %."
+    },
+    {
+     "si": "niveau == 0 && hauteur <= 12 && boardDouble",
+     "action": "75",
+     "pourquoi": "Vs 1 joueur : hauteur Q ou moins (ne gagne pas au showdown) + une raison, la doublette → stab bluff 75 %."
+    },
+    {
+     "si": "niveau == 0 && hauteur <= 12 && tirage",
+     "action": "75",
+     "pourquoi": "Vs 1 joueur : hauteur Q ou moins (ne gagne pas au showdown) + une raison, un tirage → stab bluff 75 %."
+    },
+    {
+     "si": "niveau == 0 && hauteur <= 12",
+     "action": "check",
+     "pourquoi": "Hauteur Q ou moins mais aucune raison (ni doublette ni tirage) → Check."
+    },
+    {
+     "si": "niveau == 0",
+     "action": "check",
+     "pourquoi": "Hauteur K ou As : pas de bluff (le bluff, c'est hauteur Q ou moins) → Check."
+    },
+    {
+     "si": "true",
+     "action": "check",
+     "pourquoi": "3e paire et moins → Check (le reste)."
+    }
+   ],
+   "difficile": {
+    "actions": [
+     {
+      "id": "check",
+      "label": "Check"
+     },
+     {
+      "id": "25",
+      "label": "25 %"
+     },
+     {
+      "id": "50",
+      "label": "50 %"
+     },
+     {
+      "id": "55",
+      "label": "55 %"
+     },
+     {
+      "id": "75",
+      "label": "75 %"
+     },
+     {
+      "id": "85",
+      "label": "85 %"
+     },
+     {
+      "id": "tapis",
+      "label": "Tapis"
+     }
+    ],
+    "equiv": {
+     "check": [
+      "check"
+     ],
+     "75": [
+      "75"
+     ],
+     "85": [
+      "85"
+     ]
+    }
+   },
+   "cours": {
+    "tag": "Turn",
+    "t": 0
+   },
+   "grille": [
+    {
+     "si": "adv == 1",
+     "titre": "Après check-check, vs 1 joueur",
+     "l": [
+      [
+       "75",
+       "75 %",
+       "value : 2e paire et mieux · bluff : hauteur Q ou moins + une raison (doublette OU tirage)"
+      ],
+      [
+       "check",
+       "Check",
+       "le reste"
+      ]
+     ]
+    },
+    {
+     "si": "true",
+     "titre": "Après check-check, vs 2 joueurs",
+     "l": [
+      [
+       "75",
+       "75 %",
+       "top paire et mieux (85 % accepté)"
+      ],
+      [
+       "check",
+       "Check",
+       "le reste · jamais de bluff"
+      ]
+     ]
+    }
+   ],
+   "titre": "Stab (après check-check)"
+  },
+  {
+   "id": "T2A",
+   "nom": "Vs 2 barrel",
+   "source": "Fiche Turn p.2 · A",
+   "rue": "Turn",
+   "groupe": "Vilain mise",
+   "turn": "vs_barrel",
+   "avant": "2A",
+   "scenario": "turn",
+   "question": "Turn · J'ai payé son CBET, vilain 2 barrel : raise, call ou fold ?",
+   "actions": [
+    {
+     "id": "fold",
+     "label": "Fold"
+    },
+    {
+     "id": "call",
+     "label": "Call"
+    },
+    {
+     "id": "raise",
+     "label": "Raise"
+    }
+   ],
+   "exclure": [
+    {
+     "si": "boardBrelan",
+     "raison": "Brelan au board : pas dans la fiche."
+    },
+    {
+     "si": "boardDeuxPaires",
+     "raison": "Deux paires au board (ex. 4477) : trop atypique."
+    },
+    {
+     "si": "paire == 'pp_entre' || paire == 'pp_sous'",
+     "raison": "Paire en main sous la top carte : cas ambigu."
+    },
+    {
+     "si": "boardDouble && (force == 'double' || ppBoardDouble)",
+     "raison": "Doublette au board + double paire ou paire en main : cas non couvert par la règle de la doublette."
+    }
+   ],
+   "regles": [
+    {
+     "si": "niveau >= DOUBLE",
+     "action": "raise",
+     "pourquoi": "Double paire et mieux → raise value.",
+     "difficile": {
+      "si": "stackMise < 5",
+      "action": "tapis",
+      "pourquoi": "Double paire et mieux → raise value, et comme mon stack fait moins de 5 fois sa mise : tapis (Règles communes)."
+     }
+    },
+    {
+     "si": "niveau == 0 && fd && oesd && misePct <= 100",
+     "action": "call",
+     "pourquoi": "Flushdraw + OESD : énormément d'équité, je call très large, au moins jusqu'au pot (ici {misePct} %). Estimation, pas écrite dans la fiche : à confirmer."
+    },
+    {
+     "si": "(paire == 'top' || paire == 'overpaire') && misePct <= 100",
+     "action": "call",
+     "pourquoi": "Top paire : call jusqu'à 100 % du pot (ici {misePct} %)."
+    },
+    {
+     "si": "(paire == 'top' || paire == 'overpaire')",
+     "action": "fold",
+     "pourquoi": "Top paire : call jusqu'à 100 % du pot seulement (ici {misePct} %) → Fold."
+    },
+    {
+     "si": "(paire == '2e' || paire == '3e') && fd && misePct <= 75",
+     "action": "call",
+     "pourquoi": "Paire + flushdraw : je prends le seuil le plus large des deux, celui du flushdraw (75 %), ici {misePct} % → Call. Déduction de la fiche (elle ne donne que les tirages seuls) : à confirmer."
+    },
+    {
+     "si": "(paire == '2e' || paire == '3e') && oesd && misePct <= 66",
+     "action": "call",
+     "pourquoi": "Paire + OESD : je prends le seuil le plus large des deux (66 %), ici {misePct} % → Call. Déduction de la fiche : à confirmer."
+    },
+    {
+     "si": "(paire == '2e' || paire == '3e') && (fd || oesd)",
+     "action": "fold",
+     "pourquoi": "Paire + tirage : même le seuil le plus large des deux est dépassé (ici {misePct} %) → Fold. Déduction de la fiche : à confirmer."
+    },
+    {
+     "si": "fd && misePct <= 75",
+     "action": "call",
+     "pourquoi": "Flushdraw seul : call jusqu'à 75 % du pot (ici {misePct} %)."
+    },
+    {
+     "si": "fd",
+     "action": "fold",
+     "pourquoi": "Flushdraw seul : call jusqu'à 75 % du pot seulement (ici {misePct} %) → Fold."
+    },
+    {
+     "si": "oesd && misePct <= 66",
+     "action": "call",
+     "pourquoi": "OESD seul : call jusqu'à 66 % du pot (ici {misePct} %)."
+    },
+    {
+     "si": "oesd",
+     "action": "fold",
+     "pourquoi": "OESD seul : call jusqu'à 66 % du pot seulement (ici {misePct} %) → Fold."
+    },
+    {
+     "si": "paire == '2e' && misePct <= 66",
+     "action": "call",
+     "pourquoi": "2e paire : call jusqu'à 66 % du pot (ici {misePct} %)."
+    },
+    {
+     "si": "paire == '2e'",
+     "action": "fold",
+     "pourquoi": "2e paire : call jusqu'à 66 % du pot seulement (ici {misePct} %) → Fold."
+    },
+    {
+     "si": "paire == '3e' && misePct <= 33",
+     "action": "call",
+     "pourquoi": "3e paire : call jusqu'à 33 % du pot (ici {misePct} %)."
+    },
+    {
+     "si": "paire == '3e'",
+     "action": "fold",
+     "pourquoi": "3e paire : call jusqu'à 33 % du pot seulement (ici {misePct} %) → Fold."
+    },
+    {
+     "si": "true",
+     "action": "fold",
+     "pourquoi": "Hors de la grille de call (4e paire, gutshot, hauteur…) → Fold. Jamais de raise bluff contre un 2 barrel : vilain représente trop de force."
+    }
+   ],
+   "difficile": {
+    "actions": [
+     {
+      "id": "fold",
+      "label": "Fold"
+     },
+     {
+      "id": "call",
+      "label": "Call"
+     },
+     {
+      "id": "raise",
+      "label": "Raise"
+     },
+     {
+      "id": "tapis",
+      "label": "Tapis"
+     }
+    ],
+    "equiv": {
+     "fold": [
+      "fold"
+     ],
+     "call": [
+      "call"
+     ],
+     "raise": [
+      "raise"
+     ]
+    }
+   },
+   "cours": {
+    "tag": "Turn",
+    "t": 0.5
+   },
+   "grille": [
+    {
+     "si": "true",
+     "titre": "Vilain 2 barrel (sizing en % du pot)",
+     "l": [
+      [
+       "raise",
+       "Raise",
+       "double paire et mieux · jamais de bluff"
+      ],
+      [
+       "call",
+       "Call",
+       "top paire ≤ 100 % · flushdraw seul ≤ 75 % · OESD seul ≤ 66 % · 2e paire ≤ 66 % · 3e paire ≤ 33 % · paire + tirage : le seuil le plus large · FD + OESD : au moins le pot (à confirmer)"
+      ],
+      [
+       "fold",
+       "Fold",
+       "au-dessus de ces sizings, et tout le reste"
+      ]
+     ]
+    }
+   ],
+   "grilleNote": "Raise = 3x sa mise ; tapis si mon stack < 5x sa mise.",
+   "titre": "Défense vs 2 barrel"
+  },
+  {
+   "id": "T2B",
+   "nom": "Vs stab",
+   "source": "Fiche Turn p.2 · A (stab de vilain = comme un 2 barrel)",
+   "rue": "Turn",
+   "groupe": "Vilain mise",
+   "turn": "vs_stab",
+   "avant": "1A",
+   "scenario": "turn",
+   "question": "Turn · Check-check au flop, vilain stab : raise, call ou fold ?",
+   "actions": [
+    {
+     "id": "fold",
+     "label": "Fold"
+    },
+    {
+     "id": "call",
+     "label": "Call"
+    },
+    {
+     "id": "raise",
+     "label": "Raise"
+    }
+   ],
+   "difficile": {
+    "actions": [
+     {
+      "id": "fold",
+      "label": "Fold"
+     },
+     {
+      "id": "call",
+      "label": "Call"
+     },
+     {
+      "id": "raise",
+      "label": "Raise"
+     },
+     {
+      "id": "tapis",
+      "label": "Tapis"
+     }
+    ],
+    "equiv": {
+     "fold": [
+      "fold"
+     ],
+     "call": [
+      "call"
+     ],
+     "raise": [
+      "raise"
+     ]
+    }
+   },
+   "cours": {
+    "tag": "Turn",
+    "t": 0.5
+   },
+   "grille": [
+    {
+     "si": "true",
+     "titre": "Vilain stab = comme un 2 barrel (sizing en % du pot)",
+     "l": [
+      [
+       "raise",
+       "Raise",
+       "double paire et mieux · jamais de bluff"
+      ],
+      [
+       "call",
+       "Call",
+       "top paire ≤ 100 % · flushdraw seul ≤ 75 % · OESD seul ≤ 66 % · 2e paire ≤ 66 % · 3e paire ≤ 33 % · paire + tirage : le seuil le plus large · FD + OESD : au moins le pot (à confirmer)"
+      ],
+      [
+       "fold",
+       "Fold",
+       "au-dessus de ces sizings, et tout le reste"
+      ]
+     ]
+    }
+   ],
+   "grilleNote": "Raise = 3x sa mise ; tapis si mon stack < 5x sa mise.",
+   "reglesDe": "T2A",
+   "titre": "Défense vs stab"
+  }
+ ],
+ "questions": {
+  "_lisezmoi": "Lien questions du quiz -> spots/règles de la table : une question ratée fait revenir ces spots et ces règles plus souvent. Format : id question -> {spot: [indices de règles] ou [] = tout le spot}.",
+  "mxhzo3yeurk": {
+   "2A": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "T2A": [
+    0
+   ],
+   "T2B": [
+    0
+   ]
+  },
+  "mxhh0z9dwdnn": {
+   "2A": [
+    0
+   ],
+   "1C": [
+    1
+   ]
+  },
+  "mxgscvr8hrap": {
+   "1A": []
+  },
+  "mxgsol3g71xv": {
+   "1C": []
+  },
+  "mxflopbot2": {
+   "1C": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  "mxgstuuom9za": {
+   "1B": []
+  },
+  "mxgtfet1o2c4": {
+   "2A": []
+  },
+  "mxflopbot1": {
+   "2A": [
+    4,
+    5,
+    6,
+    7,
+    10
+   ]
+  },
+  "mxgth9xd8ikn": {
+   "2A": []
+  },
+  "mxhgrizhyrpm": {
+   "2A": [
+    0,
+    1,
+    2
+   ]
+  },
+  "mxhh0dybmno8": {
+   "2A": [
+    3,
+    8,
+    9
+   ]
+  },
+  "mxflop111": {
+   "2A": [
+    3
+   ]
+  },
+  "mxhi2cx7hlpm": {
+   "2A": [
+    8,
+    9
+   ],
+   "T1A": [
+    2,
+    3
+   ],
+   "T1B": [
+    1
+   ]
+  },
+  "mxhi7tra1thx": {
+   "T1A": [
+    3
+   ],
+   "T1B": [
+    3
+   ]
+  },
+  "mxhiap9ppox7": {
+   "T1A": [
+    0,
+    1
+   ]
+  },
+  "mxhii1bvhreg": {
+   "T1A": []
+  },
+  "mxturnbonne1": {
+   "T1A": [
+    1,
+    4
+   ]
+  },
+  "mxhivllhljxj": {
+   "T1B": []
+  },
+  "mxhpgj44rlxj": {
+   "T2A": [],
+   "T2B": []
+  },
+  "mxhpjvp3bvhl": {
+   "T2A": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "T2B": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ]
+  },
+  "mxhq7wpnolwx": {
+   "T2A": [],
+   "T2B": []
+  },
+  "mxhqcm4x5xww": {
+   "T2A": [
+    1,
+    4,
+    5,
+    6
+   ],
+   "T2B": [
+    1,
+    4,
+    5,
+    6
+   ]
+  },
+  "mxturncote02": {
+   "T2A": [],
+   "T2B": []
+  }
+ }
+}

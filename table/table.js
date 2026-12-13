@@ -118,7 +118,7 @@ function tbJuge(spot,vars){
   for(const e of spot.exclure||[])if(tbEval(e.si,vars))return{exclu:e.raison};
   const fill=t=>t.replace(/\{(\w+)\}/g,(_,n)=>n==='haute'?TB_NOMR[vars.haute]:n==='psb'?String(vars.psb).replace('.',','):(vars[n]??''));
   for(let k=0;k<spot.regles.length;k++){const r=spot.regles[k];if(tbEval(r.si,vars)){
-    const o={action:r.action,regle:k,pourquoi:fill(r.pourquoi)};if(r.aussi&&(!r.aussiSi||tbEval(r.aussiSi,vars))){o.aussi=r.aussi;if(r.aussiPq)o.pourquoi+=' '+fill(r.aussiPq)} // autres réponses acceptées (aussiSi = seulement si)
+    const o={action:r.action,regle:k,pourquoi:fill(r.pourquoi)};if(r.pqSi){const m=r.pqSi.find(x=>tbEval(x[0],vars));if(m)o.pourquoi=fill(m[1])} /* pqSi : explication selon le cas */if(r.aussi&&(!r.aussiSi||tbEval(r.aussiSi,vars))){o.aussi=r.aussi;if(r.aussiPq)o.pourquoi+=' '+fill(r.aussiPq)} // autres réponses acceptées (aussiSi = seulement si)
     if(r.difficile){const ok=tbEval(r.difficile.si,vars);if(ok||r.difficile.sinon)o.dif={action:ok?r.difficile.action:r.difficile.sinon,pourquoi:fill(r.difficile.pourquoi)}}
     return o}}
   return{exclu:'Aucune règle ne couvre ce cas.'};
