@@ -825,7 +825,7 @@ function rgQ(q){return RGd&&rgTainted(RGd)?Math.min(q,.5):q}
    Spot + tapis + main, toujours les mêmes boutons. Mains surtout aux frontières. Un spot à la fois jusqu'à 90 % (30 dernières), puis mélange.
    Progression : localStorage quizpoker.rgm */
 const RGBC={fold:'#ffffff',call:'#ecc94b',shove:'#519c57',of:'#e08238',oc:'#c23f37',ob:'#8a3a22',lf:'#f5e08e',lci:'#9aa2ae',lcs:'#14214a',lb:'#e88ab8',if:'#b8983a',ic:'#6b4426',it:'#7f5ad0',i4:'#a8743e'};
-const RGU=[['fold','Fold / Check'],['call','Call (complète)'],['shove','Shove'],['of','Open/fold'],['oc','Open/call'],['ob','Open/broke'],['lf','Limp/fold'],['lci','Limp/call iso'],['lcs','Limp/call vs shove'],['lb','Limp/broke'],['if','Iso/fold'],['ic','Iso/call'],['it','Iso tierstack']];
+const RGU=[['fold','Fold / Check'],['call','Call'],['shove','Shove'],['of','Open/fold'],['oc','Open/call'],['ob','Open/broke'],['lf','Limp/fold'],['lci','Limp/call iso'],['lcs','Limp/call vs shove'],['lb','Limp/broke'],['if','Iso/fold'],['ic','Iso/call'],['it','Iso tierstack']];
 const RGUM={btn:{R:'oc',O:'of',G:'shove'},sbbb:{O:'of',Y:'lf',G:'shove',R:'oc',I:'lci',N:'lcs'},sblimp:{Y:'call',G:'shove',P:'it',X:'ic'},bbbtn:{G:'shove',P:'it',X:'ic'},
  bbsb:{D:'if',G:'shove',P:'it',B:'ic'},husb:{O:'of',Y:'lf',G:'shove',R:'oc',I:'lci',Z:'ob',N:'lcs',K:'lb'},hubb:{P:'it',D:'if',G:'shove',B:'ic'}};
 const rgU=(base,l)=>l=='W'?'fold':RGUM[base][l];
