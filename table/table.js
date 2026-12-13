@@ -890,7 +890,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if
    Il ouvre la vue Table en mode ranges ; le bouton Table ouvre la table post-flop. */
 function rgNav(){requestAnimationFrame(()=>{const nav=document.querySelector('nav');if(!nav)return;let b=nav.querySelector('[data-rgnav]');
  if(!b){const t=nav.querySelector('[data-tab="table"]');if(!t)return;b=document.createElement('button');b.dataset.tab='table';b.dataset.rgnav='1';
-  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/></svg>Préflop';t.after(b)}
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/></svg>Préflop';t.before(b)}
  const t=nav.querySelector('[data-tab="table"]:not([data-rgnav])'),on=view==='table';
  t.classList.toggle('on',on&&RGmode!=='ranges');b.classList.toggle('on',on&&RGmode==='ranges');
  if(on&&RGmode==='ranges'){b.setAttribute('aria-current','page');t.removeAttribute('aria-current')}else if(on){t.setAttribute('aria-current','page');b.removeAttribute('aria-current')}else b.removeAttribute('aria-current')})}
