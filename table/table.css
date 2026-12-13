@@ -164,7 +164,7 @@
 details.tdet{margin:0}details.tdet>summary{padding:2px 0;font-weight:400}
 .tper{display:flex;align-items:center;gap:6px;margin:0 0 10px;font-size:12.5px}.tper .muted{margin-right:2px}
 .tperb{font:inherit;font-size:12.5px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:99px;padding:4px 11px;cursor:pointer}
-.tperb.on{background:var(--felt);border-color:var(--felt);color:#fff}
+.tperb.on{background:var(--gold);border-color:var(--gold);color:#fff;box-shadow:0 1px 4px rgba(0,129,156,.35)}
 /* bonne réponse (Auto) : discret — petite pastille verte en haut + liseré vert autour de la table */
 .twin{inset:auto;top:26.5%;left:50%;transform:translateX(-50%);flex-direction:row;gap:6px;padding:5px 12px 5px 6px;background:var(--ok);border-radius:99px;box-shadow:0 2px 10px rgba(0,0,0,.25);-webkit-backdrop-filter:none;backdrop-filter:none;animation:twslide .18s ease-out both;white-space:nowrap}
 .twin .twc{width:22px;height:22px;font-size:14px;background:#fff;color:var(--ok);box-shadow:none;animation:none}
