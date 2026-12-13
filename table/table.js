@@ -795,6 +795,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if
 .rgf{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px}.rgf summary{cursor:pointer;font-weight:600;font-size:14px}
 .rgch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rgc{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:99px;padding:6px 11px;font-weight:600;font-size:13px;min-height:34px;cursor:pointer}.rgc.on{background:var(--gold);border-color:var(--gold);color:#fff}
 .rgtag{display:inline-block;font-size:12px;font-weight:700;color:var(--gold);border:1px solid var(--gold);border-radius:6px;padding:1px 7px}
+.rgtag.hu{background:#0f2a43;border-color:#0f2a43;color:#fff;font-size:13px;padding:2px 9px;letter-spacing:.02em}.rgcard.hu{box-shadow:inset 4px 0 0 #0f2a43}
 .rgspot{font-size:21px;font-weight:800;line-height:1.15;margin:8px 0 2px}.rgbb{font-size:36px;font-weight:800;line-height:1.05;color:var(--gold)}
 .rgask{margin-top:12px;font-size:17px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .rgsw{width:16px;height:16px;border-radius:4px;display:inline-block;border:1px solid #0003;flex:none}
@@ -880,7 +881,7 @@ function rRangesHand(){
  const base=d.id.replace(/\d+$/,''),[f,s]=RGSP[base],g=RG[d.id],hd=rgHand(d.r,d.c),good=rgU(base,g[d.r][d.c]);
  const suit=hd.length==2?['♠','♥']:hd[2]=='s'?['♠','♠']:['♠','♥'];
  const cards=`<div class="rghand"><span class="pc ${suit[0]=='♥'?'rd':''}">${hd[0]}<i>${suit[0]}</i></span><span class="pc ${suit[1]=='♥'?'rd':''}">${hd[1]}<i>${suit[1]}</i></span><b>${hd}</b></div>`;
- let h=stat+`<div class="card rgcard"><span class="rgtag">${f}</span><div class="rgspot">${s}</div><div class="rgbb">${d.id.match(/\d+$/)[0]} BB</div>${cards}
+ let h=stat+`<div class="card rgcard${f=='HU'?' hu':''}"><span class="rgtag${f=='HU'?' hu':''}">${f=='HU'?'Heads-up':f}</span><div class="rgspot">${s}</div><div class="rgbb">${d.id.match(/\d+$/)[0]} BB</div>${cards}
   <div class="rgbtn">${RGU.map(([u,l])=>{const col=RGBC[u];return`<button data-rg="ans" data-id="${u}" class="${RGans?(u==good?'good':u==RGans?'bad':'dim'):''}"${RGans&&u!=good&&u!=RGans?' hidden':''} style="background:${col};color:${['lcs','ob','ic','it','oc'].includes(u)?'#fff':'#13202c'}"${RGans?' disabled':''}>${u=='fold'?RGFOLD[base]:l}${RGans&&u==good?' ✓':RGans&&u==RGans?' ✗':''}</button>`}).join('')}</div>`;
  if(RGans){const ok=RGans==good,lab=(RGU.find(x=>x[0]==good)||[0,good])[1];
   const fam=d.r==d.c?{h:-1,t:'p'}:d.c>d.r?{h:d.r,t:'s'}:{h:d.c,t:'o'},L=g[d.r][d.c],FF=rgFam(g,L,fam.h,fam.t),me0=d.r+','+d.c,inF=new Set(FF.runs.find(r=>r.includes(me0))||[me0]);
