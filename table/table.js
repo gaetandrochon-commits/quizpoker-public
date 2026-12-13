@@ -1241,6 +1241,20 @@ function mvAchete(){const P=mvP(),a=[];while(MVS.n<P.length&&MVS.e>=P[MVS.n].pri
 function mvShop(){const d=document.querySelector('#mvshop .mvcat');if(!d)return;const P=mvP(),E=mvEtat(P,MVS.n),cnt={};Object.values(E.lots).forEach(L=>L.forEach(c=>{if(c)cnt[c]=(cnt[c]||0)+1}));cnt.Y=E.yachts;cnt.G=E.ballons;
  d.innerHTML=Object.entries(MV_ITEM).sort((a,b)=>a[1][1]-b[1][1]).map(([c,[nm,p]])=>`<div class="mvit ${cnt[c]?'ok':''}">${window.MV3D?`<img src="${MV3D.thumb(c)}" alt="">`:''}<b>${nm}</b><span>${mvFmt(p)}</span><small>${cnt[c]?'× '+cnt[c]:'pas encore'}</small></div>`).join('')+
  Object.entries(MV_BIO).filter(([k])=>k!=='~'&&k!=='V').map(([k,[nm,p]])=>`<div class="mvit ter ${[...E.own].some(x=>{const [i,j]=x.split(',');return mvBio(+i,+j)===k})?'ok':''}"><b>Terrain</b><b>${nm}</b><span>dès ${mvFmt(p)}</span></div>`).join('')}
+/* Rattrapage unique (son ask 2026-12-14) : crédite ce qu'il a fait AVANT la ville (parcours finis, séries préflop du journal, séries table estimées). */
+const MVLIVE=1797204600000;/* mise en ligne de la ville : ce qui suit est déjà payé normalement */
+function mvRetro(){if(MVS.retro)return;const L=[],a0=MVS.n;let tot=0;
+ const add=x=>{x=Math.round(x);MVS.e+=x;MVS.g+=x;tot+=x;mvAchete()};
+ const ps=(PCH||[]).filter(p=>p&&p.fin&&p.fin<MVLIVE).sort((a,b)=>a.fin-b.fin),jour={};
+ ps.forEach(p=>{add(MVGAIN.parcours+MVGAIN.loyer*MVS.v);const d=new Date(p.fin).toISOString().slice(0,10);jour[d]=(jour[d]||0)+1;if(jour[d]===PCOBJ)add(MVGAIN.objectif)});
+ if(ps.length)L.push(ps.length+' parcours');
+ let c=0,sp=0;(RGLOG||[]).filter(e=>e.t<MVLIVE).forEach(e=>{if(e.a===e.g&&e.self!==0&&!(e.q===0)){if(++c%10===0)sp++}else c=0});
+ let st=0;try{Object.entries(TB.jr||{}).filter(([k])=>k<'2026-12-14').forEach(([k,d])=>Object.values(d).forEach(x=>{if(x.n)st+=Math.floor(x.ok/10*(x.ok/x.n))}))}catch(e){}
+ for(let i=0;i<sp+st;i++)add(MVGAIN.serie);if(sp)L.push(sp+' séries préflop');if(st)L.push(st+' séries table');
+ MVS.retro=Date.now();
+ if(tot){MVS.h.unshift({t:Date.now(),x:tot,why:'· rattrapage de ton historique ('+L.join(', ')+')',a:[],na:MVS.n-a0});MVS.h=MVS.h.slice(0,40);MVS.vu=0}
+ mvSave();if(tot)mvToast(tot,'· rattrapage de ton historique',[]);try{window.MV3D&&MV3D.refresh()}catch(e){}try{mvPanel()}catch(e){}}
+setTimeout(()=>{try{mvRetro()}catch(e){console.warn('mvRetro',e)}},2500);
 document.addEventListener('click',e=>{if(e.target.closest('nav [data-mvnav]')){e.preventDefault();mvOpen();return}if(e.target.closest('[data-mvopen]')){document.getElementById('pcfin')?.remove();mvOpen();return}
  const t=e.target.closest('#mv [data-mvt]');if(t){MVtab=MVtab===t.dataset.mvt?'':t.dataset.mvt;mvPanel();return}
  const b=e.target.closest('#mv [data-mv]');if(!b)return;const a=b.dataset.mv;if(a==='close')mvClose();else if(a==='dn'&&window.MV3D)b.title=MV3D.jourNuit();else if(a==='home'&&window.MV3D)MV3D.recentrer()});
