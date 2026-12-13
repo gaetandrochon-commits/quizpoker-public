@@ -1,0 +1,16 @@
+name: Rappels
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+jobs:
+  envoyer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: rappels }
+      - run: npm i --no-save --no-audit --no-fund --silent web-push@3 >/dev/null 2>&1
+      - run: node rappels/envoyer.js >/dev/null 2>&1
+        env:
+          DATA_TOKEN: ${{ secrets.DATA_TOKEN }}
