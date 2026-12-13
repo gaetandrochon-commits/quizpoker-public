@@ -1003,6 +1003,24 @@ const PCOBJ=10;function pcJour(){const d0=new Date();d0.setHours(0,0,0,0);return
 function pcReste(){const last=PCH.length?PCH[PCH.length-1].fin:0;return last+3600e3-Date.now()}
 const pcHm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 function pcInfo(){const n=pcJour(),r=pcReste();return`<div class="pcinfo"><span class="${n>=PCOBJ?'ok':''}">Aujourd'hui <b>${n}/${PCOBJ}</b>${n>=PCOBJ?' ✓':''}</span><span>${r>0?`Prochain à <b>${pcHm(Date.now()+r)}</b> (${Math.ceil(r/60e3)} min)`:'<b>C\'est l\'heure !</b>'}</span></div>`}
+/* Stats des parcours (son ask 2026-12-13) : carte en haut de l'onglet Stats, % de bonnes réponses par catégorie et par jour + nb de parcours / objectif. */
+const PCC=[['pre','Préflop','#0f2a43'],['tb','Table','#d14a7a'],['q','Quiz','#b8983a']];
+function pcJours(nj){const out=[];for(let i=nj-1;i>=0;i--){const a=new Date();a.setHours(0,0,0,0);a.setDate(a.getDate()-i);const b=+a+864e5,L=PCH.filter(p=>p.fin>=+a&&p.fin<b),o={d:a,n:L.length};
+  PCC.forEach(([k])=>{const n=L.reduce((s,p)=>s+(p[k]?p[k].n:0),0),ok=L.reduce((s,p)=>s+(p[k]?p[k].ok:0),0);o[k]=n?Math.round(ok/n*100):null;o[k+'n']=n});out.push(o)}return out}
+function pcStats(){const J=pcJours(14),W=320,H=150,l=26,r=8,t=8,b=22,iw=W-l-r,ih=H-t-b,x=i=>l+iw*(i+.5)/J.length,y=v=>t+ih*(1-v/100),mx=Math.max(PCOBJ,...J.map(j=>j.n));
+ let g='';[0,50,90,100].forEach(v=>{g+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="${v==90?'#2f8f5b':'#d5dbe2'}" stroke-width="1"${v==90?' stroke-dasharray="4 3"':''}/><text x="${l-4}" y="${y(v)+3}" font-size="8" text-anchor="end" fill="#6b7b8c">${v}</text>`});
+ const bw=iw/J.length*.6;J.forEach((j,i)=>{if(j.n)g+=`<rect x="${x(i)-bw/2}" y="${t+ih*(1-j.n/mx)}" width="${bw}" height="${ih*j.n/mx}" fill="${j.n>=PCOBJ?'#cfe9d9':'#e6eaf0'}"/>`});
+ g+=`<line x1="${l}" x2="${W-r}" y1="${t+ih*(1-PCOBJ/mx)}" y2="${t+ih*(1-PCOBJ/mx)}" stroke="#9aa6b2" stroke-width="1" stroke-dasharray="2 3"/>`;
+ PCC.forEach(([k,,c])=>{const pts=J.map((j,i)=>j[k]==null?null:[x(i),y(j[k])]);let d='',m=true;pts.forEach(p=>{if(!p){m=true;return}d+=(m?'M':'L')+p[0].toFixed(1)+' '+p[1].toFixed(1);m=false});
+  g+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>`+pts.filter(Boolean).map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="${c}"/>`).join('')});
+ J.forEach((j,i)=>{if(i%2==(J.length-1)%2)g+=`<text x="${x(i)}" y="${H-8}" font-size="8" text-anchor="middle" fill="#6b7b8c">${j.d.getDate()}/${j.d.getMonth()+1}</text>`});
+ const td=J[J.length-1],fmt=v=>v==null?'–':v+' %',red=v=>v!=null&&v<90?' style="color:#c23f37"':'';
+ const rows=J.filter(j=>j.n).reverse().map(j=>`<tr><td>${j.d.getDate()}/${j.d.getMonth()+1}</td><td${j.n<PCOBJ?' style="color:#c23f37"':''}>${j.n}/${PCOBJ}</td>${PCC.map(([k])=>`<td${red(j[k])}>${fmt(j[k])} <span class="muted">(${j[k+'n']})</span></td>`).join('')}</tr>`).join('');
+ return`<div class="card" id="pcstats"><div style="display:flex;justify-content:space-between;align-items:baseline"><h3 style="margin:0">Parcours</h3><span class="muted" style="font-size:13px">Aujourd'hui <b style="color:${td.n>=PCOBJ?'#2f8f5b':'var(--ink)'}">${td.n}/${PCOBJ}</b></span></div>
+ <div class="pcleg">${PCC.map(([k,n,c])=>`<span><i style="background:${c}"></i>${n} ${fmt(td[k])}</span>`).join('')}<span><i style="background:#e6eaf0"></i>Parcours / jour</span></div>
+ <svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${g}</svg>
+ ${rows?`<details><summary class="muted" style="font-size:13px;cursor:pointer">Détail par jour</summary><table class="pctab"><tr><th>Jour</th><th>Parcours</th>${PCC.map(([,n])=>`<th>${n}</th>`).join('')}</tr>${rows}</table></details>`:'<p class="muted" style="font-size:13px;margin:6px 0 0">Aucun parcours encore : lance-en un depuis l\'onglet Série.</p>'}</div>`}
+function pcStatsMount(){const app=document.getElementById('app');if(!app||view!=='stats'){return}if(document.getElementById('pcstats'))return;const w=document.createElement('div');w.innerHTML=pcStats();app.prepend(w.firstChild)}
 function pcBar(){const app=document.getElementById('app');if(!app)return;let b=document.getElementById('pcbar');
  if(!pcOn()){if(b)b.remove();if(view==='today'&&(!sess||sess.over)&&!document.getElementById('pcgo')){const g=document.createElement('div');g.id='pcgo';g.className='card';
    const on=localStorage.getItem('quizpoker.push');g.innerHTML=pcInfo()+'<button class="pcgo" data-pc="go">▶ Mini parcours<small>1 question · préflop · table · ~4 min</small></button>'+(typeof pushPossible==='function'&&pushPossible()?`<button class="pclk" data-pc="${on?'pushoff':'push'}">${on?'🔔 Rappel à la fin du compteur · couper':'🔔 Me prévenir quand le compteur est fini'}</button>`:'');app.prepend(g)}return}
@@ -1019,11 +1037,12 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-pc]');if
  if(a==='go')pcStart();else if(a==='stop')pcStop();else if(a==='close'){document.getElementById('pcfin')?.remove();try{render()}catch(e){}}
  else if(a==='push'&&typeof pushOn==='function'){b.textContent='…';pushOn().then(ok=>{b.textContent=ok?'🔔 Rappels activés (fin du compteur, puis chaque heure)':'Notifications refusées ou indisponibles sur ce navigateur'})}
  else if(a==='pushoff'){b.textContent='…';pushOff().then(()=>{b.textContent='🔕 Rappels coupés'})}});
-new MutationObserver(()=>pcBar()).observe(document.getElementById('app'),{childList:true});
+new MutationObserver(()=>{pcBar();pcStatsMount()}).observe(document.getElementById('app'),{childList:true});
 {const st=document.createElement('style');st.textContent=`#pcbar{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;font-size:12px;padding:6px 10px;margin:0 0 8px;border-radius:10px;background:#0f2a43;color:#cfe3ee;overflow:hidden}
 #pcbar span{white-space:nowrap;opacity:.7}#pcbar span.on{opacity:1;color:#fff;font-weight:800}#pcbar span.ok{opacity:.9;color:#8fd6a8}#pcbar b{color:#fff;margin-right:2px}
 #pcbar button{margin-left:auto;background:none;border:0;color:#cfe3ee;font-size:15px;padding:0 2px;cursor:pointer}
 .pcgo{width:100%;border:0;border-radius:12px;background:#00819c;color:#fff;font-weight:800;font-size:17px;padding:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}.pcgo small{font-weight:500;font-size:12px;opacity:.85}.pcinfo{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin:0 0 10px;color:var(--muted)}.pcinfo b{color:var(--ink)}.pcinfo .ok b{color:#2f8f5b}.pclk{display:block;margin:8px auto 0;background:none;border:0;color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline}
+#pcstats .pcleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin:6px 0 4px;color:var(--muted)}#pcstats .pcleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.pctab{width:100%;font-size:12px;border-collapse:collapse;margin-top:6px}.pctab td,.pctab th{padding:3px 4px;text-align:left;border-bottom:1px solid var(--line)}
 #pcfin{position:fixed;inset:0;background:rgba(15,42,67,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:20px}#pcfin .card{max-width:360px;width:100%}`;document.head.appendChild(st)}
 function pcHash(){if(/parcours/.test(location.hash+location.search)){try{history.replaceState(null,'',location.pathname)}catch(e){}setTimeout(pcStart,400)}}
 window.addEventListener('hashchange',pcHash);pcHash();setTimeout(pcBar,0);setInterval(()=>{const e=document.querySelector('#pcgo .pcinfo');if(e)e.outerHTML=pcInfo()},30000);
