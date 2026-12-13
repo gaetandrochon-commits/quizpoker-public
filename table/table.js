@@ -836,7 +836,16 @@ function rgCurSpot(){return rgIds().filter(id=>{const b=id.replace(/\d+$/,'');re
 function rgPool(){const ids=rgIds().filter(id=>{const b=id.replace(/\d+$/,'');return(!RGF.s.length||RGF.s.includes(b))&&(!RGF.b.length||RGF.b.includes(id.slice(b.length)))});
  if(RGauto){const c=rgCurSpot();if(c)return[c]}return ids}
 function rgFront(g,r,c){const l=g[r][c];return[[r-1,c],[r+1,c],[r,c-1],[r,c+1]].some(([a,b])=>a>=0&&b>=0&&a<13&&b<13&&g[a][b]!==l)}
-function rgDeal(){RGt0=Date.now();RGmen=null;const pool=rgPool();if(!pool.length)return null;const now=Date.now();
+/* Blocs (son choix 2026-12-13) : en mélange, 2-3 mains sur une même range, ~10 s'il se trompe, puis une autre range
+   (on fait tourner toutes les ranges cochées ; préférence aux ranges en retard ou fragiles). */
+let RGB=null,RGlastQ=null;
+function rgBloc(pool){const now=Date.now();
+ if(RGB&&pool.includes(RGB.id)){if(RGlastQ!=null){RGB.n++;if(RGlastQ<.75)RGB.len=RGB.err++?Math.min(14,Math.max(RGB.len,RGB.n+4)):Math.max(RGB.len,10)}RGlastQ=null;if(RGB.n<RGB.len)return RGB.id}
+ RGlastQ=null;const prev=RGB&&RGB.id,hist=RGB?RGB.hist:[];let cand=pool.filter(id=>id!==prev&&!hist.slice(-Math.min(3,pool.length-2)).includes(id));if(!cand.length)cand=pool.filter(id=>id!==prev);if(!cand.length)cand=pool;
+ const w=cand.map(id=>{const a=rgAcc(id),due=Object.entries(RGM.it).filter(([k,v])=>v.d<=now&&k.startsWith(id+'|')).length;return 1+Math.min(3,due/3)+(a.n<10?1.5:a.p<90?2*(90-a.p)/90+.5:0)});
+ let z=Math.random()*w.reduce((a,b)=>a+b,0),id=cand[0];for(let i=0;i<cand.length;i++){z-=w[i];if(z<=0){id=cand[i];break}}
+ RGB={id,n:0,len:2+(Math.random()<.5?1:0),err:0,hist:hist.concat(id).slice(-6)};return id}
+function rgDeal(){RGt0=Date.now();RGmen=null;let pool=rgPool();if(!pool.length)return null;const now=Date.now();if(pool.length>1)pool=[rgBloc(pool)];
  // 1) mains ratées revenues dans la séance
  const qi=RGq.findIndex(x=>x.w<=0&&pool.includes(x.id));RGq.forEach(x=>x.w--);if(qi>=0){const x=RGq.splice(qi,1)[0];return{id:x.id,r:x.r,c:x.c}}
  // 1b) lignes à revérifier (erreur passée, plus « fraîche ») : une main frontière de la ligne
@@ -855,7 +864,7 @@ function rgForce(){ // range mentale pas sûre : on enchaîne sur les frontière
  const d=RGd,g=RG[d.id],cs=d.r==d.c?rgCells(-1,'p'):d.c>d.r?rgCells(d.r,'s'):rgCells(d.c,'o'),L=cs.map(([r,c])=>g[r][c]),me=g[d.r][d.c],out=[];
  cs.forEach(([r,c],k)=>{if(r==d.r&&c==d.c)return;if((k>0&&L[k-1]!==L[k])||(k<L.length-1&&L[k+1]!==L[k]))out.push([r,c,L[k]===me?1:0])});
  out.sort((a,b)=>a[2]-b[2]||Math.random()-.5);RGq=RGq.filter(x=>x.id!==d.id||x.w>0);out.slice(0,3).forEach(([r,c],i)=>RGq.push({id:d.id,r,c,w:i}))}
-function rgRecord(q){const d=RGd,k=d.id+'|'+d.r+','+d.c,it=RGM.it[k]||{b:0,n:0,ok:0},now=Date.now();it.n++;
+function rgRecord(q){RGlastQ=q;const d=RGd,k=d.id+'|'+d.r+','+d.c,it=RGM.it[k]||{b:0,n:0,ok:0},now=Date.now();it.n++;
  if(q>=1){it.ok++;it.b=Math.min(RGIV.length-1,it.b+1);it.d=now+RGIV[it.b]}else if(q>=.75){it.ok++;it.b=Math.max(1,it.b);it.d=now+RGIV[it.b]}else{it.b=0;it.d=now+RGIV[1];RGq.push({id:d.id,r:d.r,c:d.c,w:3+Math.floor(Math.random()*3)})}
  RGM.it[k]=it;const h=RGM.h[d.id]=RGM.h[d.id]||[];h.push(q);if(h.length>30)h.shift();try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}}
 function rRangesHand(){
