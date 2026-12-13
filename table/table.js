@@ -691,7 +691,7 @@ try{if(view==='table'||view==='stats')render()}catch(e){console.error(e)}
    Données privées : ranges/grilles.json dans le dépôt de synchro (jamais publiées, pas dans ce fichier).
    Visible seulement sur un appareil synchronisé. Progression : localStorage quizpoker.ranges. */
 let RG=null,RGerr='',RGmode=(()=>{try{return localStorage.getItem('quizpoker.tbmode')||'table'}catch(e){return'table'}})(),RGcur=null,RGshow=false,RGlast=null,RGload=false;
-const RGK='quizpoker.ranges3',RK13='AKQJT98765432';
+const RGK='quizpoker.ranges5',RK13='AKQJT98765432';
 let RGP={};try{RGP=JSON.parse(localStorage.getItem(RGK))||{}}catch(e){}
 let RGF={s:[],b:[]};try{RGF=JSON.parse(localStorage.getItem(RGK+'.f'))||{s:[],b:[]}}catch(e){}
 const RGCOL={R:'#c23f37',O:'#e08238',G:'#519c57',Y:'#ecc94b',I:'#9aa2ae',N:'#14214a',P:'#7f5ad0',X:'#a8743e',D:'#b8983a',B:'#6b4426',Z:'#8a3a22',K:'#e88ab8'};
@@ -716,7 +716,10 @@ function rgFam(g,L,h,t){const cs=rgCells(h,t),bot=new Set(),parts=[],runs=[];let
  const all=parts.length==1&&g[cs[0][0]][cs[0][1]]==L&&g[cs[cs.length-1][0]][cs[cs.length-1][1]]==L;
  const onlyP=h>=0&&runs.length==1&&runs[0].length==1&&runs[0][0]==h+','+h;
  return{any:parts.length>0,triv:all||onlyP,txt:parts.join(', '),bot,runs,cells:new Set(runs.flat())}}
-const rgFamName=(h,t)=>h<0?'paires':RK13[h]+'x'+t;
+const rgFamName=(h,t)=>h<0?'paires':t=='b'?RK13[h]:RK13[h]+t;
+function rgFamB(g,L,h,t){if(t!=='b'){const f=rgFam(g,L,h,t);f.rl=f.runs.map(r=>({l:t,r}));return f}
+ const a=rgFam(g,L,h,'s'),b=rgFam(g,L,h,'o');const tx=[];if(a.any)tx.push('<span class="muted">s</span> '+a.txt);if(b.any)tx.push('<span class="muted">o</span> '+b.txt);
+ return{any:a.any||b.any,triv:(a.triv||!a.any)&&(b.triv||!b.any),txt:tx.join(' · '),bot:new Set([...a.bot,...b.bot]),runs:a.runs.concat(b.runs),rl:a.runs.map(r=>({l:'s',r})).concat(b.runs.map(r=>({l:'o',r}))),cells:new Set([...a.cells,...b.cells])}}
 let RGC=[];
 async function rgLoad(){if(RGload)return;RGload=true;
  const c=(()=>{try{return JSON.parse(localStorage.getItem(RGK+'.g'))}catch(e){return null}})();
@@ -724,7 +727,7 @@ async function rgLoad(){if(RGload)return;RGload=true;
   if(r.ok){RG=await r.json();try{localStorage.setItem(RGK+'.g',JSON.stringify(RG))}catch(e){}}}catch(e){}}
  if(!RG){try{const r=await fetch(PUB_BASE+'ranges/grilles.json',{cache:'no-store'});if(r.ok){RG=await r.json();try{localStorage.setItem(RGK+'.g',JSON.stringify(RG))}catch(e){}}}catch(e){}}
  if(!RG&&c)RG=c;if(!RG)RGerr='Ranges indisponibles pour le moment (pas de connexion ?).';
- RGC=[];if(RG)for(const id in RG){const base=id.replace(/\d+$/,''),g=RG[id];if(!RGA[base])continue;for(const L in RGA[base])for(let h=-1;h<12;h++)for(const t of h<0?['p']:['s','o']){const f=rgFam(g,L,h,t);if(f.any&&!f.triv)RGC.push({k:id+':'+L+':'+h+t,id,base,bb:id.slice(base.length),L,h,t,name:RGA[base][L]})}}
+ RGC=[];if(RG)for(const id in RG){const base=id.replace(/\d+$/,''),g=RG[id];if(!RGA[base])continue;for(const L in RGA[base])for(let h=-1;h<12;h++)for(const t of h<0?['p']:['s','o']){const f=rgFamB(g,L,h,t);if(f.any&&!f.triv)RGC.push({k:id+':'+L+':'+h+t,id,base,bb:id.slice(base.length),L,h,t,name:RGA[base][L]})}}
  RGcur=rgPick();if(view==='table')render()}
 const rgIn=c=>(!RGF.s.length||RGF.s.includes(c.base))&&(!RGF.b.length||RGF.b.includes(c.bb));
 function rgPick(){const now=Date.now(),A=RGC.filter(rgIn),L=A.filter(c=>c.k!==RGlast||A.length==1);
@@ -743,14 +746,14 @@ function rRanges(){
  if(!c){const nx=A.filter(c=>RGP[c.k]).sort((a,b)=>RGP[a.k].d-RGP[b.k].d)[0];
   return cnt+fil+`<div class="card rgcard" style="text-align:center"><h2>Rien à revoir pour l'instant</h2><p class="muted">${nx?'Prochaine carte '+rgWhen(RGP[nx.k].d)+'.':''}</p><button class="rgbig" data-rg="adv">Réviser quand même</button></div>`}
  const [f,s]=RGSP[c.base];
- let h=`<div class="card rgcard"><span class="rgtag">${f}</span><div class="rgspot">${s}</div><div class="rgbb">${c.bb} BB</div><div class="rgask"><i class="rgsw" style="background:${RGCOL[c.L]}"></i><b>${c.name}</b> <span class="rgfam">${rgFamName(c.h,c.t)}</span> : de ${c.h<0?'??':RK13[c.h]+'?'+c.t} à ${c.h<0?'??':RK13[c.h]+'?'+c.t} ?</div>`;
- const g0=RG[c.id],F0=rgFam(g0,c.L,c.h,c.t),cs0=rgCells(c.h,c.t);if(!RGin||RGin.k!==c.k)RGin={k:c.k,sel:null,ok:[],res:null,bad:''};
- const ix=k=>cs0.findIndex(([r,x])=>r+','+x==k),hk=k=>{const[a,b]=k.split(',').map(Number);return rgHand(a,b)};
- if(!RGshow){const nb=F0.runs.length,done=RGin.ok.map(r=>r.length>1?hk(r[0])+' → '+hk(r[r.length-1]):hk(r[0]));
-  return cnt+fil+h+`<p class="rgin">${nb>1?`<b>${nb} plages</b> dans cette ligne. `:''}Touche la 1re main de la plage, puis la dernière (deux fois la même si une seule main).${done.length?`<br>Trouvé : <b>${done.join(', ')}</b>`:''}${RGin.sel?`<br>De <b>${hk(RGin.sel)}</b> à … ?`:''}</p>
-  <div class="rgkp">${cs0.map(([r,x])=>{const k=r+','+x;return`<button data-rg="pick" data-id="${k}" class="${RGin.sel==k?'sel':''}${RGin.ok.some(o=>o.includes(k))?' got':''}">${rgHand(r,x)}</button>`}).join('')}</div>
+ let h=`<div class="card rgcard"><span class="rgtag">${f}</span><div class="rgspot">${s}</div><div class="rgbb">${c.bb} BB</div><div class="rgask"><i class="rgsw" style="background:${RGCOL[c.L]}"></i><b>${c.name}</b> <span class="rgfam">${rgFamName(c.h,c.t)}</span> : ${c.h<0?'de ?? à ??':c.t=='b'?'toutes les mains '+RK13[c.h]+' (s et o)':'lesquelles'} ?</div>`;
+ const g0=RG[c.id],F0=rgFamB(g0,c.L,c.h,c.t),lines0=c.t=='b'?[['s',rgCells(c.h,'s')],['o',rgCells(c.h,'o')]]:[[c.t,rgCells(c.h,c.t)]];if(!RGin||RGin.k!==c.k)RGin={k:c.k,sel:null,ok:[],res:null,bad:''};
+ const hk=k=>{const[a,b]=k.split(',').map(Number);return rgHand(a,b)};
+ if(!RGshow){const nb=F0.rl.length,done=RGin.ok.map(o=>o.r.length>1?hk(o.r[0])+' → '+hk(o.r[o.r.length-1]):hk(o.r[0]));
+  return cnt+fil+h+`<p class="rgin">${nb>1?`<b>${nb} plages</b> à trouver. `:''}Touche la 1re main d'une plage, puis la dernière (deux fois la même si une seule main).${done.length?`<br>Trouvé : <b>${done.join(', ')}</b>`:''}${RGin.sel?`<br>De <b>${hk(RGin.sel.split('|')[1])}</b> à … ?`:''}</p>
+  ${lines0.map(([l,cs])=>`${lines0.length>1?`<div class="rgkl">${l=='s'?'Suited':'Offsuit'}</div>`:''}<div class="rgkp">${cs.map(([r,x])=>{const k=r+','+x,id=l+'|'+k;return`<button data-rg="pick" data-id="${id}" class="${RGin.sel==id?'sel':''}${RGin.ok.some(o=>o.l==l&&o.r.includes(k))?' got':''}">${rgHand(r,x)}</button>`}).join('')}</div>`).join('')}
   <button class="rgbig rgno" data-rg="flip">Je ne sais pas</button></div>`}
- const g=RG[c.id],F=rgFam(g,c.L,c.h,c.t),bot=F.bot,inF=F.cells;let cells='';
+ const g=RG[c.id],F=rgFamB(g,c.L,c.h,c.t),bot=F.bot,inF=F.cells;let cells='';
  for(let r=0;r<13;r++)for(let x=0;x<13;x++){const l=g[r][x],fo=l=='W',on=inF.has(r+','+x);
   cells+=`<div class="rgx${fo?' f':''}${on?' on':''}${l==c.L&&bot.has(r+','+x)?' bt':''}"${fo?'':` style="background:${RGCOL[l]};color:${'NBZP'.includes(l)?'#fff':'#13202c'}"`}>${rgHand(r,x)}</div>`}
  const used=g.join('');
@@ -772,11 +775,12 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if
  else if(a==='fs'||a==='fb'){const t=a==='fs'?'s':'b',arr=RGF[t];arr.includes(id)?arr.splice(arr.indexOf(id),1):arr.push(id);if(!RGcur||!rgIn(RGcur)||!RGshow){RGshow=false;RGcur=rgPick()}}
  else if(a==='flip'){RGshow=true;if(RGin)RGin.res='ko';rgRec(0)}
  else if(a==='nxt'){RGshow=false;RGin=null;RGcur=rgPick();scrollTo(0,0)}
- else if(a==='pick'&&RGin&&!RGshow){const c=RGcur,cs=rgCells(c.h,c.t),F=rgFam(RG[c.id],c.L,c.h,c.t),ix=k=>cs.findIndex(([r,x])=>r+','+x==k);
-  if(!RGin.sel)RGin.sel=id;else{let a1=ix(RGin.sel),b1=ix(id);if(a1>b1)[a1,b1]=[b1,a1];const exp=F.runs[RGin.ok.length],e0=ix(exp[0]),e1=ix(exp[exp.length-1]);RGin.sel=null;
-   const hh=i=>rgHand(...cs[i]);
-   if(a1==e0&&b1==e1){RGin.ok.push(exp);if(RGin.ok.length==F.runs.length){RGin.res='ok';RGshow=true;rgRec(2)}}
-   else{RGin.res='ko';RGin.bad=a1==b1?hh(a1):hh(a1)+' → '+hh(b1);RGshow=true;rgRec(0)}}}
+ else if(a==='pick'&&RGin&&!RGshow){const c=RGcur,F=rgFamB(RG[c.id],c.L,c.h,c.t),[l2,k2]=id.split('|');
+  if(!RGin.sel)RGin.sel=id;else{let[l1,k1]=RGin.sel.split('|');RGin.sel=null;const pair=c.h>=0&&k1==c.h+','+c.h;if(pair)l1=l2;
+   const cs=rgCells(c.h,l2=='p'?'p':l2),ix=k=>cs.findIndex(([r,x])=>r+','+x==k);let a1=ix(k1),b1=ix(k2);if(a1>b1)[a1,b1]=[b1,a1];
+   const hh=i=>rgHand(...cs[i]),m=l1==l2&&a1>=0?F.rl.find(o=>o.l==l2&&!RGin.ok.includes(o)&&ix(o.r[0])==a1&&ix(o.r[o.r.length-1])==b1):null;
+   if(m){RGin.ok.push(m);if(RGin.ok.length==F.rl.length){RGin.res='ok';RGshow=true;rgRec(2)}}
+   else{RGin.res='ko';RGin.bad=a1<0?'?':a1==b1?hh(a1):hh(a1)+' → '+hh(b1);RGshow=true;rgRec(0)}}}
  else if(a==='g'){rgGrade(+id);scrollTo(0,0)}
  else if(a==='adv'){const A=RGC.filter(rgIn);RGcur=A.slice().sort((x,y)=>(RGP[x.k]?.d||0)-(RGP[y.k]?.d||0)).find(c=>c.k!==RGlast)||A[0];RGshow=false}
  try{localStorage.setItem(RGK+'.f',JSON.stringify(RGF))}catch(e){}render()});
@@ -862,7 +866,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if
  else if(a==='auto'){RGauto=id==='1';try{localStorage.setItem(RGMK+'.auto',id)}catch(e){}if(!RGans){RGd=rgDeal()}render()}
  else if((a==='fs'||a==='fb')&&RGsub==='main'&&!RGans){setTimeout(()=>{RGd=rgDeal();render()},0)}});
 (function(){const st=document.createElement('style');st.textContent=`
-.rgin{font-size:14px;margin:12px 0 8px;line-height:1.5}.rgkp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.rgkp button{min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}.rgkp button.sel{background:var(--gold);color:#fff;border-color:var(--gold)}.rgkp button.got{background:#2f8f5b;color:#fff;border-color:#2f8f5b}.rgno{background:var(--soft)!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+.rgkl{font-size:12px;font-weight:700;color:var(--muted);margin:8px 0 4px}.rgin{font-size:14px;margin:12px 0 8px;line-height:1.5}.rgkp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.rgkp button{min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}.rgkp button.sel{background:var(--gold);color:#fff;border-color:var(--gold)}.rgkp button.got{background:#2f8f5b;color:#fff;border-color:#2f8f5b}.rgno{background:var(--soft)!important;color:var(--ink)!important;border:1px solid var(--line)!important}
 .rgsub{display:flex;gap:6px;margin:0 0 10px}.rgsub button{flex:1;min-height:36px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:600;font-size:13px;cursor:pointer}.rgsub button.on{background:var(--soft);border-color:var(--gold);color:var(--gold)}
 .rghand{display:flex;align-items:center;gap:8px;margin:12px 0 4px}.rghand .pc{width:44px;height:60px;border-radius:7px;background:#fff;color:#13202c;border:1px solid #c9d2dc;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:22px;line-height:1}
 .rghand .pc i{font-style:normal;font-size:16px}.rghand .pc.rd{color:#c23f37}.rghand b{font-size:22px;margin-left:6px}
