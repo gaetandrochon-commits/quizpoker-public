@@ -812,6 +812,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if
 /* ===== RANGES : mode « donne une main » =====
    Spot + tapis + main, toujours les mêmes boutons. Mains surtout aux frontières. Un spot à la fois jusqu'à 90 % (30 dernières), puis mélange.
    Progression : localStorage quizpoker.rgm */
+const RGBC={fold:'#ffffff',call:'#ecc94b',shove:'#519c57',of:'#e08238',oc:'#c23f37',ob:'#8a3a22',lf:'#f5e08e',lci:'#9aa2ae',lcs:'#14214a',lb:'#e88ab8',if:'#b8983a',ic:'#6b4426',it:'#7f5ad0',i4:'#a8743e'};
 const RGU=[['fold','Fold / Check'],['call','Call (complète)'],['shove','Shove'],['of','Open/fold'],['oc','Open/call'],['ob','Open/broke'],['lf','Limp/fold'],['lci','Limp/call iso'],['lcs','Limp/call vs shove'],['lb','Limp/broke'],['if','Iso/fold'],['ic','Iso/call'],['it','Iso tierstack'],['i4','Iso 4x/3x']];
 const RGUM={btn:{R:'oc',O:'of',G:'shove'},sbbb:{O:'of',Y:'lf',G:'shove',R:'oc',I:'lci',N:'lcs'},sblimp:{Y:'call',G:'shove',P:'it',X:'i4'},bbbtn:{G:'shove',P:'it',X:'i4'},
  bbsb:{D:'if',G:'shove',P:'it',B:'ic'},husb:{O:'of',Y:'lf',G:'shove',R:'oc',I:'lci',Z:'ob',N:'lcs',K:'lb'},hubb:{P:'it',D:'if',G:'shove',B:'ic'}};
@@ -855,7 +856,7 @@ function rRangesHand(){
  const suit=hd.length==2?['♠','♥']:hd[2]=='s'?['♠','♠']:['♠','♥'];
  const cards=`<div class="rghand"><span class="pc ${suit[0]=='♥'?'rd':''}">${hd[0]}<i>${suit[0]}</i></span><span class="pc ${suit[1]=='♥'?'rd':''}">${hd[1]}<i>${suit[1]}</i></span><b>${hd}</b></div>`;
  let h=stat+`<div class="card rgcard"><span class="rgtag">${f}</span><div class="rgspot">${s}</div><div class="rgbb">${d.id.match(/\d+$/)[0]} BB</div>${cards}
-  <div class="rgbtn">${RGU.map(([u,l])=>`<button data-rg="ans" data-id="${u}" class="${RGans?(u==good?'good':u==RGans?'bad':'dim'):''}"${RGans?' disabled':''}>${l}</button>`).join('')}</div>`;
+  <div class="rgbtn">${RGU.map(([u,l])=>{const col=RGBC[u];return`<button data-rg="ans" data-id="${u}" class="${RGans?(u==good?'good':u==RGans?'bad':'dim'):''}" style="background:${col};color:${['lcs','ob','ic','it','oc'].includes(u)?'#fff':'#13202c'}"${RGans?' disabled':''}>${u=='fold'?RGFOLD[base]:l}${RGans&&u==good?' ✓':RGans&&u==RGans?' ✗':''}</button>`}).join('')}</div>`;
  if(RGans){const ok=RGans==good,lab=(RGU.find(x=>x[0]==good)||[0,good])[1];
   const fam=d.r==d.c?{h:-1,t:'p'}:d.c>d.r?{h:d.r,t:'s'}:{h:d.c,t:'o'},L=g[d.r][d.c],FF=rgFam(g,L,fam.h,fam.t),me0=d.r+','+d.c,inF=new Set(FF.runs.find(r=>r.includes(me0))||[me0]);
   let cells='';for(let r=0;r<13;r++)for(let x=0;x<13;x++){const l=g[r][x],fo=l=='W',on=inF.has(r+','+x),me=r==d.r&&x==d.c,fr=false;
@@ -879,7 +880,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if
 .rghand{display:flex;align-items:center;gap:8px;margin:12px 0 4px}.rghand .pc{width:44px;height:60px;border-radius:7px;background:#fff;color:#13202c;border:1px solid #c9d2dc;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:22px;line-height:1}
 .rghand .pc i{font-style:normal;font-size:16px}.rghand .pc.rd{color:#c23f37}.rghand b{font-size:22px;margin-left:6px}
 .rgbtn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}.rgbtn button{min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:700;font-size:13px;cursor:pointer;padding:4px}
-.rgbtn button.good{background:#2f8f5b;color:#fff;border-color:#2f8f5b}.rgbtn button.bad{background:#c23f37;color:#fff;border-color:#c23f37}.rgbtn button.dim{opacity:.45}
+.rgbtn button{border:1px solid #0002!important}.rgbtn button.good{box-shadow:0 0 0 3px #2f8f5b;border-color:#fff!important}.rgbtn button.bad{box-shadow:0 0 0 3px #e0573f;border-color:#fff!important}.rgbtn button.dim{opacity:.35}
 .rgres{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:15px}.rgres.ok{background:#2f8f5b22;color:var(--ink)}.rgres.ko{background:#c23f3722}.rgband{font-size:14px;margin-top:4px}
 .rgx.me.me.me{box-shadow:inset 0 0 0 3px #e0573f,0 0 0 2px #e0573f;opacity:1;z-index:1}.rgx.fr{text-decoration:underline;text-decoration-thickness:2px}
 .rgst{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.rgst td{padding:3px 4px;border-bottom:1px solid var(--line)}.rgst td+td{text-align:right}.rgst tr.cur td{color:var(--gold);font-weight:700}`;document.head.appendChild(st)})();
