@@ -1088,17 +1088,21 @@ try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',
    Préflop : victoire = note ≥ 0,5 (bonne réponse ; « Raté » ou erreur = remise à 0). localStorage quizpoker.flammes */
 const FLK='quizpoker.flammes';let FL={pre:{c:0,best:0},tb:{c:0,best:0}};try{FL=Object.assign(FL,JSON.parse(localStorage.getItem(FLK))||{})}catch(e){}
 function flAdd(k,win){const f=FL[k];const up=win;f.c=win?f.c+1:0;if(f.c>f.best)f.best=f.c;try{localStorage.setItem(FLK,JSON.stringify(FL))}catch(e){}flRender(k,up)}
-function flRender(k0,pop){[['pre','nav [data-rgnav]'],['tb','nav [data-tab="table"]:not([data-rgnav])']].forEach(([k,sel])=>{const b=document.querySelector(sel);if(!b)return;
+function flRender(k0,pop){document.querySelectorAll('nav .fl').forEach(e=>e.remove());[['pre','.rgcard'],['tb','.ttab']].forEach(([k,sel])=>{const b=document.querySelector(sel);if(!b)return;
  let e=b.querySelector('.fl');const c=FL[k].c,show=c>0&&!(typeof pcOn==='function'&&pcOn());if(!show){if(e)e.remove();return}
  if(!e){e=document.createElement('span');e.className='fl';e.innerHTML='<svg viewBox="0 0 24 30" aria-hidden="true"><defs><linearGradient id="flg'+k+'" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e8431f"/><stop offset=".6" stop-color="#f7931e"/><stop offset="1" stop-color="#ffd23f"/></linearGradient></defs><path d="M12 1c1.2 4.2 5.6 6.8 7.6 11.2 2.3 5.2-.4 15.8-7.6 15.8S2.1 23 4.1 16.9c1-3 3-4.4 3.6-7.4 1.9 1.6 2.3 3.6 2.3 5.4 2-3.1 3.2-8 2-13.9z" fill="url(#flg'+k+')"/></svg><b></b>';b.appendChild(e)}
  e.querySelector('b').textContent=c;e.classList.toggle('hot',c>=5);e.title='Série en cours : '+c+' · record '+FL[k].best;
  if(pop&&k===k0){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}})}
 {const r0=rgRecord;rgRecord=function(q){const x=r0.apply(this,arguments);if(!(PC&&PC.step&&PC.step!=='fin'))flAdd('pre',q>=.5);return x}}
-{const j0=tbJour;tbJour=function(rue,ok){const x=j0.apply(this,arguments);if(!(PC&&PC.step&&PC.step!=='fin'))flAdd('tb',!!ok);return x}}
-{const st=document.createElement('style');st.textContent=`nav [data-tab="table"]{position:relative}
-.fl{position:absolute;top:2px;right:calc(50% - 30px);width:22px;height:27px;pointer-events:none;animation:flk 1.6s ease-in-out infinite;transform-origin:50% 100%}
+// Table : une MAIN entière = 1 victoire (son choix 2026-12-13), quel que soit le nombre de rues jouées ; une erreur sur n'importe quelle rue = remise à 0
+FL.h=FL.h||{n:0,fail:0};
+{const j0=tbJour;tbJour=function(rue,ok){const x=j0.apply(this,arguments);if(!(PC&&PC.step&&PC.step!=='fin')){if(ok)FL.h.n++;else{FL.h.fail=1;flAdd('tb',false)}try{localStorage.setItem(FLK,JSON.stringify(FL))}catch(e){}}return x}}
+{const n0=tbNew;tbNew=function(){if(FL.h.n&&!FL.h.fail&&!(PC&&PC.step&&PC.step!=='fin'))flAdd('tb',true);FL.h={n:0,fail:0};try{localStorage.setItem(FLK,JSON.stringify(FL))}catch(e){}return n0.apply(this,arguments)}}
+{const st=document.createElement('style');st.textContent=`.rgcard,.ttab{position:relative}
+.fl{position:absolute;top:10px;right:12px;z-index:3;width:30px;height:37px;pointer-events:none;animation:flk 1.6s ease-in-out infinite;transform-origin:50% 100%}
+.ttab>.fl{top:auto;bottom:6px;right:10px}
 .fl svg{width:100%;height:100%;display:block;filter:drop-shadow(0 0 3px rgba(247,147,30,.55))}
-.fl b{position:absolute;left:0;right:0;bottom:3px;text-align:center;font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(120,30,0,.8);line-height:1}
+.fl b{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:14px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(120,30,0,.8);line-height:1}
 .fl.hot svg{filter:drop-shadow(0 0 6px rgba(255,190,60,.95))}
 .fl.pop{animation:flpop .45s ease-out,flk 1.6s ease-in-out .45s infinite}
 @keyframes flk{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.07,1.12) rotate(2deg)}}
