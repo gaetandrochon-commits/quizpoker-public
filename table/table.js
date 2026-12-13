@@ -896,7 +896,10 @@ function rRangesHand(){
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if(!b||view!=='table')return;const a=b.dataset.rg,id=b.dataset.id;
  if(a==='sub'){RGsub=id;try{localStorage.setItem(RGMK+'.sub',id)}catch(e){}rgR()}
  else if(a==='ans'&&RGd&&!RGans){RGans=id;const g=RG[RGd.id],gd=rgU(RGd.id.replace(/\d+$/,''),g[RGd.r][RGd.c]);RGev={t:Date.now(),id:RGd.id,hd:rgHand(RGd.r,RGd.c),a:id,g:gd,dt:RGt0?Date.now()-RGt0:null};RGev.tainted=rgTainted(RGd);RGev.ligne=rgLineKey(RGd);if(id!=gd){rgRecord(0);rgLineErr(RGd);rgLog()}rgR()}
- else if(a==='self'&&RGd&&RGans&&!RGmen){if(RGev)RGev.self=+id;if(+id==2){const q=rgQ(1);rgRecord(q);rgLineOk(RGd,q);if(RGev)RGev.q=q;rgLog();RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}else{rgMenStart(+id);rgR()}}
+ else if(a==='self'&&RGd&&RGans&&!RGmen){if(RGev)RGev.self=+id;if(+id==2){const q=rgQ(1);rgRecord(q);rgLineOk(RGd,q);if(RGev)RGev.q=q;rgLog();RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}
+  else if(+id==1){/* « pas sûr » = bon mais pas sûr d'avoir bon un autre jour : pas de cases à toucher, la main et sa ligne reviennent demain */
+   const q=rgQ(.75),d=RGd,now=Date.now();rgRecord(q);const it=RGM.it[d.id+'|'+d.r+','+d.c];if(it)it.d=now+RGIV[2];const l=rgLn(d);l.n++;if(!rgTainted(d)){l.b=Math.min(l.b,2);l.d=now+RGIV[2]}
+   try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}if(RGev)RGev.q=q;rgLog();RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}else{rgMenStart(+id);rgR()}}
  else if(a==='menok'&&RGmen&&!RGmen.done){rgMenEnd();rgR()}
  else if(a==='mennext'&&RGmen){RGmen=null;RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}
  else if(a==='next'){RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}
