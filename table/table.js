@@ -1043,21 +1043,26 @@ const pcMs=ms=>{const t=Math.max(0,Math.ceil(ms/1e3)),m=Math.floor(t/60),x=t%60;
 function pcBtn(){const r=pcReste();return r>0?`<button class="pcgo wait" data-pc="go" disabled>⏳ <span class="pccd">${pcMs(r)}</span><small>Parcours fini, le prochain se débloque à ${pcHm(Date.now()+r)}</small></button><button class="pclk" data-pc="force">lancer quand même</button>`
  :'<button class="pcgo" data-pc="go">▶ Mini parcours<small>1 question · préflop · table · ~4 min</small></button>'}
 function pcBar(){const app=document.getElementById('app');if(!app)return;try{flRender()}catch(e){}let b=document.getElementById('pcbar');
- if(!pcOn()){if(b)b.remove();if(view==='today'&&(!sess||sess.over)&&!document.getElementById('pcgo')){const g=document.createElement('div');g.id='pcgo';g.className='card';
+ if(!pcOn()){if(b)b.remove();document.getElementById('pcres')?.remove();if(view==='today'&&(!sess||sess.over)&&!document.getElementById('pcgo')){const g=document.createElement('div');g.id='pcgo';g.className='card';
    const on=localStorage.getItem('quizpoker.push');g.innerHTML=pcInfo()+pcBtn()+(typeof pushPossible==='function'&&pushPossible()?`<button class="pclk" data-pc="${on?'pushoff':'push'}">${on?'🔔 Rappel à la fin du compteur · couper':'🔔 Me prévenir quand le compteur est fini'}</button>`:'');app.prepend(g)}
   // plus de série lancée à la main (son choix 2026-12-13) : l'onglet Série ne montre que le parcours
   if(view==='today'&&(!sess||sess.over))[...app.children].forEach(c=>{if(c.id!=='pcgo'&&c.style.display!=='none')c.style.display='none'});return}
  document.getElementById('pcgo')?.remove();
  const st=(k,lab,x,tot)=>`<span class="${PC.step===k?'on':x>=tot?'ok':''}">${lab} ${x}/${tot}</span>`;
- const h=`<b>Parcours</b>${st('quiz','Quiz',PC.q.n,1)}${st('pre','Préflop',PC.pre.n,PC.pre.max)}${st('table','Table',PC.tb.n,PC.tb.max)}<button data-pc="stop" aria-label="Arrêter">✕</button>`;
- if(!b){b=document.createElement('div');b.id='pcbar';app.prepend(b)}else if(app.firstChild!==b)app.prepend(b);if(b.innerHTML!==h)b.innerHTML=h}
+ const h=`<b data-pc="resume" style="cursor:pointer">Parcours ▸</b>${st('quiz','Quiz',PC.q.n,1)}${st('pre','Préflop',PC.pre.n,PC.pre.max)}${st('table','Table',PC.tb.n,PC.tb.max)}<button data-pc="stop" aria-label="Arrêter">✕</button>`;
+ if(!b){b=document.createElement('div');b.id='pcbar';app.prepend(b)}else if(app.firstChild!==b)app.prepend(b);if(b.innerHTML!==h)b.innerHTML=h;
+ // onglet Série pendant un parcours : pas de série manuelle, seulement « Reprendre le parcours »
+ if(view==='today'&&(!sess||sess.over)){if(!document.getElementById('pcres')){const g=document.createElement('div');g.id='pcres';g.className='card';
+   g.innerHTML=`<button class="pcgo" data-pc="resume">▶ Reprendre le parcours<small>${PC.step==='table'?'Table '+PC.tb.n+'/'+PC.tb.max:PC.step==='pre'?'Préflop '+PC.pre.n+'/'+PC.pre.max:'Quiz'}</small></button>`;b.after(g)}
+  [...app.children].forEach(c=>{if(c.id!=='pcbar'&&c.id!=='pcres'&&c.style.display!=='none')c.style.display='none'})}else document.getElementById('pcres')?.remove()}
+function pcResume(){if(!pcOn())return;if(PC.step==='quiz'){if(sess&&!sess.over){view='today';rgR()}else pcStep('pre')}else if(PC.step==='pre')pcNav('[data-rgnav]');else pcNav('[data-tab="table"]:not([data-rgnav])')}
 function pcFin(r){const m=Math.max(1,Math.round((Date.now()-r.t)/60e3)),o=document.createElement('div');o.id='pcfin';
  const nt=typeof Notification!=='undefined'&&Notification.permission==='granted'&&localStorage.getItem('quizpoker.push');
  o.innerHTML=`<div class="card"><h3 style="margin:0 0 6px">✓ Parcours terminé</h3><p style="margin:0 0 6px">${m} min · Quiz ${r.q.ok}/${r.q.n} · Préflop ${r.pre.ok}/${r.pre.n} · Table ${r.tb.ok}/${r.tb.n}</p>
  <p style="margin:0 0 10px"><b>${pcJour()}/${PCOBJ}</b> aujourd'hui${pcJour()>=PCOBJ?' ✓ objectif atteint':''} · compteur relancé : prochain à <b>${pcHm(Date.now()+3600e3)}</b></p>
  ${nt?'<p class="muted" style="margin:0 0 10px">Je te préviens quand le compteur est fini.</p>':typeof pushPossible==='function'&&pushPossible()?'<button class="rgbig" data-pc="push" style="margin-bottom:8px">🔔 Me prévenir à la fin du compteur</button>':''}<button class="rgbig" data-pc="close">OK</button></div>`;document.body.appendChild(o)}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-pc]');if(!b)return;const a=b.dataset.pc;
- if(a==='go'||a==='force')pcStart();else if(a==='stop')pcStop();else if(a==='close'){document.getElementById('pcfin')?.remove();try{render()}catch(e){}}
+ if(a==='go'||a==='force')pcStart();else if(a==='resume')pcResume();else if(a==='stop')pcStop();else if(a==='close'){document.getElementById('pcfin')?.remove();try{render()}catch(e){}}
  else if(a==='push'&&typeof pushOn==='function'){b.textContent='…';pushOn().then(ok=>{b.textContent=ok?'🔔 Rappels activés (fin du compteur, puis chaque heure)':'Notifications refusées ou indisponibles sur ce navigateur'})}
  else if(a==='pushoff'){b.textContent='…';pushOff().then(()=>{b.textContent='🔕 Rappels coupés'})}});
 new MutationObserver(()=>{pcBar();pcStatsMount()}).observe(document.getElementById('app'),{childList:true});
