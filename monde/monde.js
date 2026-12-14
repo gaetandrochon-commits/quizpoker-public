@@ -183,6 +183,9 @@ const G={
  pilotis(){const g=new THREE.Group();for(const [x,z] of [[-.55,-.45],[.55,-.45],[-.55,.45],[.55,.45]])g.add(mesh(new THREE.CylinderGeometry(.07,.07,1.1,5),M(0x6b4a2b),x,.55,z));
   g.add(mesh(new THREE.BoxGeometry(1.5,.08,1.3),M(0x9b7148),0,1.1,0));g.add(mesh(new THREE.BoxGeometry(1.1,.6,.9),M(0xf4ead8),0,1.45,-.05));const r=mesh(new THREE.ConeGeometry(.95,.55,4),M(0x2e8fa8),0,2.02,-.05);r.rotation.y=Math.PI/4;g.add(r);
   g.add(mesh(new THREE.BoxGeometry(.35,.05,.8),M(0x9b7148),.45,.55,.95));const w=mesh(new THREE.CircleGeometry(1.05,14),M(0x37a9cf,{roughness:.2,metalness:.1}),0,.04,0);w.rotation.x=-Math.PI/2;g.add(w);return g},
+ pilEau(){const g=new THREE.Group(),bois=M(0x6b4a2b);for(const [x,z] of [[-.55,-.45],[.55,-.45],[-.55,.45],[.55,.45]])g.add(mesh(new THREE.CylinderGeometry(.07,.08,1.5,6),bois,x,-.15,z));
+  g.add(mesh(new THREE.BoxGeometry(1.6,.08,1.4),M(0x9b7148),0,.6,0));g.add(mesh(new THREE.BoxGeometry(1.1,.6,.9),M(0xf4ead8),0,.95,-.08));const r=mesh(new THREE.ConeGeometry(.95,.55,4),M(0x2e8fa8),0,1.52,-.08);r.rotation.y=Math.PI/4;g.add(r);
+  g.add(mesh(new THREE.BoxGeometry(.55,.05,.4),M(0x9b7148),0,.6,.85));return g},
  parc(){const g=new THREE.Group();const p=mesh(new THREE.BoxGeometry(1.95,.06,1.95),M(0x6fbf4e),0,.03,0);g.add(p);const f=mesh(new THREE.CylinderGeometry(.35,.4,.15,12),M(0xd9dde2),0,.12,0);g.add(f);
   const e=mesh(new THREE.CylinderGeometry(.27,.27,.04,12),M(0x4fb3d9,{roughness:.2}),0,.2,0);g.add(e);g.add(mesh(new THREE.CylinderGeometry(.04,.06,.4,6),M(0xd9dde2),0,.35,0));
   for(const [x,z] of [[-.7,-.7],[.7,-.7],[-.7,.7],[.7,.7]]){g.add(mesh(new THREE.CylinderGeometry(.04,.05,.3,5),M(0x6b4a2b),x,.2,z));g.add(mesh(new THREE.IcosahedronGeometry(.28,0),M(0x3e8f3a),x,.5,z))}
@@ -284,6 +287,8 @@ function init(el){wrap=el;ren=new THREE.WebGLRenderer({antialias:true});ren.setP
  tGeo.setAttribute('position',new THREE.Float32BufferAttribute(tPos,3));baseCol=new Float32Array(tCol);tGeo.setAttribute('color',new THREE.Float32BufferAttribute(tCol,3));tGeo.computeVertexNormals();
  terrain=new THREE.Mesh(tGeo,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.95}));terrain.receiveShadow=true;terrain.castShadow=true;scene.add(terrain);
  const sGeo=new THREE.PlaneGeometry(320,320,90,90);sGeo.rotateX(-Math.PI/2);sP=sGeo.attributes.position;const sea=new THREE.Mesh(sGeo,new THREE.MeshStandardMaterial({color:0x2f9fc8,transparent:true,opacity:.86,flatShading:true,roughness:.35,metalness:.1}));sea.receiveShadow=true;scene.add(sea);
+ /* fond marin au-delà du terrain (son ask 11:47 : l'eau du large était plus claire) : même bleu profond que les fonds proches */
+ {let mn=0;for(let i=1;i<tPos.length;i+=3)mn=Math.min(mn,tPos[i]);const bed=new THREE.Mesh(new THREE.PlaneGeometry(600,600).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x2f7b96,roughness:.95}));bed.position.y=mn-.05;scene.add(bed)}
  world=new THREE.Group();scene.add(world)}
 function resize(){if(!wrap)return;const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 const BEND=[Math.PI/2,0,Math.PI,-Math.PI/2];
@@ -349,6 +354,15 @@ const RM={asp:new THREE.MeshStandardMaterial({color:0x45484e,roughness:.92,side:
 const merOk=(x,z)=>H(x,z)<-.6&&Math.abs(x)<HALF+24&&Math.abs(z)<HALF+24;
 function merPt(){for(let k=0;k<300;k++){const x=(Math.random()*2-1)*(HALF+22),z=(Math.random()*2-1)*(HALF+22);if(merOk(x,z))return[x,z]}return[HALF+15,HALF+15]}
 function merCible(b){for(let k=0;k<60;k++){const [x,z]=merPt(),d=Math.hypot(x-b.x,z-b.z);if(d<12||d>70)continue;let ok=true;for(let s=1;s<=12&&ok;s++){if(!merOk(b.x+(x-b.x)*s/12,b.z+(z-b.z)*s/12))ok=false}if(ok){b.tx=x;b.tz=z;return}}const [x,z]=merPt();b.tx=x;b.tz=z}
+/* pilotis posés SUR L'EAU (son ask 11:45) : emplacements fixes window.MV_PILS [terrain, dx, dz, décalage] ; ponton depuis la plage ; emplacement libre = ponton seul */
+function pilotisEau(E,own){const P=window.MV_PILS;if(!P)return;const n={};const bois=new THREE.MeshStandardMaterial({color:0x8a6440,roughness:.9});
+ for(const s of P){const [k,dx,dz,o]=s;n[k]=(n[k]||0);const l=n[k]++;if(!own.has(k))continue;const [pi,pj]=k.split(',').map(Number);
+  let x=-HALF+pi*8+4+(dz?o:0),z=-HALF+pj*8+4+(dx?o:0),sx=null,sz=null;for(let q=0;q<60;q++){x+=dx*.25;z+=dz*.25;const h=H(x,z);if(sx===null&&h<.05){sx=x;sz=z}if(h<-.5)break}
+  x+=dx*2.4;z+=dz*2.4;if(sx===null){sx=x;sz=z}const ry=dx?-Math.PI/2:Math.PI,len=Math.hypot(x-sx,z-sz)-.6;
+  const pt=new THREE.Mesh(new THREE.BoxGeometry(dx?len:.38,.06,dx?.38:len),bois);pt.position.set((sx+x-dx*.6)/2,.52,(sz+z-dz*.6)/2);pt.castShadow=pt.receiveShadow=true;world.add(pt);
+  for(let t=.8;t<len;t+=1.1){for(const sd of [-1,1]){const pp=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1,5),bois);pp.position.set(sx+dx*t+(dz?sd*.17:0),0,sz+dz*t+(dx?sd*.17:0));world.add(pp)}}
+  const c=((E.lots['~'+k]||[])[l]);if(c!=='e')continue;const g=G.pilEau();g.position.set(x,0,z);g.rotation.y=ry;world.add(g);
+  const hb=new THREE.Mesh(new THREE.BoxGeometry(1.8,2,1.8),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));hb.position.set(x,1,z);hb.userData.tap={t:'lot',k:{k:'~'+k,l}};world.add(hb);taps.push(hb)}}
 function build(){const E=mvE(),own=E.own;
  scene.remove(world);world.traverse(o=>{if(o.isInstancedMesh)o.dispose()});world=new THREE.Group();scene.add(world);anims=[];cars=[];boats=[];planes=[];balloons=[];marks=[];
  labels.forEach(l=>l.el.remove());labels=[];taps=[];
@@ -384,7 +398,7 @@ function build(){const E=mvE(),own=E.own;
   if(!lk&&typeof mvCasK==='function'&&key===mvCasK()){const cc=lots.find(x=>/\d/.test(x||''));const lv=cc?casL(cc):1;if(cc&&!BIGC.includes(cc)){const [,zr2]=lotPos(key,7,road),[,zr0]=lotPos(key,1,road),xm=x0+4+(road?0:-.2);const gj=G.jardinCas(lv);gj.position.set(xm,H(xm,zr0),zr0);gj.rotation.y=Math.PI;world.add(gj);}}
   if(lk&&b==='~')continue}
  /* nuages sur les terres lointaines retirés (2026-12-14 : trop lourd) */
-RSET=new Set();roadNet(put,glows,own);
+RSET=new Set();roadNet(put,glows,own);pilotisEau(E,own);
  ronds.forEach(k=>{const [vi,vj]=k.split(',').map(Number),x=-HALF+vi*8,z=-HALF+vj*8;put('road/road-roundabout',x,z,0,2,RY(x,z)+.005);if(rnd(vi,vj,5)<.5)put('road/sign-highway',x+1.4,z+1.4,Math.PI/4,.5,RY(x+1.4,z+1.4))});
  {const rc=(MVS.rec||[]).filter(r=>r.t>Date.now()-5000&&r.l>=0);for(const r of rc){const L=E.lots[r.k]||[],b=bio(...r.k.split(',').map(Number)),rd=roadK(r.k);const [x,z]=lotPos(r.k,r.l,rd),y=H(x,z);
   put('road/construction-barrier',x+1.05,z,0,.4,y);put('road/construction-barrier',x-1.05,z,0,.4,y);put('road/construction-light',x+1.05,z+.5,0,.15,y);

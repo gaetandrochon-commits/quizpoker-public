@@ -2074,7 +2074,7 @@ mvLad=function(){return MV_LAD.filter(c=>!'YG'.includes(c))};
 {const d0=mvDebloque;mvDebloque=function(c){if(!(MVS.cnt[c]>0)&&!'YG'.includes(c)&&!mvPossible(c))return false;return d0.apply(this,arguments)}}
 function mvLieux(c){return[...(MV_OK[c]||[])].map(b=>MV_BIO[b]?MV_BIO[b][0].toLowerCase():'').filter(Boolean)}
 window.addEventListener('click',e=>{const q=e.target.closest&&e.target.closest('#mv [data-mvlk]');if(!q)return;const c=q.dataset.mvlk;if(mvPossible(c))return;e.stopPropagation();e.preventDefault();
- const L=mvLieux(c),eau=[...(MV_OK[c]||[])].every(b=>'BAHL'.includes(b));mvNote(MV_ITEM[c][0]+(eau?' : se construit seulement au bord de l\'eau':' : il faut un terrain adapté')+' ('+L.slice(0,4).join(', ')+'). Achète un terrain de ce type pour le débloquer.')},true);
+ if(c==='e'){mvNote('Maison sur pilotis : elle se pose sur l\'eau, à quelques endroits seulement, au large des plages sud et est. Achète un de ces terrains de plage pour la débloquer.');return}const L=mvLieux(c),eau=[...(MV_OK[c]||[])].every(b=>'BAHL'.includes(b));mvNote(MV_ITEM[c][0]+(eau?' : se construit seulement au bord de l\'eau':' : il faut un terrain adapté')+' ('+L.slice(0,4).join(', ')+'). Achète un terrain de ce type pour le débloquer.')},true);
 /* prix réels v3 (son ask 10:12) : ferme, caserne, école, mairie, parc éolien, immeubles, hôpitaux, centrale recalés sur la vraie vie */
 Object.assign(MV_REAL,{f:5e5,ζ:3e6,C:8e6,V:6e6,z:3e7,o:6e6,i:1.2e7,ϰ:2.5e8,ρ:8e8,q:1e9,b:1e9,λ:4e7,ξ:1.5e7,η:8e7});
 for(const c in MV_REAL)if(MV_ITEM[c])MV_ITEM[c][1]=MV_REAL[c];
@@ -2172,12 +2172,32 @@ window.mvNat=mvNat;
 {const L0=mvLuca;mvLuca=function(){const L=L0.apply(this,arguments);L.ba=0;return L}}
 /* ===== ZONAGE (son ask 11:43 : « des gratte-ciel sur la plage, c'est pas too much ? ») : tours seulement en ville / village / port ; immeubles aussi à la campagne et au lac ; le reste (maisons, villas, pilotis…) partout où c'était permis ===== */
 {const Z=(codes,bios)=>[...codes].forEach(c=>{if(MV_OK[c])MV_OK[c]=new Set([...MV_OK[c]].filter(b=>bios.includes(b)))});Z('Sψω','CVH');Z('ioιP','CVHPL')}
+
 /* Luca : tours en ville, pilotis sur la plage et au lac, villas / manoirs ailleurs */
 {const L1=mvLuca;mvLuca=function(){const L=L1.apply(this,arguments),ck=mvCasK();for(const k in L.lots){if(k===ck)continue;const [i,j]=k.split(',').map(Number),b=mvBio(i,j);
  L.lots[k]=L.lots[k].map((c,l)=>{if(!c)return c;const r=mvRnd(i,j,l+7);if('CVH'.includes(b))return'S';if(b==='B')return r<.75?'e':'κ';if(b==='L')return r<.5?'e':'κ';return r<.4?'M':r<.75?'κ':'v'})}L.cnt=mvCntDe(L.lots);return L}}
 /* ===== MESSAGES « IL MANQUE » HARMONISÉS (son ask 11:44) : même bouton grisé avec cadenas que pour un niveau de casino insuffisant ; le toucher explique POURQUOI ===== */
 function mvBtnManque(verbe,prix,quoi){return`<button type="button" class="mvgo" data-mvmanque="${prix}" data-q="${String(quoi).replace(/"/g,'')}" style="opacity:.5">${MVI.lock} ${verbe} · ${mvFmt(prix)}</button>`}
 document.addEventListener('click',e=>{const q=e.target.closest('#mv [data-mvmanque]');if(!q)return;e.stopPropagation();e.preventDefault();const pr=+q.dataset.mvmanque;mvNote('Pour '+q.dataset.q+', il te manque '+mvFmt(Math.max(0,pr-MVS.e))+' (prix '+mvFmt(pr)+', tu as '+mvFmt(MVS.e)+').')},true);
+/* ===== PILOTIS SUR L'EAU (son ask 11:45 : « le petit rond sur le sable fait cheap ; sur l'eau, et seulement à quelques endroits ») =====
+   10 emplacements fixes au large de 5 terrains de plage (sud 7,12 / 8,12 / 9,12, est 12,5 / 12,6), reliés à la plage par un ponton.
+   Stockés comme MVS.lots['~<terrain>'] (2 places), donc comptés dans habitants / mise / valeur comme les autres bâtiments. */
+const MV_PILS=[['7,12',0,1,-2],['7,12',0,1,2],['8,12',0,1,-2],['8,12',0,1,2],['9,12',0,1,-2],['9,12',0,1,2],['12,5',1,0,-2],['12,5',1,0,2],['12,6',1,0,-2],['12,6',1,0,2]];window.MV_PILS=MV_PILS;
+const mvPilL=(k,n)=>MV_PILS.filter(s=>s[0]===k).indexOf(n);
+{const pl2=mvPlaces;mvPlaces=function(c,o){if(c!=='e')return pl2.apply(this,arguments);const own=new Set(MVS.own),R=[];MV_PILS.forEach(s=>{if(!own.has(s[0]))return;const k='~'+s[0],l=mvPilL(s[0],s);const L=MVS.lots[k]||[];if(!L[l])R.push({k,l});else if(o)R.push({k,l,occ:true})});return R}}
+{const po2=mvPossible;mvPossible=function(c){if(c==='e')return MV_PILS.some(s=>MVS.own.includes(s[0]));return po2.apply(this,arguments)}}
+{const r0=mvRec;mvRec=function(k){if(String(k).startsWith('~'))return;return r0.apply(this,arguments)}}
+for(const b of 'BAHL')if(MV_OK.e)MV_OK.e.add(b);
+(function(){if(MVS.pil0||!MVS.lots)return;MVS.pil0=1;let rb=0;for(const k in MVS.lots){if(k.startsWith('~'))continue;MVS.lots[k].forEach((c,l)=>{if(c==='e'){rb+=MV_ITEM.e[1];MVS.lots[k][l]=''}})}
+ if(rb>0){MVS.e+=rb;MVS.h=MVS.h||[];MVS.h.unshift({t:Date.now(),x:rb,why:'· maisons sur pilotis déplacées sur l\'eau (remboursées)',a:[],na:0})}mvSave()})();
+{const L2=mvLuca;mvLuca=function(){const L=L2.apply(this,arguments);for(const k in L.lots)L.lots[k]=L.lots[k].map(c=>c==='e'?'κ':c);MV_PILS.forEach(s=>{const k='~'+s[0];(L.lots[k]=L.lots[k]||new Array(9).fill(''))[mvPilL(s[0],s)]='e'});L.cnt=mvCntDe(L.lots);return L}}
+/* ===== TEXTES À JOUR (son ask 11:48) : plus d'attrait d'attractions, d'équipements (éclair), d'hôtels ni de jauge de population ===== */
+{const fm=c=>MV_HAB[c]?mvFmt(MV_HAB[c][1]):'',i9=mvInfo;mvInfo=function(k,ST){ST=ST||mvStats();
+ if(k==='hab')return`<b>${MVI.hab}Habitants : ${(ST.hab||0).toLocaleString('fr-FR')}</b><p>Chaque logement accueille des habitants (tente +1, maison +4, immeuble +60…). Ils jouent tous au casino à chaque session.</p>`;
+ if(k==='mise')return`<b>${typeof MVI_M!=='undefined'?MVI_M:''}Mise moyenne : ${mvFmt(Math.round(ST.moy||0))}</b><p>Ce que dépense en moyenne chaque joueur de ton île. Chaque logement a sa mise : tente ${fm('t')}, maison ${fm('h')}, villa ${fm('v')}, manoir ${fm('M')}.</p><p>Elle monte avec le niveau du casino (+5 % par niveau) et les lampadaires améliorés (+0,5 % le double, +1 % la lanterne).</p>`;
+ if(k==='att'||k==='cli')return mvInfo('rec',ST);
+ const r=i9.apply(this,arguments);return typeof r==='string'?r.replace(/Pour gagner plus : [^<]*/,'Pour gagner plus : plus d\'habitants, des logements plus riches, un casino plus grand.'):r}}
+{const st=document.createElement('style');st.textContent=`#mvhud .mvj u{display:none!important}#mvhud .mvj.ko,#mvhud .mvj.pl{box-shadow:none!important}`;document.head.appendChild(st)}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
