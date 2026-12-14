@@ -1582,19 +1582,28 @@ function tbPostRues(){try{if(PC&&PC.step&&PC.step!=='fin')return;const all=tbRue
 const TBI_FIL='<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true" style="vertical-align:-1px;margin-right:3px"><path d="M2 3h12l-4.6 5.4V13l-2.8 1.2V8.4z" fill="currentColor"/></svg>';
 {const r1=rTable;rTable=function(){if(RGmode!=='ranges')tbPostRues();let h=r1.apply(this,arguments);if(typeof h!=='string')return h;
  const top=`<button class="true${RGmode==='ranges'?' on':''}" data-pf="Préflop">Préflop</button><button class="true${RGmode==='ranges'?'':' on'}" data-pf="Postflop">Postflop</button>`;
- if(RGmode==='ranges')return `<div class="trues tbpf">${top}</div>`+h;
+ if(RGmode==='ranges')return `<div class="trues tbpf">${top}</div>`+rgFilHtml(h);
  h=h.replace(/<button class="true[^"]*" data-tb="rue"[^>]*>[^<]*<\/button>/g,'').replace('<div class="trues">','<div class="trues">'+top);
  h=h.replace(/<div class="tfil">([\s\S]*?)<\/div>/,(m,inner)=>{const n=(inner.match(/data-tb="f"/g)||[]).length,k=(inner.match(/class="tchipf on/g)||[]).length,cur=(inner.match(/<button class="tchipf[^"]* cur"[\s\S]*?<\/button>/)||[''])[0];
   const lab=k>=n||!k?'Tous les spots':k+' / '+n+' spots';
   return TBfil?`<div class="tfil"><button class="tchipf tfbtn on" data-tbfil>${TBI_FIL}Fermer</button>${inner}</div>`:`<div class="tfil"><button class="tchipf tfbtn" data-tbfil>${TBI_FIL}${lab}</button>${cur}</div>`});
  return h}}
+/* filtres préflop au même format que le postflop (son ask 2026-12-14 10:00) : bouton entonnoir replié, puces identiques, détail par spot replié */
+function rgFilHtml(h){return h.replace(/<details class="rgf"[^>]*><summary data-rg="fo">([\s\S]*?)<\/summary>([\s\S]*?)(<table class="rgst">[\s\S]*?<\/table>)<\/details>/,(m,sum,chips,tab)=>{
+ const info=sum.replace(/ · réglages$/,'').replace(/^Progressif : /,'').replace(/ \((\d+) % sur (\d+)\)/,' · $1 %'),lab=(RGF.s.length?RGF.s.length+' spot'+(RGF.s.length>1?'s':''):'Tous les spots')+(RGF.b.length?' · '+RGF.b.map(b=>b+' BB').join(', '):'');
+ if(!RGF.open)return`<div class="tfil rgfil"><button class="tchipf tfbtn" data-rg="fo">${TBI_FIL}${lab}</button><span class="rginfo">${RGauto?'Progressif · ':''}${info}</span></div>`;
+ chips=chips.replace(/<div class="rgch">/g,'<div class="tfil rgrow">').replace(/class="rgc( on)?"/g,(x,o)=>`class="tchipf${o?' on':''}"`).replace(/>Progressif \(un spot jusqu'à 90 %\)</,'>Progressif<')
+  .replace(/>(3-way|HU) · ([^<]*)</g,'><b>$1</b> $2<').replace(/>(\d+) BB</g,'><b>$1</b> BB<');
+ chips=chips.replace('<div class="tfil rgrow">',`<div class="tfil rgrow"><button class="tchipf tfbtn on" data-rg="fo">${TBI_FIL}Fermer</button>`);
+ return`<div class="rgfil">${chips}<details class="rgdet"><summary>Détail par spot</summary>${tab}</details></div>`})}
 document.addEventListener('click',ev=>{const f=ev.target.closest('[data-tbfil]');if(f){ev.stopPropagation();ev.preventDefault();TBfil=!TBfil;try{localStorage.setItem(TBFK,TBfil?'1':'0')}catch(e){}rgR();return}
  const b=ev.target.closest('[data-pf]');if(!b)return;ev.stopPropagation();ev.preventDefault();const r=b.dataset.pf;if(r==='Préflop'){if(RGmode!=='ranges')tbBascule('ranges')}else if(RGmode==='ranges')tbBascule('table')},true);
 {const st=document.createElement('style');st.textContent=`nav [data-rgnav]{display:none!important}#app .trues.tbpf{margin-bottom:8px}
 #app .tfbtn{color:var(--ink);font-weight:600}#app .tfbtn.on{background:var(--card);border-color:var(--felt);color:var(--felt)}
 #app .rgf{padding:6px 10px;border-radius:10px}#app .rgf summary{font-size:12.5px}
 #app .rgch{gap:5px;margin-top:6px}#app .rgc{font-size:11.5px;font-weight:600;padding:3px 8px;min-height:0;border-radius:99px}
-body.flon #app .rgf{margin-right:0}body.flon #app .trues.tbpf{padding-right:40px}`;document.head.appendChild(st)}
+body.flon #app .rgf{margin-right:0}
+#app .rgfil{margin:0 0 8px}#app .rgrow{margin:0 -4px 2px}#app .rginfo{font-size:11.5px;line-height:22px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#app .rgdet{margin:4px 0 0}#app .rgdet summary{font-size:11.5px;color:var(--muted);cursor:pointer}#app .rgdet .rgst{font-size:12px}#app .tfil.rgfil{margin-bottom:8px}body.flon #app .trues.tbpf{padding-right:40px}`;document.head.appendChild(st)}
 /* ===== SERVICES (son choix 2026-12-14 03:01) : les habitants viennent des logements, mais chaque service limite la population SÉPARÉMENT.
    Nourriture (ferme, serres) · Énergie (éolienne, raffinerie, centrale) · Emplois (commerces, usine). 10 fermes ne remplacent pas l'énergie.
    Richesse (mise) = type de logement. +% = attractions seulement. Ville existante protégée : MVS.svc0 (réseau de départ) couvre ses habitants actuels. ===== */
