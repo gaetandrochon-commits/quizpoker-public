@@ -1032,7 +1032,7 @@ function pcStats(){const J=pcJours(14),W=320,H=162,l=26,r=8,t=8,b=34,iw=W-l-r,ih
   g+=`<path d="${pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('')}" fill="none" style="stroke:var(--muted)" stroke-width="1.6" stroke-dasharray="1 0" opacity=".8"/>`}}
  PCC.forEach(([k,,c])=>{const pts=J.map((j,i)=>j[k]==null?null:[x(i),y(j[k])]);let d='',m=true;pts.forEach(p=>{if(!p){m=true;return}d+=(m?'M':'L')+p[0].toFixed(1)+' '+p[1].toFixed(1);m=false});
   g+=`<path d="${d}" fill="none" style="stroke:${c}" stroke-width="2.2" stroke-linejoin="round"/>`});
- {const L=J.length-1;PCC.forEach(([k,,c],n)=>{if(J[L][k]!=null)g+=`<text x="${x(L)-6}" y="${y(J[L][k])+(n?11:-6)}" font-size="9" font-weight="700" text-anchor="end" style="fill:${c}">${J[L][k]}</text>`})}
+ /* chiffres en bout de courbe retirés (son ask 18:35 : déjà dans la légende, gênent la lecture) */
  J.forEach((j,i)=>{if(i%2==(J.length-1)%2)g+=`<text x="${x(i)}" y="${H-20}" font-size="8" text-anchor="middle" style="fill:var(--muted)">${j.d.getDate()}/${j.d.getMonth()+1}</text>`});
  J.forEach((j,i)=>{if(j.n)g+=`<text x="${x(i)}" y="${H-6}" font-size="9" font-weight="700" text-anchor="middle" style="fill:${j.n>=PCOBJ?'#2f8f5b':'var(--muted)'}">${j.n}</text>`});g+=`<text x="${l-4}" y="${H-6}" font-size="8" text-anchor="end" style="fill:var(--muted)">nb</text>`;
  const td=J[J.length-1],fmt=v=>v==null?'–':v+' %',red=v=>v!=null&&v<90?' style="color:#c23f37"':'';
@@ -1715,10 +1715,14 @@ const rgJourK=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1
 function rgCibs(){RGM.cib=RGM.cib||{};return Object.keys(RGM.cib).filter(id=>RG&&RG[id])}
 function rgCibEtat(id){const now=Date.now(),auj=rgJourK(now),par={};for(const x of (RGLOG||[]))if(x.id===id){const k=rgJourK(x.t);par[k]=(par[k]||0)+1}
  const today=par[auj]||0;let dern=null,k7=0;for(let i=1;i<=30;i++){const k=rgJourK(now-i*864e5);if((par[k]||0)>=RGCQ){if(dern===null)dern=i;if(i<=7)k7++}}
- const a=rgAcc(id),ecart=(a.n>=10&&a.p<80)||k7<=2?1:k7<=4?2:3,due=today<RGCQ&&(today>0||dern===null||dern>=ecart);return{today,dern,ecart,due}}
+ const a=rgAcc(id),sur=a.n>=25&&a.p>=90,ecart=!sur||k7<=2?1:k7<=4?2:3,due=today<RGCQ&&(today>0||dern===null||dern>=ecart);return{today,dern,ecart,due}}
 function rgCibDue(){const f=rgIds().filter(id=>{const b=id.replace(/\d+$/,'');return(!RGF.s.length||RGF.s.includes(b))&&(!RGF.b.length||RGF.b.includes(id.slice(b.length)))});
  return rgCibs().filter(id=>f.includes(id)).map(id=>[id,rgCibEtat(id)]).filter(x=>x[1].due).sort((x,y)=>(y[1].today>0)-(x[1].today>0)||(y[1].dern===null?99:y[1].dern)-(x[1].dern===null?99:x[1].dern)).map(x=>x[0])}
 {const p0=rgPool;rgPool=function(){const due=rgCibDue();if(due.length){if(RGB&&RGB.id!==due[0])RGB=null;return[due[0]]}return p0.apply(this,arguments)}}
+/* range ciblée : entraînement LARGE (son ask 18:34 : 100 % sur 4 mains = peut-être de la chance) : 1 main sur 2 tirée dans TOUTE la grille (hors mains vues dans les 25 dernières donnes de ce spot), pas seulement aux frontières */
+{const d0=rgDeal;rgDeal=function(){const x=d0.apply(this,arguments);try{if(!x||!(RGM.cib&&RGM.cib[x.id])||!rgCibDue().includes(x.id)||RGq.some(q=>q.id===x.id&&q.r===x.r&&q.c===x.c)||Math.random()<.5)return x;
+ const vu=new Set((RGLOG||[]).filter(e=>e.id===x.id).slice(-25).map(e=>e.hd)),g=RG[x.id],c=[];for(let r=0;r<13;r++)for(let k=0;k<13;k++){if(vu.has(rgHand(r,k)))continue;const w=g[r][k]==='W'?(rgFront(g,r,k)?1:.25):1;c.push([r,k,w])}
+ let z=Math.random()*c.reduce((a,b)=>a+b[2],0);for(const[r,k,w]of c){z-=w;if(z<=0)return{id:x.id,r,c:k}}}catch(e){}return x}}
 const rgNomId=id=>{const b=id.replace(/\d+$/,'');return`<b>${RGSP[b][0]}</b> ${RGSP[b][1]} · <b>${id.match(/\d+$/)[0]}</b> BB`};
 function rgCibHtml(){const L=rgCibs(),F=[...new Set(Object.values(RGSP).map(v=>v[0]))];
  let h=`<div class="rgcib"><div class="rgcibt">${RGI_COEUR(1)}Ranges ciblées</div>`;
@@ -1728,9 +1732,16 @@ function rgCibHtml(){const L=rgCibs(),F=[...new Set(Object.values(RGSP).map(v=>v
  if(RGcui.s)h+=`<div class="tfil rgrow"><span class="rgcibn">3</span>${rgIds().filter(id=>id.replace(/\d+$/,'')===RGcui.s).sort((a,b)=>b.match(/\d+$/)[0]-a.match(/\d+$/)[0]).map(id=>`<button class="tchipf${RGM.cib[id]?' on':''}" data-rgcib="${id}">${RGM.cib[id]?RGI_COEUR(1):''}<b>${id.match(/\d+$/)[0]}</b> BB</button>`).join('')}</div>`;
  return h+'</div>'}
 {const f0=rgFilHtml;rgFilHtml=function(h){let r=f0.apply(this,arguments);r=r.replace(/<div class="tfil rgrow">(?:(?!<div)[\s\S])*?data-rg="auto"[\s\S]*?<\/div>/,m=>{const fb=(m.match(/<button class="tchipf tfbtn on" data-rg="fo">[\s\S]*?<\/button>/)||[''])[0];return fb?`<div class="tfil rgrow">${fb}</div>`:''});
- if(RGF.open)r=r.replace('<details class="rgdet">',rgCibHtml()+'<details class="rgdet">');
- else{const n=rgCibs().length,du=rgCibDue()[0];if(du){const e=rgCibEtat(du);r=r.replace(/<span class="rginfo">[\s\S]*?<\/span>/,`<span class="rginfo"><span class="rgcibk">${RGI_COEUR(1)}</span> Ciblée : ${rgNomId(du).replace(/<\/?b>/g,'')} · ${e.today}/${RGCQ}</span>`)}else if(n)r=r.replace('<span class="rginfo">',`<span class="rginfo"><span class="rgcibk">${RGI_COEUR(1)}${n}</span> `)}
+ if(RGF.open)return r;const L=rgCibs(),du=rgCibDue()[0];
+ r=r.replace(/(<div class="tfil rgfil">)(<button class="tchipf tfbtn" data-rg="fo">)/,`$1<button class="tchipf tfbtn rgcibb${RGcui.open?' on':''}" data-rgco>${RGI_COEUR(L.length>0)}${L.length||''}</button>$2`).replace(/>Tous les spots</,'>Spots<');
+ if(du){const e=rgCibEtat(du);r=r.replace(/<span class="rginfo">[\s\S]*?<\/span>/,`<span class="rginfo">Ciblée : ${rgNomId(du).replace(/<\/?b>/g,'')} · ${e.today}/${RGCQ}</span>`)}
+ if(RGcui.open){const sp=RGcui.s||'husb',deps=rgIds().filter(id=>id.replace(/\d+$/,'')===sp).map(id=>id.match(/\d+$/)[0]).sort((a,b)=>b-a),dp=deps.includes(RGcui.b)?RGcui.b:deps[0],cur=sp+dp,on=!!RGM.cib[cur];
+  const grp=f=>`<optgroup label="${f==='HU'?'Heads-up':f}">${Object.keys(RGSP).filter(s=>RGSP[s][0]===f).map(s=>`<option value="${s}"${s===sp?' selected':''}>${f==='HU'?'HU':'3-way'} · ${RGSP[s][1]}</option>`).join('')}</optgroup>`;
+  let P=`<div class="rgcibp"><select data-rgsel="s">${grp('3-way')+grp('HU')}</select><select data-rgsel="b">${deps.map(d=>`<option value="${d}"${d===dp?' selected':''}>${d} BB</option>`).join('')}</select><button class="tchipf${on?' on':''}" data-rgcib="${cur}">${RGI_COEUR(on)}${on?'Ciblée':'Cibler'}</button></div>`;
+  if(L.length)P+=`<div class="rgcibl">${L.map(id=>{const e=rgCibEtat(id);return`<button class="tchipf on rgcibc" data-rgcib="${id}">${rgNomId(id)}<span class="rgcibs">${e.due?(e.today?e.today+'/'+RGCQ:'à faire'):'fait'}</span><i>×</i></button>`}).join('')}</div>`;const i0=r.indexOf('<div class="tfil rgfil">'),i1=i0<0?-1:r.indexOf('</div>',i0);r=i1<0?P+r:r.slice(0,i1+6)+P+r.slice(i1+6)}
  return r}}
+document.addEventListener('click',ev=>{const c=ev.target.closest('[data-rgco]');if(!c)return;ev.stopPropagation();ev.preventDefault();RGcui.open=!RGcui.open;if(RGcui.open&&RGF.open){RGF.open=false}rgR()},true);
+document.addEventListener('change',ev=>{const c=ev.target.closest('[data-rgsel]');if(!c)return;if(c.dataset.rgsel==='s'){RGcui.s=c.value;RGcui.b=null}else RGcui.b=c.value;rgR()},true);
 {const r0=rRangesHand;rRangesHand=function(){let h=r0.apply(this,arguments);const d=RGd;if(!d||typeof h!=='string')return h;const on=!!(RGM.cib&&RGM.cib[d.id]);
  return h.replace(/<div class="rgbb">([^<]*)<\/div>/,(m,t)=>`<div class="rgbb">${t}<button class="rgcoeur${on?' on':''}" data-rgcib="${d.id}" aria-label="Range ciblée">${RGI_COEUR(on)}</button>${on&&rgCibEtat(d.id).due?'<span class="rgcibtag">Range ciblée</span>':''}</div>`)}}
 document.addEventListener('click',ev=>{const c=ev.target.closest('[data-rgcib],[data-rgcf],[data-rgcs]');if(!c)return;ev.stopPropagation();ev.preventDefault();
@@ -1743,6 +1754,9 @@ document.addEventListener('click',ev=>{const c=ev.target.closest('[data-rgcib],[
 #app .rgcibc i{font-style:normal;margin-left:6px;opacity:.6}#app .rgcibs{font-size:10px;font-weight:500;margin-left:6px;opacity:.75}
 #app .rgcibk{display:inline-flex;align-items:center;gap:2px;color:#e0577f;font-weight:700}#app .rgcibk svg,#app .tchipf svg{width:11px;height:11px;vertical-align:-1px;margin-right:2px}
 #app .rgbb{display:flex;align-items:center;justify-content:center;gap:6px}#app .rgcoeur{background:none;border:0;padding:2px;min-height:0;color:var(--muted);cursor:pointer;line-height:0}
+#app .rgcibb{flex:none;display:inline-flex;align-items:center;gap:3px}#app .rgcibb svg{width:13px;height:13px;margin:0}#app .rgfil .tfbtn{flex:none;white-space:nowrap}#app .tfil.rgfil{flex-wrap:nowrap;align-items:center}
+#app .rgcibp{display:flex;gap:6px;align-items:center;margin:0 0 6px}#app .rgcibp select{flex:1;min-width:0;font:inherit;font-size:12px;padding:4px 6px;border-radius:99px;border:1px solid var(--line,rgba(127,127,127,.35));background:var(--card);color:var(--ink)}#app .rgcibp select[data-rgsel="b"]{flex:0 0 74px}#app .rgcibp .tchipf{flex:none;display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+#app .rgcibl{display:flex;gap:5px;overflow-x:auto;white-space:nowrap;margin:0 0 8px;padding-bottom:2px;scrollbar-width:none}#app .rgcibl::-webkit-scrollbar{display:none}#app .rgcibl .tchipf{flex:none}
 #app .rgcibtag{font-size:10.5px;font-weight:700;color:#e0577f;border:1px solid #e0577f;border-radius:99px;padding:1px 7px}`;document.head.appendChild(st)}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
