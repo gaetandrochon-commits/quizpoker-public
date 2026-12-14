@@ -2048,6 +2048,11 @@ mvLad=function(){return MV_LAD.filter(c=>!'YG'.includes(c))};
 function mvLieux(c){return[...(MV_OK[c]||[])].map(b=>MV_BIO[b]?MV_BIO[b][0].toLowerCase():'').filter(Boolean)}
 window.addEventListener('click',e=>{const q=e.target.closest&&e.target.closest('#mv [data-mvlk]');if(!q)return;const c=q.dataset.mvlk;if(mvPossible(c))return;e.stopPropagation();e.preventDefault();
  const L=mvLieux(c),eau=[...(MV_OK[c]||[])].every(b=>'BAHL'.includes(b));mvNote(MV_ITEM[c][0]+(eau?' : se construit seulement au bord de l\'eau':' : il faut un terrain adapté')+' ('+L.slice(0,4).join(', ')+'). Achète un terrain de ce type pour le débloquer.')},true);
+/* prix réels v3 (son ask 10:12) : ferme, caserne, école, mairie, parc éolien, immeubles, hôpitaux, centrale recalés sur la vraie vie */
+Object.assign(MV_REAL,{f:5e5,ζ:3e6,C:8e6,V:6e6,z:3e7,o:6e6,i:1.2e7,ϰ:2.5e8,ρ:8e8,q:1e9,b:1e9,λ:4e7,ξ:1.5e7,η:8e7});
+for(const c in MV_REAL)if(MV_ITEM[c])MV_ITEM[c][1]=MV_REAL[c];
+for(const b in MV_EQ)MV_EQ[b][1].forEach(L=>{if(MV_REAL[L[2]])L[1]=MV_REAL[L[2]]});
+try{mvEqSync()}catch(e){}try{MV_LAD.sort((a,b)=>(MV_ITEM[a]?MV_ITEM[a][1]:0)-(MV_ITEM[b]?MV_ITEM[b][1]:0))}catch(e){}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
