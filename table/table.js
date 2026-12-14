@@ -1987,7 +1987,8 @@ Object.defineProperty(MVGAIN,'objectif',{get:()=>Math.max(500,mvNice(mvSessMoy()
 {const g0=mvGain;mvGain=function(x,why){if(!(Math.round(x)>0)&&MVrecP&&/parcours fini/.test(why||'')){const r=MVrecP;MVrecP=0;return g0(r,'· recette du casino')}return g0.apply(this,arguments)}}
 /* passer le casino au niveau suivant : recette des 7 derniers jours ≥ prix du niveau suivant */
 mvSeuilCA=function(n){const m=n+1;return MV_CAS[m]?MV_ITEM[mvCC(m)][1]:Infinity};
-mvPrixTer=(function(p0){return function(k){const v=p0(k);return v?mvNice(v*.03):0}})(mvPrixTer);
+/* terrains au prix réel (son ask 10:01) : 100 000 € à côté du casino, plus cher en s éloignant */
+mvPrixTer=(function(p0){return function(k){const v=p0(k);return v?mvNice(v):0}})(mvPrixTer);
 /* conversion unique de son argent et de son historique de recette à la nouvelle échelle */
 if(!MVS.eco2){MVS.eco2=1;if(MVS.e>0)MVS.e=mvNice(mvEcoP(MVS.e));(MVS.cah||[]).forEach(x=>{x.r=Math.round(mvEcoP(x.r))});if(MVS.last&&MVS.last.r)MVS.last.r=Math.round(mvEcoP(MVS.last.r));try{MVS.v=mvValeur()}catch(e){}mvSave()}
 mvInfo=(function(i0){return function(k,ST){let h=i0(k,ST);if(k==='rec'){const F=mvFourch(ST);h+=`<p>Soit ≈ <b>${mvFmt(F.moy*10)}</b> par jour (10 sessions). La moitié des places est prise par des joueurs de passage ; tes habitants remplissent le reste.</p>`}return h}})(mvInfo);

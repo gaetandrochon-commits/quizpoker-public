@@ -264,10 +264,10 @@ function init(el){wrap=el;ren=new THREE.WebGLRenderer({antialias:true});ren.setP
     if(best>=0)mvTap(/\d/.test(L[best])?'cas':'lot',{k,l:best});return}
    })}
  new ResizeObserver(resize).observe(el);resize();
- const RES=N*12,step=N*8/RES;tGeo=new THREE.BufferGeometry();const tPos=[],tCol=[];tCell=[];
+ const RES=N*12,step=N*8/RES;tGeo=new THREE.BufferGeometry();const tPos=[],tCol=[],VC=[];tCell=[];
  for(let a=0;a<RES;a++)for(let b=0;b<RES;b++){const x0=-HALF+a*step,z0=-HALF+b*step,x1=x0+step,z1=z0+step,p=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]].map(([x,z])=>[x,H(x,z),z]);
   for(const tri of [[0,3,1],[1,3,2]]){const cx=(p[tri[0]][0]+p[tri[1]][0]+p[tri[2]][0])/3,cz=(p[tri[0]][2]+p[tri[1]][2]+p[tri[2]][2])/3,ch=(p[tri[0]][1]+p[tri[1]][1]+p[tri[2]][1])/3,c=tcol(cx,cz,ch);
-   for(const k of tri){tPos.push(...p[k]);tCol.push(c.r,c.g,c.b)}tCell.push(Math.floor((cx+HALF)/8)+','+Math.floor((cz+HALF)/8))}}
+   for(const k of tri){tPos.push(...p[k]);const gi=(a+(k===1||k===2?1:0))*(RES+1)+b+(k>=2?1:0);let v=VC[gi];if(!v)v=VC[gi]=tcol(p[k][0],p[k][2],p[k][1]);tCol.push(v.r,v.g,v.b)}tCell.push(Math.floor((cx+HALF)/8)+','+Math.floor((cz+HALF)/8))}}
  tGeo.setAttribute('position',new THREE.Float32BufferAttribute(tPos,3));baseCol=new Float32Array(tCol);tGeo.setAttribute('color',new THREE.Float32BufferAttribute(tCol,3));tGeo.computeVertexNormals();
  terrain=new THREE.Mesh(tGeo,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.95}));terrain.receiveShadow=true;terrain.castShadow=true;scene.add(terrain);
  const sGeo=new THREE.PlaneGeometry(320,320,90,90);sGeo.rotateX(-Math.PI/2);sP=sGeo.attributes.position;const sea=new THREE.Mesh(sGeo,new THREE.MeshStandardMaterial({color:0x2f9fc8,transparent:true,opacity:.86,flatShading:true,roughness:.35,metalness:.1}));sea.receiveShadow=true;scene.add(sea);
