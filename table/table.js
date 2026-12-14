@@ -2070,6 +2070,12 @@ window.addEventListener('click',e=>{const q=e.target.closest&&e.target.closest('
 mvEolGift=function(){MVS.eolv=1};
 function mvEolOff(){if(MVS.eol0||!MVS.own||!MVS.own.length)return;MVS.eol0=1;try{if((MVS.cnt.w||0)<=1){let n=0;for(const k in MVS.lots)MVS.lots[k].forEach((c,l)=>{if(c==='w'){MVS.lots[k][l]='';n++}});if(n){MVS.cnt.w=0;if(MVS.eq)delete MVS.eq.w;MVS.ver=(MVS.ver||0)+1;try{MVS.v=mvValeur()}catch(e){}}}}catch(e){}mvSave()}
 mvEolOff();{const li3=mvLibreInit;mvLibreInit=function(){const r=li3.apply(this,arguments);mvEolOff();return r}}
+/* énergie réaliste (son ask 10:25 « une éolienne c'est 5 M ») : niveau 1 = groupe électrogène 30 000 €, niveau 2 = éolienne 5 M€, puis parc solaire, centrale */
+MV_REAL.w=5e6;MV_REAL['ε']=30000;MV_ITEM['ε']=['Groupe électrogène',30000];
+MV_EQ.w[1].splice(0,MV_EQ.w[1].length,['Groupe électrogène',30000,'ε'],['Éolienne',5e6,'w'],['Parc solaire',3e7,'z'],['Centrale électrique',1e9,'q']);
+if(MV_ITEM.z)MV_ITEM.z=['Parc solaire',3e7];if(MV_ITEM.q)MV_ITEM.q[1]=1e9;
+try{MV_ETAP.forEach(e=>{const E=MV_EQ[e[1]],L=E&&E[1][(e[3]||1)-1];if(L)e[2]=L[0]+' (niveau '+(e[3]||1)+')'})}catch(e){}
+try{mvEqSync()}catch(e){}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
