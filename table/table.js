@@ -1796,6 +1796,25 @@ document.addEventListener('click',e=>{if(!e.target.closest('#mv'))return;
  if(e.target.closest('[data-mvdep]')&&MVpop&&MVpop.t==='lot'){e.stopPropagation();mvDeplacer(MVpop.k,MVpop.l);return}},true);
 {const st=document.createElement('style');st.textContent=`#mvstrip .mvsc2.ok{border-color:transparent}#mvstrip .mvsc2.max{opacity:.45}#mvstrip .mvsc2.max span{color:#9fb2c6}
 #mvpop .mvmv{margin-top:8px}#mvpop .mvmv button{display:inline-flex;align-items:center;justify-content:center;gap:6px}#mvpop .mvmv svg{flex:none}`;document.head.appendChild(st)}
+/* ===== MISE MOYENNE + ATTRAIT + HÔTELS (son ask 2026-12-14 03:48) : icône jeton pour la mise, hôtels = clients directs très rentables, l'attrait fait aussi miser plus ===== */
+const MVI_M='<svg class="mvic" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="12" rx="6" ry="2.4" fill="#2f9e6a"/><rect x="2" y="9.6" width="12" height="2.4" fill="#2f9e6a"/><ellipse cx="8" cy="9.6" rx="6" ry="2.4" fill="#4fc38a"/><rect x="2" y="6.4" width="12" height="3.2" fill="#2f9e6a"/><ellipse cx="8" cy="6.4" rx="6" ry="2.4" fill="#6fdca6"/><rect x="2" y="3.6" width="12" height="2.8" fill="#2f9e6a"/><ellipse cx="8" cy="3.6" rx="6" ry="2.4" fill="#8ef0be" stroke="#2f9e6a" stroke-width=".6"/></svg>';
+const MV_HOT={H:[60,1500]};delete MV_HAB.H;
+mvStats=(function(s0){return function(){const ST=s0.apply(this,arguments),cnt=mvCnt();let hc=0,hm=0;for(const c in MV_HOT){const n=cnt[c]||0;hc+=MV_HOT[c][0]*n;hm+=MV_HOT[c][0]*MV_HOT[c][1]*n}
+ const base=ST.att>-100?ST.pot/(1+ST.att/100):ST.pot,b2=base+hc,moy0=b2?(base*ST.moy+hm)/b2:0,moy=moy0*(1+ST.att/200),pot=Math.round(b2*(1+ST.att/100)),clients=Math.min(ST.places,pot);
+ return Object.assign(ST,{pot,moy,moy0,clients,recette:Math.round(clients*moy),plein:pot>ST.places,hotel:hc})}})(mvStats);
+mvIcones=(function(i0){return function(c){const H=MV_HAB[c],T=MV_HOT[c];let h=i0(c);if(T)h=`<i>${MVI_C}+${T[0]}</i>`+h;if(H||T)h+=`<i>${MVI_M}${mvK((H||T)[1])}</i>`;return h}})(mvIcones);
+mvInfo=(function(i0){return function(k,ST){const f=x=>x.toLocaleString('fr-FR');
+ if(k==='mise')return`<b>${MVI_M}Mise moyenne : ${mvFmt(Math.round(ST.moy))} par client</b><p>Chaque logement a sa mise : tente 20 €, maison 100 €, villa 600 €, manoir 1 500 €. Plus tes logements sont beaux, plus on mise gros.</p><p>Les clients de tes hôtels misent 1 500 €. Tes attractions rendent tout le monde heureux : +${Math.round(ST.att/2)} % de mise.</p>`;
+ if(k==='att')return`<b>${MVI_A}Attrait : +${ST.att} %</b><p>Les attractions rendent tes habitants heureux et attirent des touristes : <b>+${ST.att} % de clients</b> et <b>+${Math.round(ST.att/2)} % de mise</b>.</p>`;
+ let h=i0(k,ST).replace(/<p class="mvrich">[\s\S]*?<\/p>/g,'');if(k==='cli'&&ST.hotel)h+=`<p>Dont ${f(ST.hotel)} clients de tes hôtels (ils viennent tous jouer).</p>`;
+ if(k==='rec')h=h.replace(/mise moyenne \([^)]*\)/,'mise moyenne ('+mvFmt(Math.round(ST.moy))+')');return h}})(mvInfo);
+{const p9=mvPanel;mvPanel=function(){p9.apply(this,arguments);const hd=document.querySelector('#mv #mvhud');if(!hd||hd.querySelector('[data-mvinfo="mise"]'))return;const ST=mvStats(),a=hd.querySelector('[data-mvinfo="att"]');if(!a)return;
+ const s=document.createElement('span');s.className='mvj';s.dataset.mvinfo='mise';s.innerHTML=`${MVI_M}<em>${mvK(Math.round(ST.moy))}</em>`;a.before(s);hd.dataset.h=''}}
+mvEffet=(function(e0){return function(c){let h=e0(c);const H=MV_HAB[c],T=MV_HOT[c],A=MV_ATT[c];
+ if(A)h=h.replace(/<b>\+(\d+) %<\/b> de clients au casino/,(m,a)=>`<b>+${a} %</b> clients · <b>+${Math.round(a/2)} %</b> mise`);
+ if(T)h=`${MVI_C}<b>+${T[0]}</b> clients (touristes)<br>`+h;
+ if(H||T)h=h.replace(/^Décoration$/,'')+(h&&h!=='Décoration'?'<br>':'')+`${MVI_M}Mise <b>${mvFmt((H||T)[1])}</b> / client`;return h}})(mvEffet);
+{const st=document.createElement('style');st.textContent=`#mvhud{gap:4px!important}#mvhud .mvj{flex:1 1 auto!important;padding:4px 5px 6px!important;font-size:11.5px!important}#mvhud .mvic{width:13px!important;height:13px!important}`;document.head.appendChild(st)}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
