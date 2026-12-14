@@ -1537,6 +1537,15 @@ setInterval(mvNomNav,1500);mvNomNav();
 #mv .mvplus{position:absolute;z-index:9;color:#8fffb0;font-weight:900;font-size:16px;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.6);animation:mvplus 1.7s ease-out forwards}@keyframes mvplus{0%{opacity:0;transform:translateY(8px) scale(.8)}15%{opacity:1;transform:translateY(0) scale(1.15)}100%{opacity:0;transform:translateY(-26px) scale(1)}}
 #mv .mvval.mvpulse{animation:mvpulse .9s ease}@keyframes mvpulse{30%{color:#8fffb0}}
 #mv .mvnote.vu{animation:mvnote 2.6s ease forwards}@keyframes mvnote{0%{opacity:0;transform:translate(-50%,6px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}`;document.head.appendChild(st)}
+/* CASINO HORS DU MENU (son choix 2026-12-14) : grand bouton sous le parcours, onglet masqué */
+function mvGoCard(){const g=document.getElementById('pcgo');let c=document.getElementById('mvgo');if(!g){if(c)c.remove();return}
+ if(!c){c=document.createElement('button');c.type='button';c.id='mvgo';c.className='card';c.dataset.mvopen='1';g.after(c)}else if(c.previousElementSibling!==g)g.after(c);c.style.display='';
+ let st={hab:0,recette:0};try{mvLibreInit();st=mvStats()}catch(e){}const h=`<span class="mvgi">${window.MV3D?`<img src="${MV3D.thumb(mvCC(mvCasN()||1))}" alt="">`:MVI.coin}</span><span class="mvgt"><b>Mon casino</b><small>${mvFmt(MVS.e)} · ${MVI.hab}${st.hab.toLocaleString('fr-FR')} · ${MVI.coin}${mvFmt(st.recette)} / parcours</small></span><span class="mvga">›</span>`;if(c.dataset.h!==h){c.innerHTML=h;c.dataset.h=h}}
+setInterval(mvGoCard,800);
+{const st=document.createElement('style');st.textContent=`nav [data-mvnav]{display:none!important}
+#mvgo{display:flex!important;align-items:center;gap:12px;width:100%;text-align:left;border:0;cursor:pointer;font:inherit;color:inherit;padding:10px 12px;background:linear-gradient(135deg,#3a0f1c,#6e1628);color:#fff}
+#mvgo .mvgi{width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.12);display:grid;place-items:center;flex:none;overflow:hidden}#mvgo .mvgi img{width:100%;height:100%;object-fit:cover}#mvgo .mvgi .mvic{width:26px;height:26px}
+#mvgo .mvgt{flex:1;min-width:0}#mvgo b{display:block;font-size:15px;color:#f2b84b}#mvgo small{display:block;font-size:12px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mvgo .mvga{font-size:26px;color:#f2b84b}`;document.head.appendChild(st)}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
