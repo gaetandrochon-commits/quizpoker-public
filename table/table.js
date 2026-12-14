@@ -849,7 +849,7 @@ function rgBloc(pool){const now=Date.now();
  // rotation par SPOT (BTN, SB vs BB, HU SB…) et pas seulement par tapis : jamais 2 blocs de suite sur le même spot, et on évite les 2 derniers spots
  const hb=hist.map(bs),nB=new Set(pool.map(bs)).size;let cand=pool.filter(id=>!hb.slice(-Math.min(2,nB-1)).includes(bs(id)));if(!cand.length)cand=pool.filter(id=>id!==prev);if(!cand.length)cand=pool;
  const perB={};cand.forEach(id=>{perB[bs(id)]=(perB[bs(id)]||0)+1});
- const w=cand.map(id=>{const a=rgAcc(id),due=Object.entries(RGM.it).filter(([k,v])=>v.d<=now&&k.startsWith(id+'|')).length;return(1+Math.min(1,due/6)+(a.n<10?1:a.p<90?(90-a.p)/90+.3:0))/perB[bs(id)]});
+ const w=cand.map(id=>{const a=rgAcc(id),due=Object.entries(RGM.it).filter(([k,v])=>v.d<=now&&k.startsWith(id+'|')).length;return(1+Math.min(.5,due/12)+(a.n<10?2.5:a.p<90?(90-a.p)/90+.3:0))/perB[bs(id)]});
  let z=Math.random()*w.reduce((a,b)=>a+b,0),id=cand[0];for(let i=0;i<cand.length;i++){z-=w[i];if(z<=0){id=cand[i];break}}
  RGB={id,n:0,len:2,err:0,hist:hist.concat(id).slice(-6)};return id}
 function rgDeal(){RGt0=Date.now();RGmen=null;let pool=rgPool();if(!pool.length)return null;const now=Date.now();if(pool.length>1)pool=[rgBloc(pool)];
@@ -857,12 +857,12 @@ function rgDeal(){RGt0=Date.now();RGmen=null;let pool=rgPool();if(!pool.length)r
  const qi=RGq.findIndex(x=>x.w<=0&&pool.includes(x.id));RGq.forEach(x=>x.w--);if(qi>=0){const x=RGq.splice(qi,1)[0];return{id:x.id,r:x.r,c:x.c}}
  // 1b) lignes à revérifier (erreur passée, plus « fraîche ») : une main frontière de la ligne
  RGM.ln=RGM.ln||{};const dl=Object.entries(RGM.ln).filter(([k,l])=>l.d&&l.d<=now&&now-l.err>=RGTAINT&&pool.includes(k.split('|')[0]));
- if(dl.length&&Math.random()<.5){const[k]=dl.sort((a,b)=>a[1].d-b[1].d)[0],[id,lk]=k.split('|'),g=RG[id],t=lk[0],h=+lk.slice(1),cs=t=='p'?rgCells(-1,'p'):rgCells(h,t);
+ if(dl.length&&Math.random()<.3){const[k]=dl.sort((a,b)=>a[1].d-b[1].d)[0],[id,lk]=k.split('|'),g=RG[id],t=lk[0],h=+lk.slice(1),cs=t=='p'?rgCells(-1,'p'):rgCells(h,t);
   const fr=cs.filter(([r,c],i)=>i>0&&g[cs[i-1][0]][cs[i-1][1]]!==g[r][c]||i<cs.length-1&&g[cs[i+1][0]][cs[i+1][1]]!==g[r][c]);const pk=(fr.length?fr:cs)[Math.floor(Math.random()*(fr.length||cs.length))];
   RGM.ln[k].d=now+3600e3;return{id,r:pk[0],c:pk[1]}}
  // 2) mains dues (révision espacée)
  const due=Object.entries(RGM.it).filter(([k,v])=>v.d<=now&&pool.includes(k.split('|')[0])&&k!==(RGd&&RGd.k));
- if(due.length&&Math.random()<.4){due.sort((a,b)=>a[1].d-b[1].d);const[k]=due[0],[id,rc]=k.split('|'),[r,c]=rc.split(',').map(Number);return{id,r,c}}
+ if(due.length&&Math.random()<.3){due.sort((a,b)=>a[1].d-b[1].d);const[k]=due[0],[id,rc]=k.split('|'),[r,c]=rc.split(',').map(Number);return{id,r,c}}
  // 3) tirage pondéré : frontières x6
  const id=pool[Math.floor(Math.random()*pool.length)],g=RG[id],w=[];let t=0;
  for(let r=0;r<13;r++)for(let c=0;c<13;c++){const k=id+'|'+r+','+c,it=RGM.it[k];let x=rgFront(g,r,c)?6:(g[r][c]=='W'?.35:1);if(it&&it.d>now)x*=.15;if(RGd&&RGd.id==id&&RGd.r==r&&RGd.c==c)x=0;w.push([r,c,x]);t+=x}
@@ -1637,6 +1637,16 @@ function mvSvcHTML(ST){return`<div class="mvsv">${Object.keys(MV_SVC).map(s=>{co
 {const st=document.createElement('style');st.textContent=`#mvpop .mvsv{background:#16263a;border-radius:10px;padding:6px 8px;margin-top:6px;display:grid;gap:4px}#mvpop .mvsv>div{display:grid;grid-template-columns:96px 1fr 84px;align-items:center;gap:6px;font-size:11.5px}
 #mvpop .mvsv u{display:block;height:6px;border-radius:3px;background:#24405e;overflow:hidden;text-decoration:none}#mvpop .mvsv s{display:block;height:100%;background:#4fc38a}#mvpop .mvsv .ko s{background:#ff8a7a}#mvpop .mvsv em{font-style:normal;white-space:nowrap;text-align:right;color:#8fd3a8}#mvpop .mvsv .ko em{color:#ff8a7a;font-weight:700}
 #mv .mvbloq{display:inline-block;border-radius:8px;background:rgba(255,90,70,.9);color:#fff;font:normal 700 10.5px system-ui;padding:0 6px;margin-left:3px;cursor:pointer;text-shadow:none}#mv .mvbloq .mvic{margin-right:1px}`;document.head.appendChild(st)}
+/* ===== PRÉFLOP : DÉCOUVERTE DES RANGES PEU TRAVAILLÉES (son ask 2026-12-14 11:25 : « ça tourne autour de mes erreurs, des ranges sont encore à 0 ») =====
+   1 bloc sur 2 (hors 1er bloc « plus faible » du parcours) va à la range la MOINS jouée (total de mains), en évitant le spot du bloc précédent.
+   Les erreurs gardent leur place (blocs de 5, lignes revues) mais moins souvent (30 % au lieu de 50 / 40 %). */
+let RGdisc=0;
+function rgNbMains(){const o={};for(const x of (RGLOG||[]))o[x.id]=(o[x.id]||0)+1;for(const id in (RGM.h||{}))o[id]=Math.max(o[id]||0,RGM.h[id].length);return o}
+{const b0=rgBloc;rgBloc=function(pool){const avant=RGB,f0=typeof PC!=='undefined'&&PC&&PC.faible,id=b0.apply(this,arguments);if(!RGB||RGB===avant||RGB.n!==0||pool.length<2)return id;
+ if(typeof PC!=='undefined'&&PC&&!f0&&PC.faible)return id;
+ RGdisc=(RGdisc+1)%2;if(RGdisc!==1)return id;const nb=rgNbMains(),bs=x=>x.replace(/\d+$/,''),prevB=avant?bs(avant.id):null;
+ let c=pool.filter(x=>bs(x)!==prevB);if(!c.length)c=pool;const m=Math.min(...c.map(x=>nb[x]||0));const L=c.filter(x=>(nb[x]||0)===m),nid=L[Math.floor(Math.random()*L.length)];
+ if(nid&&nid!==id){RGB.id=nid;RGB.hist[RGB.hist.length-1]=nid}return RGB.id}}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
