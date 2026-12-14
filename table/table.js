@@ -2207,6 +2207,11 @@ const MV_LAGON={k:'8,12',n:12};window.MV_LAGON=MV_LAGON;window.MV_PILS=null;
 (function(){if(MVS.lag0||!MVS.lots)return;MVS.lag0=1;let rb=0;for(const k in MVS.lots){if(!k.startsWith('~')||k==='~lagon')continue;MVS.lots[k].forEach(c=>{if(c==='e')rb+=MV_ITEM.e[1]});delete MVS.lots[k]}
  if(rb>0){MVS.e+=rb;MVS.h=MVS.h||[];MVS.h.unshift({t:Date.now(),x:rb,why:'· pilotis déplacés vers le lagon (remboursés)',a:[],na:0})}mvSave()})();
 {const L3=mvLuca;mvLuca=function(){const L=L3.apply(this,arguments);for(const k in L.lots)if(k.startsWith('~'))delete L.lots[k];L.lots['~lagon']=new Array(MV_LAGON.n).fill('e');L.cnt=mvCntDe(L.lots);return L}}
+/* ===== PLAGE DU FOND + EMPLACEMENTS DANS L'EAU (son ask 11:53) : la plage nord-est (12,5 / 12,6, collée à la forêt et aux montagnes) devient réserve ; aucun bâtiment sur un emplacement les pieds dans l'eau ===== */
+{const MV_RESK=new Set(['12,5','12,6']);const r0=mvReserve;mvReserve=function(i,j){return MV_RESK.has(i+','+j)||r0(i,j)};window.mvRes=mvReserve}
+const mvMouille=(k,l)=>{try{return!k.startsWith('~')&&l>=0&&window.MV3D&&MV3D.lotH&&MV3D.lotH(k,l)<.06}catch(e){return false}};
+{const pl4=mvPlaces;mvPlaces=function(c,o){return pl4.apply(this,arguments).filter(p=>p.occ||!mvMouille(p.k,p.l))}}
+{const L4=mvLuca;mvLuca=function(){const L=L4.apply(this,arguments);for(const k in L.lots){const [i,j]=k.split(',').map(Number);if(!k.startsWith('~')&&mvReserve(i,j)){delete L.lots[k];L.own=L.own.filter(x=>x!==k);continue}if(!k.startsWith('~'))L.lots[k]=L.lots[k].map((c,l)=>c&&mvMouille(k,l)?'':c)}L.cnt=mvCntDe(L.lots);return L}}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */

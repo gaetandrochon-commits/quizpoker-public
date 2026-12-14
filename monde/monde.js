@@ -25,6 +25,9 @@ function H(x,z){const pi=Math.floor((x+HALF)/8),pj=Math.floor((z+HALF)/8),b=bio(
  if(b==='D')h+=.25*Math.sin(x*.9+z*.3);
  return h}
 const C=h=>new THREE.Color(h);
+/* transitions douces entre paysages (son ask 11:53 : plage / forêt / montagne trop nettes) : près d'une frontière, couleur = moyenne de points voisins décalés par un bruit → bord irrégulier et fondu */
+function tcolDoux(x,z,h){const bo=b=>bio(Math.floor((b[0]+HALF)/8),Math.floor((b[1]+HALF)/8)),b0=bo([x,z]),D=2.2;let diff=false;for(const [dx,dz] of [[D,0],[-D,0],[0,D],[0,-D]]){const b=bo([x+dx,z+dz]);if(b!==b0&&b!=='~'){diff=true;break}}
+ if(!diff||h<.15)return tcol(x,z,h);const c=new THREE.Color(0,0,0);let n=0;const j=nz(x*1.7,z*1.7)*1.1;for(const dx of [-D,0,D])for(const dz of [-D,0,D]){const t=tcol(x+dx*.8+j,z+dz*.8-j,h);c.r+=t.r;c.g+=t.g;c.b+=t.b;n++}c.r/=n;c.g/=n;c.b/=n;return c}
 function tcol(x,z,h){const pi=Math.floor((x+HALF)/8),pj=Math.floor((z+HALF)/8),b=bio(pi,pj);
  if(b==='L'&&h<-.15)return C(0x3a8fae);if(h<-.7)return C(0x2f7b96);if(h<-.03)return C(0x4fb8c4);if(h<.12&&'B~AI'.includes(b))return C(0xd4c08e);
  if(b==='N'||b==='M'){if(h>4.6)return C(0xf3f6f9);if(h>2.6)return C(0x8e9196);return C(b==='N'?0x6f9a5a:0x7aa65a)}
@@ -283,7 +286,7 @@ function init(el){wrap=el;ren=new THREE.WebGLRenderer({antialias:true});ren.setP
  const RES=N*12,step=N*8/RES;tGeo=new THREE.BufferGeometry();const tPos=[],tCol=[],VC=[];tCell=[];
  for(let a=0;a<RES;a++)for(let b=0;b<RES;b++){const x0=-HALF+a*step,z0=-HALF+b*step,x1=x0+step,z1=z0+step,p=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]].map(([x,z])=>[x,H(x,z),z]);
   for(const tri of [[0,3,1],[1,3,2]]){const cx=(p[tri[0]][0]+p[tri[1]][0]+p[tri[2]][0])/3,cz=(p[tri[0]][2]+p[tri[1]][2]+p[tri[2]][2])/3,ch=(p[tri[0]][1]+p[tri[1]][1]+p[tri[2]][1])/3,c=tcol(cx,cz,ch);
-   for(const k of tri){tPos.push(...p[k]);const gi=(a+(k===1||k===2?1:0))*(RES+1)+b+(k>=2?1:0);let v=VC[gi];if(!v)v=VC[gi]=tcol(p[k][0],p[k][2],p[k][1]);tCol.push(v.r,v.g,v.b)}tCell.push(Math.floor((cx+HALF)/8)+','+Math.floor((cz+HALF)/8))}}
+   for(const k of tri){tPos.push(...p[k]);const gi=(a+(k===1||k===2?1:0))*(RES+1)+b+(k>=2?1:0);let v=VC[gi];if(!v)v=VC[gi]=tcolDoux(p[k][0],p[k][2],p[k][1]);tCol.push(v.r,v.g,v.b)}tCell.push(Math.floor((cx+HALF)/8)+','+Math.floor((cz+HALF)/8))}}
  tGeo.setAttribute('position',new THREE.Float32BufferAttribute(tPos,3));baseCol=new Float32Array(tCol);tGeo.setAttribute('color',new THREE.Float32BufferAttribute(tCol,3));tGeo.computeVertexNormals();
  terrain=new THREE.Mesh(tGeo,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.95}));terrain.receiveShadow=true;terrain.castShadow=true;scene.add(terrain);
  const sGeo=new THREE.PlaneGeometry(320,320,90,90);sGeo.rotateX(-Math.PI/2);sP=sGeo.attributes.position;const sea=new THREE.Mesh(sGeo,new THREE.MeshStandardMaterial({color:0x2f9fc8,transparent:true,opacity:.86,flatShading:true,roughness:.35,metalness:.1}));sea.receiveShadow=true;scene.add(sea);
@@ -493,7 +496,7 @@ window.MV3D={
  stop(){running=false;labels.forEach(l=>l.el.remove());labels=[]},
  refresh(force){if(!running||(MVS.ver===lastN&&!force))return;pickOff();build();lastN=MVS.ver},
  pick(T,cb){pickOff();const E=mvE();for(const p of T){const L=E.lots[p.k]||[],b=bio(...p.k.split(',').map(Number)),rd=roadK(p.k);const [x,z]=p.l<0?[-HALF+(+p.k.split(',')[0])*8+4,-HALF+(+p.k.split(',')[1])*8+4]:lotPos(p.k,p.l,rd);const el=document.createElement('button');el.type='button';el.className='mvpk'+(p.occ?' occ':'');el.textContent=p.occ?'↻':'+';el.onclick=e=>{e.stopPropagation();pickOff();cb(p)};wrap.appendChild(el);picks.push({x,z,y:H(x,z)+.3,el})}},
- pickOff,_H:(x,z)=>H(x,z),roadK:k=>roadK(k),_cam:()=>({cam,ctl}),
+ lotH(k,l){const [x,z]=lotPos(k,l,roadK(k));return H(x,z)}, pickOff,_H:(x,z)=>H(x,z),roadK:k=>roadK(k),_cam:()=>({cam,ctl}),
  jourNuit(){dnMode=(dnMode+1)%3;return['Auto','Jour','Nuit'][dnMode]},
  recentrer(){focus(mvE())},
  thumb};
