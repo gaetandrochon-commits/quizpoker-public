@@ -23,6 +23,8 @@ function H(x,z){const pi=Math.floor((x+HALF)/8),pj=Math.floor((z+HALF)/8),b=bio(
  if(b==='E')h+=.6*Math.sin(x*.5+z*.2)+.3*Math.sin(z*.8);
  if(b==='L'){const r=Math.hypot(x-cx,z-cz);h=Math.min(h,-.6+r*.45)}
  if(b==='D')h+=.25*Math.sin(x*.9+z*.3);
+ /* côte de plage moins rectangulaire (son ask 12:27) : le sable déborde par endroits dans la mer (échantillon décalé par un bruit lent) → anses et pointes ; ne retire jamais de terre */
+ if(b==='~'||b==='B'){const X=x+4.5*nz(x*.17+3.1,z*.15-1.7),Z=z+4.5*nz(z*.16+5.3,x*.18+.9);const bw=bio(Math.floor((X+HALF)/8),Math.floor((Z+HALF)/8));if(bw==='B'||(b==='~'&&'PCVHFJD'.includes(bw))){const h2=Math.min(.1,field(X,Z,0)+field(X,Z,1)*nz(X,Z));if(h2>h)h=h2}}
  return h}
 const C=h=>new THREE.Color(h);
 /* transitions douces entre paysages (son ask 11:53 : plage / forêt / montagne trop nettes) : près d'une frontière, couleur = moyenne de points voisins décalés par un bruit → bord irrégulier et fondu */
