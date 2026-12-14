@@ -1557,12 +1557,16 @@ function mvGoCard(){const g=document.getElementById('pcgo');let c=document.getEl
 /* BARRE DE PROGRESSION de l'île (son ask 12:03) : valeur / valeur max (île de Luca, jeu fini), échelle en puissance 0,5 (0,35 trop rapide au début, son avis 12:49) :
    lente au début, de plus en plus rapide, et un gratte-ciel pèse bien plus qu'une tente */
 /* PROCHAINES CONSTRUCTIONS sur la carte (son ask 15:09) : le bâtiment le plus cher que tu peux acheter + le suivant (pas encore les moyens) avec jauge ; si rien n'est abordable, le moins cher avec « il manque X ». Visuel 3D (vignettes), peu de texte */
-function mvProchains(){try{if(MVVIS)return'';const L=mvLad().filter(c=>mvCatOf(c)==='hab'&&!mvFait(c)&&mvDebloque(c)&&mvPlaces(c,false).length).sort((a,b)=>MV_ITEM[a][1]-MV_ITEM[b][1]);if(!L.length)return'';
- const e=MVS.e,n=mvCasN()||1,cs=MV_CAS[n+1]?mvCC(n+1):null;if(cs)L.push(cs);L.sort((a,b)=>MV_ITEM[a][1]-MV_ITEM[b][1]);const ok=L.filter(c=>MV_ITEM[c][1]<=e),A=ok[ok.length-1],B=L.find(c=>MV_ITEM[c][1]>e);
- const im=c=>{const u=window.MV3D?MV3D.thumb(c):'';return u?`<img src="${u}" alt="">`:`<i class="mvpq">${MVI.coin}</i>`};
- const t=(c,cl,lab,bas)=>`<span class="mvpx ${cl}">${im(c)}<span><small>${lab}</small><b>${MV_ITEM[c][0]}</b>${bas}</span></span>`;
- let h='';if(A)h+=t(A,'ok',B?'À ta portée':'Tu peux acheter',`<em>${mvFmt(MV_ITEM[A][1])}</em>`);
- if(B){const p=Math.min(100,e/MV_ITEM[B][1]*100);h+=t(B,'nx',A?'Prochain':'Pas encore assez',`<u><s style="width:${p.toFixed(1)}%"></s></u><em>${A?mvFmt(MV_ITEM[B][1]):'il manque '+mvFmt(MV_ITEM[B][1]-e)}</em>`)}
+function mvProchains(){try{if(MVVIS)return'';const e=MVS.e,n=mvCasN()||1,TER='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 17l5-3 4 2 5-4 4 2v5H3z" fill="#7cc36a"/><path d="M3 17l5-3 4 2 5-4 4 2" fill="none" stroke="#3f8a3a" stroke-width="1.4"/><path d="M15 11V5l4 1.5L15 8" fill="#f2b84b" stroke="#c98a12" stroke-width="1"/></svg>';
+ const th=c=>{const u=window.MV3D?MV3D.thumb(c):'';return u?`<img src="${u}" alt="">`:`<i class="mvpq">${MVI.coin}</i>`};
+ const L=mvLad().filter(c=>mvCatOf(c)==='hab'&&!mvFait(c)&&mvDebloque(c)&&mvPlaces(c,false).length).map(c=>({n:MV_ITEM[c][0],p:MV_ITEM[c][1],im:()=>th(c)}));
+ if(MV_CAS[n+1]){const c=mvCC(n+1);L.push({n:MV_ITEM[c][0],p:MV_ITEM[c][1],im:()=>th(c)})}
+ /* plus aucune place libre (son île pleine, 15:33) : le prochain terrain à acheter compte aussi */
+ const libre=mvLad().some(c=>mvCatOf(c)==='hab'&&mvDebloque(c)&&mvPlaces(c,false).length);if(!libre){const t=(mvAchetables()||[]).filter(x=>x.prix>0).sort((a,b)=>a.prix-b.prix)[0];if(t)L.push({n:'Nouveau terrain',p:t.prix,im:()=>`<i class="mvpq">${TER}</i>`})}
+ if(!L.length)return'';L.sort((a,b)=>a.p-b.p);const ok=L.filter(x=>x.p<=e),A=ok[ok.length-1],B=L.find(x=>x.p>e);
+ const t=(x,cl,lab,bas)=>`<span class="mvpx ${cl}">${x.im()}<span><small>${lab}</small><b>${x.n}</b>${bas}</span></span>`;
+ let h='';if(A)h+=t(A,'ok',B?'À ta portée':'Tu peux acheter',`<em>${mvFmt(A.p)}</em>`);
+ if(B){const p=Math.min(100,e/B.p*100);h+=t(B,'nx',A?'Prochain':'Pas encore assez',`<u><s style="width:${p.toFixed(1)}%"></s></u><em>${A?mvFmt(B.p):'il manque '+mvFmt(B.p-e)}</em>`)}
  return h?`<span class="mvpxs">${h}</span>`:''}catch(x){return''}}
 setTimeout(()=>{const f=()=>{try{if(document.getElementById('mvgo'))mvLoad3D().then(()=>MV3D.prep&&MV3D.prep()).catch(()=>{})}catch(e){}};window.requestIdleCallback?requestIdleCallback(f,{timeout:6000}):f()},3500);
 let MVMAX=0;function mvMax(){if(MVMAX)return MVMAX;try{const s0=MVS;if(!MVVIS){MVS=mvLuca();try{MVMAX=mvValeur()}finally{MVS=s0}}else MVMAX=mvValeur()}catch(e){MVMAX=8e10}return MVMAX}
@@ -1593,7 +1597,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#mv'))return;if(e.ta
 /* MENU : Parcours · Entraînement · Stats · Cours (son ask 2026-12-14 03:00). Préflop = 1re « rue » de l'Entraînement (bascule binaire préflop / table). L'onglet Préflop reste dans le DOM (masqué) pour le parcours et « Travailler ». */
 var TBlast=localStorage.getItem('quizpoker.tbmode')||'table';
 function navLbl(sel,txt){const b=document.querySelector('nav '+sel);if(!b)return;const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);let t,last=null;while(t=w.nextNode())if(t.textContent.trim())last=t;if(last&&last.textContent!==txt)last.textContent=txt}
-function navFix(){const n=document.querySelector('nav');if(!n)return;navLbl('[data-tab="today"]','Travailler');navLbl('[data-tab="table"]:not([data-rgnav])','Entraînement');
+function navFix(){const n=document.querySelector('nav');if(!n)return;navLbl('[data-tab="today"]','Travailler');navLbl('[data-tab="table"]:not([data-rgnav])','Jeu libre');
  const want=['[data-tab="today"]','[data-tab="table"]:not([data-rgnav])','[data-tab="stats"]','[data-tab="list"]'];const cur=[...n.querySelectorAll('button')].filter(b=>getComputedStyle(b).display!=='none');
  if(want.some((q,i)=>cur[i]!==n.querySelector('button'+q)))want.forEach(q=>{const b=n.querySelector('button'+q);if(b)n.appendChild(b)});
  const t=n.querySelector('[data-tab="table"]:not([data-rgnav])');if(t&&typeof view!=='undefined'){t.classList.toggle('on',view==='table');if(view==='table')t.setAttribute('aria-current','page')}}
