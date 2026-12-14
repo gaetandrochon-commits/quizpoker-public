@@ -1161,7 +1161,7 @@ const mvRnd=(a,b,c=0)=>{const s=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;retu
 const MV_ITEM={t:['Tente',500],c:['Cabane',25000],f:['Ferme',150000],h:['Maison',350000],k:['Chalet',450000],v:['Villa',1200000],p:['Parasols',8000],o:['Appartements',1800000],
  m:['Commerces',2000000],i:['Immeuble',5000000],u:['Usine',5000000],b:['Raffinerie',2500000],L:['Phare',1500000],x:['Oasis',900000],y:['Campement',60000],
  S:['Gratte-ciel',25000000],O:['Observatoire',25000000],R:['Grande roue',15000000],Q:['Château',60000000],Z:['Stade',120000000],G:['Montgolfière',300000],
- Y:['Yacht',5000000],e:['Maison sur pilotis',1200000],n:['Grand parc',25000000],a:['Cabane perchée',450000],J:['Aéroport',200000000],W:['Station de ski',35000000],X:['Pyramide',90000000],T:['Tour Horizon',500000000],U:['Resort du volcan',300000000]};
+ Y:['Yacht',5000000],e:['Maison sur pilotis',1200000],n:['Grand parc',25000000],a:['Cabane perchée',450000],J:['Aéroport',200000000],W:['Station de ski',35000000],X:['Pyramide',90000000],T:['Tour Horizon',500000000],U:['Resort du volcan',300000000],K:['Casino Royal',350000000]};
 // constructions par paysage et niveau (0 = vient d'être acheté … 4 = très développé)
 const MV_TY={C:[['t'],['c','h','h'],['h','h','o','m'],['o','i','m','i','h'],['S','S','i','S','m']],V:[['t'],['c','h','h'],['h','h','o','m'],['o','i','i','m'],['S','S','i','S']],
  P:[['c'],['f','f','c','h'],['f','h','h'],['h','v','h','f'],['v','o','h']],F:[['t'],['c'],['c','k'],['k','k','v'],['k','v']],B:[['t'],['c','p'],['v','p'],['v','o','p'],['i','v','p']],
@@ -1319,9 +1319,9 @@ body.mvon{overflow:hidden}
    1 tap = achat + placement automatique ; 📍 = il touche l'emplacement (↻ = remplace, l'ancien est perdu).
    Plus de place → il achète un terrain voisin (étiquettes sur la carte ou onglet Terrains).
    État : MVS.own [clés], MVS.lots {clé:[9 codes]}, MVS.ya, MVS.ba, MVS.cnt {code: nb achetés}, MVS.rec, MVS.ver. L'ancien plan (mvPlan) ne sert qu'à convertir. */
-const MV_UNIQ='ROTQZJXWU',MV_GROS='ZJ',MV_CTR=[MV_O+6,MV_O+6];
+const MV_UNIQ='ROTQZJXWUK',MV_GROS='ZJK',MV_CTR=[MV_O+6,MV_O+6];
 const MV_OK=(()=>{const o={};for(const b in MV_TY)MV_TY[b].forEach(L=>L.forEach(c=>{(o[c]=o[c]||new Set()).add(b)}));
- const add=(c,s)=>{o[c]=o[c]||new Set();[...s].forEach(b=>o[c].add(b))};add('e','BA');add('a','FJ');add('n','CVP');add('R','CV');add('O','MNG');add('T','CV');add('Q','PFM');add('Z','CPV');add('J','PCDE');add('X','DE');add('W','NG');add('U','I');add('L','BHA');
+ const add=(c,s)=>{o[c]=o[c]||new Set();[...s].forEach(b=>o[c].add(b))};add('e','BA');add('a','FJ');add('n','CVP');add('R','CV');add('O','MNG');add('T','CV');add('Q','PFM');add('Z','CPV');add('J','PCDE');add('X','DE');add('W','NG');add('U','I');add('K','CVBH');add('L','BHA');
  return o})();
 const MV_LAD=Object.keys(MV_ITEM).sort((a,b)=>MV_ITEM[a][1]-MV_ITEM[b][1]||a.localeCompare(b));
 function mvLibreInit(){if(MVS.lib)return;let E={own:new Set(),lots:{},yachts:0,ballons:0},cnt={};
