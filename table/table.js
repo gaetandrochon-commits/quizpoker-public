@@ -2269,6 +2269,16 @@ setInterval(()=>{if(!MVVIS)mvSansBord()},3000);
 {const st=document.createElement('style');st.textContent='[data-mvmanque] svg,[data-mvmanque] .mvic{width:16px!important;height:16px!important;display:inline-block;vertical-align:-3px;margin-right:4px;flex:none}[data-mvmanque]{display:flex;align-items:center;justify-content:center;gap:2px}';document.head.appendChild(st)}
 /* aperçu du prochain niveau en GRAND (son ask 13:41) : casino et bâtiments */
 {const st=document.createElement('style');st.textContent='#mvpop .mvupg img{width:92px!important;height:92px!important;border-radius:12px}#mvpop .mvupg{padding:8px}';document.head.appendChild(st)}
+/* ===== QUIZ : BOUTON « MOYEN » (son ask 14/12 16:22) : bonne réponse mais incomplète. Compte comme réussie, série plafonnée à 1
+   (poids 0,5 contre 1 pour un raté) : la question revient plus tôt qu'une maîtrisée, mais après les ratées et les jamais vues ===== */
+function qzMoyBtn(){const k=document.querySelector('#app .act .row button[data-act="res"][data-v="0"]');if(!k||k.parentNode.querySelector('[data-moy]'))return;
+ const b=document.createElement('button');b.className='b xl qzmoy';b.dataset.act='res';b.dataset.v='1';b.dataset.moy='1';b.textContent='≈ Moyen';k.after(b)}
+new MutationObserver(qzMoyBtn).observe(document.getElementById('app')||document.body,{childList:true,subtree:true});qzMoyBtn();
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act="res"][data-moy]');if(!b)return;ev.stopPropagation();ev.preventDefault();
+ try{const cur=next(),q=byId(cur);if(!q)return;sess.log.push({id:cur,prev:{seen:q.seen,ok:q.ok,ko:q.ko,streak:q.streak,last:q.last,archived:q.archived}});
+  sess.res[cur]=true;q.seen++;q.ok=(q.ok||0)+1;q.moy=(q.moy||0)+1;q.last=Date.now();q.streak=Math.min(q.streak||0,1);
+  shown=false;save();if(!next())finish();render()}catch(e){console.warn(e)}},true);
+{const st=document.createElement('style');st.textContent='#app .act .row .qzmoy{background:#e9a23b;color:#1b1200;border-color:#e9a23b}';document.head.appendChild(st)}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
