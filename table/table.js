@@ -1609,7 +1609,7 @@ function rgFilHtml(h){return h.replace(/<details class="rgf"[^>]*><summary data-
 document.addEventListener('click',ev=>{const f=ev.target.closest('[data-tbfil]');if(f){ev.stopPropagation();ev.preventDefault();TBfil=!TBfil;try{localStorage.setItem(TBFK,TBfil?'1':'0')}catch(e){}rgR();return}
  const b=ev.target.closest('[data-pf]');if(!b)return;ev.stopPropagation();ev.preventDefault();const r=b.dataset.pf;if(r==='Préflop'){if(RGmode!=='ranges')tbBascule('ranges')}else if(RGmode==='ranges')tbBascule('table')},true);
 {const st=document.createElement('style');st.textContent=`nav [data-rgnav]{display:none!important}#app .trues.tbpf{margin-bottom:8px}
-#app .tfbtn{color:var(--ink);font-weight:600}#app .tfbtn.on{background:var(--card);border-color:var(--felt);color:var(--felt)}
+#app .tfbtn{color:var(--ink);font-weight:600}#app .tfbtn.on{background:var(--card);border-color:var(--gold);color:var(--gold)}
 #app .rgf{padding:6px 10px;border-radius:10px}#app .rgf summary{font-size:12.5px}
 #app .rgch{gap:5px;margin-top:6px}#app .rgc{font-size:11.5px;font-weight:600;padding:3px 8px;min-height:0;border-radius:99px}
 body.flon #app .rgf{margin-right:0}
