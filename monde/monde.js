@@ -345,14 +345,18 @@ function roadNet(put,glows,own){const g=new THREE.Group(),E=new Map(),ek=(a,b)=>
    if(LV===2){for(const q of [-1,1])glows.push([cx+q*.2*Math.cos(ry),y+1.38,cz-q*.2*Math.sin(ry),0xffe2a0,.9])}else glows.push([cx,y+(LV===3?1.41:1.13),cz,LV===3?0xffc860:0xffd690,LV===3?1.1:.8]);
    const hb=new THREE.Mesh(new THREE.BoxGeometry(.7,1.9,.7),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));hb.position.set(cx,y+.9,cz);hb.userData.tap={t:'lamp',k:lid};world.add(hb);taps.push(hb)}}}
 const RM={asp:new THREE.MeshStandardMaterial({color:0x45484e,roughness:.92,side:THREE.DoubleSide}),sw:new THREE.MeshStandardMaterial({color:0xc4bdb0,roughness:.9,side:THREE.DoubleSide}),dash:new THREE.MeshStandardMaterial({color:0xf3efe4,roughness:.7,side:THREE.DoubleSide}),rail:new THREE.MeshStandardMaterial({color:0xe2ddd2,roughness:.6,side:THREE.DoubleSide}),pil:new THREE.MeshStandardMaterial({color:0x9b958a,roughness:.85})};
+/* yachts libres (son ask 11:14 : trajectoires trop tracées) : chacun file vers un point de mer au hasard, tourne doucement, évite les côtes */
+const merOk=(x,z)=>H(x,z)<-.6&&Math.abs(x)<HALF+24&&Math.abs(z)<HALF+24;
+function merPt(){for(let k=0;k<300;k++){const x=(Math.random()*2-1)*(HALF+22),z=(Math.random()*2-1)*(HALF+22);if(merOk(x,z))return[x,z]}return[HALF+15,HALF+15]}
+function merCible(b){for(let k=0;k<60;k++){const [x,z]=merPt(),d=Math.hypot(x-b.x,z-b.z);if(d<12||d>70)continue;let ok=true;for(let s=1;s<=12&&ok;s++){if(!merOk(b.x+(x-b.x)*s/12,b.z+(z-b.z)*s/12))ok=false}if(ok){b.tx=x;b.tz=z;return}}const [x,z]=merPt();b.tx=x;b.tz=z}
 function build(){const E=mvE(),own=E.own;
  scene.remove(world);world.traverse(o=>{if(o.isInstancedMesh)o.dispose()});world=new THREE.Group();scene.add(world);anims=[];cars=[];boats=[];planes=[];balloons=[];marks=[];
  labels.forEach(l=>l.el.remove());labels=[];taps=[];
- const col=tGeo.attributes.color;for(let q=0;q<tCell.length;q++){const lk=!own.has(tCell[q]);for(let v=0;v<3;v++){const i=(q*3+v)*3;let r=baseCol[i],g=baseCol[i+1],b=baseCol[i+2];if(lk){const y=(r+g+b)/3;r=(r*.45+y*.55)*.62;g=(g*.45+y*.55)*.66;b=(b*.45+y*.55)*.74}col.array[i]=r;col.array[i+1]=g;col.array[i+2]=b}}col.needsUpdate=true;
+ const resK=k=>{if(typeof window.mvRes!=='function')return false;const [a,b]=k.split(',').map(Number);return window.mvRes(a,b)};const col=tGeo.attributes.color;for(let q=0;q<tCell.length;q++){const lk=!own.has(tCell[q])&&!resK(tCell[q]);for(let v=0;v<3;v++){const i=(q*3+v)*3;let r=baseCol[i],g=baseCol[i+1],b=baseCol[i+2];if(lk){const y=(r+g+b)/3;r=(r*.45+y*.55)*.62;g=(g*.45+y*.55)*.66;b=(b*.45+y*.55)*.74}col.array[i]=r;col.array[i+1]=g;col.array[i+2]=b}}col.needsUpdate=true;
  const isRoad=(pi,pj)=>roadK(pi+','+pj);
  const rond=(vi,vj)=>isRoad(vi-1,vj-1)&&isRoad(vi,vj-1)&&isRoad(vi-1,vj)&&isRoad(vi,vj)&&rnd(vi,vj,77)<.6,ronds=new Set(),RR=[];
  const inst={},glows=[],put=(key,x,z,ry=0,s=1,y=null,dim=false)=>{(inst[key]=inst[key]||[]).push({x,z,ry,s,y:y===null?H(x,z):y,dim})};
- for(let pj=0;pj<N;pj++)for(let pi=0;pi<N;pi++){const b=bio(pi,pj),key=pi+','+pj,lk=!own.has(key),x0=-HALF+pi*8,z0=-HALF+pj*8;const lots=E.lots[key]||[];const busy=lots.filter(Boolean).length,urb='CVPBH'.includes(b),road=!lk&&roadK(key);
+ for(let pj=0;pj<N;pj++)for(let pi=0;pi<N;pi++){const b=bio(pi,pj),key=pi+','+pj,lk=!own.has(key)&&!resK(key),x0=-HALF+pi*8,z0=-HALF+pj*8;const lots=E.lots[key]||[];const busy=lots.filter(Boolean).length,urb='CVPBH'.includes(b),road=!lk&&roadK(key);
   const dens={F:34,M:12,N:10,P:3,D:5,K:4,L:8,B:2,V:2,C:2,I:4,A:2,J:44,E:2,G:3}[b]||0;
   for(let n=0;n<dens;n++){const x=x0+.6+rnd(pi,pj,n)*6.8,z=z0+.6+rnd(pj,pi,n+50)*6.8,h=H(x,z);if(h<.1)continue;if(surRoute(x,z))continue;
    if(!lk&&((urb&&busy>1)||lots.some(c=>BIGC.includes(c))||lots[Math.min(2,Math.max(0,Math.floor((z-z0-1)/2.1)))*3+Math.min(2,Math.max(0,Math.floor((x-x0-1)/2.1)))]))continue;
@@ -404,7 +408,7 @@ RSET=new Set();roadNet(put,glows,own);
  if(false){let cnt=0;for(const key of own){if(cnt>=40)break;const L=E.lots[key]||[],busy=L.filter(Boolean).length,b=bio(...key.split(',').map(Number));if(busy<2||'NMGI'.includes(b))continue;
    const [pi,pj]=key.split(',').map(Number),nb='CVH'.includes(b)?2:1;for(let q=0;q<nb&&cnt<40;q++){const o=G.perso(Math.floor(rnd(pi,pj,q+11)*1000));o.traverse(m=>{if(m.isMesh)m.castShadow=true});world.add(o);const mx={update:d=>o.userData.marche(d)};mx.update(rnd(pi,pj,q)*2);
     gens.push({o,mx,x0:-HALF+pi*8,z0:-HALF+pj*8,s:rnd(pj,pi,q)*25.2,v:(.55+rnd(q,pi,pj)*.3)*(q%2?1:-1)});cnt++}}}
- for(let n=0;n<Math.min(E.yachts,30);n++){const g=G.yacht();world.add(g);boats.push({g,lane:n%3,p:rnd(n,7)*100,v:(1+rnd(n,3))*(n%2?1:-1)})}
+ for(let n=0;n<Math.min(E.yachts,30);n++){const g=G.yacht();world.add(g);const [x,z]=merPt();const b={g,x,z,h:Math.random()*6.3,v:1+Math.random()*1.3};merCible(b);boats.push(b)}
  for(let n=0;n<Math.min(E.ballons,20);n++){const g=G.ballon([0xd94f3d,0xf2b84b,0x2f6fb3,0x4caf7a,0x9b59b6][n%5]);world.add(g);balloons.push({g,a:rnd(n,4)*6.28,r:10+rnd(n,5)*30,h:12+rnd(n,6)*8,v:.03+rnd(n,8)*.03})}
  for(let n=0;n<7;n++){const g=new THREE.Group();for(let q=0;q<4;q++)g.add(mesh(new THREE.IcosahedronGeometry(1.2+rnd(n,q)*1.1,0),M(0xffffff,{roughness:1}),q*1.5-2.2,rnd(q,n)*.6,rnd(n,q+4)-.5));g.position.set(-70+rnd(n,1)*140,32+rnd(n,2)*6,-50+rnd(n,3)*100);world.add(g);anims.push({cloud:g,v:.25+rnd(n,5)*.3})}
  // terrains à vendre : petits panneaux 3D (son ask 2026-12-14 : plus d'étiquettes), touchés = fiche du terrain ; casino touché = sa fiche
@@ -445,9 +449,9 @@ function loop(){if(!running)return;const now=performance.now(),dt=Math.min(.05,(
  for(const g of gens){g.s=((g.s+g.v*dt)%25.2+25.2)%25.2;const side=Math.floor(g.s/6.3),f=g.s%6.3,a=.85,b=7.15;let x,z,r;
   if(side===0){x=g.x0+a+f;z=g.z0+a;r=Math.PI/2}else if(side===1){x=g.x0+b;z=g.z0+a+f;r=0}else if(side===2){x=g.x0+b-f;z=g.z0+b;r=-Math.PI/2}else{x=g.x0+a;z=g.z0+b-f;r=Math.PI}
   if(g.v<0)r+=Math.PI;g.o.position.set(x,Math.max(.21,H(x,z)),z);g.o.rotation.y=r;g.mx.update(dt*Math.abs(g.v)*1.6)}
- for(const b of boats){b.p+=b.v*dt;const u=((b.p%180)+180)%180,f=u<90?u:180-u,back=u>=90;let x,z,r;
-  if(b.lane===0){x=H0-3.5+Math.sin(b.p*.05);z=-H0+4+f;r=back?Math.PI/2:-Math.PI/2}else if(b.lane===1){x=-H0+4+f;z=H0-9+Math.sin(b.p*.05);r=back?Math.PI:0}else{x=-H0+20+f*.6;z=H0-3+Math.sin(b.p*.05);r=back?Math.PI:0}
-  if(b.v<0)r+=Math.PI;b.g.position.set(x,.05+Math.sin(t*2+b.p)*.05,z);b.g.rotation.y=r}
+ for(const b of boats){const dx=b.tx-b.x,dz=b.tz-b.z,d=Math.hypot(dx,dz);if(d<3)merCible(b);let da=Math.atan2(dz,dx)-b.h;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;b.h+=Math.max(-.35*dt,Math.min(.35*dt,da));
+  const nx=b.x+Math.cos(b.h)*b.v*dt,nz=b.z+Math.sin(b.h)*b.v*dt;if(H(b.x+Math.cos(b.h)*3,b.z+Math.sin(b.h)*3)>-.35){merCible(b);b.h+=.6*dt}else{b.x=nx;b.z=nz}
+  b.g.position.set(b.x,.05+Math.sin(t*2+b.v*9)*.05,b.z);b.g.rotation.y=-b.h}
  for(const p of planes){const a=t*.15,R=26;p.g.position.set(p.cx+Math.cos(a)*R,p.y+9+Math.sin(a*2)*2,p.cz+Math.sin(a)*R*.6);p.g.rotation.y=-a-Math.PI/2}
  for(const b of balloons){b.a+=b.v*dt;b.g.position.set(ctl.target.x*.2+Math.cos(b.a)*b.r,b.h+Math.sin(t*.5+b.r)*.6,ctl.target.z*.2+Math.sin(b.a)*b.r*.7)}
  for(const m of marks){const e=t-m.t0;m.r.material.opacity=e<8?.9*(.6+.4*Math.sin(e*4)):Math.max(0,.9-(e-8)*.3);m.r.scale.setScalar(1+.06*Math.sin(e*4))}

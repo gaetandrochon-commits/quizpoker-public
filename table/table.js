@@ -2112,7 +2112,7 @@ MV_PASSM.splice(0,10,20,250,260,270,280,290,300,310,320,330);
 /* ===== VISITE DE L'ÎLE D'UN VOISIN (son ask 11:08) : Luca, jeu fini à 100 % (toute l'île, casino niveau 10, gratte-ciel partout, lanternes partout). Lecture seule : rien n'est sauvegardé, sa propre île est remise au retour ===== */
 var MVVIS=null;
 function mvLuca(){const L=JSON.parse(JSON.stringify(MVS)),own=[],lots={},lamp={},ck=mvCasK();
- for(let j=0;j<MV_N;j++)for(let i=0;i<MV_N;i++){if(mvBio(i,j)==='~')continue;const k=i+','+j;own.push(k);lots[k]=k===ck?['','','','','0','','','','']:new Array(9).fill('S');for(let n=0;n<4;n++)lamp[k+'|'+n]=3}
+ for(let j=0;j<MV_N;j++)for(let i=0;i<MV_N;i++){if(mvBio(i,j)==='~'||mvReserve(i,j))continue;const k=i+','+j;own.push(k);lots[k]=k===ck?['','','','','0','','','','']:new Array(9).fill('S');for(let n=0;n<4;n++)lamp[k+'|'+n]=3}
  Object.assign(L,{own,lots,lampL:lamp,rot:{},e:2.5e9,rec:[],ya:30,ba:20,ver:(MVS.ver||0)+1e6});L.cnt=mvCntDe(lots);return L}
 function mvCntDe(lots){const o={};for(const k in lots)for(const c of lots[k])if(c)o[c]=(o[c]||0)+1;return o}
 {const s0=mvSave;mvSave=function(){if(MVVIS)return;return s0.apply(this,arguments)}}
@@ -2129,6 +2129,13 @@ document.addEventListener('click',e=>{const a=e.target.closest('#mv [data-mvvis]
 {const st=document.createElement('style');st.textContent=`#mv.mvvis .mvnx,#mv.mvvis .mvsheet,#mv.mvvis #mvstrip,#mv.mvvis .mvctl [data-mvt],#mv.mvvis #mvpop{display:none!important}#mv.mvvis .mvctl [data-mvvis]{background:#f2b84b;color:#0d1623}
 #mv .mvvisb{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:6;display:flex;align-items:center;gap:10px;background:rgba(13,22,35,.92);color:#fff;border-radius:14px;padding:8px 8px 8px 14px;font:600 12px system-ui;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 #mv .mvvisb b{font-size:14px}#mv .mvvisb span{opacity:.65}#mv .mvvisb button{border:0;border-radius:10px;background:#f2b84b;color:#0d1623;font:800 13px system-ui;padding:8px 12px}`;document.head.appendChild(st)}
+/* ===== RÉSERVES NATURELLES (son ask 11:14 : paysage de riche, pas tout entassé) : montagnes, sommets, glacier, forêt, jungle, îles et grandes dunes ne s'achètent pas ===== */
+const MV_RES='MNGFJAE';
+function mvReserve(i,j){return MV_RES.includes(mvBio(i,j))}
+window.mvRes=mvReserve;
+{const a0=mvAchetables;mvAchetables=function(){const own=new Set(MVS.own);const o=a0.apply(this,arguments).filter(x=>{const [i,j]=x.k.split(',').map(Number);return !mvReserve(i,j)||own.has(x.k)});
+ if(!MVS.cadeau&&o.length&&!o.some(x=>x.prix===0)){o.sort((a,b)=>a.prix-b.prix);o[0].prix=0;o[0].ok=true;o[0].nom+=' (offert)'}return o}}
+for(let i=MV_LAD.length-1;i>=0;i--)if(MV_LAD[i]==='a')MV_LAD.splice(i,1); /* cabane perchée : seulement en forêt / jungle, devenues réserves */
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
