@@ -1546,6 +1546,20 @@ setInterval(mvGoCard,800);
 #mvgo{display:flex!important;align-items:center;gap:12px;width:100%;text-align:left;border:0;cursor:pointer;font:inherit;color:inherit;padding:10px 12px;background:linear-gradient(135deg,#3a0f1c,#6e1628);color:#fff}
 #mvgo .mvgi{width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.12);display:grid;place-items:center;flex:none;overflow:hidden}#mvgo .mvgi img{width:100%;height:100%;object-fit:cover}#mvgo .mvgi .mvic{width:26px;height:26px}
 #mvgo .mvgt{flex:1;min-width:0}#mvgo b{display:block;font-size:15px;color:#f2b84b}#mvgo small{display:block;font-size:12px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mvgo .mvga{font-size:26px;color:#f2b84b}`;document.head.appendChild(st)}
+/* REMPLACEMENT CONFIRMÉ (son ask 2026-12-14 02:55 : il a remplacé une maison à 350 000 € par une tente sans le vouloir) */
+mvPin=function(c){MVbar=0;MVpop=null;const T=mvPlaces(c,true);if(!T.length){mvMsg('Aucun emplacement possible : achète un terrain adapté.');return}MVtab='';mvPanel();
+ MVpin=c;const m=document.getElementById('mv');let bn=m.querySelector('.mvpinb');if(!bn){bn=document.createElement('div');bn.className='mvpinb';m.appendChild(bn)}
+ bn.innerHTML=`Touche un emplacement pour <b>${MV_ITEM[c][0]}</b> (${mvFmt(MV_ITEM[c][1])}).<small>+ = libre · ↻ = remplace un bâtiment (on te demandera)</small><button type="button" data-mvpinx>Annuler</button>`;
+ MV3D.pick(T,p=>{bn.remove();MVpin=null;if(p.occ){MVpop={t:'rep',c,p};mvPanel()}else mvAcheter(c,p)})};
+function mvAncien(p){const L=MVS.lots[p.k]||[];return p.l===-1||p.gros?L.filter(Boolean):[L[p.l]].filter(Boolean)}
+{const p1=mvPanel;mvPanel=function(){const B=MVpop&&MVpop.t==='rep'?MVpop:null;if(B)MVpop=null;p1.apply(this,arguments);if(!B)return;MVpop=B;const m=document.getElementById('mv');if(!m)return;
+ const {c,p}=B,old=mvAncien(p),val=old.reduce((a,x)=>a+(MV_ITEM[x]?MV_ITEM[x][1]:0),0),th=x=>window.MV3D?`<img src="${MV3D.thumb(x)}" alt="">`:'',ok=MVS.e>=MV_ITEM[c][1];
+ let pp=m.querySelector('#mvpop');if(!pp){pp=document.createElement('div');pp.id='mvpop';m.appendChild(pp)}
+ pp.innerHTML=`<b>Remplacer ?</b><div class="mvrep"><div>${old.slice(0,3).map(th).join('')}<b>${old.map(x=>MV_ITEM[x][0]).slice(0,2).join(' + ')}${old.length>2?'…':''}</b><p>${old.map(x=>mvIcones(x)).join(' ')}</p><span class="ko">perdu : ${mvFmt(val)}</span></div><i>→</i><div>${th(c)}<b>${MV_ITEM[c][0]}</b><p>${mvIcones(c)}</p><span>coûte ${mvFmt(MV_ITEM[c][1])}</span></div></div>
+ <div class="mvbtn"><button type="button" class="mvno" data-mvpopx>Non</button><button type="button" class="mvgo" data-mvrepok ${ok?'':'disabled'}>Remplacer</button></div>`;m.classList.add('mvbaron')}}
+document.addEventListener('click',e=>{if(!e.target.closest('#mv'))return;if(e.target.closest('[data-mvrepok]')&&MVpop&&MVpop.t==='rep'){e.stopPropagation();const {c,p}=MVpop;MVpop=null;mvAcheter(c,p);mvPanel()}},true);
+{const st=document.createElement('style');st.textContent=`#mvpop .mvrep{display:flex;align-items:center;gap:6px;margin:8px 0 0}#mvpop .mvrep>div{flex:1;background:#16263a;border-radius:10px;padding:6px;text-align:center;min-width:0}#mvpop .mvrep>i{font-style:normal;font-size:20px;color:#f2b84b}
+#mvpop .mvrep img{width:44px;height:44px;border-radius:8px;background:#24405e;margin:0 1px}#mvpop .mvrep b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mvpop .mvrep p{margin:2px 0;font-size:11px}#mvpop .mvrep p i{font-style:normal;margin:0 2px}#mvpop .mvrep span{font-size:11px;color:#f2b84b;font-weight:700}#mvpop .mvrep span.ko{color:#ff8a7a}`;document.head.appendChild(st)}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
