@@ -521,7 +521,7 @@ window.MV3D={
  stop(){running=false;labels.forEach(l=>l.el.remove());labels=[]},
  refresh(force){if(!running||(MVS.ver===lastN&&!force))return;pickOff();build();lastN=MVS.ver},
  pick(T,cb){pickOff();const E=mvE();for(const p of T){const L=E.lots[p.k]||[],b=bio(...p.k.split(',').map(Number)),rd=roadK(p.k);const [x,z]=p.l<0?[-HALF+(+p.k.split(',')[0])*8+4,-HALF+(+p.k.split(',')[1])*8+4]:lotPos(p.k,p.l,rd);const el=document.createElement('button');el.type='button';el.className='mvpk'+(p.occ?' occ':'');el.textContent=p.occ?'↻':'+';el.onclick=e=>{e.stopPropagation();pickOff();cb(p)};wrap.appendChild(el);picks.push({x,z,y:H(x,z)+.3,el})}},
- lotH(k,l){const [x,z]=lotPos(k,l,roadK(k));return H(x,z)}, pickOff,_H:(x,z)=>H(x,z),roadK:k=>roadK(k),_cam:()=>({cam,ctl}),
+ lotH(k,l){const [x,z]=lotPos(k,l,roadK(k));return H(x,z)}, lotEau(k,l){const [x,z]=lotPos(k,l,roadK(k));let m=H(x,z);for(const r of [1.2,2.3])for(let q=0;q<8;q++){const a=q*Math.PI/4;m=Math.min(m,H(x+Math.cos(a)*r,z+Math.sin(a)*r))}return m}, pickOff,_H:(x,z)=>H(x,z),roadK:k=>roadK(k),_cam:()=>({cam,ctl}),
  jourNuit(){dnMode=(dnMode+1)%3;return['Auto','Jour','Nuit'][dnMode]},
  recentrer(){focus(mvE())},
  thumb};
