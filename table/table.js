@@ -1838,7 +1838,7 @@ mvEffet=(function(e0){return function(c){return e0(c).replace(/(<br>)?Électrici
  d.innerHTML=`<small>Le niveau ${n} débloque</small><div>${L.map(c=>`<span>${window.MV3D?`<img src="${MV3D.thumb(c)}" alt="">`:''}<b>${MV_ITEM[c][0]}</b></span>`).join('')}</div>`;pp.appendChild(d)}}
 {const st=document.createElement('style');st.textContent=`#mvpop .mvdeb{margin-top:8px}#mvpop .mvdeb small{display:block;font-size:11px;opacity:.7;margin-bottom:4px}#mvpop .mvdeb div{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}#mvpop .mvdeb span{flex:0 0 64px;text-align:center;font-size:10px;line-height:1.15}#mvpop .mvdeb img{width:52px;height:52px;border-radius:9px;background:#24405e;display:block;margin:0 auto 2px}`;document.head.appendChild(st)}
 /* ===== RÉGLAGES (son ask 2026-12-14 04:00) : terrains moins chers au début, toute la boutique visible (cadenas), le casino agrandi fait aussi miser plus ===== */
-mvPrixTer=(function(p0){return function(k){const f=Math.min(1,.15+.08*MVS.own.length);return Math.round(p0(k)*f/10000)*10000}})(mvPrixTer);
+mvPrixTer=function(k){const [i,j]=k.split(',').map(Number),ck=(typeof mvCasK==='function'&&mvCasK())||MV_CTR.join(','),[ci,cj]=ck.split(',').map(Number),d=Math.max(1,Math.abs(i-ci)+Math.abs(j-cj)),b=mvBio(i,j),sp='NAI'.includes(b)?3:'MKD'.includes(b)?1.4:1;return Math.round(100000*Math.pow(1.6,d-1)*sp/10000)*10000};
 const MV_CASMISE=.05;
 mvStats=(function(s0){return function(){const ST=s0.apply(this,arguments),b=1+MV_CASMISE*((ST.n||1)-1);ST.moy*=b;ST.recette=Math.round(ST.clients*ST.moy);return ST}})(mvStats);
 {const pB=mvPanel;mvPanel=function(){pB.apply(this,arguments);if(!MVpop||MVpop.t!=='cas')return;const pp=document.querySelector('#mv #mvpop');if(!pp)return;const n=(mvCasN()||1)+1;if(n>10)return;
@@ -1906,6 +1906,7 @@ mvDebloque=function(c){if((MVS.cnt[c]||0)>0)return true;return(mvCasN()||1)>=mvN
 Object.assign(MV_ITEM,{'ϐ':['Allée éclairée',120000],'ϑ':['Promenade lumineuse',500000]});Object.assign(MV_ATT,{'ϐ':2,'ϑ':4});Object.assign(MV_UPG,{'β':'ϐ','ϐ':'ϑ'});
 for(const c of 'ϐϑ')MV_OK[c]=new Set('VPFCBHLMDKNAIEJG');
 {const c2=mvCatOf;mvCatOf=function(c){return 'ϐϑ'.includes(c)?'x':c2(c)}}
+{const st=document.createElement('style');st.textContent=`#mvpop .mvthl{display:none!important}`;document.head.appendChild(st)}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
