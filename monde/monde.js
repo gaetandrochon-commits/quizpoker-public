@@ -519,11 +519,12 @@ function loop(){if(!running)return;const now=performance.now(),dt=Math.min(.05,(
 const THUMB={};
 function thumb(code){if(window.mvEqVis)code=mvEqVis(code);if(THUMB[code])return THUMB[code];try{const r=thumb.r||(thumb.r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}));r.setSize(120,120);r.toneMapping=THREE.ACESFilmicToneMapping;
  const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x667788,1.6));const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(5,8,6);sc.add(dl);const c=new THREE.PerspectiveCamera(30,1,.1,300);
- const o=itemObj(code);sc.add(o);const bb=new THREE.Box3().setFromObject(o),sz=bb.getSize(new THREE.Vector3()),ce=bb.getCenter(new THREE.Vector3()),d=Math.max(sz.x,sz.y,sz.z)*2.1+.5;
+ const o=itemObj(code);sc.add(o);const bb=new THREE.Box3().setFromObject(o);if(bb.isEmpty())return'';const sz=bb.getSize(new THREE.Vector3()),ce=bb.getCenter(new THREE.Vector3()),d=Math.max(sz.x,sz.y,sz.z)*2.1+.5;
  c.position.set(ce.x+d*.62,ce.y+d*.5,ce.z+d*.62);c.lookAt(ce);r.render(sc,c);return THUMB[code]=r.domElement.toDataURL('image/png')}catch(e){return''}}
 let ready=null,picks=[];function pickOff(){picks.forEach(p=>p.el.remove());picks=[]}
 window.MV3D={
- async mount(el,prog){if(!ren){init(el);ready=loadAll(prog)}else{el.prepend(ren.domElement);wrap=el;resize()}await ready;const E=build();focus(E);lastN=MVS.ver;running=true;tPrev=performance.now();requestAnimationFrame(loop);return E},
+ prep(){if(!ready)ready=loadAll(()=>{});return ready},
+ async mount(el,prog){if(!ren){init(el);ready=ready||loadAll(prog)}else{el.prepend(ren.domElement);wrap=el;resize()}await ready;const E=build();focus(E);lastN=MVS.ver;running=true;tPrev=performance.now();requestAnimationFrame(loop);return E},
  scrL(k,l){const L=mvE().lots[k]||[],[pi,pj]=k.split(',').map(Number),rd=roadK(k);const [x,z]=lotPos(k,l,rd);v3.set(x,H(x,z)+.3,z).project(cam);const r=ren.domElement.getBoundingClientRect();return[r.left+(v3.x+1)/2*r.width,r.top+(1-v3.y)/2*r.height]},
  scr(k){const [i,j]=k.split(',').map(Number),x=-HALF+i*8+4,z=-HALF+j*8+4;v3.set(x,Math.max(0,H(x,z))+1.4,z).project(cam);const r=ren.domElement.getBoundingClientRect();return[r.left+(v3.x+1)/2*r.width,r.top+(1-v3.y)/2*r.height]},
  stop(){running=false;labels.forEach(l=>l.el.remove());labels=[]},
