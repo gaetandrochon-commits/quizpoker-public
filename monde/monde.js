@@ -152,7 +152,11 @@ function init(el){wrap=el;ren=new THREE.WebGLRenderer({antialias:true});ren.setP
   el.addEventListener('pointerup',e=>{fin();if(!d0)return;const dx=e.clientX-d0.x,dy=e.clientY-d0.y,dt=performance.now()-d0.t;d0=null;if(dx*dx+dy*dy>120||dt>600||picks.length||!window.mvTap)return;
    const r=el.getBoundingClientRect();p.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);rc.setFromCamera(p,cam);const h=rc.intersectObjects(taps,true)[0];
    if(h){let o=h.object;while(o&&!o.userData.tap)o=o.parent;if(o){mvTap(o.userData.tap.t,o.userData.tap.k);return}}
-   const ht=rc.intersectObject(terrain)[0];if(!ht)return;const k=Math.floor((ht.point.x+HALF)/8)+','+Math.floor((ht.point.z+HALF)/8);if(mvAchetables().some(a=>a.k===k))mvTap('ter',k)})}
+   const hw=rc.intersectObjects(world.children,true).find(i=>!i.object.isSprite&&!i.object.isPoints&&i.object.visible!==false&&!(i.object.material&&i.object.material.colorWrite===false))||rc.intersectObject(terrain)[0];if(!hw)return;const px=hw.point.x,pz=hw.point.z,pi=Math.floor((px+HALF)/8),pj=Math.floor((pz+HALF)/8),k=pi+','+pj,E=mvE();
+   if(E.own.has(k)){const L=E.lots[k]||[],bg=L.find(c=>c&&BIGC.includes(c));if(bg){mvTap(/\d|K/.test(bg)?'cas':'lot',{k,l:L.indexOf(bg)});return}
+    const rd='CVPBH'.includes(bio(pi,pj))&&L.filter(Boolean).length>=3;let best=-1,bd=1.45;for(let l=0;l<9;l++){if(!L[l])continue;const [lx,lz]=lotPos(k,l,rd),d=Math.hypot(lx-px,lz-pz);if(d<bd){bd=d;best=l}}
+    if(best>=0)mvTap(/\d/.test(L[best])?'cas':'lot',{k,l:best});return}
+   if(mvAchetables().some(a=>a.k===k))mvTap('ter',k)})}
  new ResizeObserver(resize).observe(el);resize();
  const RES=N*12,step=N*8/RES;tGeo=new THREE.BufferGeometry();const tPos=[],tCol=[];tCell=[];
  for(let a=0;a<RES;a++)for(let b=0;b<RES;b++){const x0=-HALF+a*step,z0=-HALF+b*step,x1=x0+step,z1=z0+step,p=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]].map(([x,z])=>[x,H(x,z),z]);
@@ -197,12 +201,12 @@ function build(){const E=mvE(),own=E.own;
     else if((c==='h'||c==='v')&&road)put('sub/driveway-short',cx+Math.sin(face)*1.05,cz+Math.cos(face)*1.05,face,.45,y+.01);
     continue}
    const o=proc(c,v);if(!o)continue;o.position.set(cx,y,cz);o.rotation.y=big||c==='X'?0:face;world.add(o);
-   const u=o.userData;if(u.neon){anims.push({neon:u.neon,spade:u.spade});if('K4567890'.includes(c))for(const [dx,dz] of [[-2,2.9],[-1,2.9],[1,2.9],[2,2.9],[0,.4]])glows.push([cx+dx,y+(dz<1?2.1:1.05),cz+dz,0xffd27a,dz<1?3.2:1]);u.rot=null}if(u.win)anims.push({win:u.win});if(/\d|K/.test(c)){o.userData.tap={t:'cas'};if(!big){const hb=new THREE.Mesh(new THREE.BoxGeometry(2.4,2.6,2.4),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));hb.position.y=1.3;o.add(hb)}taps.push(o)}if(u.rot)anims.push(u.rot);if(u.beam)anims.push({beam:u.beam});if(u.blink){anims.push({blink:u.blink});glows.push([cx,y+26.1,cz,0xff4a3a,3])}if(u.wheel)anims.push({wheel:u.wheel,cabs:u.cabs});if(u.ski)anims.push({ski:u.ski});
+   const u=o.userData;if(u.neon){anims.push({neon:u.neon,spade:u.spade});if('K4567890'.includes(c))for(const [dx,dz] of [[-2,2.9],[-1,2.9],[1,2.9],[2,2.9],[0,.4]])glows.push([cx+dx,y+(dz<1?2.1:1.05),cz+dz,0xffd27a,dz<1?3.2:1]);u.rot=null}if(u.win)anims.push({win:u.win});if(u.rot)anims.push(u.rot);if(u.beam)anims.push({beam:u.beam});if(u.blink){anims.push({blink:u.blink});glows.push([cx,y+26.1,cz,0xff4a3a,3])}if(u.wheel)anims.push({wheel:u.wheel,cabs:u.cabs});if(u.ski)anims.push({ski:u.ski});
    if(c==='J'){const pl=G.avion();world.add(pl);planes.push({g:pl,cx,cz,y})}}
   if(lk&&b==='~')continue}
  /* nuages sur les terres lointaines retirés (2026-12-14 : trop lourd) */
  ronds.forEach(k=>{const [vi,vj]=k.split(',').map(Number),x=-HALF+vi*8,z=-HALF+vj*8;put('road/road-roundabout',x,z,0,2,.215);if(rnd(vi,vj,5)<.5)put('road/sign-highway',x+1.4,z+1.4,Math.PI/4,.5,.21)});
- {const rc=(MVS.rec||[]).filter(r=>r.t>(MVS.vut||0)&&r.l>=0);for(const r of rc){const L=E.lots[r.k]||[],b=bio(...r.k.split(',').map(Number)),rd='CVPBH'.includes(b)&&L.filter(Boolean).length>=3&&!L.some(c=>BIGC.includes(c));const [x,z]=lotPos(r.k,r.l,rd),y=H(x,z);
+ {const rc=(MVS.rec||[]).filter(r=>r.t>Date.now()-12000&&r.l>=0);for(const r of rc){const L=E.lots[r.k]||[],b=bio(...r.k.split(',').map(Number)),rd='CVPBH'.includes(b)&&L.filter(Boolean).length>=3&&!L.some(c=>BIGC.includes(c));const [x,z]=lotPos(r.k,r.l,rd),y=H(x,z);
   put('road/construction-barrier',x+1.05,z,0,.4,y);put('road/construction-barrier',x-1.05,z,0,.4,y);put('road/construction-light',x+1.05,z+.5,0,.15,y);
   for(const [dx,dz] of [[.9,.95],[-.9,.95],[.9,-.95],[-.9,-.95],[0,1.05],[0,-1.05]])put('road/construction-cone',x+dx,z+dz,0,.22,y)}}
  for(const key in inst){const L=inst[key];let geo,mat,bb,base=1;if(TR[key])[geo,mat]=TR[key];else{const m=MOD[key];if(!m)continue;geo=m.geo;mat=m.mat;bb=m.bb;base=1/Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)}
@@ -224,8 +228,9 @@ function build(){const E=mvE(),own=E.own;
  {const ck=typeof mvCasK==='function'?mvCasK():null,L=ck&&E.lots[ck];const c=L&&L.find(x=>/\d/.test(x||''));if(c&&typeof mvCasPeut==='function'&&mvCasPeut()){const big=BIGC.includes(c),lv=casL(c);const [x,z]=big?[-HALF+(+ck.split(',')[0])*8+4,-HALF+(+ck.split(',')[1])*8+4]:lotPos(ck,4,false);
   const l={x,z,y:H(x,z)+(big?(lv>=10?10.5:lv>=8?8:lv>=6?6.5:3.6):2)};l.el=document.createElement('button');l.el.type='button';l.el.className='mvcup';l.el.dataset.mvcasopen='1';l.el.textContent='⬆';l.el.setAttribute('aria-label','Améliorer le casino');wrap.appendChild(l.el);labels.push(l)}}
  // anneaux dorés sur les achats depuis la dernière visite
- for(const s of (MVS.rec||[]).filter(r=>r.t>(MVS.vut||0))){if(!s.k)continue;let x,z,y;if(s.l===-1){[x,z]=[-HALF+(+s.k.split(',')[0])*8+4,-HALF+(+s.k.split(',')[1])*8+4]}else{const lots=E.lots[s.k]||[],busy=lots.filter(Boolean).length,b=bio(...s.k.split(',').map(Number));[x,z]=lotPos(s.k,s.l,'CVPBH'.includes(b)&&busy>=3&&!lots.some(c=>BIGC.includes(c)))}y=H(x,z)+.15;
+ for(const s of (MVS.rec||[]).filter(r=>r.t>Date.now()-12000)){if(!s.k)continue;let x,z,y;if(s.l===-1){[x,z]=[-HALF+(+s.k.split(',')[0])*8+4,-HALF+(+s.k.split(',')[1])*8+4]}else{const lots=E.lots[s.k]||[],busy=lots.filter(Boolean).length,b=bio(...s.k.split(',').map(Number));[x,z]=lotPos(s.k,s.l,'CVPBH'.includes(b)&&busy>=3&&!lots.some(c=>BIGC.includes(c)))}y=H(x,z)+.15;
   const r=new THREE.Mesh(new THREE.RingGeometry(s.l===-1?3.6:1.1,s.l===-1?3.9:1.35,40),new THREE.MeshBasicMaterial({color:0xf2b84b,transparent:true,side:THREE.DoubleSide,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.set(x,y,z);world.add(r);marks.push({r,t0:t})}
+ {const rr=(MVS.rec||[]).filter(r=>r.t>Date.now()-12000);if(rr.length){clearTimeout(build.tm);build.tm=setTimeout(()=>{if(running&&!picks.length)window.MV3D.refresh(true)},Math.max(...rr.map(r=>r.t))+12500-Date.now())}}
  return E}
 function focus(E){let x=0,z=0,n=0;E.own.forEach(k=>{const [i,j]=k.split(',').map(Number);x+=-HALF+i*8+4;z+=-HALF+j*8+4;n++});if(!n){x=-HALF+(6+OF)*8+4;z=x;n=1}else{x/=n;z/=n}
  const d=Math.min(120,16+Math.sqrt(n)*9);ctl.target.set(x,0,z);cam.position.set(x+d*.5,d*.75,z+d*.75);ctl.update()}
@@ -265,6 +270,7 @@ function thumb(code){if(THUMB[code])return THUMB[code];try{const r=thumb.r||(thu
 let ready=null,picks=[];function pickOff(){picks.forEach(p=>p.el.remove());picks=[]}
 window.MV3D={
  async mount(el,prog){if(!ren){init(el);ready=loadAll(prog)}else{el.prepend(ren.domElement);wrap=el;resize()}await ready;const E=build();focus(E);lastN=MVS.ver;running=true;tPrev=performance.now();requestAnimationFrame(loop);return E},
+ scrL(k,l){const L=mvE().lots[k]||[],[pi,pj]=k.split(',').map(Number),rd='CVPBH'.includes(bio(pi,pj))&&L.filter(Boolean).length>=3;const [x,z]=lotPos(k,l,rd);v3.set(x,H(x,z)+.3,z).project(cam);const r=ren.domElement.getBoundingClientRect();return[r.left+(v3.x+1)/2*r.width,r.top+(1-v3.y)/2*r.height]},
  scr(k){const [i,j]=k.split(',').map(Number),x=-HALF+i*8+4,z=-HALF+j*8+4;v3.set(x,Math.max(0,H(x,z))+1.4,z).project(cam);const r=ren.domElement.getBoundingClientRect();return[r.left+(v3.x+1)/2*r.width,r.top+(1-v3.y)/2*r.height]},
  stop(){running=false;labels.forEach(l=>l.el.remove());labels=[]},
  refresh(force){if(!running||(MVS.ver===lastN&&!force))return;pickOff();build();lastN=MVS.ver},
