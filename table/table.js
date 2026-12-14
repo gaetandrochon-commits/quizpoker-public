@@ -1542,7 +1542,7 @@ setInterval(mvNomNav,1500);mvNomNav();
 function mvGoCard(){const g=document.getElementById('pcgo');let c=document.getElementById('mvgo');if(!g){if(c)c.remove();return}
  if(!c){c=document.createElement('button');c.type='button';c.id='mvgo';c.className='card';c.dataset.mvopen='1';g.after(c)}else if(c.previousElementSibling!==g)g.after(c);c.style.display='';
  let st={hab:0,recette:0,places:0,pot:0,moy:0},F={lo:0,hi:0,moy:0};try{mvLibreInit();st=mvStats();F=mvFourch(st)}catch(e){}const f=x=>x.toLocaleString('fr-FR'),n=mvCasN()||1;
- const h=`<span class="mvgi">${window.MV3D?`<img src="${MV3D.thumb(mvCC(n))}" alt="">`:MVI.coin}</span><span class="mvgt"><b>Mon casino · ${MV_ITEM[mvCC(n)][0]}</b><small>Argent <b>${mvFmt(MVS.e)}</b> · Valeur de l'île <b>${mvFmt(mvValeur())}</b></small><small>${F.lo===F.hi?f(F.lo):f(F.lo)+'–'+f(F.hi)} clients · ≈ ${mvFmt(F.moy)} par session</small></span><span class="mvga">›</span>`;if(c.dataset.h!==h){c.innerHTML=h;c.dataset.h=h}}
+ const h=`<span class="mvgi">${window.MV3D?`<img src="${MV3D.thumb(mvCC(n))}" alt="">`:MVI.coin}</span><span class="mvgt"><b>Mon casino · ${MV_ITEM[mvCC(n)][0]}</b><small>Valeur de l'île <b>${mvFmt(mvValeur())}</b>${typeof mvCasPeut==='function'&&mvCasPeut()?' · <b>agrandissement possible</b>':''}</small><small>${F.lo===F.hi?f(F.lo):f(F.lo)+'–'+f(F.hi)} clients · ≈ ${mvFmt(F.moy)} par session</small></span><span class="mvga">›</span>`;if(c.dataset.h!==h){c.innerHTML=h;c.dataset.h=h}}
 setInterval(mvGoCard,800);
 {const st=document.createElement('style');st.textContent=`nav [data-mvnav]{display:none!important}
 #mvgo{display:flex!important;align-items:center;gap:12px;width:100%;text-align:left;border:0;cursor:pointer;font:inherit;color:inherit;padding:10px 12px;background:linear-gradient(135deg,#3a0f1c,#6e1628);color:#fff}
@@ -1749,6 +1749,24 @@ Object.assign(window,{});
 #mvpop .mvko{color:#ff9d8f!important}`;document.head.appendChild(st)}
 /* terrains achetables : seulement les 4 voisins collés (haut, bas, gauche, droite), pas en diagonale (son ask 2026-12-14 03:32) */
 mvAchetables=function(){const own=new Set(MVS.own),o=[];for(const k of own){const [i,j]=k.split(',').map(Number);for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const kk=(i+a)+','+(j+b);if(own.has(kk)||o.some(x=>x.k===kk))continue;if(i+a<0||j+b<0||i+a>=MV_N||j+b>=MV_N)continue;const bb=mvBio(i+a,j+b);if(bb==='~')continue;const prix=mvPrixTer(kk);o.push({k:kk,b:bb,nom:MV_BIO[bb][0],prix,ok:MVS.e>=prix})}}o.sort((a,b)=>a.prix-b.prix);if(!MVS.cadeau&&o.length){o[0].prix=0;o[0].ok=true;o[0].nom+=' (offert)'}return o};
+/* ===== BOUTIQUE PAR CATÉGORIES + ATTRACTIONS POKER (son ask 2026-12-14 03:35) : 3 icônes intégrées à gauche de la barre ; plus de barre de progression sur le bouton ===== */
+Object.assign(MV_ITEM,{r:['Jardin fleuri',150000],l:['Fontaine',400000],s:['Statue du joueur',1200000],j:['Jeton géant',3000000],d:['As de pique géant',8000000]});
+Object.assign(MV_ATT,{r:1,l:2,s:4,j:6,d:10});
+{const LAND='VPFCBHLMDKNAIEJG';for(const c of 'rlsjd'){MV_LAD.push(c);MV_OK[c]=new Set(LAND)}MV_LAD.sort((a,b)=>MV_ITEM[a][1]-MV_ITEM[b][1]||a.localeCompare(b))}
+const MV_CATS=[['hab','Logements','tcyhkaveoiS','<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></svg>'],
+ ['att','Attractions','prlxsLjndRZOQWXTUJYG','<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="currentColor"/></svg>'],
+ ['inf','Équipements','fwzmubqg','<svg viewBox="0 0 24 24"><path d="M13.5 2 5 13.5h6L10 22l8.5-11.5h-6z" fill="currentColor"/></svg>']];
+var MVcat=localStorage.getItem('quizpoker.mvcat')||'hab';
+function mvCatOf(c){const x=MV_CATS.find(k=>k[2].includes(c));return x?x[0]:'att'}
+mvStripHTML=function(th){const L=mvLad().filter(c=>!mvFait(c)&&mvCatOf(c)===MVcat);const ouv=L.filter(c=>mvDebloque(c)),lk=L.find(c=>!mvDebloque(c)),list=lk?ouv.concat(lk):ouv;
+ const tabs=`<div class="mvcats">${MV_CATS.map(([k,n,,ic])=>`<button type="button" class="${k===MVcat?'on':''}" data-mvcat="${k}" aria-label="${n}" title="${n}">${ic}</button>`).join('')}</div>`;
+ return tabs+list.map(c=>{const [nm,pr]=MV_ITEM[c],l=c===lk,ok=!l&&MVS.e>=pr,n=MVS.cnt[c]||0;
+  return `<div class="mvsc2 ${ok?'ok':''} ${l?'lk':''} ${!l&&!ok?'cher':''}" ${l?`data-mvlk="${c}"`:`data-mvask="${c}"`}><div class="im">${th(c)}${l?`<i class="cad">${MVI.lock}</i>`:''}</div><b>${nm}</b><span>${mvFmt(pr)}</span><em>${l?'':mvIcones(c)}</em>${n?`<small>×${n}</small>`:''}</div>`}).join('')};
+document.addEventListener('click',e=>{const q=e.target.closest('#mv [data-mvcat]');if(!q)return;e.stopPropagation();MVcat=q.dataset.mvcat;try{localStorage.setItem('quizpoker.mvcat',MVcat)}catch(x){}const st=document.getElementById('mvstrip');if(st)st.scrollLeft=0;mvPanel()},true);
+{const p7=mvPanel;mvPanel=function(){p7.apply(this,arguments);const sx=document.getElementById('mvstrip');if(sx&&!sx.dataset.z){sx.dataset.z=1;sx.scrollLeft=0}const nx=document.getElementById('mvnx');if(nx){nx.style.setProperty('--p','0%');const h=MVbar?'<span class="mvrg"><i>✕</i></span>':'<span class="mvrg"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 21h18M5 21V10l7-5 7 5v11" fill="none" stroke="#0d1623" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 21v-5h4v5" fill="none" stroke="#0d1623" stroke-width="2.2"/><path d="M16 3v4" stroke="#0d1623" stroke-width="2.2" stroke-linecap="round"/></svg></span>';if(nx.dataset.h!==h){nx.innerHTML=h;nx.dataset.h=h}}}}
+{const st=document.createElement('style');st.textContent=`#mv .mvrg{background:#f2b84b!important}#mv .mvrg i{color:#0d1623;font-style:normal;font-weight:800}
+#mvstrip{scroll-padding-left:46px}#mvstrip .mvcats{scroll-snap-align:none;position:sticky;left:-4px;z-index:2;flex:0 0 38px;display:flex;flex-direction:column;justify-content:center;gap:5px;padding-right:2px;background:linear-gradient(90deg,rgba(13,22,35,.95) 80%,rgba(13,22,35,0))}
+#mvstrip .mvcats button{width:34px;height:34px;border:0;border-radius:50%;background:#24405e;color:#9fb2c6;display:grid;place-items:center;padding:0}#mvstrip .mvcats button svg{width:18px;height:18px}#mvstrip .mvcats button.on{background:#f2b84b;color:#0d1623}`;document.head.appendChild(st)}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
