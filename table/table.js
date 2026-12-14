@@ -1724,7 +1724,7 @@ var MVgo=null;mvNote=function(t,go){const m=document.getElementById('mv');if(!m)
 const MVGO_CAS={l:'Voir le casino',fn:()=>{MVpop={t:'cas'};MVbar=0;mvPanel()}},mvGoBuy=c=>({l:'Voir',fn:()=>{MVpop={t:'buy',c};MVbar=0;mvPanel()}});
 document.addEventListener('click',e=>{if(!e.target.closest('#mv'))return;let q;
  if(e.target.closest('[data-mvgo]')){e.stopPropagation();document.querySelector('#mv .mvnote')?.remove();if(MVgo)MVgo.fn();return}
- if(q=e.target.closest('[data-mvlk]')){const c=q.dataset.mvlk,n=mvNivReq(c);mvNote('Casino niveau '+n+' ('+MV_ITEM[mvCC(n)][0]+') nécessaire pour : '+MV_ITEM[c][0]+'.',MVGO_CAS);return}
+ if(q=e.target.closest('[data-mvlk]')){const c=q.dataset.mvlk,n=mvNivReq(c);mvNote(MV_ITEM[c][0]+' : bâtiment de luxe. Il faut un casino niveau '+n+' ('+MV_ITEM[mvCC(n)][0]+') pour attirer une clientèle assez riche.',MVGO_CAS);return}
  if(q=e.target.closest('[data-mvupglk]')){const n=+q.dataset.mvupglk;mvNote('Casino niveau '+n+' ('+MV_ITEM[mvCC(n)][0]+') nécessaire.',MVGO_CAS);return}
  if(q=e.target.closest('[data-mvsellko]')){mvNote(q.dataset.mvsellko==='etape'?'Impossible : ta ville en a besoin pour garder ses habitants.':'Impossible de vendre.');return}},true);
 // infos : habitants (étapes au lieu des jauges de services)
@@ -1894,6 +1894,14 @@ document.addEventListener('click',e=>{const q=e.target.closest('#mv [data-mvgoeq
  for(let i=0;i<14;i++){const s=document.createElement('i');s.className='mvcoin';s.innerHTML=C;s.style.left=(10+Math.random()*80)+'%';s.style.animationDelay=(Math.random()*.9)+'s';s.style.setProperty('--dx',(Math.random()*60-30)+'px');box.appendChild(s)}}}catch(e){}return x}}
 {const st=document.createElement('style');st.textContent=`.mvfin.mvfanim{position:relative;overflow:hidden}.mvfin b.mvpop{display:inline-block;animation:mvpopk .45s ease}@keyframes mvpopk{50%{transform:scale(1.35)}}
 .mvcoin{position:absolute;top:-24px;pointer-events:none;animation:mvcoink 1.4s ease-in forwards;opacity:0}@keyframes mvcoink{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--dx),120px) rotate(360deg)}}`;document.head.appendChild(st)}
+/* ===== CASINO = CLIENTÈLE RICHE (son ask 2026-12-14 04:11) : seuls les bâtiments de luxe dépendent du niveau du casino ; le reste = argent seulement ===== */
+Object.assign(MV_ITEM,{'κ':['Villa avec piscine',2500000],'φ':['Boîte de nuit',4000000],'χ':['Spa',8000000],'ψ':['Tour de verre',40000000],'τ':['Salle de spectacle',50000000],'ω':['Tour torsadée',90000000]});
+Object.assign(MV_HAB,{'κ':[6,1200],'ψ':[400,700],'ω':[600,900]});Object.assign(MV_ATT,{'φ':6,'χ':8,'τ':15});
+{const LAND='VPFCBHLMDKNAIEJG';for(const c of 'κφχψτω'){if(!MV_LAD.includes(c))MV_LAD.push(c);MV_OK[c]=new Set(LAND)}MV_LAD.sort((a,b)=>MV_ITEM[a][1]-MV_ITEM[b][1]||a.localeCompare(b))}
+MV_CATS[0][2]+='κψω';MV_CATS[1][2]+='φχτ';
+const MV_CASREQ={D:3,M:3,'κ':3,'φ':3,F:4,H:4,'χ':4,Y:4,P:5,E:5,'ψ':5,I:6,'τ':6,B:6,'ω':7,J:7,T:8,U:8};
+mvNivReq=function(c){return MV_CASREQ[c]||1};
+mvDebloque=function(c){if((MVS.cnt[c]||0)>0)return true;return(mvCasN()||1)>=mvNivReq(c)};
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
