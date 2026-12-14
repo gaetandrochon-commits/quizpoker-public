@@ -18,7 +18,7 @@ function H(x,z){const pi=Math.floor((x+HALF)/8),pj=Math.floor((z+HALF)/8),b=bio(
  const cx=-HALF+pi*8+4,cz=-HALF+pj*8+4;
  const isl=(ci,cj,rr,top)=>{const r=Math.hypot(x-(-HALF+ci*8),z-(-HALF+cj*8));return r<rr?Math.max(h,Math.min(top,(rr-r)*1.6)-(top>2.5&&r<1.2?(1.2-r)*2:0)):h};
  if(b==='I')h=isl(10+OF,11+OF,7.5,4.2);
- if(b==='A')h=isl(pi+.5,pj+.5,3.6,.9);
+ if(b==='A'){const r=Math.hypot(x-cx,z-cz)/(1+.28*nz(x*1.3+pi,z*1.3+pj));if(r<3.9)h=Math.max(h,Math.min(1.25+.45*nz(x*2.1,z*2.1),(3.9-r)*1.1))}
  if(b==='E')h+=.6*Math.sin(x*.5+z*.2)+.3*Math.sin(z*.8);
  if(b==='L'){const r=Math.hypot(x-cx,z-cz);h=Math.min(h,-.6+r*.45)}
  if(b==='D')h+=.25*Math.sin(x*.9+z*.3);
@@ -192,8 +192,9 @@ function build(){const E=mvE(),own=E.own;
  for(let n=0;n<Math.min(E.ballons,20);n++){const g=G.ballon([0xd94f3d,0xf2b84b,0x2f6fb3,0x4caf7a,0x9b59b6][n%5]);world.add(g);balloons.push({g,a:rnd(n,4)*6.28,r:10+rnd(n,5)*30,h:12+rnd(n,6)*8,v:.03+rnd(n,8)*.03})}
  for(let n=0;n<7;n++){const g=new THREE.Group();for(let q=0;q<4;q++)g.add(mesh(new THREE.IcosahedronGeometry(1.2+rnd(n,q)*1.1,0),M(0xffffff,{roughness:1}),q*1.5-2.2,rnd(q,n)*.6,rnd(n,q+4)-.5));g.position.set(-70+rnd(n,1)*140,32+rnd(n,2)*6,-50+rnd(n,3)*100);world.add(g);anims.push({cloud:g,v:.25+rnd(n,5)*.3})}
  // prochains terrains : étiquette avec prix
+ {const ck=typeof mvCasK==='function'?mvCasK():null,L=ck&&E.lots[ck];const c=L&&L.find(x=>/\d/.test(x||''));if(c){const big='345'.includes(c);const [x,z]=big?[-HALF+(+ck.split(',')[0])*8+4,-HALF+(+ck.split(',')[1])*8+4]:lotPos(ck,4,false);labels.push({x,z,y:H(x,z)+(big?(c==='5'?5:3.6):1.8),cas:c})}}
  mvAchetables().forEach((s,n)=>{const [pi,pj]=s.k.split(',').map(Number),x=-HALF+pi*8+4,z=-HALF+pj*8+4;labels.push({x,z,y:Math.max(.5,H(x,z))+1.2,txt:s.nom,prix:s.prix,k:s.k,first:s.ok})});
- labels.forEach(l=>{l.el=document.createElement('button');l.el.type='button';l.el.className='mvlbl'+(l.first?' nx':'');l.el.dataset.mvter=l.k;l.el.innerHTML=`<b>${l.txt}</b><span>${mvFmt(l.prix)}</span>`;wrap.appendChild(l.el)});
+ labels.forEach(l=>{l.el=document.createElement('button');l.el.type='button';if(l.cas){l.el.className='mvlbl mvcl';l.el.dataset.mvcasopen='1';l.el.innerHTML=`🎰 <b>${MV_ITEM[l.cas][0]}</b><span>Niv. ${l.cas}${typeof mvCasPeut==='function'&&mvCasPeut()?' ⬆':''}</span>`}else{l.el.className='mvlbl'+(l.first?' nx':'');l.el.dataset.mvter=l.k;l.el.innerHTML=`<b>${l.txt}</b><span>${mvFmt(l.prix)}</span>`}wrap.appendChild(l.el)});
  // anneaux dorés sur les achats depuis la dernière visite
  for(const s of (MVS.rec||[]).filter(r=>r.t>(MVS.vut||0))){if(!s.k)continue;let x,z,y;if(s.l===-1){[x,z]=[-HALF+(+s.k.split(',')[0])*8+4,-HALF+(+s.k.split(',')[1])*8+4]}else{const lots=E.lots[s.k]||[],busy=lots.filter(Boolean).length,b=bio(...s.k.split(',').map(Number));[x,z]=lotPos(s.k,s.l,'CVPBH'.includes(b)&&busy>=3&&!lots.some(c=>'ZJK345'.includes(c)))}y=H(x,z)+.15;
   const r=new THREE.Mesh(new THREE.RingGeometry(s.l===-1?3.6:1.1,s.l===-1?3.9:1.35,40),new THREE.MeshBasicMaterial({color:0xf2b84b,transparent:true,side:THREE.DoubleSide,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.set(x,y,z);world.add(r);marks.push({r,t0:t})}

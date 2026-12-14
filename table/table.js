@@ -1150,7 +1150,7 @@ const MV_BM0=['NNNNMMMMN~~~','NNMMMLLMM~~~','DDMFFLLFMB~~','DDFFFCCFFB~~','DDFPP
 const MV_BM=(()=>{const g=Array.from({length:MV_N},()=>new Array(MV_N).fill('~'));MV_BM0.forEach((r,j)=>[...r].forEach((c,i)=>g[j+MV_O][i+MV_O]=c));
  const set=(L,c)=>L.forEach(([i,j])=>{if(g[j][i]==='~')g[j][i]=c});const R=(i0,i1,j0,j1)=>{const o=[];for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)o.push([i,j]);return o};
  set(R(4,11,0,0),'G');set(R(2,12,1,2),'G');set(R(0,2,3,4),'G');set(R(0,2,5,10),'E');set(R(0,2,11,13),'J');set(R(2,3,12,13),'J');
- set([[1,15],[2,16],[6,16],[7,16],[7,17],[11,16],[16,3],[16,4],[15,8],[16,9],[16,13],[15,16],[16,16],[13,1],[14,2]],'A');set([[3,16],[4,16]],'J');
+ set([[2,16],[7,16],[16,9],[15,15]],'A');set([[3,16],[4,16]],'J');
  return g.map(r=>r.join(''))})();
 const MV_BIO={V:['Village',0],P:['Campagne',300000],F:['Forêt',400000],C:['Ville',1500000],B:['Plage',2000000],H:['Port',3000000],L:['Lac',2500000],M:['Montagnes',4000000],D:['Désert',3000000],K:['Canyon',5000000],N:['Sommets enneigés',20000000],A:['Île tropicale',80000000],I:['Île du volcan',250000000],
  E:['Grandes dunes',15000000],J:['Jungle',25000000],G:['Glacier',40000000],'~':['Mer',0]};
@@ -1340,7 +1340,7 @@ function mvStats(){let hab=0,mise=0,att=0;for(const k in MVS.lots)for(const c of
 function mvCasUp(){const n=mvCasN(),m=n+1;if(!MV_CAS[m])return;const st=mvStats(),pr=MV_ITEM[String(m)][1];
  if(st.hab<MV_CAS[m][1]){mvMsg('Il faut '+MV_CAS[m][1].toLocaleString('fr-FR')+' habitants pour : '+MV_ITEM[String(m)][0]+'.');return}if(MVS.e<pr){mvMsg('Il te faut '+mvFmt(pr)+'.');return}
  const k=mvCasK(),L=MVS.lots[k];let rb=0;MVS.e-=pr;if(m>=3){L.forEach((c,l)=>{if(c&&!/\d/.test(c)){rb+=MV_ITEM[c][1]}});L.fill('')}else L.forEach((c,l)=>{if(/\d/.test(c||''))L[l]=''});L[4]=String(m);MVS.e+=rb;
- MVS.cnt[String(m)]=1;mvRec(k,m>=3?-1:4);mvApres(MV_ITEM[String(m)][0]+' ouvert !'+(rb?' (bâtiments remboursés : '+mvFmt(rb)+')':''))}
+ MVS.cnt[String(m)]=1;mvRec(k,m>=3?-1:4);MVlastC=String(m);mvApres(MV_ITEM[String(m)][0]+' ouvert !'+(rb?' (bâtiments remboursés : '+mvFmt(rb)+')':''))}
 function mvLibreInit(){if(MVS.lib)return;let E={own:new Set(),lots:{},yachts:0,ballons:0},cnt={};
  try{const P=mvP();E=mvEtat(P,MVS.n||0);for(let q=0;q<(MVS.n||0)&&q<P.length;q++){const s=P[q];if(s.l!==-1)cnt[s.c]=(cnt[s.c]||0)+1}}catch(e){}
  MVS.own=[...E.own];MVS.lots=E.lots;MVS.ya=E.yachts;MVS.ba=E.ballons;MVS.cnt=cnt;MVS.rec=[];MVS.ver=1;MVS.lib=1;
@@ -1366,19 +1366,19 @@ function mvRec(k,l){MVS.rec=(MVS.rec||[]).concat({k,l,t:Date.now()}).slice(-30)}
 function mvPoser(c,p){const L=MVS.lots[p.k]||(MVS.lots[p.k]=new Array(9).fill(''));let perdu=0;
  if(MV_GROS.includes(c)||p.gros){L.forEach(x=>{if(x)perdu+=MV_ITEM[x][1]});L.fill('');if(MV_GROS.includes(c)){L[4]=c}else L[p.l]=c}else{if(L[p.l])perdu=MV_ITEM[L[p.l]][1];L[p.l]=c}
  mvRec(p.k,MV_GROS.includes(c)?-1:p.l);return perdu}
-function mvAcheter(c,p){const pr=MV_ITEM[c][1];if(MVS.e<pr||!mvDebloque(c)||mvFait(c))return false;
+function mvAcheter(c,p){const pr=MV_ITEM[c][1];MVlastC=c;if(MVS.e<pr||!mvDebloque(c)||mvFait(c))return false;
  if(c==='Y'||c==='G'){MVS.e-=pr;MVS.cnt[c]=(MVS.cnt[c]||0)+1;if(c==='Y')MVS.ya=(MVS.ya||0)+1;else MVS.ba=(MVS.ba||0)+1;mvApres(MV_ITEM[c][0]+' achetée');return true}
- if(!p){p=mvPlaces(c,false)[0];if(!p){mvMsg(`Plus de place pour : ${MV_ITEM[c][0]}. Achète un terrain (${[...MV_OK[c]].map(b=>MV_BIO[b]?MV_BIO[b][0]:'').filter(Boolean).slice(0,3).join(', ')}…) ou utilise 📍 pour remplacer.`);MVtab='cat';MVsub='ter';mvPanel();return false}}
+ if(!p){p=mvPlaces(c,false)[0];if(!p){mvMsg(`Plus de place pour : ${MV_ITEM[c][0]}. Achète un terrain (${[...MV_OK[c]].map(b=>MV_BIO[b]?MV_BIO[b][0]:'').filter(Boolean).slice(0,3).join(', ')}…) ou utilise 📍 pour remplacer.`);MVbar=0;mvPanel();return false}}
  MVS.e-=pr;MVS.cnt[c]=(MVS.cnt[c]||0)+1;const perdu=mvPoser(c,p);mvApres(MV_ITEM[c][0]+' construit'+(MV_ITEM[c][0].endsWith('e')&&!'TJQ'.includes(c)?'e':'')+(perdu?' (remplace '+mvFmt(perdu)+')':''));return true}
 function mvAcheterTer(k){const x=mvAchetables().find(a=>a.k===k);if(!x)return;if(MVS.e<x.prix){mvMsg('Il te faut '+mvFmt(x.prix)+' pour ce terrain ('+x.nom+').');return}
  if(!x.prix)MVS.cadeau=1;MVS.e-=x.prix;MVS.own.push(k);MVS.lots[k]=new Array(9).fill('');mvRec(k,-1);mvApres('Terrain acheté : '+x.nom)}
 function mvApres(txt){MVS.v=mvValeur();MVS.ver=(MVS.ver||0)+1;mvSave();mvMsg(txt,1);try{window.MV3D&&MV3D.refresh(true)}catch(e){}mvPanel()}
-function mvMsg(t,ok){const m=document.getElementById('mv');if(!m)return;let d=m.querySelector('.mvmsg');if(!d){d=document.createElement('div');d.className='mvmsg';m.appendChild(d)}d.textContent=t;d.className='mvmsg'+(ok?' ok':'');clearTimeout(mvMsg.t);mvMsg.t=setTimeout(()=>d.remove(),ok?1800:4200)}
+function mvMsg(t,ok){const m=document.getElementById('mv');if(!m)return;let d=m.querySelector('.mvmsg');if(!d){d=document.createElement('div');d.className='mvmsg';m.appendChild(d)}const im=ok&&MVlastC&&window.MV3D?`<img src="${MV3D.thumb(MVlastC)}" alt="">`:`<i>${ok?'✓':'⚠️'}</i>`;d.innerHTML=im+'<span></span>';d.querySelector('span').textContent=t;MVlastC='';d.className='mvmsg'+(ok?' ok':'');clearTimeout(mvMsg.t);mvMsg.t=setTimeout(()=>d.remove(),ok?1800:4200)}
 mvAchete=function(){return[]};
 mvGain=function(x,why){x=Math.round(x);if(!(x>0))return[];if(MVrecP&&/parcours fini/.test(why)){x+=MVrecP;why+=' + recette du casino '+mvFmt(MVrecP);MVrecP=0}MVS.e+=x;MVS.g+=x;MVS.h.unshift({t:Date.now(),x,why,a:[],na:0});MVS.h=MVS.h.slice(0,40);mvSave();mvToast(x,why,[]);try{mvPanel()}catch(e){}return[]};
 var MVpin=null;MVGAIN.loyer=0;
 {const e1=pcEnd;pcEnd=function(){try{mvLibreInit();mvCasInit();MVrecP=mvStats().recette}catch(e){MVrecP=0}const rec=MVrecP;const x=e1.apply(this,arguments);try{if(MVlast&&rec&&!MVrecP)MVlast.x+=rec}catch(e){}MVrecP=0;return x}}
-function mvPin(c){const T=mvPlaces(c,true);if(!T.length){mvMsg('Aucun emplacement possible : achète un terrain adapté.');return}MVtab='';mvPanel();
+function mvPin(c){MVbar=0;MVpop=null;const T=mvPlaces(c,true);if(!T.length){mvMsg('Aucun emplacement possible : achète un terrain adapté.');return}MVtab='';mvPanel();
  MVpin=c;const m=document.getElementById('mv');let bn=m.querySelector('.mvpinb');if(!bn){bn=document.createElement('div');bn.className='mvpinb';m.appendChild(bn)}
  bn.innerHTML=`Touche un emplacement pour <b>${MV_ITEM[c][0]}</b> (${mvFmt(MV_ITEM[c][1])}).<small>+ = libre · ↻ = remplace (l'ancien est perdu)</small><button type="button" data-mvpinx>Annuler</button>`;
  MV3D.pick(T,p=>{bn.remove();MVpin=null;mvAcheter(c,p)})}
@@ -1408,8 +1408,8 @@ var MVter='';
 {const o0=mvOpen;mvOpen=function(){mvLibreInit();o0.apply(this,arguments);setTimeout(()=>{MVS.vut=Date.now();mvSave()},4000)}}
 document.addEventListener('click',e=>{if(!e.target.closest('#mv'))return;let q;
  if(q=e.target.closest('[data-mvcas]')){mvCasUp();return}
- if(q=e.target.closest('[data-mvbuy]')){mvAcheter(q.dataset.mvbuy);return}
  if(q=e.target.closest('[data-mvpin]')){mvPin(q.dataset.mvpin);return}
+ if(q=e.target.closest('[data-mvbuy]')){mvAcheter(q.dataset.mvbuy);return}
  if(q=e.target.closest('[data-mvpinx]')){mvPinOff();return}
  if(q=e.target.closest('[data-mvbter]')){mvAcheterTer(q.dataset.mvbter);return}
  if(q=e.target.closest('[data-mvter]')){MVter=q.dataset.mvter;MVtab='cat';MVsub='ter';mvPanel();return}},true);
@@ -1424,6 +1424,68 @@ document.addEventListener('click',e=>{if(!e.target.closest('#mv'))return;let q;
 #mv .mvcas small{display:block;color:#9fb2c6;font-size:11px}#mv .mvcas b{display:block;font-size:15px}#mv .mvcas span{display:block;font-size:12px}#mv .mvcas u{display:block;height:6px;border-radius:3px;background:#24405e;margin:4px 0;overflow:hidden}#mv .mvcas s{display:block;height:100%;background:#f2b84b}#mv .mvcas em{display:block;font-style:normal;font-size:12px;color:#f2b84b;font-weight:700}#mv .mvcas em.ko{color:#ff8a7a}
 #mv .mvcas button{margin-top:6px;width:100%;border:0;border-radius:9px;padding:8px 0;background:#f2b84b;color:#0d1623;font-weight:800}#mv .mvcas button:disabled{background:#24405e;color:#6f8399}#mv .mvtip{background:#13361f;border-radius:10px;padding:7px 10px;font-size:12px}#mv .mvtip.ko{background:#4a1a16}
 #mv .mvmsg{position:absolute;left:12px;right:12px;bottom:80px;z-index:7;background:rgba(120,40,30,.95);color:#fff;border-radius:12px;padding:9px 12px;font-size:13px;text-align:center}#mv .mvmsg.ok{background:rgba(25,110,60,.95)}`;document.head.appendChild(st)}
+
+/* ===== MA VILLE — INTERFACE « CLASH OF CLANS » (son ask 2026-12-14 : la boutique ne doit plus cacher l'île) =====
+   Bouton rond en bas à gauche = barre de construction horizontale. Terrain : on touche son étiquette sur la carte → mini-fiche Acheter.
+   Casino : on touche son étiquette 🎰 → fiche du bâtiment avec Améliorer. Historique / Gagner restent dans les icônes à droite. */
+var MVbar=0,MVpop=null,MVlastC='';
+const MV_EMO={P:'🌾',F:'🌲',C:'🏙️',B:'🏖️',H:'⚓',L:'🏞️',M:'⛰️',N:'🏔️',D:'🏜️',K:'🪨',A:'🏝️',I:'🌋',E:'🐪',J:'🌴',G:'🧊',V:'🏘️'};
+const mvRiche=m=>m>=400?'€€€':m>=150?'€€':'€';
+function mvIcones(c){return MV_HAB[c]?`<i>👥${MV_HAB[c][0]}</i><i class="eu">${mvRiche(MV_HAB[c][1])}</i>`:MV_ATT[c]?`<i>🎰+${MV_ATT[c]}%</i>`:c==='Y'?`<i>👥${MV_YVIS[0]}</i><i class="eu">€€€€</i>`:c==='G'?`<i>🎰+${MV_GATT}%</i>`:''}
+function mvCasPeut(){const n=mvCasN()||1,m=n+1;if(!MV_CAS[m])return false;return mvStats().hab>=MV_CAS[m][1]&&MVS.e>=MV_ITEM[String(m)][1]}
+mvPanel=function(){const m=document.getElementById('mv'),b=document.getElementById('mvbas'),nx=document.getElementById('mvnx');if(!b||!m)return;mvLibreInit();mvCasInit();const ST=mvStats();if(ST.recette>(MVS.rmax||0))MVS.rmax=ST.recette;
+ const sol=m.querySelector('.mvsolde');if(sol)sol.textContent=mvFmt(MVS.e);const vv=m.querySelector('.mvval');if(vv)vv.innerHTML='👥 '+ST.hab.toLocaleString('fr-FR')+' · 🎰 '+mvFmt(ST.recette)+'/parcours'+(ST.plein?' <span class="mvplein">· plein</span>':'');
+ const th=c=>window.MV3D&&c?`<img src="${MV3D.thumb(c)}" alt="">`:'';
+ // bouton rond : prochain déblocage + ouvre la barre
+ const cible=mvLad().find(c=>mvDebloque(c)&&!(MVS.cnt[c]>0)&&!mvFait(c)),pc=cible?Math.min(100,MVS.e/MV_ITEM[cible][1]*100):100;
+ nx.style.setProperty('--p',pc+'%');nx.classList.remove('ouv');nx.classList.toggle('on',!!MVbar);nx.innerHTML=`<span class="mvrg">${MVbar?'<i>✕</i>':(th(cible)||'<i>🔨</i>')}</span>`;nx.setAttribute('aria-label',MVbar?'Fermer la construction':'Construire');
+ // barre horizontale
+ let st=m.querySelector('#mvstrip');if(MVbar){if(!st){st=document.createElement('div');st.id='mvstrip';m.appendChild(st)}const sl=st.scrollLeft;
+  st.innerHTML=MV_LAD.map(c=>{const [nm,pr]=MV_ITEM[c],lk=!mvDebloque(c),fait=mvFait(c),ok=!lk&&!fait&&MVS.e>=pr,n=MVS.cnt[c]||0,poss=mvPossible(c),prev=poss&&mvPrev(c);
+   const inf=MV_HAB[c]?'+'+MV_HAB[c][0]+' hab · '+mvFmt(MV_HAB[c][1]):MV_ATT[c]?'+'+MV_ATT[c]+' % clients':c==='Y'?'+'+MV_YVIS[0]+' riches':c==='G'?'+'+MV_GATT+' % clients':'';
+   const why=lk?(poss?`<em class="why">🔒 1×${th(prev)}</em>`:`<em class="why">🔒 ${[...MV_OK[c]].filter(x=>MV_EMO[x]).slice(0,3).map(x=>MV_EMO[x]).join('')}</em>`):`<em>${mvIcones(c)}</em>`;
+   return `<div class="mvsc2 ${ok?'ok':''} ${lk?'lk':''} ${fait?'fait':''} ${!lk&&!fait&&!ok?'cher':''}" ${ok?`data-mvbuy="${c}"`:''}><div class="im">${th(c)}${lk?'<i class="cad">🔒</i>':''}</div><b>${nm}</b><span>${fait?'✓':mvFmt(pr)}</span>${why}${n&&!fait?`<small>×${n}</small>`:''}${ok&&!'YG'.includes(c)?`<button type="button" class="mvpin2" data-mvpin="${c}" aria-label="Choisir l'endroit">📍</button>`:''}</div>`}).join('');
+  st.scrollLeft=sl;if(!st.dataset.init){st.dataset.init=1;const f=st.querySelector('.ok');if(f)st.scrollLeft=Math.max(0,f.offsetLeft-80)}}else if(st)st.remove();
+ // mini-fiche (terrain ou casino)
+ let pp=m.querySelector('#mvpop');if(MVpop){if(!pp){pp=document.createElement('div');pp.id='mvpop';m.appendChild(pp)}
+  if(MVpop.t==='ter'){const x=mvAchetables().find(a=>a.k===MVpop.k);if(!x){MVpop=null;pp.remove()}else pp.innerHTML=`<button type="button" class="mvx" data-mvpopx aria-label="Fermer">✕</button><b>${MV_EMO[x.b]||'🗺️'} ${x.nom.replace(' (offert)','')}</b><div class="mvthl">${MV_LAD.filter(c=>MV_OK[c]&&MV_OK[c].has(x.b)).map(c=>th(c)).join('')}</div><button type="button" class="mvgo" data-mvbter="${x.k}" ${x.ok?'':'disabled'}>Acheter · ${x.prix?mvFmt(x.prix):'offert'}</button>`}
+  else{const n=ST.n,mm=n+1,n2=MV_CAS[mm],pr=n2&&MV_ITEM[String(mm)][1],okH=n2&&ST.hab>=n2[1],ok=okH&&MVS.e>=pr,pcc=Math.min(100,ST.places?ST.clients/ST.places*100:0);
+   pp.innerHTML=`<button type="button" class="mvx" data-mvpopx aria-label="Fermer">✕</button><div class="mvcas">${th(String(n))}<div><small>Niveau ${n} / 5</small><b>${MV_ITEM[String(n)][0]}</b><span>${ST.clients.toLocaleString('fr-FR')} clients / ${ST.places.toLocaleString('fr-FR')} places</span><u><s style="width:${pcc}%"></s></u><em>${mvFmt(ST.recette)} par parcours${MVS.rmax?' · record '+mvFmt(MVS.rmax):''}</em></div></div>
+   <p class="mvtip ${ST.plein?'ko':''}">${ST.plein?'🚫 '+(ST.pot-ST.places).toLocaleString('fr-FR')+' clients refoulés : améliore !':ST.hab?'🪑 Places libres : construis 🏠':'🏠 Construis des logements'}</p>
+   ${n2?`<div class="mvup"><span>⬆ <b>${MV_ITEM[String(mm)][0]}</b> · ${n2[0].toLocaleString('fr-FR')} places</span><em class="${okH?'':'ko'}">${okH?'✓':'🔒'} ${n2[1].toLocaleString('fr-FR')} habitants${mm>=3?' · prend tout le terrain (bâtiments remboursés)':''}</em><button type="button" class="mvgo" data-mvcas ${ok?'':'disabled'}>Améliorer · ${mvFmt(pr)}</button></div>`:'<p class="mvtip">Niveau maximum. Bravo !</p>'}`}}else if(pp)pp.remove();
+ // icônes de droite : historique / gagner (feuille)
+ document.querySelectorAll('#mv .mvctl [data-mvt]').forEach(x=>x.classList.toggle('on',x.dataset.mvt===MVtab));if(MVtab==='cat')MVtab='';
+ const T={hist:'Historique',gagner:'Comment gagner'}[MVtab];let h='';
+ if(MVtab==='gagner')h=`<p>Parcours fini : <b>${mvFmt(MVGAIN.parcours)}</b> + la recette de ton casino (<b>${mvFmt(ST.recette)}</b> en ce moment). Le casino n'ouvre que quand tu finis un parcours.<br>Série de 10 bonnes réponses d'affilée : <b>${mvFmt(MVGAIN.serie)}</b> (série en cours : ${MVS.s||0})<br>10 parcours dans la journée : bonus <b>${mvFmt(MVGAIN.objectif)}</b><br><br><b>Icônes</b> : 👥 habitants · € € € = riches (ils misent plus au casino) · 🎰 +% = attire plus de clients.<br>🔨 en bas à gauche : construire. Touche une étiquette de terrain pour l'acheter, et 🎰 ton casino pour l'améliorer.<br>Plus d'habitants (et plus riches) = plus de clients ; plus de places au casino = plus de clients servis.</p>`;
+ else if(MVtab==='hist')h=MVS.h.slice(0,20).map(x=>`<p class="mvh"><b>+${mvFmt(x.x)}</b> ${x.why}</p>`).join('')||'<p>Rien encore : fais un parcours !</p>';
+ b.innerHTML=MVtab?`<div class="mvsh"><b>${T}</b><button type="button" data-mvt="${MVtab}" aria-label="Fermer">✕</button></div><div class="mvsc">${h}</div>`:'';
+ m.classList.toggle('mvopen',!!MVtab);m.classList.toggle('mvbaron',!!MVbar||!!MVpop);m.querySelector('#mvchx')?.remove()};
+document.addEventListener('click',e=>{if(!e.target.closest('#mv'))return;let q;
+ if(e.target.closest('#mvnx')){e.stopPropagation();MVbar=!MVbar;MVpop=null;MVtab='';mvPinOff();mvPanel();return}
+ if(q=e.target.closest('[data-mvter]')){e.stopPropagation();MVpop={t:'ter',k:q.dataset.mvter};MVbar=0;MVtab='';mvPanel();return}
+ if(e.target.closest('[data-mvcasopen]')){e.stopPropagation();MVpop={t:'cas'};MVbar=0;MVtab='';mvPanel();return}
+ if(e.target.closest('[data-mvpopx]')){e.stopPropagation();MVpop=null;mvPanel();return}
+ if(e.target.closest('[data-mvt]')){MVbar=0;MVpop=null}},true);
+{const st=document.createElement('style');st.textContent=`#mv .mvctl [data-mvt="cat"]{display:none}
+#mv .mvnx{padding:4px!important;border-radius:50%!important;right:auto!important}#mv .mvnx.on .mvrg{background:#f2b84b}#mv .mvrg i{font-size:20px}
+#mvstrip{position:absolute;left:66px;right:0;bottom:0;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:8px 8px max(10px,env(safe-area-inset-bottom)) 4px;background:linear-gradient(rgba(13,22,35,0),rgba(13,22,35,.9) 22%);scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+#mvstrip .mvsc2{position:relative;flex:0 0 92px;scroll-snap-align:start;background:#16263a;border-radius:12px;padding:5px;text-align:center;font-size:11px;color:#fff;border:2px solid transparent}#mvstrip .mvsc2.ok{border-color:#f2b84b}#mvstrip .mvsc2.lk{opacity:.45}
+#mvstrip img,#mvstrip .mvlk{width:100%;aspect-ratio:1.25;object-fit:cover;border-radius:8px;background:#24405e;display:grid;place-items:center;font-style:normal;font-size:20px}#mvstrip b{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+#mvstrip span{display:block;color:#f2b84b;font-weight:800}#mvstrip em{display:block;font-style:normal;font-size:9.5px;color:#8fd3a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mvstrip small{position:absolute;left:8px;top:7px;background:rgba(13,22,35,.8);border-radius:6px;padding:0 4px;font-size:10px}
+#mvstrip .mvpin2{position:absolute;right:6px;top:6px;width:26px;height:26px;border:0;border-radius:50%;background:rgba(13,22,35,.85);font-size:13px;padding:0}
+#mv .mvnx{z-index:6!important}
+#mvpop{position:absolute;left:10px;right:10px;bottom:max(12px,env(safe-area-inset-bottom));z-index:7;background:rgba(13,22,35,.96);border-radius:16px;padding:12px;box-shadow:0 -4px 20px rgba(0,0,0,.4);font-size:13px;margin-left:62px}
+#mvpop small{display:block;color:#9fb2c6;font-size:11px}#mvpop>b{display:block;font-size:16px}#mvpop p{margin:6px 0;color:#cfe0f0;font-size:12px}#mvpop .mvx{position:absolute;right:8px;top:8px;width:30px;height:30px;border:0;border-radius:9px;background:#24405e;color:#fff;z-index:1}
+#mvpop .mvgo{width:100%;border:0;border-radius:10px;padding:9px 0;background:#f2b84b;color:#0d1623;font-weight:800;font-size:14px;margin-top:4px}#mvpop .mvgo:disabled{background:#24405e;color:#6f8399}#mvpop .mvcas{margin:0 34px 0 0;background:none;padding:0}
+#mvpop .mvup{background:#16263a;border-radius:10px;padding:8px;margin-top:6px}#mvpop .mvup span{display:block}#mvpop .mvup em{display:block;font-style:normal;font-size:11px;color:#8fd3a8;margin:2px 0}#mvpop .mvup em.ko{color:#ff8a7a}
+.mvlbl.mvcl{background:rgba(110,22,40,.9)!important;box-shadow:0 0 0 1.5px #f2b84b;font-size:11px!important;padding:3px 8px!important}
+#mv .mvmsg{left:50%!important;right:auto!important;top:58px;bottom:auto!important;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:84%;padding:5px 14px 5px 5px!important;border-radius:30px!important;background:rgba(13,22,35,.92)!important;border:1.5px solid #ff8a7a;font-size:13px!important;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.35);animation:mvin .25s ease-out}
+#mv .mvmsg.ok{border-color:#f2b84b}#mv .mvmsg img{width:32px;height:32px;border-radius:50%;background:#24405e;flex:none}#mv .mvmsg i{width:32px;height:32px;border-radius:50%;background:#24405e;display:grid;place-items:center;font-style:normal;flex:none}
+@keyframes mvin{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+#mvstrip .im{position:relative}#mvstrip .im img{display:block}#mvstrip .lk .im img,#mvstrip .fait .im img{filter:grayscale(.85) brightness(.7)}#mvstrip .cad{position:absolute;right:4px;bottom:4px;font-style:normal;font-size:14px;background:rgba(13,22,35,.85);border-radius:50%;width:24px;height:24px;display:grid;place-items:center}
+#mvstrip .mvsc2.lk{opacity:1}#mvstrip .mvsc2.lk b,#mvstrip .mvsc2.lk span{opacity:.6}#mvstrip .mvsc2.cher span{color:#9fb2c6}
+#mvstrip em{display:flex!important;justify-content:center;align-items:center;gap:5px;font-size:11px!important;color:#cfe0f0!important;margin-top:1px}#mvstrip em i{font-style:normal}#mvstrip em i.eu{color:#f2b84b;font-weight:800}#mvstrip em.why{color:#ff9d8f!important}#mvstrip em.why img{width:20px!important;height:20px;aspect-ratio:1;border-radius:4px;display:inline-block}
+#mvpop .mvthl{display:flex;flex-wrap:wrap;gap:4px;margin:8px 34px 6px 0}#mvpop .mvthl img{width:40px;height:40px;border-radius:8px;background:#24405e}`;document.head.appendChild(st)}
 
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
