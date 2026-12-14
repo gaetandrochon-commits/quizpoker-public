@@ -2026,21 +2026,21 @@ try{MV_LAD.sort((a,b)=>(MV_ITEM[a]?MV_ITEM[a][1]:0)-(MV_ITEM[b]?MV_ITEM[b][1]:0)
 /* avec des logements au prix réel, chaque habitant vient jouer à chaque session (avant : 30 %) */
 mvStats=(function(s0){return function(){const ST=s0.apply(this,arguments),pc=ST.passants||0,hp0=ST.pot-pc,hp=Math.round(hp0/MV_VISIT),hc=Math.min(ST.places-pc,hp);
  const rec=Math.round(pc*mvPassM(ST.n)+hc*ST.moyH),cl=pc+hc;return Object.assign(ST,{pot:hp+pc,clients:cl,moy:cl?rec/cl:0,recette:rec,plein:hp+pc>ST.places})}})(mvStats);
-/* ===== LAMPADAIRES DES RUES (son ask 10:04) : touchables, 3 niveaux (simples → doubles → lanternes de style), prix réel par lampadaire, + attrait ===== */
-const MV_LAMP=[['Lampadaires simples',0,0],['Lampadaires doubles',3000,3],['Lanternes de style',8000,8]];
-function mvLampNb(){let n=0;try{const E=mvE();E.own.forEach(k=>{if(MV3D&&MV3D.roadK?MV3D.roadK(k):1)n+=4})}catch(e){}return Math.max(4,n)}
-function mvLampN(){return Math.min(3,Math.max(1,MVS.lampN||1))}
+/* ===== LAMPADAIRES DES RUES (son ask 10:04, puis 10:44 : chacun s'améliore séparément) : 3 niveaux (simple → double → lanterne de style), prix réel par lampadaire, + attrait ===== */
+const MV_LAMP=[['Lampadaire simple',0,0],['Lampadaire double',3000,.5],['Lanterne de style',8000,1]];
+function mvLampN(id){return Math.min(3,Math.max(1,((MVS.lampL||{})[id])||1))}
 const MVI_LAMP='<svg viewBox="0 0 24 24" width="42" height="42" aria-hidden="true"><rect x="11" y="7" width="2" height="15" rx="1" fill="#3a4048"/><rect x="8" y="21" width="8" height="2" rx="1" fill="#3a4048"/><path d="M8 7h8l-1.5-4h-5z" fill="#1f3b31"/><circle cx="12" cy="8.5" r="2.6" fill="#ffd77a"/></svg>';
-mvStats=(function(s0){return function(){const ST=s0.apply(this,arguments),b=MV_LAMP[mvLampN()-1][2];if(!b)return ST;const a0=ST.att;ST.att=a0+b;ST.moyH=ST.moyH*(1+ST.att/100)/(1+a0/100);
+function mvLampAtt(){let a=0;for(const id in (MVS.lampL||{}))a+=MV_LAMP[mvLampN(id)-1][2];return Math.round(a*10)/10}
+mvStats=(function(s0){return function(){const ST=s0.apply(this,arguments),b=mvLampAtt();if(!b)return ST;const a0=ST.att;ST.att=a0+b;ST.moyH=ST.moyH*(1+ST.att/100)/(1+a0/100);
  const pc=ST.passants||0,hc=Math.max(0,ST.clients-pc),rec=Math.round(pc*mvPassM(ST.n)+hc*ST.moyH);return Object.assign(ST,{recette:rec,moy:ST.clients?rec/ST.clients:0})}})(mvStats);
-{const t0=window.mvTap;window.mvTap=function(t,k){if(t!=='lamp')return t0.apply(this,arguments);if(!document.getElementById('mv'))return;MVpop={t:'lamp'};MVbar=0;MVtab='';mvPanel()}}
+{const t0=window.mvTap;window.mvTap=function(t,k){if(t!=='lamp')return t0.apply(this,arguments);if(!document.getElementById('mv'))return;MVpop={t:'lamp',k};MVbar=0;MVtab='';mvPanel()}}
 function mvLampPop(){const m=document.getElementById('mv');if(!m||!MVpop||MVpop.t!=='lamp')return;let pp=m.querySelector('#mvpop');if(!pp){pp=document.createElement('div');pp.id='mvpop';m.appendChild(pp)}
- const n=mvLampN(),L=MV_LAMP[n-1],nx=MV_LAMP[n],nb=mvLampNb(),pr=nx?nx[1]*nb:0;
- pp.innerHTML=`<button type="button" class="mvx" data-mvpopx aria-label="Fermer">✕</button><div class="mvmini">${MVI_LAMP}<div><b>${L[0]}</b><p>Niveau ${n} / 3 · ${nb} lampadaires${L[2]?` · <i>${MVI_A}+${L[2]} %</i>`:''}</p></div></div>`+
- (nx?`<div class="mvup2">→ <span><b>${nx[0]}</b> ${MVI_A}+${nx[2]} % d'attrait (${mvFmt(nx[1])} par lampadaire)</span></div><div class="mvbtn"><button type="button" class="mvgo" data-mvlampup ${MVS.e>=pr?'':'disabled'}>${MVS.e>=pr?'Améliorer · '+mvFmt(pr):'Il manque '+mvFmt(pr-MVS.e)}</button></div>`:'<p class="mvdim">Niveau maximum.</p>')}
+ const id=MVpop.k,n=mvLampN(id),L=MV_LAMP[n-1],nx=MV_LAMP[n],pr=nx?nx[1]:0;
+ pp.innerHTML=`<button type="button" class="mvx" data-mvpopx aria-label="Fermer">✕</button><div class="mvmini">${MVI_LAMP}<div><b>${L[0]}</b><p>Niveau ${n} / 3${L[2]?` · <i>${MVI_A}+${String(L[2]).replace('.',',')} %</i>`:''}</p></div></div>`+
+ (nx?`<div class="mvup2">→ <span><b>${nx[0]}</b> ${MVI_A}+${String(nx[2]).replace('.',',')} % d'attrait</span></div><div class="mvbtn"><button type="button" class="mvgo" data-mvlampup ${MVS.e>=pr?'':'disabled'}>${MVS.e>=pr?'Améliorer · '+mvFmt(pr):'Il manque '+mvFmt(pr-MVS.e)}</button></div>`:'<p class="mvdim">Niveau maximum.</p>')}
 {const p0=mvPanel;mvPanel=function(){const B=MVpop&&MVpop.t==='lamp'?MVpop:null;if(B)MVpop=null;const r=p0.apply(this,arguments);if(B){MVpop=B;mvLampPop()}return r}}
-document.addEventListener('click',e=>{const b=e.target.closest('#mv [data-mvlampup]');if(!b)return;e.stopPropagation();const n=mvLampN(),nx=MV_LAMP[n];if(!nx)return;const pr=nx[1]*mvLampNb();if(MVS.e<pr)return;
- MVS.e-=pr;MVS.lampN=n+1;MVS.ver=(MVS.ver||0)+1;mvSave();try{MV3D.refresh(true)}catch(x){}mvPanel()},true);
+document.addEventListener('click',e=>{const b=e.target.closest('#mv [data-mvlampup]');if(!b||!MVpop||MVpop.t!=='lamp')return;e.stopPropagation();const id=MVpop.k,n=mvLampN(id),nx=MV_LAMP[n];if(!nx||MVS.e<nx[1])return;
+ MVS.e-=nx[1];MVS.lampL=MVS.lampL||{};MVS.lampL[id]=n+1;MVS.ver=(MVS.ver||0)+1;mvSave();try{MV3D.refresh(true)}catch(x){}mvPanel()},true);
 /* ===== BORD DE L'EAU (son ask 10:09) : pilotis plus cher ; tout ce qui ne se pose qu'au bord de l'eau est visible mais cadenassé tant qu'on n'a pas de terrain adapté, avec l'explication ===== */
 MV_REAL.e=2.5e6;if(MV_ITEM.e)MV_ITEM.e[1]=2.5e6;try{MV_LAD.sort((a,b)=>(MV_ITEM[a]?MV_ITEM[a][1]:0)-(MV_ITEM[b]?MV_ITEM[b][1]:0))}catch(e){}
 mvLad=function(){return MV_LAD.filter(c=>!'YG'.includes(c))};

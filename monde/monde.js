@@ -309,10 +309,10 @@ function build(){const E=mvE(),own=E.own;
   if((b==='B'||b==='A')&&!lk)for(let n=0;n<3;n++){const x=x0+1+rnd(pi,n)*6,z=z0+1+rnd(n,pj)*6,h=H(x,z);if(h>.05){const p=palm(x,z);p.position.y=h;world.add(p)}}
   /* ville voisine grisée retirée (2026-12-14) : il veut un départ vide */
   if(road){RR.push([pi,pj]);
-   for(const [lx,lz] of [[0,0],[7,0],[0,7],[7,7]]){const x=x0+lx+.5+(lx?-.62:.62),z=z0+lz+.5+(lz?-.62:.62);const LV=Math.min(3,Math.max(1,(MVS.lampN||1))),sf=LV===1?'':LV;put('lampP'+sf,x,z,0,1,RY(x,z));put('lampT'+sf,x,z,LV===2?Math.PI/4:0,1,RY(x,z));
+   for(const [lx,lz] of [[0,0],[7,0],[0,7],[7,7]]){const x=x0+lx+.5+(lx?-.62:.62),z=z0+lz+.5+(lz?-.62:.62),lid=key+'|'+(lx?1:0)+(lz?2:0);const LV=Math.min(3,Math.max(1,((MVS.lampL||{})[lid]||1))),sf=LV===1?'':LV;put('lampP'+sf,x,z,0,1,RY(x,z));put('lampT'+sf,x,z,LV===2?Math.PI/4:0,1,RY(x,z));
      if(LV===2){for(const s of [-1,1])glows.push([x+s*.23*Math.cos(Math.PI/4),RY(x,z)+1.27,z-s*.23*Math.sin(Math.PI/4),0xffe2a0,.9])}else glows.push([x,RY(x,z)+(LV===3?1.44:1.16),z,LV===3?0xffc860:0xffd690,LV===3?1.1:.8]);
-     {const hb=new THREE.Mesh(new THREE.BoxGeometry(.7,1.9,.7),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));hb.position.set(x,RY(x,z)+.9,z);hb.userData.tap={t:'lamp',k:null};world.add(hb);taps.push(hb)}}
-   if(cars.length<30&&rnd(pi,pj,3)<.6)cars.push(...[0].map(n=>({x0,z0,W:isRoad(pi-1,pj),Nn:isRoad(pi,pj-1),t:rnd(pi,pj,n)*28,v:1.3+rnd(n,pi)*.8,c:[0xd94f3d,0xf2f2f2,0x2f6fb3,0xf2b84b,0x2b2f36][Math.floor(rnd(pj,n)*5)],dir:n?1:-1})))}
+     {const hb=new THREE.Mesh(new THREE.BoxGeometry(.7,1.9,.7),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));hb.position.set(x,RY(x,z)+.9,z);hb.userData.tap={t:'lamp',k:lid};world.add(hb);taps.push(hb)}}
+   if(false)cars.push(...[0].map(n=>({x0,z0,W:isRoad(pi-1,pj),Nn:isRoad(pi,pj-1),t:rnd(pi,pj,n)*28,v:1.3+rnd(n,pi)*.8,c:[0xd94f3d,0xf2f2f2,0x2f6fb3,0xf2b84b,0x2b2f36][Math.floor(rnd(pj,n)*5)],dir:n?1:-1})))}
   for(let k=0;k<9;k++){const c=window.mvEqVis&&lots[k]?mvEqVis(lots[k]):lots[k];if(!c)continue;const big=BIGC.includes(c),[cx,cz,face0]=lotPos(key,k,road),face=face0+((MVS.rot||{})[key+'|'+k]||0)*Math.PI/2,y=big?Math.max(.2,H(cx,cz)):H(cx,cz),v=Math.floor(rnd(cx,cz)*100),kk=kKey(c,v);
    if(kk){put(kk[0],cx,cz,face,kk[1],y);if(c==='b')put('ind/chimney-large',cx+.6,cz-.6,0,1.2,y);
     if((c==='h'||c==='v')&&!road){const fx=Math.sin(face),fz=Math.cos(face),sx=Math.cos(face),sz=-Math.sin(face);
@@ -353,9 +353,9 @@ function build(){const E=mvE(),own=E.own;
    if(!prev.has(k1))return null;const out=[];for(let k=k1;k;k=prev.get(k))out.unshift(k.split(',').map(Number));return out};
   const route=(A,B)=>{const P=path(A.rc,B.rc);if(!P)return null;const pts=P.map(c=>cw(c[0],c[1])),o=[];for(let i=0;i<pts.length;i++){const p0=pts[Math.max(0,i-1)],p1=pts[Math.min(pts.length-1,i+1)];let dx=p1[0]-p0[0],dz=p1[1]-p0[1];const l=Math.hypot(dx,dz)||1;o.push([pts[i][0]-dz/l*.36,pts[i][1]+dx/l*.36])}return [A.door,...o,B.door]};
   const casD=dests.filter(d=>d.cas),othD=dests.filter(d=>!d.cas);
-  if(homes.length&&dests.length)for(let q=0;q<Math.min(12,homes.length);q++){const h=homes[q%homes.length],o=G.perso(Math.floor(rnd(q,7,3)*1000));o.traverse(m=>{if(m.isMesh)m.castShadow=true});o.visible=false;world.add(o);
+  if(false)for(let q=0;q<Math.min(12,homes.length);q++){const h=homes[q%homes.length],o=G.perso(Math.floor(rnd(q,7,3)*1000));o.traverse(m=>{if(m.isMesh)m.castShadow=true});o.visible=false;world.add(o);
    walkers.push({o,h,st:'in',w:rnd(q,5)*60,pts:null,i:0,u:0,v:.7+rnd(q,9)*.35,pick:()=>{const L=casD.length&&(!othD.length||Math.random()<.5)?casD:othD;return L[Math.floor(Math.random()*L.length)]},route})}}
- if(!walkers.length){let cnt=0;for(const key of own){if(cnt>=40)break;const L=E.lots[key]||[],busy=L.filter(Boolean).length,b=bio(...key.split(',').map(Number));if(busy<2||'NMGI'.includes(b))continue;
+ if(false){let cnt=0;for(const key of own){if(cnt>=40)break;const L=E.lots[key]||[],busy=L.filter(Boolean).length,b=bio(...key.split(',').map(Number));if(busy<2||'NMGI'.includes(b))continue;
    const [pi,pj]=key.split(',').map(Number),nb='CVH'.includes(b)?2:1;for(let q=0;q<nb&&cnt<40;q++){const o=G.perso(Math.floor(rnd(pi,pj,q+11)*1000));o.traverse(m=>{if(m.isMesh)m.castShadow=true});world.add(o);const mx={update:d=>o.userData.marche(d)};mx.update(rnd(pi,pj,q)*2);
     gens.push({o,mx,x0:-HALF+pi*8,z0:-HALF+pj*8,s:rnd(pj,pi,q)*25.2,v:(.55+rnd(q,pi,pj)*.3)*(q%2?1:-1)});cnt++}}}
  for(let n=0;n<Math.min(E.yachts,30);n++){const g=G.yacht();world.add(g);boats.push({g,lane:n%3,p:rnd(n,7)*100,v:(1+rnd(n,3))*(n%2?1:-1)})}
