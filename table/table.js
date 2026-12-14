@@ -2076,6 +2076,9 @@ MV_EQ.w[1].splice(0,MV_EQ.w[1].length,['Groupe électrogène',30000,'ε'],['Éol
 if(MV_ITEM.z)MV_ITEM.z=['Parc solaire',3e7];if(MV_ITEM.q)MV_ITEM.q[1]=1e9;
 try{MV_ETAP.forEach(e=>{const E=MV_EQ[e[1]],L=E&&E[1][(e[3]||1)-1];if(L)e[2]=L[0]+' (niveau '+(e[3]||1)+')'})}catch(e){}
 try{mvEqSync()}catch(e){}
+/* groupe électrogène offert au départ (son ask 10:27), posé au fond du 2e terrain */
+function mvGeGift(){if(MVS.ge1||!MVS.own||!MVS.own.length||!Object.keys(MVS.lots||{}).length)return;MVS.ge1=1;try{if(!Object.values(MVS.lots).some(L=>L.includes('w'))){const P=mvPlaces('w',false);const p=P[P.length-1];if(p){mvPoser('w',p);MVS.cnt.w=(MVS.cnt.w||0)+1;MVS.eq=MVS.eq||{};MVS.eq.w=1;MVS.ver=(MVS.ver||0)+1;try{MVS.v=mvValeur()}catch(e){}}}}catch(e){}mvSave();try{window.MV3D&&MV3D.refresh(true)}catch(e){}}
+mvGeGift();{const li4=mvLibreInit;mvLibreInit=function(){const r=li4.apply(this,arguments);mvGeGift();return r}}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
