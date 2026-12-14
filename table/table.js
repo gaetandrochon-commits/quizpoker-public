@@ -1740,6 +1740,12 @@ function rgCibHtml(){const L=rgCibs(),F=[...new Set(Object.values(RGSP).map(v=>v
   let P=`<div class="rgcibp"><select data-rgsel="s">${grp('3-way')+grp('HU')}</select><select data-rgsel="b">${deps.map(d=>`<option value="${d}"${d===dp?' selected':''}>${d} BB</option>`).join('')}</select><button class="tchipf${on?' on':''}" data-rgcib="${cur}">${RGI_COEUR(on)}${on?'Ciblée':'Cibler'}</button></div>`;
   if(L.length)P+=`<div class="rgcibl">${L.map(id=>{const e=rgCibEtat(id);return`<button class="tchipf on rgcibc" data-rgcib="${id}">${rgNomId(id)}<span class="rgcibs">${e.due?(e.today?e.today+'/'+RGCQ:'à faire'):'fait'}</span><i>×</i></button>`}).join('')}</div>`;const i0=r.indexOf('<div class="tfil rgfil">'),i1=i0<0?-1:r.indexOf('</div>',i0);r=i1<0?P+r:r.slice(0,i1+6)+P+r.slice(i1+6)}
  return r}}
+/* barre compacte (son ask 19:05 : le filtre ne doit pas faire descendre le jeu) : ♥ et entonnoir remontés sur la ligne Préflop | Postflop, plus de ligne d'info */
+{const t0=rTable;rTable=function(){let h=t0.apply(this,arguments);if(RGmode!=='ranges'||typeof h!=='string'||RGF.open)return h;
+ const m=h.match(/<div class="tfil rgfil">([\s\S]*?)<\/div>/);if(!m)return h;h=h.replace(m[0],'');
+ const nB=new Set(rgIds().map(id=>id.match(/\d+$/)[0])).size,nf=(RGF.s.length&&RGF.s.length<Object.keys(RGSP).length)||(RGF.b.length&&RGF.b.length<nB),L=rgCibs().length;
+ const btn=`<span class="rgtopb"><button class="tchipf tfbtn rgcibb${RGcui.open?' on':''}" data-rgco aria-label="Ranges ciblées">${RGI_COEUR(L>0)}${L||''}</button><button class="tchipf tfbtn rgfob${nf?' on':''}" data-rg="fo" aria-label="Filtres">${TBI_FIL}${nf?'<b>Filtré</b>':''}</button></span>`;
+ return h.replace(/(<div class="trues tbpf">[\s\S]*?)(<\/div>)/,`$1${btn}$2`)}}
 document.addEventListener('click',ev=>{const c=ev.target.closest('[data-rgco]');if(!c)return;ev.stopPropagation();ev.preventDefault();RGcui.open=!RGcui.open;if(RGcui.open&&RGF.open){RGF.open=false}rgR()},true);
 document.addEventListener('change',ev=>{const c=ev.target.closest('[data-rgsel]');if(!c)return;if(c.dataset.rgsel==='s'){RGcui.s=c.value;RGcui.b=null}else RGcui.b=c.value;rgR()},true);
 {const r0=rRangesHand;rRangesHand=function(){let h=r0.apply(this,arguments);const d=RGd;if(!d||typeof h!=='string')return h;const on=!!(RGM.cib&&RGM.cib[d.id]);
@@ -1757,6 +1763,7 @@ document.addEventListener('click',ev=>{const c=ev.target.closest('[data-rgcib],[
 #app .rgcibb{flex:none;display:inline-flex;align-items:center;gap:3px}#app .rgcibb svg{width:13px;height:13px;margin:0}#app .rgfil .tfbtn{flex:none;white-space:nowrap}#app .tfil.rgfil{flex-wrap:nowrap;align-items:center}
 #app .rgcibp{display:flex;gap:6px;align-items:center;margin:0 0 6px}#app .rgcibp select{flex:1;min-width:0;font:inherit;font-size:12px;padding:4px 6px;border-radius:99px;border:1px solid var(--line,rgba(127,127,127,.35));background:var(--card);color:var(--ink)}#app .rgcibp select[data-rgsel="b"]{flex:0 0 74px}#app .rgcibp .tchipf{flex:none;display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 #app .rgcibl{display:flex;gap:5px;overflow-x:auto;white-space:nowrap;margin:0 0 8px;padding-bottom:2px;scrollbar-width:none}#app .rgcibl::-webkit-scrollbar{display:none}#app .rgcibl .tchipf{flex:none}
+#app .trues.tbpf{display:flex;align-items:center}#app .rgtopb{margin-left:auto;display:flex;gap:6px}#app .rgtopb .tchipf{margin:0;display:inline-flex;align-items:center;gap:3px;padding:4px 9px}#app .rgfob svg{margin:0!important}#app .rgcibp{margin-top:2px}
 #app .rgcibtag{font-size:10.5px;font-weight:700;color:#e0577f;border:1px solid #e0577f;border-radius:99px;padding:1px 7px}`;document.head.appendChild(st)}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
