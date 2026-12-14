@@ -2212,6 +2212,16 @@ const MV_LAGON={k:'8,12',n:12};window.MV_LAGON=MV_LAGON;window.MV_PILS=null;
 const mvMouille=(k,l)=>{try{return!k.startsWith('~')&&l>=0&&window.MV3D&&MV3D.lotH&&MV3D.lotH(k,l)<.06}catch(e){return false}};
 {const pl4=mvPlaces;mvPlaces=function(c,o){return pl4.apply(this,arguments).filter(p=>p.occ||!mvMouille(p.k,p.l))}}
 {const L4=mvLuca;mvLuca=function(){const L=L4.apply(this,arguments);for(const k in L.lots){const [i,j]=k.split(',').map(Number);if(!k.startsWith('~')&&mvReserve(i,j)){delete L.lots[k];L.own=L.own.filter(x=>x!==k);continue}if(!k.startsWith('~'))L.lots[k]=L.lots[k].map((c,l)=>c&&mvMouille(k,l)?'':c)}L.cnt=mvCntDe(L.lots);return L}}
+/* ===== ZONAGE v2 (son ask 11:57) : plus de tours au CENTRE (tout terrain à ≤ 3 cases du casino, sauf plage) ; villas avec piscine seulement sur les terrains vallonnés des extrémités (> 3 cases, désert, canyon, dunes, forêt, jungle, lac, campagne) ; rien de tout ça sur le sable ===== */
+const MV_TOURS='Sψωioι'+'P',mvDistCas=k=>{const [i,j]=k.split(',').map(Number),[ci,cj]=mvCasK().split(',').map(Number);return Math.max(Math.abs(i-ci),Math.abs(j-cj))};
+for(const c of MV_TOURS)if(MV_OK[c])'CVHPFLDKEJ'.split('').forEach(b=>MV_OK[c].add(b));
+if(MV_OK['κ'])MV_OK['κ']=new Set('PFLDKEJ'.split(''));
+function mvZoneOk(c,k){if(k.startsWith('~'))return true;const [i,j]=k.split(',').map(Number),b=mvBio(i,j),d=mvDistCas(k);
+ if(MV_TOURS.includes(c)){if(b==='B')return false;if('Sψω'.includes(c))return'CVH'.includes(b)||d<=3;return'CVHPL'.includes(b)||d<=3}
+ if(c==='κ')return b!=='B'&&d>3;return true}
+{const pl5=mvPlaces;mvPlaces=function(c,o){return pl5.apply(this,arguments).filter(p=>mvZoneOk(c,p.k))}}
+{const L5=mvLuca;mvLuca=function(){const L=L5.apply(this,arguments),ck=mvCasK();for(const k in L.lots){if(k===ck||k.startsWith('~'))continue;const [i,j]=k.split(',').map(Number),b=mvBio(i,j),d=mvDistCas(k);
+ L.lots[k]=L.lots[k].map((c,l)=>{if(!c)return c;const r=mvRnd(i,j,l+11);if(b==='B')return'';if('CVH'.includes(b)||d<=3)return'S';return r<.45?'κ':r<.75?'M':'v'})}L.cnt=mvCntDe(L.lots);return L}}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
