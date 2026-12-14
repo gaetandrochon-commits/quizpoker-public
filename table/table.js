@@ -1907,6 +1907,15 @@ Object.assign(MV_ITEM,{'ϐ':['Allée éclairée',120000],'ϑ':['Promenade lumine
 for(const c of 'ϐϑ')MV_OK[c]=new Set('VPFCBHLMDKNAIEJG');
 {const c2=mvCatOf;mvCatOf=function(c){return 'ϐϑ'.includes(c)?'x':c2(c)}}
 {const st=document.createElement('style');st.textContent=`#mvpop .mvthl{display:none!important}`;document.head.appendChild(st)}
+/* ===== TERRAIN DU CASINO RÉSERVÉ + 2 TERRAINS AU DÉPART (son ask 2026-12-14 04:25) ===== */
+{const pl0=mvPlaces;mvPlaces=function(c,o){const R=pl0(c,o);if(/\d|K/.test(c))return R;const ck=mvCasK();return R.filter(p=>p.k!==ck)}}
+function mvCasRes(){if(MVS.casres||!MVS.own||!MVS.own.length)return;try{const ck=mvCasK(),L=MVS.lots[ck]||(MVS.lots[ck]=new Array(9).fill(''));let rb=0;
+ if(MVS.own.length<2){const a=mvAchetables()[0];if(a){MVS.own.push(a.k);MVS.lots[a.k]=new Array(9).fill('');MVS.cadeau=1}}
+ const cas=L.find(x=>/\d|K/.test(x||''))||'1';const autres=L.map((x,l)=>({x,l})).filter(o=>o.x&&!/\d|K/.test(o.x));L.fill('');L[4]=cas;
+ for(const {x,l} of autres){const p=mvPlaces(x,false)[0];if(p){const L2=MVS.lots[p.k];if(MV_GROS.includes(x)){L2.fill('');L2[4]=x}else L2[p.l]=x;const r=(MVS.rot||{})[ck+'|'+l];if(r){MVS.rot[p.k+'|'+(MV_GROS.includes(x)?4:p.l)]=r}}else rb+=MV_ITEM[x]?MV_ITEM[x][1]:0}
+ if(MVS.rot)for(const k in MVS.rot)if(k.startsWith(ck+'|'))delete MVS.rot[k];
+ MVS.e+=rb;if(rb)MVS.eqmsg=(MVS.eqmsg?MVS.eqmsg+' · ':'')+'Le casino a maintenant son terrain : bâtiments sans place remboursés +'+mvFmt(rb);MVS.casres=1;MVS.ver=(MVS.ver||0)+1;mvSave()}catch(e){console.error(e)}}
+{const li2=mvLibreInit;mvLibreInit=function(){const r=li2.apply(this,arguments);try{mvCasInit()}catch(e){}mvCasRes();return r}}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
