@@ -547,10 +547,10 @@ function rTableStats(){
   if(!TBR){if(!tbLoaded)tbLoad().then(()=>{if(TBR&&view==='stats')render()});return''}
   TBA=tbAgg();const ST=TBA.st;
   const L=TBR.spots.map(s=>{const x=ST[s.id]||{ok:0,ko:0},n=x.ok+x.ko;return{s,n,p:n?Math.round(x.ok/n*100):null}}).filter(x=>x.n);
-  if(!L.length)return`<div class="card"><h2>Table</h2><p class="muted" style="margin:6px 0 0">Aucune main sur cette période.</p>${tbCourbe('t',TB.jr,'mains')}</div>`;
+  if(!L.length)return`<div class="card"><h2>Post-flop</h2><p class="muted" style="margin:6px 0 0">Aucune main sur cette période.</p>${tbCourbe('t',TB.jr,'mains')}</div>`;
   const n=L.reduce((a,x)=>a+x.n,0),ok=L.reduce((a,x)=>a+(ST[x.s.id].ok),0);
   const weak=L.filter(x=>x.p<90);
-  return`<div class="card"><h2>Table</h2>${window.SGC?'':`<div class="grid" style="margin-top:12px">
+  return`<div class="card"><h2>Post-flop</h2>${window.SGC?'':`<div class="grid" style="margin-top:12px">
   <div><div class="big">${Math.round(ok/n*100)}%</div><span class="muted">réussite</span></div>
   <div><div class="big">${n}</div><span class="muted">mains jouées</span></div>
   <div><div class="big" style="color:${weak.length?'var(--ko)':'var(--ok)'}">${weak.length}</div><span class="muted">spot${weak.length>1?'s':''} à travailler</span></div></div>`}${tbCourbe('t',TB.jr,'mains')}
@@ -1020,7 +1020,7 @@ function pcReste(){const last=PCH.length?PCH[PCH.length-1].fin:0;return last+360
 const pcHm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 function pcInfo(){const n=pcJour(),r=pcReste();return`<div class="pcinfo"><span class="${n>=PCOBJ?'ok':''}">Aujourd'hui <b>${n}/${PCOBJ}</b>${n>=PCOBJ?' ✓':''}</span><span>${r>0?`Prochain à <b>${pcHm(Date.now()+r)}</b> (${Math.ceil(r/60e3)} min)`:'<b>C\'est l\'heure !</b>'}</span></div>`}
 /* Stats des parcours (son ask 2026-12-13) : carte en haut de l'onglet Stats, % de bonnes réponses par catégorie et par jour + nb de parcours / objectif. */
-const PCC=[['pre','Préflop','var(--gold)'],['tb','Table','#e0577f']];
+const PCC=[['pre','Préflop','var(--gold)'],['tb','Post-flop','#e0577f']];
 function pcJours(nj){const out=[];for(let i=nj-1;i>=0;i--){const a=new Date();a.setHours(0,0,0,0);a.setDate(a.getDate()-i);const b=+a+864e5,L=PCH.filter(p=>p.fin>=+a&&p.fin<b),o={d:a,n:L.length};
   PCC.forEach(([k])=>{const n=L.reduce((s,p)=>s+(p[k]?p[k].n:0),0),ok=L.reduce((s,p)=>s+(p[k]?p[k].ok:0),0);o[k]=n?Math.round(ok/n*100):null;o[k+'n']=n});out.push(o)}return out}
 function pcStats(){const J=pcJours(14),W=320,H=162,l=26,r=8,t=8,b=34,iw=W-l-r,ih=H-t-b,x=i=>l+iw*(i+.5)/J.length,y=v=>t+ih*(1-v/100),mx=Math.max(PCOBJ,...J.map(j=>j.n));
@@ -1049,7 +1049,7 @@ function pcBar(){const app=document.getElementById('app');if(!app)return;try{flR
   if(view==='today'&&(!sess||sess.over))[...app.children].forEach(c=>{if(c.id!=='pcgo'&&c.style.display!=='none')c.style.display='none'});return}
  document.getElementById('pcgo')?.remove();
  const st=(k,lab,x,tot)=>`<span class="${PC.step===k?'on':x>=tot?'ok':''}">${lab} ${x}/${tot}</span>`;
- const h=`<b data-pc="resume" style="cursor:pointer">Parcours ▸</b>${st('quiz','Quiz',PC.q.n,1)}${st('pre','Préflop',PC.pre.n,PC.pre.max)}${st('table','Table',PC.tb.n,PC.tb.max)}<button data-pc="stop" aria-label="Arrêter">✕</button>`;
+ const h=`<b data-pc="resume" style="cursor:pointer">Parcours ▸</b>${st('quiz','Quiz',PC.q.n,1)}${st('pre','Préflop',PC.pre.n,PC.pre.max)}${st('table','Post-flop',PC.tb.n,PC.tb.max)}<button data-pc="stop" aria-label="Arrêter">✕</button>`;
  if(!b){b=document.createElement('div');b.id='pcbar';app.prepend(b)}else if(app.firstChild!==b)app.prepend(b);if(b.innerHTML!==h)b.innerHTML=h;
  // onglet Série pendant un parcours : pas de série manuelle, seulement « Reprendre le parcours »
  if(view==='today'&&(!sess||sess.over)){if(!document.getElementById('pcres')){const g=document.createElement('div');g.id='pcres';g.className='card';
@@ -1563,11 +1563,13 @@ document.addEventListener('click',e=>{if(!e.target.closest('#mv'))return;if(e.ta
 /* MENU : Parcours · Entraînement · Stats · Cours (son ask 2026-12-14 03:00). Préflop = 1re « rue » de l'Entraînement (bascule binaire préflop / table). L'onglet Préflop reste dans le DOM (masqué) pour le parcours et « Travailler ». */
 var TBlast=localStorage.getItem('quizpoker.tbmode')||'table';
 function navLbl(sel,txt){const b=document.querySelector('nav '+sel);if(!b)return;const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);let t,last=null;while(t=w.nextNode())if(t.textContent.trim())last=t;if(last&&last.textContent!==txt)last.textContent=txt}
-function navFix(){const n=document.querySelector('nav');if(!n)return;navLbl('[data-tab="today"]','Parcours');navLbl('[data-tab="table"]:not([data-rgnav])','Entraînement');
+function navFix(){const n=document.querySelector('nav');if(!n)return;navLbl('[data-tab="today"]','Travailler');navLbl('[data-tab="table"]:not([data-rgnav])','Entraînement');
  const want=['[data-tab="today"]','[data-tab="table"]:not([data-rgnav])','[data-tab="stats"]','[data-tab="list"]'];const cur=[...n.querySelectorAll('button')].filter(b=>getComputedStyle(b).display!=='none');
  if(want.some((q,i)=>cur[i]!==n.querySelector('button'+q)))want.forEach(q=>{const b=n.querySelector('button'+q);if(b)n.appendChild(b)});
  const t=n.querySelector('[data-tab="table"]:not([data-rgnav])');if(t&&typeof view!=='undefined'){t.classList.toggle('on',view==='table');if(view==='table')t.setAttribute('aria-current','page')}}
 setInterval(navFix,700);navFix();
+// le premier affichage a lieu avant ce bloc : on réaffiche pour que la puce Préflop soit là dès le chargement
+if(typeof view!=='undefined'&&view==='table')setTimeout(()=>{try{rgR()}catch(e){}},0);
 {const g0=rgNav;rgNav=function(){g0.apply(this,arguments);requestAnimationFrame(()=>requestAnimationFrame(navFix))}}
 // clic à la main sur l'onglet Entraînement : on revient au dernier mode choisi (préflop ou table), pas toujours la table
 document.addEventListener('click',ev=>{const b=ev.target.closest('nav [data-tab="table"]');if(!b)return;if(b.dataset.rgnav){TBlast='ranges';return}if(ev.isTrusted&&TBlast==='ranges'){RGmode='ranges';try{localStorage.setItem('quizpoker.tbmode','ranges')}catch(e){}}else TBlast='table'},true);
@@ -1627,7 +1629,7 @@ function sgQuiz(){const d0=tbDeb(tbPer()),H=S.hist.filter(h=>h.d>=d0),n=H.reduce
   const ths=Object.keys(th).filter(t=>th[t].n).map(t=>({t,ok:th[t].ok,n:th[t].n,p:sgPct(th[t].ok,th[t].n)})).sort((a,b)=>{const o=S.tagOrder||[],x=o.indexOf(a.t),y=o.indexOf(b.t);return(x<0?999:x)-(y<0?999:y)});
   return{n,ok,p:sgPct(ok,n),ths,weak:ths.filter(x=>x.p<90)}}
 function sgTable(){if(!TBR)return{n:0,p:null,weak:[]};const A=tbAgg().st;let n=0,ok=0;const weak=[];TBR.spots.forEach(s=>{const x=A[s.id];if(!x)return;const m=x.ok+x.ko;n+=m;ok+=x.ok;if(m&&x.ok/m<.9)weak.push(s.id)});return{n,p:sgPct(ok,n),weak}}
-const SG_G=[['pre','Préflop','mains'],['table','Table','mains']]; // Quiz retiré des stats (son choix 2026-12-13)
+const SG_G=[['pre','Préflop','mains'],['table','Post-flop','mains']]; // Quiz retiré des stats (son choix 2026-12-13)
 function rPreStats(P){const nb=k=>k.match(/\d+$/)[0];
   if(!P.n)return`<div class="card"><h2>Préflop</h2><p class="muted" style="margin:6px 0 0">Aucune main préflop sur cette période.</p></div>`;
   const bases=Object.keys(RGSP).filter(b=>P.base[b]);
