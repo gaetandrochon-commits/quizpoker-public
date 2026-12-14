@@ -2009,21 +2009,6 @@ try{MV_LAD.sort((a,b)=>(MV_ITEM[a]?MV_ITEM[a][1]:0)-(MV_ITEM[b]?MV_ITEM[b][1]:0)
 /* joueurs de passage : mise par niveau, pour que chaque agrandissement fasse vraiment monter la recette (N2 ≈ 5 000 €/jour avec 10 sessions) */
 const MV_PASSM=[20,40,50,55,60,70,75,100,100,100];
 mvPassM=function(n){return MV_PASSM[Math.min(9,Math.max(0,(n||1)-1))]};
-/* ===== PRIX RÉELS v2 (son ask 10:03 : « une éolienne c'est 5 M mini ») : prix de la vraie vie partout ; les niveaux 1 des équipements sont les petites versions réelles (petite éolienne, petite ferme…) ===== */
-Object.assign(MV_REAL,{t:150,y:3000,c:25000,θ:180000,a:120000,h:350000,k:500000,e:600000,v:1.5e6,κ:3e6,ι:3e6,o:1e7,M:8e6,i:2.5e7,P:6e7,S:3e8,ψ:5e8,ω:8e8,
- p:300,β:8000,ϐ:150000,ϑ:800000,α:60000,δ:250000,γ:150000,r:100000,l:300000,s:250000,G:80000,x:1e6,L:3e6,j:500000,d:1e6,D:2e6,φ:5e6,F:6e6,χ:1.2e7,Y:3e7,I:1e7,R:2.5e7,n:3e7,E:4e7,O:5e7,B:8e7,H:1.5e8,τ:1e8,W:1.5e8,Q:2.5e8,X:4e8,Z:6e8,U:1e9,J:2e9,T:3e9,b:3e8,
- w:25000,z:5e6,q:8e8,f:250000,g:3e6,A:150000,m:3e6,μ:1.5e8,C:3e6,λ:2.5e7,ν:3e8,ζ:2e6,ξ:1e7,ο:4e7,N:400000,π:400000,ϰ:1.5e8,ρ:5e8,u:2e7,V:3e6,σ:6e7,η:5e7});
-{const NOM={w:'Petite éolienne',z:'Parc éolien',q:'Centrale électrique',f:'Petite ferme',g:'Serres'};
- for(const c in NOM)if(MV_ITEM[c])MV_ITEM[c][0]=NOM[c];
- for(const b in MV_EQ)MV_EQ[b][1].forEach(L=>{if(NOM[L[2]])L[0]=NOM[L[2]]});}
-for(const c in MV_REAL)if(MV_ITEM[c])MV_ITEM[c][1]=MV_REAL[c];
-for(const b in MV_EQ)MV_EQ[b][1].forEach(L=>{if(MV_REAL[L[2]])L[1]=MV_REAL[L[2]]});
-try{MV_ETAP.forEach(e=>{const E=MV_EQ[e[1]],L=E&&E[1][(e[3]||1)-1];if(L)e[2]=L[0]+' (niveau '+(e[3]||1)+')'})}catch(e){}
-try{mvEqSync()}catch(e){}
-try{MV_LAD.sort((a,b)=>(MV_ITEM[a]?MV_ITEM[a][1]:0)-(MV_ITEM[b]?MV_ITEM[b][1]:0))}catch(e){}
-/* avec des logements au prix réel, chaque habitant vient jouer à chaque session (avant : 30 %) */
-mvStats=(function(s0){return function(){const ST=s0.apply(this,arguments),pc=ST.passants||0,hp0=ST.pot-pc,hp=Math.round(hp0/MV_VISIT),hc=Math.min(ST.places-pc,hp);
- const rec=Math.round(pc*mvPassM(ST.n)+hc*ST.moyH),cl=pc+hc;return Object.assign(ST,{pot:hp+pc,clients:cl,moy:cl?rec/cl:0,recette:rec,plein:hp+pc>ST.places})}})(mvStats);
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
