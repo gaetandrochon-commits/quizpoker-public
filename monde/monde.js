@@ -349,8 +349,8 @@ function build(){const E=mvE(),own=E.own;
    if(!prev.has(k1))return null;const out=[];for(let k=k1;k;k=prev.get(k))out.unshift(k.split(',').map(Number));return out};
   const route=(A,B)=>{const P=path(A.rc,B.rc);if(!P)return null;const pts=P.map(c=>cw(c[0],c[1])),o=[];for(let i=0;i<pts.length;i++){const p0=pts[Math.max(0,i-1)],p1=pts[Math.min(pts.length-1,i+1)];let dx=p1[0]-p0[0],dz=p1[1]-p0[1];const l=Math.hypot(dx,dz)||1;o.push([pts[i][0]-dz/l*.36,pts[i][1]+dx/l*.36])}return [A.door,...o,B.door]};
   const casD=dests.filter(d=>d.cas),othD=dests.filter(d=>!d.cas);
-  if(homes.length&&dests.length)for(let q=0;q<Math.min(30,homes.length*2);q++){const h=homes[q%homes.length],o=G.perso(Math.floor(rnd(q,7,3)*1000));o.traverse(m=>{if(m.isMesh)m.castShadow=true});o.visible=false;world.add(o);
-   walkers.push({o,h,st:'in',w:rnd(q,5)*12,pts:null,i:0,u:0,v:.7+rnd(q,9)*.35,pick:()=>{const L=casD.length&&(!othD.length||Math.random()<.5)?casD:othD;return L[Math.floor(Math.random()*L.length)]},route})}}
+  if(homes.length&&dests.length)for(let q=0;q<Math.min(12,homes.length);q++){const h=homes[q%homes.length],o=G.perso(Math.floor(rnd(q,7,3)*1000));o.traverse(m=>{if(m.isMesh)m.castShadow=true});o.visible=false;world.add(o);
+   walkers.push({o,h,st:'in',w:rnd(q,5)*90,pts:null,i:0,u:0,v:.7+rnd(q,9)*.35,pick:()=>{const L=casD.length&&(!othD.length||Math.random()<.5)?casD:othD;return L[Math.floor(Math.random()*L.length)]},route})}}
  if(!walkers.length){let cnt=0;for(const key of own){if(cnt>=40)break;const L=E.lots[key]||[],busy=L.filter(Boolean).length,b=bio(...key.split(',').map(Number));if(busy<2||'NMGI'.includes(b))continue;
    const [pi,pj]=key.split(',').map(Number),nb='CVH'.includes(b)?2:1;for(let q=0;q<nb&&cnt<40;q++){const o=G.perso(Math.floor(rnd(pi,pj,q+11)*1000));o.traverse(m=>{if(m.isMesh)m.castShadow=true});world.add(o);const mx={update:d=>o.userData.marche(d)};mx.update(rnd(pi,pj,q)*2);
     gens.push({o,mx,x0:-HALF+pi*8,z0:-HALF+pj*8,s:rnd(pj,pi,q)*25.2,v:(.55+rnd(q,pi,pj)*.3)*(q%2?1:-1)});cnt++}}}
@@ -384,7 +384,7 @@ function loop(){if(!running)return;const now=performance.now(),dt=Math.min(.05,(
   if(k.dir<0)r+=Math.PI;k.g.position.set(x,RY(x,z),z);k.g.rotation.y=r;k.hl.material.opacity=nt*.9}
  for(const w of walkers){if(w.st==='in'||w.st==='at'){w.w-=dt;if(w.w>0)continue;const dst=w.st==='in'?w.pick():w.h,src=w.st==='in'?w.h:w.cur;const r=dst&&w.route(src,dst);if(!r||r.length<2){w.w=3;continue}w.pts=r;w.i=0;w.u=0;w.cur=dst;w.back=w.st==='at';w.st='go';w.o.visible=true}
   const a=w.pts[w.i],b=w.pts[w.i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1])||.01;w.u+=w.v*dt;while(w.u>=L&&w.i<w.pts.length-2){w.u-=Math.hypot(w.pts[w.i+1][0]-w.pts[w.i][0],w.pts[w.i+1][1]-w.pts[w.i][1])||.01;w.i++}
-  const A=w.pts[w.i],B=w.pts[w.i+1],LL=Math.hypot(B[0]-A[0],B[1]-A[1])||.01;if(w.i>=w.pts.length-2&&w.u>=LL){w.o.visible=false;w.st=w.back?'in':'at';w.w=w.back?6+Math.random()*14:4+Math.random()*8;continue}
+  const A=w.pts[w.i],B=w.pts[w.i+1],LL=Math.hypot(B[0]-A[0],B[1]-A[1])||.01;if(w.i>=w.pts.length-2&&w.u>=LL){w.o.visible=false;w.st=w.back?'in':'at';w.w=w.back?60+Math.random()*180:60+Math.random()*120;continue}
   const f=Math.min(1,w.u/LL),x=A[0]+(B[0]-A[0])*f,z=A[1]+(B[1]-A[1])*f;w.o.position.set(x,Math.max(.21,H(x,z))+(RSET.has(Math.floor(x+HALF)+','+Math.floor(z+HALF))?.02:0),z);w.o.rotation.y=Math.atan2(B[0]-A[0],B[1]-A[1]);w.o.userData.marche&&w.o.userData.marche(dt*w.v*1.6)}
  for(const g of gens){g.s=((g.s+g.v*dt)%25.2+25.2)%25.2;const side=Math.floor(g.s/6.3),f=g.s%6.3,a=.85,b=7.15;let x,z,r;
   if(side===0){x=g.x0+a+f;z=g.z0+a;r=Math.PI/2}else if(side===1){x=g.x0+b;z=g.z0+a+f;r=0}else if(side===2){x=g.x0+b-f;z=g.z0+b;r=-Math.PI/2}else{x=g.x0+a;z=g.z0+b-f;r=Math.PI}
