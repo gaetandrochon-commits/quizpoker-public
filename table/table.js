@@ -1767,6 +1767,35 @@ document.addEventListener('click',e=>{const q=e.target.closest('#mv [data-mvcat]
 {const st=document.createElement('style');st.textContent=`#mv .mvrg{background:#f2b84b!important}#mv .mvrg i{color:#0d1623;font-style:normal;font-weight:800}
 #mvstrip{scroll-padding-left:46px}#mvstrip .mvcats{scroll-snap-align:none;position:sticky;left:-4px;z-index:2;flex:0 0 38px;display:flex;flex-direction:column;justify-content:center;gap:5px;padding-right:2px;background:linear-gradient(90deg,rgba(13,22,35,.95) 80%,rgba(13,22,35,0))}
 #mvstrip .mvcats button{width:34px;height:34px;border:0;border-radius:50%;background:#24405e;color:#9fb2c6;display:grid;place-items:center;padding:0}#mvstrip .mvcats button svg{width:18px;height:18px}#mvstrip .mvcats button.on{background:#f2b84b;color:#0d1623}`;document.head.appendChild(st)}
+/* ===== LUXE + DÉPLACER/PIVOTER + LIMITES (son ask 2026-12-14 03:40) ===== */
+Object.assign(MV_ITEM,{D:['Restaurant gastronomique',2000000],M:['Manoir',3000000],F:['Club de plage',6000000],P:['Résidence de luxe',12000000],E:['Golf',15000000],H:['Hôtel de luxe',20000000],I:['Héliport',30000000],B:['Marina',40000000]});
+Object.assign(MV_HAB,{M:[6,1500],P:[80,900],H:[50,1200]});
+Object.assign(MV_ATT,{D:4,F:5,E:8,H:5,I:10,B:12});
+{const LAND='VPFCBHLMDKNAIEJG';for(const c of 'DMFPEHIB'){if(!MV_LAD.includes(c))MV_LAD.push(c);MV_OK[c]=new Set('FB'.includes(c)?'BAHL':LAND)}MV_LAD.sort((a,b)=>MV_ITEM[a][1]-MV_ITEM[b][1]||a.localeCompare(b))}
+MV_CATS[0][2]+='MP';MV_CATS[1][2]+='DFEHIB';
+MV_UPG.v='M';
+/* limites : au-delà, ça n'apporte plus rien */
+const MV_MAX={f:12,w:6,z:6,g:6,u:8,b:6,q:3,m:12,E:1,I:1,B:2,s:3,j:3,d:2,l:6};
+{const f0=mvFait;mvFait=function(c){return f0(c)||(MV_MAX[c]!=null&&(mvCnt()[c]||0)>=MV_MAX[c])}}
+{const s0=mvStripHTML;mvStripHTML=function(th){let h=s0(th);const cnt=mvCnt();for(const c in MV_MAX){if((cnt[c]||0)>=MV_MAX[c]&&mvCatOf(c)===MVcat)h+=`<div class="mvsc2 max"><div class="im">${th(c)}</div><b>${MV_ITEM[c][0]}</b><span>Maximum</span><em>${cnt[c]} / ${MV_MAX[c]}</em></div>`}return h}}
+/* pivoter / déplacer un bâtiment acheté */
+function mvRotK(k,l){return k+'|'+l}
+function mvPivoter(k,l){const L=MVS.lots[k]||[];if(L.some(x=>x&&MV_GROS.includes(x)))l=L.findIndex(x=>x&&MV_GROS.includes(x));MVS.rot=MVS.rot||{};const r=mvRotK(k,l);MVS.rot[r]=((MVS.rot[r]||0)+1)%4;MVS.ver=(MVS.ver||0)+1;mvSave();try{MV3D.refresh(true)}catch(e){}mvPanel()}
+function mvDeplacer(k,l){const L=MVS.lots[k]||[],c=L[l];if(!c||/\d/.test(c))return;const T=mvPlaces(c,false).filter(p=>!(p.k===k&&(p.l===l||p.l<0)));if(!T.length){mvMsg('Aucun emplacement libre. Achète un terrain.');return}
+ MVpop=null;MVbar=0;MVtab='';mvPanel();const m=document.getElementById('mv');let bn=m.querySelector('.mvpinb');if(!bn){bn=document.createElement('div');bn.className='mvpinb';m.appendChild(bn)}
+ bn.innerHTML=`Touche le nouvel emplacement de <b>${MV_ITEM[c][0]}</b>.<button type="button" data-mvpinx>Annuler</button>`;
+ MV3D.pick(T,p=>{bn.remove();const L2=MVS.lots[p.k]||(MVS.lots[p.k]=new Array(9).fill(''));MVS.rot=MVS.rot||{};const r0=MVS.rot[mvRotK(k,l)]||0;delete MVS.rot[mvRotK(k,l)];
+  if(MV_GROS.includes(c)){L.fill('');L2.fill('');L2[4]=c;MVS.rot[mvRotK(p.k,4)]=r0;mvRec(p.k,-1)}else{L[l]='';L2[p.l]=c;MVS.rot[mvRotK(p.k,p.l)]=r0;mvRec(p.k,p.l)}MVlastC=c;mvApres(MV_ITEM[c][0]+' déplacé(e)')})}
+{const v0=mvVendre;mvVendre=function(k,l){if(MVS.rot)delete MVS.rot[mvRotK(k,l)];return v0(k,l)}}
+{const IR='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ ID='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ const p8=mvPanel;mvPanel=function(){const B=MVpop&&MVpop.t==='lot'?{k:MVpop.k,l:MVpop.l}:null;p8.apply(this,arguments);if(!B)return;const pp=document.querySelector('#mv #mvpop');if(!pp||pp.querySelector('.mvmv'))return;const bt=pp.querySelector('.mvbtn');if(!bt)return;
+  const d=document.createElement('div');d.className='mvbtn mvmv';d.innerHTML=`<button type="button" class="mvno" data-mvrot>${IR} Pivoter</button><button type="button" class="mvno" data-mvdep>${ID} Déplacer</button>`;bt.before(d)}}
+document.addEventListener('click',e=>{if(!e.target.closest('#mv'))return;
+ if(e.target.closest('[data-mvrot]')&&MVpop&&MVpop.t==='lot'){e.stopPropagation();mvPivoter(MVpop.k,MVpop.l);return}
+ if(e.target.closest('[data-mvdep]')&&MVpop&&MVpop.t==='lot'){e.stopPropagation();mvDeplacer(MVpop.k,MVpop.l);return}},true);
+{const st=document.createElement('style');st.textContent=`#mvstrip .mvsc2.ok{border-color:transparent}#mvstrip .mvsc2.max{opacity:.45}#mvstrip .mvsc2.max span{color:#9fb2c6}
+#mvpop .mvmv{margin-top:8px}#mvpop .mvmv button{display:inline-flex;align-items:center;justify-content:center;gap:6px}#mvpop .mvmv svg{flex:none}`;document.head.appendChild(st)}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
