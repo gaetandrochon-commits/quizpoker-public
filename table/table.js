@@ -2066,6 +2066,10 @@ if(!MVS.cap1){MVS.cap1=1;MVS.e=(MVS.e||0)+300000;MVS.h=MVS.h||[];MVS.h.unshift({
 window.addEventListener('click',e=>{const q=e.target.closest&&e.target.closest('#mv [data-mvlk]');if(!q)return;const c=q.dataset.mvlk;if(!mvPossible(c)||MV_CASREQ[c])return;e.stopPropagation();e.preventDefault();
  const n=mvNivReq(c);mvNote(MV_ITEM[c][0]+' : il faut un casino niveau '+n+' ('+MV_ITEM[mvCC(n)][0]+'), pour garder de quoi l\'agrandir.',typeof MVGO_CAS!=='undefined'?MVGO_CAS:undefined)},true);
 {const st=document.createElement('style');st.textContent='#mv .mvnote.btn{flex-direction:column;gap:6px;max-width:70%}';document.head.appendChild(st)}
+/* plus d'éolienne offerte au départ (son ask 10:19 : prix irréaliste et moche à côté du casino) ; retirée une fois si c'était le cadeau */
+mvEolGift=function(){MVS.eolv=1};
+function mvEolOff(){if(MVS.eol0||!MVS.own||!MVS.own.length)return;MVS.eol0=1;try{if((MVS.cnt.w||0)<=1){let n=0;for(const k in MVS.lots)MVS.lots[k].forEach((c,l)=>{if(c==='w'){MVS.lots[k][l]='';n++}});if(n){MVS.cnt.w=0;if(MVS.eq)delete MVS.eq.w;MVS.ver=(MVS.ver||0)+1;try{MVS.v=mvValeur()}catch(e){}}}}catch(e){}mvSave()}
+mvEolOff();{const li3=mvLibreInit;mvLibreInit=function(){const r=li3.apply(this,arguments);mvEolOff();return r}}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
