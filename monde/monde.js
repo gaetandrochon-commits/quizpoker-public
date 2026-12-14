@@ -331,6 +331,7 @@ function porte(x,z,yaw){const g=new THREE.Group(),fr=M(0x3b2a1e),hw=.24,h=.92;g.
 const RNET=[[[9,9],[10,9],[10,10],[9,10],[9,9]],[[7,7],[11,7],[11,11],[7,11],[7,7]],[[9,9],[9,3],[8,3],[8,2],[7,2],[7,1],[3,1],[3,3]],
  [[10,9],[13,9]],[[1,9],[1,13]],[[5,12],[4,12]],[[12,5],[12,7],[13,7],[13,11],[12,11],[12,12],[5,12]],
  [[7,10],[5,10],[5,11],[4,11],[4,12],[3,12],[3,13],[1,13]],[[5,10],[5,7],[3,7],[3,9],[1,9]],[[5,7],[5,5],[6,5],[6,4],[5,4],[5,3],[3,3]],[[7,7],[7,5],[9,5]],[[11,7],[11,5],[12,5]]];
+let RCH=[];
 const RVX=i=>-HALF+i*8+.15;
 const REDG=(()=>{const S=new Set();for(const pl of RNET)for(let s=0;s+1<pl.length;s++){const a=pl[s],b=pl[s+1],n=Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1]),dx=Math.sign(b[0]-a[0]),dz=Math.sign(b[1]-a[1]);for(let q=0;q<n;q++){const u=[a[0]+dx*q,a[1]+dz*q],v=[u[0]+dx,u[1]+dz];S.add(dz?'v'+u[0]+','+Math.min(u[1],v[1]):'h'+Math.min(u[0],v[0])+','+u[1])}}return S})();
 const surRoute=(x,z,m=1.35)=>{const i=Math.round((x+HALF-.15)/8),j=Math.round((z+HALF-.15)/8),fi=Math.floor((x+HALF-.15)/8),fj=Math.floor((z+HALF-.15)/8);return(Math.abs(x-RVX(i))<m&&(REDG.has('v'+i+','+fj)))||(Math.abs(z-RVX(j))<m&&REDG.has('h'+fi+','+j))};
@@ -356,6 +357,7 @@ function roadNet(put,glows,own){const g=new THREE.Group(),E=new Map(),ek=(a,b)=>
   for(let pass=0;pass<2;pass++){for(let i=1;i<Y.length;i++)Y[i]=Math.max(Y[i],Y[i-1]-.09);for(let i=Y.length-2;i>=0;i--)Y[i]=Math.max(Y[i],Y[i+1]-.09)}
   const end0=deg.get(dk(ch[0]))!==2&&!closed,end1=deg.get(dk(ch[ch.length-1]))!==2&&!closed;let acc=0;const D=S.map((p,i)=>i?(acc+=Math.hypot(p[0]-S[i-1][0],p[1]-S[i-1][1])):0),TOT=acc;
   for(let i=0;i<S.length;i++)samp.push([S[i][0],S[i][1],Y[i],T[i]]);
+  RCH.push({a:dk(ch[0]),b:dk(ch[ch.length-1]),S,Y,T,D,L:TOT,closed});
   for(let i=0;i+1<S.length;i++){const f=(j,o,dy=0)=>[S[j][0]-T[j][1]*o,Y[j]+dy,S[j][1]+T[j][0]*o];
    quad(PA,f(i,-W),f(i,W),f(i+1,W),f(i+1,-W));
    const nearJ=(end0&&D[i]<W+.02)||(end1&&TOT-D[i+1]<W+.02);
@@ -437,7 +439,9 @@ function build(){const E=mvE(),own=E.own;
   if(!lk&&typeof mvCasK==='function'&&key===mvCasK()){const cc=lots.find(x=>/\d/.test(x||''));const lv=cc?casL(cc):1;if(cc&&!BIGC.includes(cc)){const [,zr2]=lotPos(key,7,road),[,zr0]=lotPos(key,1,road),xm=x0+4+(road?0:-.2);const gj=G.jardinCas(lv);gj.position.set(xm,H(xm,zr0),zr0);gj.rotation.y=Math.PI;world.add(gj);}}
   if(lk&&b==='~')continue}
  /* nuages sur les terres lointaines retirés (2026-12-14 : trop lourd) */
-RSET=new Set();roadNet(put,glows,own);pilotisEau(E,own);
+RSET=new Set();RCH=[];roadNet(put,glows,own);
+ /* 2 voitures qui roulent sur tout le réseau, au hasard des carrefours (son ask 2026-12-14 17:58 : peu, pour ne pas voir qu'elles tournent en rond) */
+ if(RCH.length)[[0xc8463a,1.5],[0xeeeeea,1.8]].forEach(([c,v],n)=>{const ci=Math.floor(Math.random()*RCH.length);cars.push({ch:ci,d:Math.random()*RCH[ci].L,dir:n?1:-1,v,c,yaw:null})});pilotisEau(E,own);
  ronds.forEach(k=>{const [vi,vj]=k.split(',').map(Number),x=-HALF+vi*8,z=-HALF+vj*8;put('road/road-roundabout',x,z,0,2,RY(x,z)+.005);if(rnd(vi,vj,5)<.5)put('road/sign-highway',x+1.4,z+1.4,Math.PI/4,.5,RY(x+1.4,z+1.4))});
  {const rc=(MVS.rec||[]).filter(r=>r.t>Date.now()-5000&&r.l>=0);for(const r of rc){const L=E.lots[r.k]||[],b=bio(...r.k.split(',').map(Number)),rd=roadK(r.k);const [x,z]=lotPos(r.k,r.l,rd),y=H(x,z);
   put('road/construction-barrier',x+1.05,z,0,.4,y);put('road/construction-barrier',x-1.05,z,0,.4,y);put('road/construction-light',x+1.05,z+.5,0,.15,y);
@@ -489,9 +493,15 @@ function loop(){if(!running)return;const now=performance.now(),dt=Math.min(.05,(
   if(a.win)a.win.emissiveIntensity=nt*1.3;if(a.neon){a.neon.emissiveIntensity=.5+nt*1.2+.25*Math.sin(t*5)*(nt>.3?1:0);if(a.spade)a.spade.rotation.y+=dt*.8}
   if(a.cloud){a.cloud.position.x+=a.v*dt;if(a.cloud.position.x>80)a.cloud.position.x=-80}
   if(a.ski)a.ski.cab.forEach((c,k)=>{const f=((t*.08+k/4)%1);c.position.lerpVectors(a.ski.a,a.ski.b,f).y-=.25})}
- for(const k of cars){k.t=(k.t+k.v*dt*k.dir+28)%28;const s=k.t,side=Math.floor(s/7),f=s%7,o=k.dir>0?.32:.68;let x,z,r;
-  {const xa=k.x0-(k.W?1:0),za=k.z0-(k.Nn?1:0),lx=k.x0+7-xa,lz=k.z0+7-za,u=s/28*(2*(lx+lz));if(u<lx){x=xa+.5+u;z=za+o;r=0}else if(u<lx+lz){x=xa+lx+1-o;z=za+.5+(u-lx);r=-Math.PI/2}else if(u<2*lx+lz){x=xa+lx+.5-(u-lx-lz);z=za+lz+1-o;r=Math.PI}else{x=xa+o;z=za+lz+.5-(u-2*lx-lz);r=Math.PI/2}}
-  if(k.dir<0)r+=Math.PI;k.g.position.set(x,RY(x,z),z);k.g.rotation.y=r;k.hl.material.opacity=nt*.9}
+ for(const k of cars){let C=RCH[k.ch];k.d+=k.v*dt*k.dir;
+  for(let g=0;g<4&&(k.d<0||k.d>C.L);g++){if(C.closed){k.d=(k.d+C.L)%C.L;break}const ex=k.d>C.L?C.b:C.a,rest=k.d>C.L?k.d-C.L:-k.d,
+   opts=RCH.map((h,n)=>n).filter(n=>n!==k.ch&&(RCH[n].a===ex||RCH[n].b===ex)),n=opts.length?opts[Math.floor(Math.random()*opts.length)]:k.ch;
+   C=RCH[n];k.ch=n;if(!opts.length){if(ex===C.b){k.dir=-1;k.d=C.L-rest}else{k.dir=1;k.d=rest}}else if(C.a===ex){k.dir=1;k.d=rest}else{k.dir=-1;k.d=C.L-rest}}
+  const D=C.D;let lo=0,hi=D.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(D[m]<=k.d)lo=m;else hi=m}const f=Math.min(1,Math.max(0,(k.d-D[lo])/((D[hi]-D[lo])||1)));
+  const tx=(C.T[lo][0]+(C.T[hi][0]-C.T[lo][0])*f)*k.dir,tz=(C.T[lo][1]+(C.T[hi][1]-C.T[lo][1])*f)*k.dir,o=.24;
+  const x=C.S[lo][0]+(C.S[hi][0]-C.S[lo][0])*f-tz*o,z=C.S[lo][1]+(C.S[hi][1]-C.S[lo][1])*f+tx*o,y=C.Y[lo]+(C.Y[hi]-C.Y[lo])*f;
+  const r=Math.atan2(-tz,tx);if(k.yaw===null)k.yaw=r;let dr=r-k.yaw;while(dr>Math.PI)dr-=2*Math.PI;while(dr<-Math.PI)dr+=2*Math.PI;k.yaw+=dr*Math.min(1,dt*8);
+  k.g.position.set(x,y,z);k.g.rotation.y=k.yaw;k.hl.material.opacity=nt*.9}
  for(const w of walkers){
   if(w.st==='in'||w.st==='at'){w.w-=dt;if(w.w>0)continue;const dst=w.st==='in'?w.pick():w.h,src=w.st==='in'?w.h:w.cur;const r=dst&&w.route(src,dst);if(!r||r.length<2){w.w=20;continue}
    w.pts=r;w.i=0;w.u=0;w.cur=dst;w.back=w.st==='at';const a=r[0],b=r[1],yaw=Math.atan2(b[0]-a[0],b[1]-a[1]);w.d=porte(a[0]-Math.sin(yaw)*.3,a[1]-Math.cos(yaw)*.3,yaw);w.st='dOut';w.t=0;w.yaw=yaw}
@@ -530,7 +540,7 @@ window.MV3D={
  stop(){running=false;labels.forEach(l=>l.el.remove());labels=[]},
  refresh(force){if(!running||(MVS.ver===lastN&&!force))return;pickOff();build();lastN=MVS.ver},
  pick(T,cb){pickOff();const E=mvE();for(const p of T){const L=E.lots[p.k]||[],b=bio(...p.k.split(',').map(Number)),rd=roadK(p.k);const [x,z]=p.l<0?[-HALF+(+p.k.split(',')[0])*8+4,-HALF+(+p.k.split(',')[1])*8+4]:lotPos(p.k,p.l,rd);const el=document.createElement('button');el.type='button';el.className='mvpk'+(p.occ?' occ':'');el.textContent=p.occ?'↻':'+';el.onclick=e=>{e.stopPropagation();pickOff();cb(p)};wrap.appendChild(el);picks.push({x,z,y:H(x,z)+.3,el})}},
- lotH(k,l){const [x,z]=lotPos(k,l,roadK(k));return H(x,z)}, lotEau(k,l){const [x,z]=lotPos(k,l,roadK(k));let m=H(x,z);for(const r of [1.2,2.3])for(let q=0;q<8;q++){const a=q*Math.PI/4;m=Math.min(m,H(x+Math.cos(a)*r,z+Math.sin(a)*r))}return m}, pickOff,_H:(x,z)=>H(x,z),roadK:k=>roadK(k),_cam:()=>({cam,ctl}),
+ lotH(k,l){const [x,z]=lotPos(k,l,roadK(k));return H(x,z)}, lotEau(k,l){const [x,z]=lotPos(k,l,roadK(k));let m=H(x,z);for(const r of [1.2,2.3])for(let q=0;q<8;q++){const a=q*Math.PI/4;m=Math.min(m,H(x+Math.cos(a)*r,z+Math.sin(a)*r))}return m}, pickOff,_H:(x,z)=>H(x,z),roadK:k=>roadK(k),_cars:()=>cars.map(k=>[k.g.position.x,k.g.position.z,k.ch,k.dir]),_cam:()=>({cam,ctl}),
  jourNuit(){dnMode=(dnMode+1)%3;return['Auto','Jour','Nuit'][dnMode]},
  recentrer(){focus(mvE())},
  thumb};
