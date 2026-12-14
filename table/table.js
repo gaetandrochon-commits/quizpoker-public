@@ -368,7 +368,7 @@ function tbTurn(d,type,o){
   if(type==='vs_barrel'||type==='vs_stab'){
     if(ordre.indexOf(d.hero)<ordre.indexOf(d.vil)){d.turn.push(tbJoue(d,d.hero)+' check');d.P[d.hero].act='Check'}
     /* sizings JAMAIS collés aux seuils de ses règles (33/66/75/100 %) : au moins 4 points d'écart (son ask 2026-12-14 11:40, « 66 % pile = piège de tête ») */
-    let m=1,pct=50;for(let k=0;k<40;k++){const t=tbRnd(100),c=t<12?25:t<25?40:t<50?50:t<62?58:t<78?70:t<90?82:t<96?92:115;m=Math.max(1,tbR1(d.pot*c/100));pct=Math.round(m/d.pot*100);if(![33,66,75,100].some(x=>Math.abs(pct-x)<4))break}
+    let m=1,pct=50;for(let k=0;k<40;k++){const t=tbRnd(100),c=t<12?25:t<25?45:t<45?50:t<60?58:t<78?86:t<90?92:t<96?115:130;m=Math.max(1,tbR1(d.pot*c/100));pct=Math.round(m/d.pot*100);if(![33,66,75,100].some(x=>Math.abs(pct-x)<8))break}/* marge 8 points (son signalement 14/12 19:12 : 80 % vs seuil 75 % = trop serré) */
     d.mise=m;d.misePct=pct;
     if(d.P[d.vil].stack-d.P[d.vil].inv<m+2)d.P[d.vil].stack=d.P[d.vil].inv+m+2+tbRnd(10);
     if(d.P[d.hero].stack-d.P[d.hero].inv<m+1)d.P[d.hero].stack=d.P[d.hero].inv+m+1+tbRnd(10);
