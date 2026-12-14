@@ -1518,7 +1518,7 @@ function mvStripHTML(th){const L=mvLad().filter(c=>!mvFait(c));const ouv=L.filte
 {const p0=mvPanel;mvPanel=function(){const B=MVpop&&MVpop.t==='buy'?MVpop:null;if(B)MVpop=null;p0.apply(this,arguments);if(!B)return;MVpop=B;const m=document.getElementById('mv');if(!m)return;
  const c=B.c,[nm,pr]=MV_ITEM[c],ok=MVS.e>=pr;let pp=m.querySelector('#mvpop');if(!pp){pp=document.createElement('div');pp.id='mvpop';m.appendChild(pp)}
  pp.innerHTML=`<div class="mvbuy"><img src="${window.MV3D?MV3D.thumb(c):''}" alt=""><div><b>${nm}</b><p>${mvEffet(c)}</p></div></div>
- <div class="mvbtn"><button type="button" class="mvno" data-mvpopx>Non</button><button type="button" class="mvgo" data-mvbuy="${c}" ${ok?'':'disabled'}>${ok?'Acheter · '+mvFmt(pr):'Il manque '+mvFmt(pr-MVS.e)}</button></div>
+ <div class="mvbtn"><button type="button" class="mvno" data-mvpopx>Non</button>${ok?`<button type="button" class="mvgo" data-mvbuy="${c}">Acheter · ${mvFmt(pr)}</button>`:mvBtnManque('Acheter',pr,'acheter '+nm.toLowerCase())}</div>
  ${ok&&!'YG'.includes(c)?`<button type="button" class="mvou" data-mvpin="${c}">ou choisir l'endroit sur la carte</button>`:''}`;
  m.classList.add('mvbaron')}}
 /* animation du gain après un achat */
@@ -1694,14 +1694,14 @@ function mvInfo(k,ST){const f=x=>x.toLocaleString('fr-FR');
   pp.innerHTML=X+`<div class="mvmini">${th(c)}<div><b>${MV_ITEM[c][0]}</b><p>${mvIcones(c)||'Décoration'} <span class="mvval2">· ${mvFmt(MV_ITEM[c][1])}</span></p></div></div>`+
   (u&&u.ok?`<div class="mvup2">→ ${th(u.n)}<span><b>${MV_ITEM[u.n][0]}</b> ${mvIcones(u.n)}</span></div>`:'')+
   `<div class="mvbtn">${v.ok?`<button type="button" class="mvno" data-mvsell>Vendre · ${mvFmt(v.prix)}</button>`:`<button type="button" class="mvno" data-mvsellko="${v.why}">Vendre</button>`}`+
-  (u?(u.ok?`<button type="button" class="mvgo" data-mvupg ${MVS.e>=u.prix?'':'disabled'}>${MVS.e>=u.prix?'Améliorer · '+mvFmt(u.prix):'Il manque '+mvFmt(u.prix-MVS.e)}</button>`:`<button type="button" class="mvgo" data-mvupglk="${mvNivReq(u.n)}" style="opacity:.5">${MVI.lock} Améliorer</button>`):'')+`</div>`}
+  (u?(u.ok?(MVS.e>=u.prix?`<button type="button" class="mvgo" data-mvupg>Améliorer · ${mvFmt(u.prix)}</button>`:mvBtnManque('Améliorer',u.prix,'améliorer en '+MV_ITEM[u.n][0])):`<button type="button" class="mvgo" data-mvupglk="${mvNivReq(u.n)}" data-q="${MV_ITEM[u.n][0]}" style="opacity:.5">${MVI.lock} Améliorer · ${mvFmt(u.prix)}</button>`):'')+`</div>`}
  m.classList.add('mvbaron')}}
 document.addEventListener('click',e=>{if(!e.target.closest('#mv'))return;let q;
  if(q=e.target.closest('[data-mvinfo]')){e.stopPropagation();MVpop={t:'info',k:q.dataset.mvinfo};MVbar=0;MVtab='';mvPanel();return}
  if(e.target.closest('[data-mvupg]')&&MVpop&&MVpop.t==='lot'){e.stopPropagation();mvUpg(MVpop.k,MVpop.l);return}
  if(e.target.closest('[data-mvsell]')&&MVpop&&MVpop.t==='lot'){e.stopPropagation();mvVendre(MVpop.k,MVpop.l);return}
  if(q=e.target.closest('[data-mvsellko]')){e.stopPropagation();const w=q.dataset.mvsellko;mvNote(MV_SVC[w]?'Impossible : tes habitants en ont besoin ('+MV_SVC[w].nom.toLowerCase()+').':'Impossible de vendre.');return}
- if(q=e.target.closest('[data-mvupglk]')){e.stopPropagation();const n=+q.dataset.mvupglk;mvNote('Améliore ton casino au niveau '+n+' ('+MV_ITEM[mvCC(n)][0]+') pour débloquer.');return}},true);
+ if(q=e.target.closest('[data-mvupglk]')){e.stopPropagation();const n=+q.dataset.mvupglk;mvNote('Pour améliorer en '+(q.dataset.q||'ce bâtiment')+', il faut un casino niveau '+n+' ('+MV_ITEM[mvCC(n)][0]+').',typeof MVGO_CAS!=='undefined'?MVGO_CAS:undefined);return}},true);
 {const st=document.createElement('style');st.textContent=`#mv .mvval{display:flex!important;flex-wrap:wrap;gap:4px;margin-top:4px;font-size:11px}
 #mv .mvj{display:inline-flex;align-items:center;gap:2px;background:rgba(13,22,35,.72);border-radius:9px;padding:2px 7px 4px;position:relative;cursor:pointer;font-weight:700;text-shadow:none;line-height:1.2}#mv .mvj small{opacity:.65;font-weight:600}
 #mv .mvj u{position:absolute;left:7px;right:7px;bottom:2px;height:2px;border-radius:1px;background:rgba(255,255,255,.18);overflow:hidden;text-decoration:none}#mv .mvj s{display:block;height:100%;background:#4fc38a}#mv .mvj.ko s{background:#ff7a6a}#mv .mvj.ko{box-shadow:inset 0 0 0 1.5px #ff7a6a}#mv .mvj.pl s{background:#f2b84b}#mv .mvj.pl{box-shadow:inset 0 0 0 1.5px #f2b84b}
@@ -1731,7 +1731,7 @@ mvCasUp=function(){const n=mvCasN()||1,m=n+1;if(!MV_CAS[m])return;const pr=MV_IT
  pp.innerHTML=`<button type="button" class="mvx" data-mvpopx aria-label="Fermer">✕</button><div class="mvmini">${th(mvCC(n))}<div><small>Niveau ${n} / 10</small><b>${MV_ITEM[mvCC(n)][0]}</b></div></div>
  <div class="mvcard"><p>Recette par session : <b>${mvFmt(MVGAIN.parcours+F.rlo)} à ${mvFmt(MVGAIN.parcours+F.rhi)}</b></p><p class="mvdim">Soit ≈ <b>${mvFmt(F.moy*10)}</b> par jour (10 sessions)</p><p class="mvdim">Bonus régularité aujourd'hui : <b>+${Math.round((F.b-1)*100)} %</b> (+1,5 % par session, max +15 %)</p>${L?`<p class="mvdim">Dernière session : ${mvFmt(L.r)}</p>`:''}${ST.plein?`<p class="mvdim">Ton casino est plein : agrandis-le pour gagner plus.</p>`:''}</div>`+
  (nx?`<div class="mvupg">${th(mvCC(mm))}<div style="flex:1"><small>Agrandir en</small><b>${MV_ITEM[mvCC(mm)][0]}</b><div class="mvcag"><u><s style="width:${Math.min(100,MVS.e/pr*100)}%"></s></u><span>Ton argent : ${mvFmt(MVS.e)} / ${mvFmt(pr)}${MVS.e>=pr?' ✓':''}</span></div></div></div>
- <button type="button" class="mvgo" data-mvcas ${ok?'':'disabled'}>${!okC?'Encore '+mvFmt(s-ca)+' sur 7 jours':ok?'Agrandir · '+mvFmt(pr):'Il manque '+mvFmt(pr-MVS.e)}</button>`:'<p class="mvtip">Niveau maximum. Bravo !</p>');m.classList.add('mvbaron')}}
+ ${!okC?`<button type="button" class="mvgo" disabled>Encore ${mvFmt(s-ca)} sur 7 jours</button>`:ok?`<button type="button" class="mvgo" data-mvcas>Agrandir · ${mvFmt(pr)}</button>`:mvBtnManque('Agrandir',pr,'agrandir le casino')}`:'<p class="mvtip">Niveau maximum. Bravo !</p>');m.classList.add('mvbaron')}}
 {const st=document.createElement('style');st.textContent=`#mvpop .mvcard{background:#16263a;border-radius:10px;padding:6px 9px;margin-top:8px}#mvpop .mvcard p{margin:2px 0;font-size:12.5px}#mvpop .mvdim{color:#9fb2c6!important;font-size:11.5px!important}#mvpop .mvdim b{color:#8fffb0}#mvpop .mvmini small{display:block;color:#9fb2c6;font-size:11px}
 #mvpop .mvcag{margin-top:4px}#mvpop .mvcag u{display:block;height:6px;border-radius:3px;background:#24405e;overflow:hidden;text-decoration:none}#mvpop .mvcag s{display:block;height:100%;background:#f2b84b}#mvpop .mvcag span{display:block;font-size:11px;color:#cfe0f0;margin-top:2px}`;document.head.appendChild(st)}
 /* reprise unique : recette du casino des 7 derniers jours (historique) */
@@ -2064,7 +2064,7 @@ mvStats=(function(s0){return function(){const ST=s0.apply(this,arguments),b=mvLa
 function mvLampPop(){const m=document.getElementById('mv');if(!m||!MVpop||MVpop.t!=='lamp')return;let pp=m.querySelector('#mvpop');if(!pp){pp=document.createElement('div');pp.id='mvpop';m.appendChild(pp)}
  const id=MVpop.k,n=mvLampN(id),L=MV_LAMP[n-1],nx=MV_LAMP[n],pr=nx?nx[1]:0;
  pp.innerHTML=`<button type="button" class="mvx" data-mvpopx aria-label="Fermer">✕</button><div class="mvmini">${MVI_LAMP}<div><b>${L[0]}</b><p>Niveau ${n} / 3${L[2]?` · <i>${MVI_A}+${String(L[2]).replace('.',',')} %</i>`:''}</p></div></div>`+
- (nx?`<div class="mvup2">→ <span><b>${nx[0]}</b> ${MVI_A}+${String(nx[2]).replace('.',',')} % d'attrait</span></div><div class="mvbtn"><button type="button" class="mvgo" data-mvlampup ${MVS.e>=pr?'':'disabled'}>${MVS.e>=pr?'Améliorer · '+mvFmt(pr):'Il manque '+mvFmt(pr-MVS.e)}</button></div>`:'<p class="mvdim">Niveau maximum.</p>')}
+ (nx?`<div class="mvup2">→ <span><b>${nx[0]}</b> ${MVI_A}+${String(nx[2]).replace('.',',')} % d'attrait</span></div><div class="mvbtn">${MVS.e>=pr?`<button type="button" class="mvgo" data-mvlampup>Améliorer · ${mvFmt(pr)}</button>`:mvBtnManque('Améliorer',pr,'améliorer en '+nx[0].toLowerCase())}</div>`:'<p class="mvdim">Niveau maximum.</p>')}
 {const p0=mvPanel;mvPanel=function(){const B=MVpop&&MVpop.t==='lamp'?MVpop:null;if(B)MVpop=null;const r=p0.apply(this,arguments);if(B){MVpop=B;mvLampPop()}return r}}
 document.addEventListener('click',e=>{const b=e.target.closest('#mv [data-mvlampup]');if(!b||!MVpop||MVpop.t!=='lamp')return;e.stopPropagation();const id=MVpop.k,n=mvLampN(id),nx=MV_LAMP[n];if(!nx||MVS.e<nx[1])return;
  MVS.e-=nx[1];MVS.lampL=MVS.lampL||{};MVS.lampL[id]=n+1;MVS.ver=(MVS.ver||0)+1;mvSave();try{MV3D.refresh(true)}catch(x){}mvPanel()},true);
@@ -2175,6 +2175,9 @@ window.mvNat=mvNat;
 /* Luca : tours en ville, pilotis sur la plage et au lac, villas / manoirs ailleurs */
 {const L1=mvLuca;mvLuca=function(){const L=L1.apply(this,arguments),ck=mvCasK();for(const k in L.lots){if(k===ck)continue;const [i,j]=k.split(',').map(Number),b=mvBio(i,j);
  L.lots[k]=L.lots[k].map((c,l)=>{if(!c)return c;const r=mvRnd(i,j,l+7);if('CVH'.includes(b))return'S';if(b==='B')return r<.75?'e':'κ';if(b==='L')return r<.5?'e':'κ';return r<.4?'M':r<.75?'κ':'v'})}L.cnt=mvCntDe(L.lots);return L}}
+/* ===== MESSAGES « IL MANQUE » HARMONISÉS (son ask 11:44) : même bouton grisé avec cadenas que pour un niveau de casino insuffisant ; le toucher explique POURQUOI ===== */
+function mvBtnManque(verbe,prix,quoi){return`<button type="button" class="mvgo" data-mvmanque="${prix}" data-q="${String(quoi).replace(/"/g,'')}" style="opacity:.5">${MVI.lock} ${verbe} · ${mvFmt(prix)}</button>`}
+document.addEventListener('click',e=>{const q=e.target.closest('#mv [data-mvmanque]');if(!q)return;e.stopPropagation();e.preventDefault();const pr=+q.dataset.mvmanque;mvNote('Pour '+q.dataset.q+', il te manque '+mvFmt(Math.max(0,pr-MVS.e))+' (prix '+mvFmt(pr)+', tu as '+mvFmt(MVS.e)+').')},true);
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
