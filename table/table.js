@@ -1314,6 +1314,89 @@ document.addEventListener('click',e=>{if(e.target.closest('nav [data-mvnav]')){e
 body.mvon{overflow:hidden}
 .mvtoast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:70;background:#0f2a43;color:#fff;border-radius:14px;padding:8px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:92vw;transition:opacity .5s,transform .5s}.mvtoast b{color:#f2b84b}.mvtoast span{display:block;font-size:12px;color:#cfe0f0}.mvtoast.out{opacity:0;transform:translate(-50%,10px)}
 .mvfin{margin-top:12px;padding:10px;border-radius:12px;background:#0f2a43;color:#fff;font-size:14px;text-align:center}.mvfin b{color:#f2b84b;font-size:18px}.mvfin span{display:block;font-size:12.5px;color:#cfe0f0;margin-top:3px}.mvfin button{margin-top:8px;border:0;border-radius:10px;background:#f2b84b;color:#2b1b00;font-weight:800;padding:8px 14px}`;document.head.appendChild(st)}
+/* ===== MA VILLE — MODE LIBRE (son choix 2026-12-14 : « Achat libre, placement auto ») =====
+   Il achète ce qu'il veut. Échelle : chaque bâtiment se débloque quand il a acheté au moins 1 du précédent (par prix).
+   1 tap = achat + placement automatique ; 📍 = il touche l'emplacement (↻ = remplace, l'ancien est perdu).
+   Plus de place → il achète un terrain voisin (étiquettes sur la carte ou onglet Terrains).
+   État : MVS.own [clés], MVS.lots {clé:[9 codes]}, MVS.ya, MVS.ba, MVS.cnt {code: nb achetés}, MVS.rec, MVS.ver. L'ancien plan (mvPlan) ne sert qu'à convertir. */
+const MV_UNIQ='ROTQZJXWU',MV_GROS='ZJ',MV_CTR=[MV_O+6,MV_O+6];
+const MV_OK=(()=>{const o={};for(const b in MV_TY)MV_TY[b].forEach(L=>L.forEach(c=>{(o[c]=o[c]||new Set()).add(b)}));
+ const add=(c,s)=>{o[c]=o[c]||new Set();[...s].forEach(b=>o[c].add(b))};add('e','BA');add('a','FJ');add('n','CVP');add('R','CV');add('O','MNG');add('T','CV');add('Q','PFM');add('Z','CPV');add('J','PCDE');add('X','DE');add('W','NG');add('U','I');add('L','BHA');
+ return o})();
+const MV_LAD=Object.keys(MV_ITEM).sort((a,b)=>MV_ITEM[a][1]-MV_ITEM[b][1]||a.localeCompare(b));
+function mvLibreInit(){if(MVS.lib)return;let E={own:new Set(),lots:{},yachts:0,ballons:0},cnt={};
+ try{const P=mvP();E=mvEtat(P,MVS.n||0);for(let q=0;q<(MVS.n||0)&&q<P.length;q++){const s=P[q];if(s.l!==-1)cnt[s.c]=(cnt[s.c]||0)+1}}catch(e){}
+ MVS.own=[...E.own];MVS.lots=E.lots;MVS.ya=E.yachts;MVS.ba=E.ballons;MVS.cnt=cnt;MVS.rec=[];MVS.ver=1;MVS.lib=1;
+ if(!MVS.own.length){const k=MV_CTR.join(',');MVS.own=[k];MVS.lots[k]=new Array(9).fill('')}
+ const mx=Math.max(0,...Object.keys(cnt).map(c=>MV_ITEM[c]?MV_ITEM[c][1]:0));MVS.unl=MV_LAD.filter(c=>MV_ITEM[c][1]<=mx&&!MV_UNIQ.includes(c));
+ MVS.v=mvValeur();mvSave()}
+function mvValeur(){let v=0;for(const k of MVS.own)v+=mvPrixTer(k);for(const k in MVS.lots)MVS.lots[k].forEach(c=>{if(c)v+=MV_ITEM[c][1]});return v+(MVS.ya||0)*MV_ITEM.Y[1]+(MVS.ba||0)*MV_ITEM.G[1]}
+function mvE(){return{own:new Set(MVS.own),lots:MVS.lots,yachts:Math.min(30,MVS.ya||0),ballons:Math.min(20,MVS.ba||0)}}
+function mvPrixTer(k){const [i,j]=k.split(',').map(Number),b=mvBio(i,j),c=mvCoeur(k);return Math.round(MV_BIO[b][1]*(1+(c?.25:.06)*Math.hypot(i-(c?MV_CTR[0]:8.5),j-(c?MV_CTR[1]:8.5)))/10000)*10000}
+function mvAchetables(){const own=new Set(MVS.own),o=[];for(const k of own){const [i,j]=k.split(',').map(Number);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const kk=(i+a)+','+(j+b);if(own.has(kk)||o.some(x=>x.k===kk))continue;const bb=mvBio(i+a,j+b);if(bb==='~')continue;const prix=mvPrixTer(kk);o.push({k:kk,b:bb,nom:MV_BIO[bb][0],prix,ok:MVS.e>=prix})}}return o.sort((a,b)=>a.prix-b.prix)}
+function mvBiomes(){return new Set(MVS.own.map(k=>mvBio(...k.split(',').map(Number))))}
+function mvPossible(c){if('YG'.includes(c))return true;const B=mvBiomes();return!!MV_OK[c]&&[...MV_OK[c]].some(b=>B.has(b))}
+function mvLad(){return MV_LAD.filter(c=>!'YG'.includes(c)&&mvPossible(c))}
+function mvPrev(c){const L=mvLad(),i=L.indexOf(c);return i>0?L[i-1]:null}
+function mvDebloque(c){MVS.unl=MVS.unl||[];if(MVS.unl.includes(c)||'YG'.includes(c))return true;if(!mvPossible(c))return false;const p=mvPrev(c);if(!p||(MVS.cnt[p]||0)>0){MVS.unl.push(c);return true}return false}
+function mvFait(c){return MV_UNIQ.includes(c)&&(MVS.cnt[c]||0)>0}
+function mvPlaces(c,avecOcc){const R=[],own=MVS.own.map(k=>({k,d:Math.hypot(...k.split(',').map((v,n)=>v-MV_CTR[n]))})).sort((a,b)=>a.d-b.d);
+ for(const {k} of own){const b=mvBio(...k.split(',').map(Number));if(!MV_OK[c]||!MV_OK[c].has(b))continue;const L=MVS.lots[k]||(MVS.lots[k]=new Array(9).fill(''));
+  if(MV_GROS.includes(c)){const vide=!L.some(Boolean);if(vide||avecOcc)R.push({k,l:-1,occ:!vide});continue}
+  if(L.some(x=>x&&MV_GROS.includes(x))){if(avecOcc)R.push({k,l:4,occ:true,gros:1});continue}
+  for(const l of [4,1,3,5,7,0,2,6,8]){if(!L[l])R.push({k,l});else if(avecOcc)R.push({k,l,occ:true})}}return R}
+function mvRec(k,l){MVS.rec=(MVS.rec||[]).concat({k,l,t:Date.now()}).slice(-30)}
+function mvPoser(c,p){const L=MVS.lots[p.k]||(MVS.lots[p.k]=new Array(9).fill(''));let perdu=0;
+ if(MV_GROS.includes(c)||p.gros){L.forEach(x=>{if(x)perdu+=MV_ITEM[x][1]});L.fill('');if(MV_GROS.includes(c)){L[4]=c}else L[p.l]=c}else{if(L[p.l])perdu=MV_ITEM[L[p.l]][1];L[p.l]=c}
+ mvRec(p.k,MV_GROS.includes(c)?-1:p.l);return perdu}
+function mvAcheter(c,p){const pr=MV_ITEM[c][1];if(MVS.e<pr||!mvDebloque(c)||mvFait(c))return false;
+ if(c==='Y'||c==='G'){MVS.e-=pr;MVS.cnt[c]=(MVS.cnt[c]||0)+1;if(c==='Y')MVS.ya=(MVS.ya||0)+1;else MVS.ba=(MVS.ba||0)+1;mvApres(MV_ITEM[c][0]+' achetée');return true}
+ if(!p){p=mvPlaces(c,false)[0];if(!p){mvMsg(`Plus de place pour : ${MV_ITEM[c][0]}. Achète un terrain (${[...MV_OK[c]].map(b=>MV_BIO[b]?MV_BIO[b][0]:'').filter(Boolean).slice(0,3).join(', ')}…) ou utilise 📍 pour remplacer.`);MVtab='cat';MVsub='ter';mvPanel();return false}}
+ MVS.e-=pr;MVS.cnt[c]=(MVS.cnt[c]||0)+1;const perdu=mvPoser(c,p);mvApres(MV_ITEM[c][0]+' construit'+(MV_ITEM[c][0].endsWith('e')&&!'TJQ'.includes(c)?'e':'')+(perdu?' (remplace '+mvFmt(perdu)+')':''));return true}
+function mvAcheterTer(k){const x=mvAchetables().find(a=>a.k===k);if(!x)return;if(MVS.e<x.prix){mvMsg('Il te faut '+mvFmt(x.prix)+' pour ce terrain ('+x.nom+').');return}
+ MVS.e-=x.prix;MVS.own.push(k);MVS.lots[k]=new Array(9).fill('');mvRec(k,-1);mvApres('Terrain acheté : '+x.nom)}
+function mvApres(txt){MVS.v=mvValeur();MVS.ver=(MVS.ver||0)+1;mvSave();mvMsg(txt,1);try{window.MV3D&&MV3D.refresh(true)}catch(e){}mvPanel()}
+function mvMsg(t,ok){const m=document.getElementById('mv');if(!m)return;let d=m.querySelector('.mvmsg');if(!d){d=document.createElement('div');d.className='mvmsg';m.appendChild(d)}d.textContent=t;d.className='mvmsg'+(ok?' ok':'');clearTimeout(mvMsg.t);mvMsg.t=setTimeout(()=>d.remove(),ok?1800:4200)}
+mvAchete=function(){return[]};
+mvGain=function(x,why){x=Math.round(x);if(!(x>0))return[];MVS.e+=x;MVS.g+=x;MVS.h.unshift({t:Date.now(),x,why,a:[],na:0});MVS.h=MVS.h.slice(0,40);mvSave();mvToast(x,why,[]);try{mvPanel()}catch(e){}return[]};
+var MVpin=null;
+function mvPin(c){const T=mvPlaces(c,true);if(!T.length){mvMsg('Aucun emplacement possible : achète un terrain adapté.');return}MVtab='';mvPanel();
+ MVpin=c;const m=document.getElementById('mv');let bn=m.querySelector('.mvpinb');if(!bn){bn=document.createElement('div');bn.className='mvpinb';m.appendChild(bn)}
+ bn.innerHTML=`Touche un emplacement pour <b>${MV_ITEM[c][0]}</b> (${mvFmt(MV_ITEM[c][1])}).<small>+ = libre · ↻ = remplace (l'ancien est perdu)</small><button type="button" data-mvpinx>Annuler</button>`;
+ MV3D.pick(T,p=>{bn.remove();MVpin=null;mvAcheter(c,p)})}
+function mvPinOff(){MVpin=null;document.querySelector('#mv .mvpinb')?.remove();try{MV3D.pickOff()}catch(e){}}
+mvPanel=function(){const b=document.getElementById('mvbas'),nx=document.getElementById('mvnx');if(!b)return;mvLibreInit();
+ const sol=document.querySelector('#mv .mvsolde');if(sol)sol.textContent=mvFmt(MVS.e);const vv=document.querySelector('#mv .mvval');if(vv)vv.textContent='Valeur '+mvFmt(MVS.v)+' · '+MVS.own.length+' terrain'+(MVS.own.length>1?'s':'');
+ const th=c=>window.MV3D&&c?`<img src="${MV3D.thumb(c)}" alt="">`:'';
+ const cible=mvLad().find(c=>mvDebloque(c)&&!(MVS.cnt[c]>0)&&!mvFait(c)),pc=cible?Math.min(100,MVS.e/MV_ITEM[cible][1]*100):100;
+ nx.style.setProperty('--p',pc+'%');nx.classList.toggle('ouv',!!MVnxo);
+ nx.innerHTML=cible?`<span class="mvrg">${th(cible)||'<i>🏗</i>'}</span><span class="mvnxt"><small>Prochain déblocage : achète 1</small><b>${MV_ITEM[cible][0]}</b><em>${mvFmt(MV_ITEM[cible][1])}</em><u><s style="width:${pc}%"></s></u></span>`:'<span class="mvrg"><i>★</i></span><span class="mvnxt"><b>Tout est débloqué !</b></span>';
+ document.querySelectorAll('#mv .mvctl [data-mvt]').forEach(x=>x.classList.toggle('on',x.dataset.mvt===MVtab));
+ const T={cat:'Boutique',hist:'Historique',gagner:'Comment gagner'}[MVtab];if(MVtab==='cat'&&!['bat','ter'].includes(MVsub))MVsub='bat';
+ let h='';if(MVtab==='cat'){h=`<div class="mvseg">${[['bat','Bâtiments'],['ter','Terrains']].map(([k,n])=>`<button type="button" data-mvsub="${k}" class="${MVsub===k?'on':''}">${n}</button>`).join('')}</div>`;
+  if(MVsub==='bat')h+=`<p class="mvsub">Touche pour acheter : ça se place tout seul. 📍 = choisir l'endroit. Chaque bâtiment se débloque en achetant 1 du précédent.</p><div class="mvcat">${MV_LAD.map(c=>{const [nm,pr]=MV_ITEM[c],lk=!mvDebloque(c),fait=mvFait(c),ok=!lk&&!fait&&MVS.e>=pr,n=MVS.cnt[c]||0,poss=mvPossible(c),prev=poss&&mvPrev(c);
+   return `<div class="mvit ${ok?'ok':''} ${lk?'lk':''}">${lk?'<i class="mvlk">🔒</i>':th(c)}<b>${nm}</b><span>${mvFmt(pr)}</span><small>${lk?(poss?'Achète 1 '+MV_ITEM[prev][0]:'Terrain : '+[...MV_OK[c]].filter(b=>MV_BIO[b]).map(b=>MV_BIO[b][0]).slice(0,2).join(' / ')):fait?'✓ construit':n?'× '+n:MV_UNIQ.includes(c)?'unique':'&nbsp;'}</small>${!lk&&!fait?`<div class="mvact"><button type="button" data-mvbuy="${c}" ${ok?'':'disabled'}>Acheter</button>${'YG'.includes(c)?'':`<button type="button" data-mvpin="${c}" ${ok?'':'disabled'} aria-label="Choisir l'endroit">📍</button>`}</div>`:''}</div>`}).join('')}</div>`;
+  else{const A=mvAchetables();h+=`<p class="mvsub">Terrains voisins de ta ville. Tu peux aussi toucher leur étiquette sur la carte.</p><div class="mvav">${A.map(x=>`<div class="mvavl ter${MVter===x.k?' nx':''}"><i>🗺</i><span><b>${x.nom}</b></span><em>${mvFmt(x.prix)}</em><button type="button" class="mvbt" data-mvbter="${x.k}" ${x.ok?'':'disabled'}>Acheter</button></div>`).join('')||'<p>Plus aucun terrain à acheter !</p>'}</div>`}}
+ else if(MVtab==='gagner')h=`<p>Parcours fini : <b>${mvFmt(MVGAIN.parcours)}</b> + loyers de ta ville (${mvFmt(MVGAIN.loyer*MVS.v)} en ce moment)<br>Série de 10 bonnes réponses d'affilée : <b>${mvFmt(MVGAIN.serie)}</b> (série en cours : ${MVS.s||0})<br>10 parcours dans la journée : bonus <b>${mvFmt(MVGAIN.objectif)}</b><br>Plus ta ville vaut cher, plus les loyers rapportent.</p>`;
+ else if(MVtab==='hist')h=MVS.h.slice(0,20).map(x=>`<p class="mvh"><b>+${mvFmt(x.x)}</b> ${x.why}</p>`).join('')||'<p>Rien encore : fais un parcours !</p>';
+ b.innerHTML=MVtab?`<div class="mvsh"><b>${T}</b><button type="button" data-mvt="${MVtab}" aria-label="Fermer">✕</button></div><div class="mvsc">${h}</div>`:'';
+ document.getElementById('mv')?.classList.toggle('mvopen',!!MVtab);document.getElementById('mvchx')?.remove()};
+var MVter='';
+{const o0=mvOpen;mvOpen=function(){mvLibreInit();o0.apply(this,arguments);setTimeout(()=>{MVS.vut=Date.now();mvSave()},4000)}}
+document.addEventListener('click',e=>{if(!e.target.closest('#mv'))return;let q;
+ if(q=e.target.closest('[data-mvbuy]')){mvAcheter(q.dataset.mvbuy);return}
+ if(q=e.target.closest('[data-mvpin]')){mvPin(q.dataset.mvpin);return}
+ if(q=e.target.closest('[data-mvpinx]')){mvPinOff();return}
+ if(q=e.target.closest('[data-mvbter]')){mvAcheterTer(q.dataset.mvbter);return}
+ if(q=e.target.closest('[data-mvter]')){MVter=q.dataset.mvter;MVtab='cat';MVsub='ter';mvPanel();return}},true);
+{const st=document.createElement('style');st.textContent=`.mvlbl{pointer-events:auto;border:0;font:inherit;cursor:pointer}.mvlbl.nx{box-shadow:0 0 0 2px #f2b84b}
+#mv .mvit{opacity:1}#mv .mvit.lk{opacity:.45}#mv .mvit.ok{box-shadow:inset 0 0 0 2px #f2b84b}#mv .mvlk{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:8px;background:#24405e;font-style:normal;font-size:26px}
+#mv .mvact{display:flex;gap:4px;margin-top:5px}#mv .mvact button,#mv .mvbt{flex:1;border:0;border-radius:8px;padding:6px 0;background:#f2b84b;color:#0d1623;font-weight:800;font-size:12px}#mv .mvact button+button{flex:0 0 34px;background:#24405e;color:#fff}#mv .mvact button:disabled,#mv .mvbt:disabled{background:#24405e;color:#6f8399}
+#mv .mvbt{flex:0 0 74px;padding:6px 0}
+.mvpk{position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;border:2px solid #fff;background:#2e9d5b;color:#fff;font-size:20px;font-weight:800;z-index:3;box-shadow:0 2px 8px rgba(0,0,0,.4);line-height:1}.mvpk.occ{background:#d9822b;font-size:16px}
+#mv .mvpinb{position:absolute;left:10px;right:10px;top:52px;z-index:6;background:rgba(13,22,35,.92);border-radius:12px;padding:8px 10px;font-size:13px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-right:52px}#mv .mvpinb small{width:100%;color:#9fb2c6;order:2}#mv .mvpinb button{margin-left:auto;border:0;border-radius:8px;background:#24405e;color:#fff;padding:5px 10px;font-weight:700}
+#mv .mvmsg{position:absolute;left:12px;right:12px;bottom:80px;z-index:7;background:rgba(120,40,30,.95);color:#fff;border-radius:12px;padding:9px 12px;font-size:13px;text-align:center}#mv .mvmsg.ok{background:rgba(25,110,60,.95)}`;document.head.appendChild(st)}
+
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */

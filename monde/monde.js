@@ -1,5 +1,5 @@
 /* ===== MA VILLE : la 3D (chargée à l'ouverture de l'onglet Ville par table.js, en module) =====
-   Lit l'état dans les globales de table.js : MVS (argent, n = achats faits), mvP() (plan), mvEtat(plan,n), MV_* (carte, prix).
+   Lit l'état dans les globales de table.js : MVS (argent, ver, rec, vut), mvE() (terrains + lots), mvAchetables(), MV_* (carte, prix).
    Modèles : Kenney (CC0) dans monde/k/ du dépôt public. */
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.186.0/+esm';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/loaders/GLTFLoader.js/+esm';
@@ -111,7 +111,7 @@ function init(el){wrap=el;ren=new THREE.WebGLRenderer({antialias:true});ren.setP
 function resize(){if(!wrap)return;const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 const BEND=[0,-Math.PI/2,Math.PI/2,Math.PI];
 const lotPos=(key,k,road)=>{const [pi,pj]=key.split(',').map(Number),x0=-HALF+pi*8,z0=-HALF+pj*8,li=k%3,lj=Math.floor(k/3);return[x0+1+li*2.1+1.05+(road?0:-.2),z0+1+lj*2.1+1.05+(road?0:-.2),[0,Math.PI/2,Math.PI,-Math.PI/2][(li===0?3:li===2?1:lj===0?2:0)]]};
-function build(){const P=mvP(),E=mvEtat(P,MVS.n),own=E.own;
+function build(){const E=mvE(),own=E.own;
  scene.remove(world);world.traverse(o=>{if(o.isInstancedMesh)o.dispose()});world=new THREE.Group();scene.add(world);anims=[];cars=[];boats=[];planes=[];balloons=[];marks=[];
  labels.forEach(l=>l.el.remove());labels=[];
  const col=tGeo.attributes.color;for(let q=0;q<tCell.length;q++){const lk=!own.has(tCell[q]);for(let v=0;v<3;v++){const i=(q*3+v)*3;let r=baseCol[i],g=baseCol[i+1],b=baseCol[i+2];if(lk){const y=(r+g+b)/3;r=(r*.45+y*.55)*.62;g=(g*.45+y*.55)*.66;b=(b*.45+y*.55)*.74}col.array[i]=r;col.array[i+1]=g;col.array[i+2]=b}}col.needsUpdate=true;
@@ -148,7 +148,7 @@ function build(){const P=mvP(),E=mvEtat(P,MVS.n),own=E.own;
   if(lk&&b==='~')continue}
  /* nuages sur les terres lointaines retirés (2026-12-14 : trop lourd) */
  ronds.forEach(k=>{const [vi,vj]=k.split(',').map(Number),x=-HALF+vi*8,z=-HALF+vj*8;put('road/road-roundabout',x,z,0,2,.215);if(rnd(vi,vj,5)<.5)put('road/sign-highway',x+1.4,z+1.4,Math.PI/4,.5,.21)});
- {const seen0=Math.min(MVS.vu||0,MVS.n);for(let q=Math.max(seen0,MVS.n-25);q<MVS.n;q++){const s=P[q];if(!s.k||s.l<0)continue;const L=E.lots[s.k]||[],b=bio(...s.k.split(',').map(Number)),rd='CVPBH'.includes(b)&&L.filter(Boolean).length>=3&&!L.some(c=>'ZJ'.includes(c));const [x,z]=lotPos(s.k,s.l,rd),y=H(x,z);
+ {const rc=(MVS.rec||[]).filter(r=>r.t>(MVS.vut||0)&&r.l>=0);for(const r of rc){const L=E.lots[r.k]||[],b=bio(...r.k.split(',').map(Number)),rd='CVPBH'.includes(b)&&L.filter(Boolean).length>=3&&!L.some(c=>'ZJ'.includes(c));const [x,z]=lotPos(r.k,r.l,rd),y=H(x,z);
   put('road/construction-barrier',x+1.05,z,0,.4,y);put('road/construction-barrier',x-1.05,z,0,.4,y);put('road/construction-light',x+1.05,z+.5,0,.15,y);
   for(const [dx,dz] of [[.9,.95],[-.9,.95],[.9,-.95],[-.9,-.95],[0,1.05],[0,-1.05]])put('road/construction-cone',x+dx,z+dz,0,.22,y)}}
  for(const key in inst){const L=inst[key];let geo,mat,bb,base=1;if(TR[key])[geo,mat]=TR[key];else{const m=MOD[key];if(!m)continue;geo=m.geo;mat=m.mat;bb=m.bb;base=1/Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)}
@@ -166,13 +166,13 @@ function build(){const P=mvP(),E=mvEtat(P,MVS.n),own=E.own;
  for(let n=0;n<Math.min(E.ballons,20);n++){const g=G.ballon([0xd94f3d,0xf2b84b,0x2f6fb3,0x4caf7a,0x9b59b6][n%5]);world.add(g);balloons.push({g,a:rnd(n,4)*6.28,r:10+rnd(n,5)*30,h:12+rnd(n,6)*8,v:.03+rnd(n,8)*.03})}
  for(let n=0;n<7;n++){const g=new THREE.Group();for(let q=0;q<4;q++)g.add(mesh(new THREE.IcosahedronGeometry(1.2+rnd(n,q)*1.1,0),M(0xffffff,{roughness:1}),q*1.5-2.2,rnd(q,n)*.6,rnd(n,q+4)-.5));g.position.set(-70+rnd(n,1)*140,32+rnd(n,2)*6,-50+rnd(n,3)*100);world.add(g);anims.push({cloud:g,v:.25+rnd(n,5)*.3})}
  // prochains terrains : étiquette avec prix
- let nl=0;for(let q=MVS.n;q<P.length&&nl<3;q++){const s=P[q];if(s.l!==-1)continue;nl++;const [pi,pj]=s.k.split(',').map(Number),x=-HALF+pi*8+4,z=-HALF+pj*8+4;labels.push({x,z,y:Math.max(.5,H(x,z))+1.2,txt:s.nom.replace('Terrain : ',''),prix:s.prix,first:nl===1})}
- labels.forEach(l=>{l.el=document.createElement('div');l.el.className='mvlbl'+(l.first?' nx':'');l.el.innerHTML=`<b>🔒 ${l.txt}</b><span>${mvFmt(l.prix)}</span>`;wrap.appendChild(l.el)});
+ mvAchetables().forEach((s,n)=>{const [pi,pj]=s.k.split(',').map(Number),x=-HALF+pi*8+4,z=-HALF+pj*8+4;labels.push({x,z,y:Math.max(.5,H(x,z))+1.2,txt:s.nom,prix:s.prix,k:s.k,first:s.ok})});
+ labels.forEach(l=>{l.el=document.createElement('button');l.el.type='button';l.el.className='mvlbl'+(l.first?' nx':'');l.el.dataset.mvter=l.k;l.el.innerHTML=`<b>${l.txt}</b><span>${mvFmt(l.prix)}</span>`;wrap.appendChild(l.el)});
  // anneaux dorés sur les achats depuis la dernière visite
- const seen=Math.min(MVS.vu||0,MVS.n);for(let q=Math.max(seen,MVS.n-25);q<MVS.n;q++){const s=P[q];if(!s.k)continue;let x,z,y;if(s.l===-1){[x,z]=[-HALF+(+s.k.split(',')[0])*8+4,-HALF+(+s.k.split(',')[1])*8+4]}else{const lots=E.lots[s.k]||[],busy=lots.filter(Boolean).length,b=bio(...s.k.split(',').map(Number));[x,z]=lotPos(s.k,s.l,'CVPBH'.includes(b)&&busy>=3)}y=H(x,z)+.15;
+ for(const s of (MVS.rec||[]).filter(r=>r.t>(MVS.vut||0))){if(!s.k)continue;let x,z,y;if(s.l===-1){[x,z]=[-HALF+(+s.k.split(',')[0])*8+4,-HALF+(+s.k.split(',')[1])*8+4]}else{const lots=E.lots[s.k]||[],busy=lots.filter(Boolean).length,b=bio(...s.k.split(',').map(Number));[x,z]=lotPos(s.k,s.l,'CVPBH'.includes(b)&&busy>=3&&!lots.some(c=>'ZJ'.includes(c)))}y=H(x,z)+.15;
   const r=new THREE.Mesh(new THREE.RingGeometry(s.l===-1?3.6:1.1,s.l===-1?3.9:1.35,40),new THREE.MeshBasicMaterial({color:0xf2b84b,transparent:true,side:THREE.DoubleSide,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.set(x,y,z);world.add(r);marks.push({r,t0:t})}
  return E}
-function focus(E){const P=mvP();let x=0,z=0,n=0;E.own.forEach(k=>{const [i,j]=k.split(',').map(Number);x+=-HALF+i*8+4;z+=-HALF+j*8+4;n++});if(!n){x=-HALF+(6+OF)*8+4;z=x;n=1}else{x/=n;z/=n}
+function focus(E){let x=0,z=0,n=0;E.own.forEach(k=>{const [i,j]=k.split(',').map(Number);x+=-HALF+i*8+4;z+=-HALF+j*8+4;n++});if(!n){x=-HALF+(6+OF)*8+4;z=x;n=1}else{x/=n;z/=n}
  const d=Math.min(120,16+Math.sqrt(n)*9);ctl.target.set(x,0,z);cam.position.set(x+d*.5,d*.75,z+d*.75);ctl.update()}
 const sky=new THREE.Color(),DAY=new THREE.Color(0x87c6e8),NIGHT=new THREE.Color(0x0b1430),SUN=new THREE.Color(0xfff2d6),MOON=new THREE.Color(0x8fa8ff),v3=new THREE.Vector3();
 function loop(){if(!running)return;const now=performance.now(),dt=Math.min(.05,(now-tPrev)/1000||0);tPrev=now;t+=dt;
@@ -197,19 +197,22 @@ function loop(){if(!running)return;const now=performance.now(),dt=Math.min(.05,(
  for(const b of balloons){b.a+=b.v*dt;b.g.position.set(ctl.target.x*.2+Math.cos(b.a)*b.r,b.h+Math.sin(t*.5+b.r)*.6,ctl.target.z*.2+Math.sin(b.a)*b.r*.7)}
  for(const m of marks){const e=t-m.t0;m.r.material.opacity=e<8?.9*(.6+.4*Math.sin(e*4)):Math.max(0,.9-(e-8)*.3);m.r.scale.setScalar(1+.06*Math.sin(e*4))}
  ctl.update();ren.render(scene,cam);
- const w=wrap.clientWidth,h=wrap.clientHeight;for(const l of labels){v3.set(l.x,l.y,l.z).project(cam);const vis=v3.z<1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1;l.el.style.display=vis?'':'none';if(vis)l.el.style.transform=`translate(${(v3.x+1)/2*w}px,${(1-v3.y)/2*h}px) translate(-50%,-50%)`}
+ const w=wrap.clientWidth,h=wrap.clientHeight;for(const l of picks){v3.set(l.x,l.y,l.z).project(cam);const vis=v3.z<1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1;l.el.style.display=vis?'':'none';if(vis)l.el.style.transform=`translate(${(v3.x+1)/2*w-17}px,${(1-v3.y)/2*h-17}px)`}
+ for(const l of labels){v3.set(l.x,l.y,l.z).project(cam);const vis=v3.z<1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1;l.el.style.display=vis?'':'none';if(vis)l.el.style.transform=`translate(${(v3.x+1)/2*w}px,${(1-v3.y)/2*h}px) translate(-50%,-50%)`}
  requestAnimationFrame(loop)}
 const THUMB={};
 function thumb(code){if(THUMB[code])return THUMB[code];try{const r=thumb.r||(thumb.r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}));r.setSize(120,120);r.toneMapping=THREE.ACESFilmicToneMapping;
  const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x667788,1.6));const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(5,8,6);sc.add(dl);const c=new THREE.PerspectiveCamera(30,1,.1,300);
  const o=itemObj(code);sc.add(o);const bb=new THREE.Box3().setFromObject(o),sz=bb.getSize(new THREE.Vector3()),ce=bb.getCenter(new THREE.Vector3()),d=Math.max(sz.x,sz.y,sz.z)*2.1+.5;
  c.position.set(ce.x+d*.62,ce.y+d*.5,ce.z+d*.62);c.lookAt(ce);r.render(sc,c);return THUMB[code]=r.domElement.toDataURL('image/png')}catch(e){return''}}
-let ready=null;
+let ready=null,picks=[];function pickOff(){picks.forEach(p=>p.el.remove());picks=[]}
 window.MV3D={
- async mount(el,prog){if(!ren){init(el);ready=loadAll(prog)}else{el.prepend(ren.domElement);wrap=el;resize()}await ready;const E=build();focus(E);lastN=MVS.n;running=true;tPrev=performance.now();requestAnimationFrame(loop);return E},
+ async mount(el,prog){if(!ren){init(el);ready=loadAll(prog)}else{el.prepend(ren.domElement);wrap=el;resize()}await ready;const E=build();focus(E);lastN=MVS.ver;running=true;tPrev=performance.now();requestAnimationFrame(loop);return E},
  stop(){running=false;labels.forEach(l=>l.el.remove());labels=[]},
- refresh(force){if(!running||(MVS.n===lastN&&!force))return;build();lastN=MVS.n},
+ refresh(force){if(!running||(MVS.ver===lastN&&!force))return;pickOff();build();lastN=MVS.ver},
+ pick(T,cb){pickOff();const E=mvE();for(const p of T){const L=E.lots[p.k]||[],b=bio(...p.k.split(',').map(Number)),rd='CVPBH'.includes(b)&&L.filter(Boolean).length>=3&&!L.some(c=>'ZJ'.includes(c));const [x,z]=p.l<0?[-HALF+(+p.k.split(',')[0])*8+4,-HALF+(+p.k.split(',')[1])*8+4]:lotPos(p.k,p.l,rd);const el=document.createElement('button');el.type='button';el.className='mvpk'+(p.occ?' occ':'');el.textContent=p.occ?'↻':'+';el.onclick=e=>{e.stopPropagation();pickOff();cb(p)};wrap.appendChild(el);picks.push({x,z,y:H(x,z)+.3,el})}},
+ pickOff,
  jourNuit(){dnMode=(dnMode+1)%3;return['Auto','Jour','Nuit'][dnMode]},
- recentrer(){focus(mvEtat(mvP(),MVS.n))},
+ recentrer(){focus(mvE())},
  thumb};
 }
