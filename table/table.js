@@ -1688,7 +1688,7 @@ function mvSvcHTML(ST){return`<div class="mvsv">${Object.keys(MV_SVC).map(s=>{co
    Ignoré sur une zone qui défile en largeur, un champ de saisie, la grille préflop, quand un cours PDF, l'île ou une fenêtre est ouverte. */
 (function(){let x0=0,y0=0,t0=0,ok=false;
  const scrollX=el=>{for(let e=el;e&&e!==document.body;e=e.parentElement){if(e.scrollWidth>e.clientWidth+4){const o=getComputedStyle(e).overflowX;if(o==='auto'||o==='scroll')return true}}return false};
- document.addEventListener('touchstart',e=>{ok=false;if(e.touches.length!==1)return;const t=e.target,app=document.getElementById('app');if(!app||!app.contains(t))return;
+ document.addEventListener('touchstart',e=>{ok=false;if(e.touches.length!==1)return;const t=e.target,app=document.getElementById('app');if(!app||!(app.contains(t)||t===document.body||t===document.documentElement||(t.contains&&t.contains(app))))return; /* aussi sous le contenu, en bas de l'écran (son retour 15/12 00:17) */
   if(document.body.classList.contains('mvon'))return;const v=document.getElementById('viewer');if(v&&v.innerHTML.trim())return;
   if(t.closest('input,textarea,select,canvas,[contenteditable],[data-rgmc],.rggrid,.rgg,svg.chart,#pcstats svg')||scrollX(t))return;
   x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now();ok=true},{passive:true});
