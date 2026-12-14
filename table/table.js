@@ -1577,6 +1577,37 @@ function tbBascule(m,rue){TBlast=m;RGmode=m;try{localStorage.setItem('quizpoker.
  return h.replace('<div class="trues">','<div class="trues"><button class="true" data-pf="Préflop">Préflop</button>')}}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-pf]');if(!b)return;ev.stopPropagation();ev.preventDefault();const r=b.dataset.pf;if(r==='Préflop'){if(RGmode!=='ranges')tbBascule('ranges')}else if(RGmode==='ranges')tbBascule('table',r)},true);
 {const st=document.createElement('style');st.textContent=`nav [data-rgnav]{display:none!important}#app .trues.tbpf{margin-bottom:8px}`;document.head.appendChild(st)}
+/* ===== SERVICES (son choix 2026-12-14 03:01) : les habitants viennent des logements, mais chaque service limite la population SÉPARÉMENT.
+   Nourriture (ferme, serres) · Énergie (éolienne, raffinerie, centrale) · Emplois (commerces, usine). 10 fermes ne remplacent pas l'énergie.
+   Richesse (mise) = type de logement. +% = attractions seulement. Ville existante protégée : MVS.svc0 (réseau de départ) couvre ses habitants actuels. ===== */
+MV_ITEM.w=['Éolienne',80000];MV_ITEM.g=['Serres',3000000];MV_ITEM.q=['Centrale',40000000];
+MV_LAD.push('w','g','q');MV_LAD.sort((a,b)=>MV_ITEM[a][1]-MV_ITEM[b][1]||a.localeCompare(b));
+{const add=(c,s)=>{MV_OK[c]=MV_OK[c]||new Set();[...s].forEach(b=>MV_OK[c].add(b))};add('w','VPFCBHLMDKEGN');add('f','VP');add('g','VPCDE');add('q','CPDKEV');add('m','VC');add('u','PC')}
+delete MV_HAB.f;delete MV_ATT.m;delete MV_ATT.u;delete MV_ATT.b;
+const MV_SVC={n:{nom:'Nourriture',it:{f:80,g:1500}},e:{nom:'Énergie',it:{w:60,b:1500,q:6000}},j:{nom:'Emplois',it:{m:300,u:1500}}},MV_SFREE={n:30,e:30,j:150};
+const MV_SVCOF={};for(const s in MV_SVC)for(const c in MV_SVC[s].it)MV_SVCOF[c]=[s,MV_SVC[s].it[c]];
+Object.assign(MVI,{n:'<svg class="mvic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 15V5" stroke="#e8c15a" stroke-width="1.6" fill="none"/><path d="M8 6C6 5 5.4 3.4 5.6 1.6 7.4 2 8.4 3.6 8 6zm0 3.5c-2-1-2.6-2.6-2.4-4.4 1.8.4 2.8 2 2.4 4.4zm0 0c2-1 2.6-2.6 2.4-4.4C8.6 5.5 7.6 7.1 8 9.5zM8 6c2-1 2.6-2.6 2.4-4.4C8.6 2 7.6 3.6 8 6z" fill="#e8c15a"/></svg>',
+ e:'<svg class="mvic" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 1 3 9h4l-1 6 6.5-8h-4z" fill="#ffd84a"/></svg>',
+ j:'<svg class="mvic" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="5" width="13" height="9" rx="1.6" fill="#8fc4ff"/><path d="M5.5 5V3.4c0-.6.4-1 1-1h3c.6 0 1 .4 1 1V5" fill="none" stroke="#8fc4ff" stroke-width="1.5"/></svg>'});
+function mvCnt(){const o={};for(const k in MVS.lots)for(const c of MVS.lots[k])if(c)o[c]=(o[c]||0)+1;return o}
+function mvCaps(cnt,s0){const o={};for(const s in MV_SVC){let cap=MV_SFREE[s]+s0;for(const c in MV_SVC[s].it)cap+=(cnt[c]||0)*MV_SVC[s].it[c];o[s]=cap}return o}
+mvStats=function(){let hab=0,mise=0,att=0;const cnt=mvCnt();for(const c in cnt){const H=MV_HAB[c];if(H){hab+=H[0]*cnt[c];mise+=H[0]*H[1]*cnt[c]}if(MV_ATT[c])att+=MV_ATT[c]*cnt[c]}
+ if(!MVS.svcv){const c0=mvCaps(cnt,0);MVS.svc0=Math.max(0,hab-Math.min(...Object.values(c0)));MVS.svcv=1;try{mvSave()}catch(e){}}
+ const sv=mvCaps(cnt,MVS.svc0||0);let eff=hab,bloq=null;for(const s in sv)if(sv[s]<eff){eff=sv[s];bloq=s}
+ const mo=hab?mise/hab:0,ya=MVS.ya||0;att+=Math.min(20,MVS.ba||0)*MV_GATT;const base=eff*MV_VISIT+ya*MV_YVIS[0],pot=Math.round(base*(1+att/100)),moy=base?(eff*mo*MV_VISIT+ya*MV_YVIS[0]*MV_YVIS[1])/base:0;
+ const n=mvCasN()||1,places=MV_CAS[n][0],clients=Math.min(places,pot),recette=Math.round(clients*moy);return{hab:eff,brut:hab,sv,bloq,att,pot,moy,places,clients,recette,plein:pot>places,n}};
+{const i0=mvIcones;mvIcones=function(c){const S=MV_SVCOF[c];return S?`<i>${MVI[S[0]]}+${S[1].toLocaleString('fr-FR')}</i>`:i0(c)}}
+{const e0=mvEffet;mvEffet=function(c){const S=MV_SVCOF[c];return S?`${MVI[S[0]]}${MV_SVC[S[0]].nom} pour <b>+${S[1].toLocaleString('fr-FR')}</b> habitants`:e0(c)}}
+mvAnim=function(c){const m=document.getElementById('mv'),v=m&&m.querySelector('.mvval');if(!v)return;const S=MV_SVCOF[c],H=MV_HAB[c]?MV_HAB[c][0]:c==='Y'?MV_YVIS[0]:0,A=MV_ATT[c]||(c==='G'?MV_GATT:0);if(!H&&!A&&!S)return;
+ const d=document.createElement('div');d.className='mvplus';d.innerHTML=S?`${MVI[S[0]]}+${S[1]}`:H?`${MVI.hab}+${H}`:`${MVI.coin}+${A} %`;const r=v.getBoundingClientRect(),R=m.getBoundingClientRect();d.style.left=(r.left-R.left+(A&&!H?r.width*.55:10))+'px';d.style.top=(r.bottom-R.top+2)+'px';m.appendChild(d);
+ v.classList.remove('mvpulse');void v.offsetWidth;v.classList.add('mvpulse');setTimeout(()=>d.remove(),1700)};
+function mvSvcHTML(ST){return`<div class="mvsv">${Object.keys(MV_SVC).map(s=>{const cap=ST.sv[s],ko=cap<ST.brut,pc=Math.min(100,ST.brut?cap/ST.brut*100:100);return`<div class="${ko?'ko':''}"><span>${MVI[s]}${MV_SVC[s].nom}</span><u><s style="width:${pc}%"></s></u><em>${ko?'manque '+(ST.brut-cap).toLocaleString('fr-FR'):'ok'}</em></div>`}).join('')}</div>`}
+{const p2=mvPanel;mvPanel=function(){p2.apply(this,arguments);const m=document.getElementById('mv');if(!m)return;const ST=mvStats(),vv=m.querySelector('.mvval');
+ if(vv)vv.innerHTML=MVI.hab+ST.hab.toLocaleString('fr-FR')+(ST.bloq?` <em class="mvbloq" data-mvcasopen role="button">${MVI[ST.bloq]}bloqué</em>`:'')+' · '+MVI.coin+mvFmt(ST.recette)+' / parcours'+(ST.plein?' <span class="mvplein">· plein</span>':'');
+ const pp=m.querySelector('#mvpop');if(pp&&MVpop&&MVpop.t==='cas'&&!pp.querySelector('.mvsv')){const tip=pp.querySelector('.mvtip');const h=mvSvcHTML(ST);if(tip){tip.insertAdjacentHTML('afterend',h);if(ST.bloq){const it=Object.keys(MV_SVC[ST.bloq].it).filter(c=>mvDebloque(c)).map(c=>MV_ITEM[c][0]);tip.className='mvtip ko';tip.textContent=`Population bloquée à ${ST.hab.toLocaleString('fr-FR')} sur ${ST.brut.toLocaleString('fr-FR')} : il manque ${MV_SVC[ST.bloq].nom.toLowerCase()}${it.length?' (construis : '+it.join(', ')+')':''}.`}}else pp.insertAdjacentHTML('beforeend',h)}}}
+{const st=document.createElement('style');st.textContent=`#mvpop .mvsv{background:#16263a;border-radius:10px;padding:6px 8px;margin-top:6px;display:grid;gap:4px}#mvpop .mvsv>div{display:grid;grid-template-columns:96px 1fr 84px;align-items:center;gap:6px;font-size:11.5px}
+#mvpop .mvsv u{display:block;height:6px;border-radius:3px;background:#24405e;overflow:hidden;text-decoration:none}#mvpop .mvsv s{display:block;height:100%;background:#4fc38a}#mvpop .mvsv .ko s{background:#ff8a7a}#mvpop .mvsv em{font-style:normal;white-space:nowrap;text-align:right;color:#8fd3a8}#mvpop .mvsv .ko em{color:#ff8a7a;font-weight:700}
+#mv .mvbloq{display:inline-block;border-radius:8px;background:rgba(255,90,70,.9);color:#fff;font:normal 700 10.5px system-ui;padding:0 6px;margin-left:3px;cursor:pointer;text-shadow:none}#mv .mvbloq .mvic{margin-right:1px}`;document.head.appendChild(st)}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
