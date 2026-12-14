@@ -171,3 +171,6 @@ details.tdet{margin:0}details.tdet>summary{padding:2px 0;font-weight:400}
 .twin b{font-size:14px}
 .twrap:has(.twin) .trail{box-shadow:0 0 0 3px var(--ok),0 0 18px rgba(46,139,87,.45)}
 @keyframes twslide{from{opacity:0;transform:translate(-50%,-8px)}}
+
+/* cas limite (son ask 14/12 19:15) : les deux réponses se défendent */
+.tfb.lim{border-color:#e0902a}.tfb.lim .tfh{color:#e0902a}

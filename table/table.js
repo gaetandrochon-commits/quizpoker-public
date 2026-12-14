@@ -118,7 +118,7 @@ function tbJuge(spot,vars){
   for(const e of spot.exclure||[])if(tbEval(e.si,vars))return{exclu:e.raison};
   const fill=t=>t.replace(/\{(\w+)\}/g,(_,n)=>n==='haute'?TB_NOMR[vars.haute]:n==='psb'?String(vars.psb).replace('.',','):(vars[n]??''));
   for(let k=0;k<spot.regles.length;k++){const r=spot.regles[k];if(tbEval(r.si,vars)){
-    const o={action:r.action,regle:k,pourquoi:fill(r.pourquoi)};if(r.pqSi){const m=r.pqSi.find(x=>tbEval(x[0],vars));if(m)o.pourquoi=fill(m[1])} /* pqSi : explication selon le cas */if(r.aussi&&(!r.aussiSi||tbEval(r.aussiSi,vars))){o.aussi=r.aussi;if(r.aussiPq)o.pourquoi+=' '+fill(r.aussiPq)} // autres réponses acceptées (aussiSi = seulement si)
+    const o={action:r.action,regle:k,pourquoi:fill(r.pourquoi)};if(r.pqSi){const m=r.pqSi.find(x=>tbEval(x[0],vars));if(m)o.pourquoi=fill(m[1])} /* pqSi : explication selon le cas */if(r.aussi&&(!r.aussiSi||tbEval(r.aussiSi,vars))){if(r.limite)o.limite=1;o.aussi=r.aussi;if(r.aussiPq)o.pourquoi+=' '+fill(r.aussiPq)} // autres réponses acceptées (aussiSi = seulement si)
     if(r.difficile){const ok=tbEval(r.difficile.si,vars);if(ok||r.difficile.sinon)o.dif={action:ok?r.difficile.action:r.difficile.sinon,pourquoi:fill(r.difficile.pourquoi)}}
     return o}}
   return{exclu:'Aucune règle ne couvre ce cas.'};
@@ -448,7 +448,7 @@ function rTable(){
     return`<button class="tab2${c}" data-tb="ans" data-id="${esc(a.id)}"${ans?' disabled':''}>${esc(a.label)}${a.note?`<small>${esc(a.note)}</small>`:''}</button>`}).join('')}</div>`;
   let fb='';
   if(ans){const v=tbVars(d),ok=bonnes.includes(ans);
-    fb=`<div class="tfb ${ok?'ok':'ko'}${tbPli?' pli':''}${tbFbAnim?' anim':''}" id="tfb"><div class="tfh" data-tb="pli">${ok?'✓ Bonne réponse'+(bonnes.length>1?' ('+esc(gLab)+')':''):'✗ Bonne réponse : '+esc(gLab)}<span class="tpli" aria-hidden="true"></span></div>
+    fb=`<div class="tfb ${ok?'ok':'ko'}${ok&&d.j.limite?' lim':''}${tbPli?' pli':''}${tbFbAnim?' anim':''}" id="tfb"><div class="tfh" data-tb="pli">${ok&&d.j.limite?'≈ Cas limite : '+esc(gLab)+', les deux se défendent':ok?'✓ Bonne réponse'+(bonnes.length>1?' ('+esc(gLab)+')':''):'✗ Bonne réponse : '+esc(gLab)}<span class="tpli" aria-hidden="true"></span></div>
     <div class="tfbody">
     ${tbVue(spot,d,v)}
     ${tbEqHtml(d)}
@@ -503,7 +503,7 @@ document.addEventListener('click',ev=>{
     if(on.has(b.dataset.id)){if(on.size>1)on.delete(b.dataset.id)}else on.add(b.dataset.id);
     TB.f=on.size===all.length?[]:[...on];if(TB.d&&!on.has(TB.d.spot))tbNew();tbSave()}
   else if(a==='ans'){if(TB.ans)return;TB.ans=b.dataset.id;const s=TB.d.sansStat?{ok:0,ko:0}:TB.st[TB.d.spot]||(TB.st[TB.d.spot]={ok:0,ko:0});const ok=tbBonnes(TBR.spots.find(x=>x.id===TB.d.spot),TB.d).includes(TB.ans);ok?s.ok++:s.ko++;if(!TB.d.sansStat){(TB.rh=TB.rh||[]).push((TBR.spots.find(x=>x.id===TB.d.spot)||{}).rue||'Flop');if(TB.rh.length>60)TB.rh.splice(0,TB.rh.length-60);tbJour((TBR.spots.find(x=>x.id===TB.d.spot)||{}).rue||'Flop',ok);tbJourSp(TB.d.spot,TB.d.j.regle,ok)}if(!TB.d.sansStat&&TB.d.j.regle!=null){const rk=TB.rk||(TB.rk={}),m=rk[TB.d.spot]||(rk[TB.d.spot]={}),x=m[TB.d.j.regle]||(m[TB.d.j.regle]={ok:0,ko:0});ok?x.ok++:x.ko++}tbSave();
-    if(ok&&TB.auto){tbWin=true;render();clearTimeout(tbT);tbT=setTimeout(tbNext,650);return} // bonne réponse : animation puis main suivante
+    if(ok&&TB.auto&&!(TB.d&&TB.d.j&&TB.d.j.limite)){tbWin=true;render();clearTimeout(tbT);tbT=setTimeout(tbNext,650);return} // bonne réponse : animation puis main suivante
     if(!ok)tbFile(TB.d.debut||TB.d);tbPli=!ok;tbFbAnim=true;render();return} // mauvaise réponse : panneau plié par défaut (son choix) ; la correction s'ouvre en panneau par-dessus le bas de l'écran : la page ne défile jamais
   else if(a==='next'){tbNext();return}
   else if(a==='rejouer'){clearTimeout(tbT);tbWin=false;if(TB.d.debut){const keep=TB.d.debut;TB.d=JSON.parse(JSON.stringify(keep));TB.d.debut=keep}TB.ans=null;tbPli=false;tbRepOpen=false;tbMsg='';tbAnim=true;tbSave();render();tbTop();return}
