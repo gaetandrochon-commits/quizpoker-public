@@ -1838,7 +1838,7 @@ mvEffet=(function(e0){return function(c){return e0(c).replace(/(<br>)?Électrici
  d.innerHTML=`<small>Le niveau ${n} débloque</small><div>${L.map(c=>`<span>${window.MV3D?`<img src="${MV3D.thumb(c)}" alt="">`:''}<b>${MV_ITEM[c][0]}</b></span>`).join('')}</div>`;pp.appendChild(d)}}
 {const st=document.createElement('style');st.textContent=`#mvpop .mvdeb{margin-top:8px}#mvpop .mvdeb small{display:block;font-size:11px;opacity:.7;margin-bottom:4px}#mvpop .mvdeb div{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}#mvpop .mvdeb span{flex:0 0 64px;text-align:center;font-size:10px;line-height:1.15}#mvpop .mvdeb img{width:52px;height:52px;border-radius:9px;background:#24405e;display:block;margin:0 auto 2px}`;document.head.appendChild(st)}
 /* ===== RÉGLAGES (son ask 2026-12-14 04:00) : terrains moins chers au début, toute la boutique visible (cadenas), le casino agrandi fait aussi miser plus ===== */
-mvPrixTer=function(k){const [i,j]=k.split(',').map(Number),ck=(typeof mvCasK==='function'&&mvCasK())||MV_CTR.join(','),[ci,cj]=ck.split(',').map(Number),d=Math.max(1,Math.abs(i-ci)+Math.abs(j-cj)),b=mvBio(i,j),sp='NAI'.includes(b)?3:'MKD'.includes(b)?1.4:1;return mvNice(7000*Math.pow(1.6,d-1)*sp)};
+mvPrixTer=function(k){const [i,j]=k.split(',').map(Number),ck=(typeof mvCasK==='function'&&mvCasK())||MV_CTR.join(','),[ci,cj]=ck.split(',').map(Number),d=Math.max(1,Math.abs(i-ci)+Math.abs(j-cj)),b=mvBio(i,j),sp='NAI'.includes(b)?3:'MKD'.includes(b)?1.4:1;return mvNice(100000*Math.pow(1.6,d-1)*sp)};
 const MV_CASMISE=.05;
 mvStats=(function(s0){return function(){const ST=s0.apply(this,arguments),b=1+MV_CASMISE*((ST.n||1)-1);ST.moy*=b;ST.recette=Math.round(ST.clients*ST.moy);return ST}})(mvStats);
 {const pB=mvPanel;mvPanel=function(){pB.apply(this,arguments);if(!MVpop||MVpop.t!=='cas')return;const pp=document.querySelector('#mv #mvpop');if(!pp)return;const n=(mvCasN()||1)+1;if(n>10)return;
@@ -1922,13 +1922,11 @@ function mvCasRes(){if(MVS.casres||!MVS.own||!MVS.own.length)return;try{const ck
 
 /* ===== ÉCHELLE DE SA LOGIQUE (son ask 04:34) : 1 session ≈ 10 000 € (= la recette), 10 sessions dans la journée = 100 000 €, série de 10 = 2 000 € ; prix ÷ 15 ===== */
 function mvNice(x){if(x<=0)return 0;const p=Math.pow(10,Math.floor(Math.log10(x))-1);return Math.max(10,Math.round(x/p)*p)}
-MVGAIN.parcours=10000;MVGAIN.serie=2000;MVGAIN.objectif=100000;
-for(const c in MV_ITEM){if(MV_ITEM[c][1]>0)MV_ITEM[c][1]=mvNice(MV_ITEM[c][1]/15)}
-for(const b in MV_EQ)MV_EQ[b][1].forEach(l=>{l[1]=mvNice(l[1]/15)});for(const m in MV_EQOLD)MV_EQOLD[m]=Math.round(MV_EQOLD[m]/15);
+MVGAIN.parcours=5000;MVGAIN.serie=2000;MVGAIN.objectif=50000;
 mvEqSync();
-if(!MVS.div15){MVS.e=Math.round((MVS.e||0)/15);MVS.div15=1;try{MVS.v=mvValeur()}catch(e){}mvSave()}
+if(MVS.div15&&!MVS.mul15){MVS.e=Math.round((MVS.e||0)*15);MVS.mul15=1;try{MVS.v=mvValeur()}catch(e){}mvSave()}
 {const t0=mvTirage;mvTirage=function(){const r=t0.apply(this,arguments);try{const L=MVS.cah[MVS.cah.length-1];if(L)L.r+=MVGAIN.parcours;if(MVS.last)MVS.last.r+=MVGAIN.parcours}catch(e){}return r}}
-mvSeuilCA=function(n){return MV_CAS[n]?MV_CAS[n][0]*120*35+350000:Infinity};
+mvSeuilCA=function(n){return MV_CAS[n]?MV_CAS[n][0]*120*35+175000:Infinity};
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
