@@ -366,6 +366,9 @@ function build(){const E=mvE(),own=E.own;
   /* ville voisine grisée retirée (2026-12-14) : il veut un départ vide */
   if(road){RR.push([pi,pj]);
    if(false)cars.push(...[0].map(n=>({x0,z0,W:isRoad(pi-1,pj),Nn:isRoad(pi,pj-1),t:rnd(pi,pj,n)*28,v:1.3+rnd(n,pi)*.8,c:[0xd94f3d,0xf2f2f2,0x2f6fb3,0xf2b84b,0x2b2f36][Math.floor(rnd(pj,n)*5)],dir:n?1:-1})))}
+  if(own.has(key)&&typeof window.mvNat==='function')for(let k=0;k<9;k++){if(lots[k]||!window.mvNat(key,k))continue;const [cx,cz]=lotPos(key,k,road);
+   for(let n=0;n<4;n++){const a=rnd(pi*9+k,pj,n)*6.3,r=n?.35+rnd(k,n,pi)*.45:0,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r,h=H(x,z),sc=.75+rnd(n,k,pj)*.5;if(h<.1)continue;
+    if(b==='D'||b==='E'||b==='K')put('cactus',x,z,0,sc*.8,h);else if(b==='B'){if(n<2){const pm=palm(x,z);pm.position.y=h;world.add(pm)}}else if('FMNG'.includes(b)||rnd(n,k,9)<.35){put('pin',x,z,0,sc,h);put('tronc',x,z,0,sc,h)}else{put('feuil',x,z,0,sc,h);put('tronc',x,z,0,sc,h)}}}
   for(let k=0;k<9;k++){const c=window.mvEqVis&&lots[k]?mvEqVis(lots[k]):lots[k];if(!c)continue;const big=BIGC.includes(c),[cx,cz,face0]=lotPos(key,k,road),face=face0+((MVS.rot||{})[key+'|'+k]||0)*Math.PI/2,y=big?Math.max(.2,H(cx,cz)):H(cx,cz),v=Math.floor(rnd(cx,cz)*100),kk=kKey(c,v);
    if(kk){put(kk[0],cx,cz,face,kk[1],y);if(c==='b')put('ind/chimney-large',cx+.6,cz-.6,0,1.2,y);
     if((c==='h'||c==='v')&&!road){const fx=Math.sin(face),fz=Math.cos(face),sx=Math.cos(face),sz=-Math.sin(face);
@@ -409,7 +412,7 @@ RSET=new Set();roadNet(put,glows,own);
    const [pi,pj]=key.split(',').map(Number),nb='CVH'.includes(b)?2:1;for(let q=0;q<nb&&cnt<40;q++){const o=G.perso(Math.floor(rnd(pi,pj,q+11)*1000));o.traverse(m=>{if(m.isMesh)m.castShadow=true});world.add(o);const mx={update:d=>o.userData.marche(d)};mx.update(rnd(pi,pj,q)*2);
     gens.push({o,mx,x0:-HALF+pi*8,z0:-HALF+pj*8,s:rnd(pj,pi,q)*25.2,v:(.55+rnd(q,pi,pj)*.3)*(q%2?1:-1)});cnt++}}}
  for(let n=0;n<Math.min(E.yachts,30);n++){const g=G.yacht();world.add(g);const [x,z]=merPt();const b={g,x,z,h:Math.random()*6.3,v:1+Math.random()*1.3};merCible(b);boats.push(b)}
- for(let n=0;n<Math.min(E.ballons,20);n++){const g=G.ballon([0xd94f3d,0xf2b84b,0x2f6fb3,0x4caf7a,0x9b59b6][n%5]);world.add(g);balloons.push({g,a:rnd(n,4)*6.28,r:10+rnd(n,5)*30,h:12+rnd(n,6)*8,v:.03+rnd(n,8)*.03})}
+ /* montgolfières retirées (son ask 11:22 : ça fait cheap) */for(let n=0;n<0;n++){const g=G.ballon([0xd94f3d,0xf2b84b,0x2f6fb3,0x4caf7a,0x9b59b6][n%5]);world.add(g);balloons.push({g,a:rnd(n,4)*6.28,r:10+rnd(n,5)*30,h:12+rnd(n,6)*8,v:.03+rnd(n,8)*.03})}
  for(let n=0;n<7;n++){const g=new THREE.Group();for(let q=0;q<4;q++)g.add(mesh(new THREE.IcosahedronGeometry(1.2+rnd(n,q)*1.1,0),M(0xffffff,{roughness:1}),q*1.5-2.2,rnd(q,n)*.6,rnd(n,q+4)-.5));g.position.set(-70+rnd(n,1)*140,32+rnd(n,2)*6,-50+rnd(n,3)*100);world.add(g);anims.push({cloud:g,v:.25+rnd(n,5)*.3})}
  // terrains à vendre : petits panneaux 3D (son ask 2026-12-14 : plus d'étiquettes), touchés = fiche du terrain ; casino touché = sa fiche
  mvAchetables().forEach(a=>{const [pi,pj]=a.k.split(',').map(Number),x=-HALF+pi*8+4,z=-HALF+pj*8+4,g=G.vente(a.ok&&!a.prix?'OFFERT':mvFmt(a.prix));g.position.set(x,Math.max(0,H(x,z)),z);g.rotation.y=.59;g.userData.tap={t:'ter',k:a.k};{const hb=new THREE.Mesh(new THREE.BoxGeometry(2.2,2.6,1),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));hb.position.y=1.3;g.add(hb)}world.add(g);taps.push(g)});
