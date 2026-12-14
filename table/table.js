@@ -1986,6 +1986,19 @@ mvInfo=(function(i0){return function(k,ST){let h=i0(k,ST);if(k==='rec'){const F=
 function mvMot(t){return String(t||'').replace(/parcours finis?/g,'session de travail finie').replace(/parcours/g,'sessions de travail').replace(/ta ville/g,'ton île')}
 /* campement recalé (son œil 09:52) : entre cabane et maisonnette, prix par habitant et mise logiques */
 MV_ITEM.y[1]=1500;if(MV_HAB.y)MV_HAB.y[1]=12;
+/* ===== PRIX RÉALISTES (son ask 2026-12-14 09:57) : chaque bâtiment au prix de la vraie vie ; c'est le casino qui fait monter les revenus (agrandir vite, puis rattraper le retard) ===== */
+const MV_REAL={t:150,y:3000,c:15000,θ:120000,a:150000,h:300000,k:400000,e:500000,v:1.5e6,κ:3e6,ι:2e6,o:5e6,M:8e6,i:1.5e7,P:4e7,S:1.5e8,ψ:3e8,ω:5e8,
+ p:500,β:5000,G:50000,α:50000,δ:150000,ϐ:120000,ϑ:500000,γ:100000,r:80000,l:200000,s:300000,x:500000,j:1e6,L:2e6,d:2e6,D:3e6,φ:5e6,F:8e6,χ:1.5e7,Y:2.5e7,I:1.5e7,R:2e7,n:2e7,E:3e7,O:3e7,B:6e7,H:8e7,τ:8e7,W:1e8,Q:2e8,X:3e8,Z:5e8,U:8e8,J:1.5e9,T:2e9,
+ w:50000,z:1e6,q:5e8,f:300000,g:1e6,A:200000,m:5e6,μ:1e8,C:2e6,λ:1.5e7,ν:2e8,ζ:3e6,ξ:1.5e7,ο:5e7,N:500000,π:500000,ϰ:8e7,ρ:3e8,u:1e7,V:5e6,σ:5e7,η:3e7,b:2e8};
+for(const c in MV_REAL)if(MV_ITEM[c])MV_ITEM[c][1]=MV_REAL[c];
+for(const b in MV_EQ)MV_EQ[b][1].forEach(L=>{if(MV_REAL[L[2]])L[1]=MV_REAL[L[2]]});
+Object.assign(MV_CASP,{'2':2000,'3':20000,'4':80000,'5':300000,'6':1e6,'7':4e6,'8':1.2e7,'9':3e7,'0':8e7});for(const c in MV_CASP)if(MV_ITEM[c])MV_ITEM[c][1]=MV_CASP[c];
+if(MV_ITEM['2'])MV_ITEM['2'][0]='Salles de poker';
+try{mvEqSync()}catch(e){}
+try{MV_LAD.sort((a,b)=>(MV_ITEM[a]?MV_ITEM[a][1]:0)-(MV_ITEM[b]?MV_ITEM[b][1]:0))}catch(e){}
+/* joueurs de passage : mise par niveau, pour que chaque agrandissement fasse vraiment monter la recette (N2 ≈ 5 000 €/jour avec 10 sessions) */
+const MV_PASSM=[20,40,50,55,60,70,75,100,100,100];
+mvPassM=function(n){return MV_PASSM[Math.min(9,Math.max(0,(n||1)-1))]};
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
