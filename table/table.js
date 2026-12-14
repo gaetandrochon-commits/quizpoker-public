@@ -1569,6 +1569,9 @@ let MVMAX=0;function mvMax(){if(MVMAX)return MVMAX;try{const s0=MVS;if(!MVVIS){M
 function mvPct(){const v=MVVIS?mvValeur():mvValeur();return Math.min(100,100*Math.pow(Math.max(0,v)/mvMax(),.5))}
 function mvBarre(){let p=0;try{p=MVVIS?0:mvPct()}catch(e){}const t=p<1?p.toFixed(2).replace('.',','):p<10?p.toFixed(1).replace('.',','):Math.floor(p);return `<span class="mvpb"><i style="width:${p.toFixed(2)}%"></i></span><small class="mvpt">Progression <b>${t} %</b></small>`}
 setInterval(mvGoCard,800);
+/* carte stable (son retour 15:21 : elle apparaît/disparaît) : remise aussitôt après chaque affichage de l'onglet, pas 800 ms plus tard */
+{const r0=render;render=function(){const x=r0.apply(this,arguments);try{mvGoCard()}catch(e){}return x}}
+
 {const st=document.createElement('style');st.textContent=`nav [data-mvnav]{display:none!important}
 #mvgo{display:flex!important;align-items:center;gap:12px;width:100%;text-align:left;border:0;cursor:pointer;font:inherit;color:inherit;padding:10px 12px;background:linear-gradient(135deg,#3a0f1c,#6e1628);color:#fff}
 #mvgo .mvgi{width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.12);display:grid;place-items:center;flex:none;overflow:hidden}#mvgo .mvgi img{width:100%;height:100%;object-fit:cover}#mvgo .mvgi .mvic{width:26px;height:26px}
