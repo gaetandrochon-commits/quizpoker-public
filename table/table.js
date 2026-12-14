@@ -1055,7 +1055,7 @@ function pcStats(){const J=pcJours(14),W=320,H=162,l=26,r=8,t=8,b=34,iw=W-l-r,ih
 function pcStatsMount(){const app=document.getElementById('app');if(!app||view!=='stats'){return}if(document.getElementById('pcstats'))return;const w=document.createElement('div');w.innerHTML=pcStats();app.prepend(w.firstChild)}
 const pcMs=ms=>{const t=Math.max(0,Math.ceil(ms/1e3)),m=Math.floor(t/60),x=t%60;return m+':'+String(x).padStart(2,'0')};
 function pcBtn(){const r=pcReste();return r>0?`<button class="pcgo wait" data-pc="go" disabled>⏳ <span class="pccd">${pcMs(r)}</span><small>Travail fini, la prochaine session se débloque à ${pcHm(Date.now()+r)}</small></button><button class="pclk" data-pc="force">lancer quand même</button>`
- :'<button class="pcgo" data-pc="go">▶ Travailler<small>1 question · préflop · table · ~4 min</small></button>'}
+ :'<button class="pcgo" data-pc="go">▶ Travailler<small>1 question · préflop · table · ~10 min</small></button>'}
 function pcBar(){const app=document.getElementById('app');if(!app)return;try{flRender()}catch(e){}let b=document.getElementById('pcbar');
  if(!pcOn()){if(b)b.remove();document.getElementById('pcres')?.remove();if(view==='today'&&(!sess||sess.over)&&!document.getElementById('pcgo')){const g=document.createElement('div');g.id='pcgo';g.className='card';
    const on=localStorage.getItem('quizpoker.push');g.innerHTML=pcInfo()+pcBtn()+(typeof pushPossible==='function'&&pushPossible()?`<button class="pclk" data-pc="${on?'pushoff':'push'}">${on?'🔔 Rappel à la fin du compteur · couper':'🔔 Me prévenir quand le compteur est fini'}</button>`:'');app.prepend(g)}
