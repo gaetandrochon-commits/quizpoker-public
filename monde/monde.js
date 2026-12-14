@@ -206,7 +206,7 @@ function build(){const E=mvE(),own=E.own;
   if(lk&&b==='~')continue}
  /* nuages sur les terres lointaines retirés (2026-12-14 : trop lourd) */
  ronds.forEach(k=>{const [vi,vj]=k.split(',').map(Number),x=-HALF+vi*8,z=-HALF+vj*8;put('road/road-roundabout',x,z,0,2,.215);if(rnd(vi,vj,5)<.5)put('road/sign-highway',x+1.4,z+1.4,Math.PI/4,.5,.21)});
- {const rc=(MVS.rec||[]).filter(r=>r.t>Date.now()-12000&&r.l>=0);for(const r of rc){const L=E.lots[r.k]||[],b=bio(...r.k.split(',').map(Number)),rd='CVPBH'.includes(b)&&L.filter(Boolean).length>=3&&!L.some(c=>BIGC.includes(c));const [x,z]=lotPos(r.k,r.l,rd),y=H(x,z);
+ {const rc=(MVS.rec||[]).filter(r=>r.t>Date.now()-5000&&r.l>=0);for(const r of rc){const L=E.lots[r.k]||[],b=bio(...r.k.split(',').map(Number)),rd='CVPBH'.includes(b)&&L.filter(Boolean).length>=3&&!L.some(c=>BIGC.includes(c));const [x,z]=lotPos(r.k,r.l,rd),y=H(x,z);
   put('road/construction-barrier',x+1.05,z,0,.4,y);put('road/construction-barrier',x-1.05,z,0,.4,y);put('road/construction-light',x+1.05,z+.5,0,.15,y);
   for(const [dx,dz] of [[.9,.95],[-.9,.95],[.9,-.95],[-.9,-.95],[0,1.05],[0,-1.05]])put('road/construction-cone',x+dx,z+dz,0,.22,y)}}
  for(const key in inst){const L=inst[key];let geo,mat,bb,base=1;if(TR[key])[geo,mat]=TR[key];else{const m=MOD[key];if(!m)continue;geo=m.geo;mat=m.mat;bb=m.bb;base=1/Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)}
@@ -228,9 +228,9 @@ function build(){const E=mvE(),own=E.own;
  {const ck=typeof mvCasK==='function'?mvCasK():null,L=ck&&E.lots[ck];const c=L&&L.find(x=>/\d/.test(x||''));if(c&&typeof mvCasPeut==='function'&&mvCasPeut()){const big=BIGC.includes(c),lv=casL(c);const [x,z]=big?[-HALF+(+ck.split(',')[0])*8+4,-HALF+(+ck.split(',')[1])*8+4]:lotPos(ck,4,false);
   const l={x,z,y:H(x,z)+(big?(lv>=10?10.5:lv>=8?8:lv>=6?6.5:3.6):2)};l.el=document.createElement('button');l.el.type='button';l.el.className='mvcup';l.el.dataset.mvcasopen='1';l.el.textContent='⬆';l.el.setAttribute('aria-label','Améliorer le casino');wrap.appendChild(l.el);labels.push(l)}}
  // anneaux dorés sur les achats depuis la dernière visite
- for(const s of (MVS.rec||[]).filter(r=>r.t>Date.now()-12000)){if(!s.k)continue;let x,z,y;if(s.l===-1){[x,z]=[-HALF+(+s.k.split(',')[0])*8+4,-HALF+(+s.k.split(',')[1])*8+4]}else{const lots=E.lots[s.k]||[],busy=lots.filter(Boolean).length,b=bio(...s.k.split(',').map(Number));[x,z]=lotPos(s.k,s.l,'CVPBH'.includes(b)&&busy>=3&&!lots.some(c=>BIGC.includes(c)))}y=H(x,z)+.15;
+ for(const s of (MVS.rec||[]).filter(r=>r.t>Date.now()-5000)){if(!s.k)continue;let x,z,y;if(s.l===-1){[x,z]=[-HALF+(+s.k.split(',')[0])*8+4,-HALF+(+s.k.split(',')[1])*8+4]}else{const lots=E.lots[s.k]||[],busy=lots.filter(Boolean).length,b=bio(...s.k.split(',').map(Number));[x,z]=lotPos(s.k,s.l,'CVPBH'.includes(b)&&busy>=3&&!lots.some(c=>BIGC.includes(c)))}y=H(x,z)+.15;
   const r=new THREE.Mesh(new THREE.RingGeometry(s.l===-1?3.6:1.1,s.l===-1?3.9:1.35,40),new THREE.MeshBasicMaterial({color:0xf2b84b,transparent:true,side:THREE.DoubleSide,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.set(x,y,z);world.add(r);marks.push({r,t0:t})}
- {const rr=(MVS.rec||[]).filter(r=>r.t>Date.now()-12000);if(rr.length){clearTimeout(build.tm);build.tm=setTimeout(()=>{if(running&&!picks.length)window.MV3D.refresh(true)},Math.max(...rr.map(r=>r.t))+12500-Date.now())}}
+ {const rr=(MVS.rec||[]).filter(r=>r.t>Date.now()-5000);if(rr.length){clearTimeout(build.tm);build.tm=setTimeout(()=>{if(running&&!picks.length)window.MV3D.refresh(true)},Math.max(...rr.map(r=>r.t))+5500-Date.now())}}
  return E}
 function focus(E){let x=0,z=0,n=0;E.own.forEach(k=>{const [i,j]=k.split(',').map(Number);x+=-HALF+i*8+4;z+=-HALF+j*8+4;n++});if(!n){x=-HALF+(6+OF)*8+4;z=x;n=1}else{x/=n;z/=n}
  const d=Math.min(120,16+Math.sqrt(n)*9);ctl.target.set(x,0,z);cam.position.set(x+d*.5,d*.75,z+d*.75);ctl.update()}
