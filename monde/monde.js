@@ -295,8 +295,8 @@ function porte(x,z,yaw){const g=new THREE.Group(),fr=M(0x3b2a1e),hw=.24,h=.92;g.
  const lf=new THREE.Group();lf.position.set(-hw+.02,0,0);lf.add(mesh(new THREE.BoxGeometry(hw*2-.05,h-.03,.035),M(0x8a5a32),hw-.02,h/2,0));lf.add(mesh(new THREE.SphereGeometry(.018,6,5),M(0xd9b45a,{metalness:.7,roughness:.3}),hw*2-.1,h/2,.03));g.add(lf);g.userData.leaf=lf;
  g.position.set(x,Math.max(.21,H(x,z)),z);g.rotation.y=yaw;g.scale.setScalar(.01);world.add(g);return g}
 /* ===== RÉSEAU DE ROUTES FIXE (son ask 2026-12-14 10:50) : routes dessinées sur toute l'île, le long des limites de terrains, virages arrondis, ponts sur l'eau ; lampadaires le long des routes qui bordent ses terrains ===== */
-const RNET=[[[9,9],[10,9],[10,10],[9,10],[9,9]],[[7,7],[11,7],[11,11],[7,11],[7,7]],[[9,9],[9,3],[8,3],[8,2],[7,2],[7,1],[5,1]],
- [[10,9],[16,9],[16,10]],[[12,5],[12,7],[13,7],[13,11],[12,11],[12,12],[5,12]],
+const RNET=[[[9,9],[10,9],[10,10],[9,10],[9,9]],[[7,7],[11,7],[11,11],[7,11],[7,7]],[[9,9],[9,3],[8,3],[8,2],[7,2],[7,1],[3,1],[3,3]],
+ [[10,9],[13,9]],[[1,9],[1,13]],[[5,12],[4,12]],[[12,5],[12,7],[13,7],[13,11],[12,11],[12,12],[5,12]],
  [[7,10],[5,10],[5,11],[4,11],[4,12],[3,12],[3,13],[1,13]],[[5,10],[5,7],[3,7],[3,9],[1,9]],[[5,7],[5,5],[6,5],[6,4],[5,4],[5,3],[3,3]],[[7,7],[7,5],[9,5]],[[11,7],[11,5],[12,5]]];
 const RVX=i=>-HALF+i*8+.15;
 const REDG=(()=>{const S=new Set();for(const pl of RNET)for(let s=0;s+1<pl.length;s++){const a=pl[s],b=pl[s+1],n=Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1]),dx=Math.sign(b[0]-a[0]),dz=Math.sign(b[1]-a[1]);for(let q=0;q<n;q++){const u=[a[0]+dx*q,a[1]+dz*q],v=[u[0]+dx,u[1]+dz];S.add(dz?'v'+u[0]+','+Math.min(u[1],v[1]):'h'+Math.min(u[0],v[0])+','+u[1])}}return S})();
