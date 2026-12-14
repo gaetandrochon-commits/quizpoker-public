@@ -1333,7 +1333,7 @@ function mvLibreInit(){if(MVS.lib)return;let E={own:new Set(),lots:{},yachts:0,b
 function mvValeur(){let v=0;for(const k of MVS.own)v+=mvPrixTer(k);for(const k in MVS.lots)MVS.lots[k].forEach(c=>{if(c)v+=MV_ITEM[c][1]});return v+(MVS.ya||0)*MV_ITEM.Y[1]+(MVS.ba||0)*MV_ITEM.G[1]}
 function mvE(){return{own:new Set(MVS.own),lots:MVS.lots,yachts:Math.min(30,MVS.ya||0),ballons:Math.min(20,MVS.ba||0)}}
 function mvPrixTer(k){const [i,j]=k.split(',').map(Number),b=mvBio(i,j),c=mvCoeur(k);return Math.round(MV_BIO[b][1]*(1+(c?.25:.06)*Math.hypot(i-(c?MV_CTR[0]:8.5),j-(c?MV_CTR[1]:8.5)))/10000)*10000}
-function mvAchetables(){const own=new Set(MVS.own),o=[];for(const k of own){const [i,j]=k.split(',').map(Number);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const kk=(i+a)+','+(j+b);if(own.has(kk)||o.some(x=>x.k===kk))continue;const bb=mvBio(i+a,j+b);if(bb==='~')continue;const prix=mvPrixTer(kk);o.push({k:kk,b:bb,nom:MV_BIO[bb][0],prix,ok:MVS.e>=prix})}}return o.sort((a,b)=>a.prix-b.prix)}
+function mvAchetables(){const own=new Set(MVS.own),o=[];for(const k of own){const [i,j]=k.split(',').map(Number);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const kk=(i+a)+','+(j+b);if(own.has(kk)||o.some(x=>x.k===kk))continue;const bb=mvBio(i+a,j+b);if(bb==='~')continue;const prix=mvPrixTer(kk);o.push({k:kk,b:bb,nom:MV_BIO[bb][0],prix,ok:MVS.e>=prix})}}o.sort((a,b)=>a.prix-b.prix);if(!MVS.cadeau&&o.length){o[0].prix=0;o[0].ok=true;o[0].nom+=' (offert)'}return o}
 function mvBiomes(){return new Set(MVS.own.map(k=>mvBio(...k.split(',').map(Number))))}
 function mvPossible(c){if('YG'.includes(c))return true;const B=mvBiomes();return!!MV_OK[c]&&[...MV_OK[c]].some(b=>B.has(b))}
 function mvLad(){return MV_LAD.filter(c=>!'YG'.includes(c)&&mvPossible(c))}
@@ -1354,7 +1354,7 @@ function mvAcheter(c,p){const pr=MV_ITEM[c][1];if(MVS.e<pr||!mvDebloque(c)||mvFa
  if(!p){p=mvPlaces(c,false)[0];if(!p){mvMsg(`Plus de place pour : ${MV_ITEM[c][0]}. Achète un terrain (${[...MV_OK[c]].map(b=>MV_BIO[b]?MV_BIO[b][0]:'').filter(Boolean).slice(0,3).join(', ')}…) ou utilise 📍 pour remplacer.`);MVtab='cat';MVsub='ter';mvPanel();return false}}
  MVS.e-=pr;MVS.cnt[c]=(MVS.cnt[c]||0)+1;const perdu=mvPoser(c,p);mvApres(MV_ITEM[c][0]+' construit'+(MV_ITEM[c][0].endsWith('e')&&!'TJQ'.includes(c)?'e':'')+(perdu?' (remplace '+mvFmt(perdu)+')':''));return true}
 function mvAcheterTer(k){const x=mvAchetables().find(a=>a.k===k);if(!x)return;if(MVS.e<x.prix){mvMsg('Il te faut '+mvFmt(x.prix)+' pour ce terrain ('+x.nom+').');return}
- MVS.e-=x.prix;MVS.own.push(k);MVS.lots[k]=new Array(9).fill('');mvRec(k,-1);mvApres('Terrain acheté : '+x.nom)}
+ if(!x.prix)MVS.cadeau=1;MVS.e-=x.prix;MVS.own.push(k);MVS.lots[k]=new Array(9).fill('');mvRec(k,-1);mvApres('Terrain acheté : '+x.nom)}
 function mvApres(txt){MVS.v=mvValeur();MVS.ver=(MVS.ver||0)+1;mvSave();mvMsg(txt,1);try{window.MV3D&&MV3D.refresh(true)}catch(e){}mvPanel()}
 function mvMsg(t,ok){const m=document.getElementById('mv');if(!m)return;let d=m.querySelector('.mvmsg');if(!d){d=document.createElement('div');d.className='mvmsg';m.appendChild(d)}d.textContent=t;d.className='mvmsg'+(ok?' ok':'');clearTimeout(mvMsg.t);mvMsg.t=setTimeout(()=>d.remove(),ok?1800:4200)}
 mvAchete=function(){return[]};
