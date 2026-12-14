@@ -1646,7 +1646,7 @@ function mvUpgOf(k,l){const c=(MVS.lots[k]||[])[l],n=c&&MV_UPG[c];if(!n||!MV_OK[
 function mvUpg(k,l){const u=mvUpgOf(k,l);if(!u||!u.ok||MVS.e<u.prix)return;MVS.e-=u.prix;MVS.lots[k][l]=u.n;MVS.cnt[u.n]=(MVS.cnt[u.n]||0)+1;mvRec(k,l);MVlastC=u.n;MVpop=null;
  const H0=MV_HAB[u.c]?MV_HAB[u.c][0]:0,H1=MV_HAB[u.n]?MV_HAB[u.n][0]:0;mvApres(MV_ITEM[u.c][0]+' → '+MV_ITEM[u.n][0]);if(H1>H0)mvAnimTxt(`${MVI.hab}+${H1-H0}`);else mvAnim(u.n)}
 function mvAnimTxt(h){const m=document.getElementById('mv'),v=m&&m.querySelector('.mvval');if(!v)return;const d=document.createElement('div');d.className='mvplus';d.innerHTML=h;const r=v.getBoundingClientRect(),R=m.getBoundingClientRect();d.style.left=(r.left-R.left+10)+'px';d.style.top=(r.bottom-R.top+2)+'px';m.appendChild(d);setTimeout(()=>d.remove(),1700)}
-window.mvTap=function(t,k){if(!document.getElementById('mv'))return;MVpop=t==='cas'?{t:'cas'}:t==='lot'?{t:'lot',k:k.k,l:k.l}:{t:'ter',k};MVbar=0;MVtab='';mvPanel()};
+window.mvTap=function(t,k){if(!document.getElementById('mv'))return;MVpop=t==='cas'?{t:'cas'}:t==='lot'&&k?{t:'lot',k:k.k,l:k.l}:{t:'ter',k};MVbar=0;MVtab='';mvPanel()};
 /* vente : 60 % de la valeur ; interdite si un service perdu ferait baisser la population (ses habitants en ont besoin) */
 function mvVente(k,l){const L=MVS.lots[k]||[],c=L[l];if(!c||/\d/.test(c))return{ok:false,why:'casino'};const prix=Math.round(MV_ITEM[c][1]*.6);
  if(MV_SVCOF[c]){const h0=mvStats().hab;L[l]='';const h1=mvStats().hab;L[l]=c;if(h1<h0)return{ok:false,why:MV_SVCOF[c][0],prix}}return{ok:true,prix}}
@@ -2079,6 +2079,18 @@ try{mvEqSync()}catch(e){}
 /* groupe électrogène offert au départ (son ask 10:27), posé au fond du 2e terrain */
 function mvGeGift(){if(MVS.ge1||!MVS.own||!MVS.own.length||!Object.keys(MVS.lots||{}).length)return;MVS.ge1=1;try{if(!Object.values(MVS.lots).some(L=>L.includes('w'))){const P=mvPlaces('w',false);const p=P[P.length-1];if(p){mvPoser('w',p);MVS.cnt.w=(MVS.cnt.w||0)+1;MVS.eq=MVS.eq||{};MVS.eq.w=1;MVS.ver=(MVS.ver||0)+1;try{MVS.v=mvValeur()}catch(e){}}}}catch(e){}mvSave();try{window.MV3D&&MV3D.refresh(true)}catch(e){}}
 mvGeGift();{const li4=mvLibreInit;mvLibreInit=function(){const r=li4.apply(this,arguments);mvGeGift();return r}}
+/* ===== ÉQUIPEMENTS SUPPRIMÉS (son choix 2026-12-14 10:44) : plus d'énergie / ferme / école… ni de paliers de population ; ceux construits sont retirés et remboursés (sauf le groupe offert) ===== */
+const MV_EQC=new Set();for(const b in MV_EQ){MV_EQC.add(b);MV_EQ[b][1].forEach(L=>MV_EQC.add(L[2]))}['b','N'].forEach(c=>MV_EQC.add(c));
+{const i=MV_CATS.findIndex(k=>k[0]==='inf');if(i>=0)MV_CATS.splice(i,1)}
+if(typeof MVcat!=='undefined'&&!MV_CATS.some(k=>k[0]===MVcat))MVcat=MV_CATS[0][0];
+{const c3=mvCatOf;mvCatOf=function(c){return MV_EQC.has(c)?'x':c3(c)}}
+for(let i=MV_LAD.length-1;i>=0;i--)if(MV_EQC.has(MV_LAD[i]))MV_LAD.splice(i,1);
+MV_ETAP.splice(0,MV_ETAP.length);
+mvGeGift=function(){MVS.ge1=1};
+function mvSansEq(){if(MVS.noeq||!MVS.own||!MVS.own.length||!Object.keys(MVS.lots||{}).length)return;MVS.noeq=1;let rb=0;
+ try{for(const k in MVS.lots)MVS.lots[k].forEach((c,l)=>{if(c&&MV_EQC.has(c)){let v=0;try{v=MV_ITEM[c]?MV_ITEM[c][1]:0}catch(e){}if(c==='w'&&MVS.ge1&&(MVS.eq||{}).w<=1)v=0;rb+=v;MVS.lots[k][l]='';if(MVS.cnt[c])MVS.cnt[c]=0}});MVS.eq={};
+  if(rb>0){MVS.e+=rb;MVS.h=MVS.h||[];MVS.h.unshift({t:Date.now(),x:rb,why:'· équipements retirés (remboursés)',a:[],na:0})}MVS.ver=(MVS.ver||0)+1;try{MVS.v=mvValeur()}catch(e){}}catch(e){}mvSave();try{window.MV3D&&MV3D.refresh(true)}catch(e){}}
+mvSansEq();{const li5=mvLibreInit;mvLibreInit=function(){const r=li5.apply(this,arguments);mvSansEq();return r}}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
