@@ -2248,6 +2248,8 @@ const mvBordEau=(k,l)=>{try{if(k.startsWith('~')||!window.MV3D||!MV3D.lotEau)ret
 function mvSansBord(){if(MVS.eau0||!window.MV3D||!MV3D.lotEau||!MVS.lots)return;MVS.eau0=1;let rb=0;const ck=mvCasK();for(const k in MVS.lots){if(k===ck||k.startsWith('~'))continue;MVS.lots[k]=MVS.lots[k].map((c,l)=>{if(c&&MV_ITEM[c]&&mvBordEau(k,l)){rb+=MV_ITEM[c][1];return''}return c})}
  if(rb>0){MVS.e+=rb;MVS.h=MVS.h||[];MVS.h.unshift({t:Date.now(),x:rb,why:'· bâtiments au bord de l\'eau retirés (remboursés)',a:[],na:0});MVS.ver=(MVS.ver||0)+1;try{MVS.cnt=mvCntDe(MVS.lots);MV3D.refresh(true)}catch(e){}}mvSave()}
 setInterval(()=>{if(!MVVIS)mvSansBord()},3000);
+/* cadenas du bouton « il manque » à taille fixe (son écran 13:39 : cadenas géant sur « Agrandir ») */
+{const st=document.createElement('style');st.textContent='[data-mvmanque] svg,[data-mvmanque] .mvic{width:16px!important;height:16px!important;display:inline-block;vertical-align:-3px;margin-right:4px;flex:none}[data-mvmanque]{display:flex;align-items:center;justify-content:center;gap:2px}';document.head.appendChild(st)}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
