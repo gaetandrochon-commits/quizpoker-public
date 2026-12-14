@@ -1081,7 +1081,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-pc]');if
  if(a==='go'||a==='force')pcStart();else if(a==='resume')pcResume();else if(a==='stop')pcStop();else if(a==='close'){document.getElementById('pcfin')?.remove();try{render()}catch(e){}}
  else if(a==='push'&&typeof pushOn==='function'){b.textContent='…';pushOn().then(ok=>{b.textContent=ok?'🔔 Rappels activés (fin du compteur, puis chaque heure)':'Notifications refusées ou indisponibles sur ce navigateur'})}
  else if(a==='pushoff'){b.textContent='…';pushOff().then(()=>{b.textContent='🔕 Rappels coupés'})}});
-new MutationObserver(()=>{pcBar();pcStatsMount()}).observe(document.getElementById('app'),{childList:true});
+new MutationObserver(()=>{pcBar();pcStatsMount();try{typeof mvGoCard==='function'&&mvGoCard()}catch(e){}}).observe(document.getElementById('app'),{childList:true});
 {const st=document.createElement('style');st.textContent=`#pcbar{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;font-size:12px;padding:6px 10px;margin:0 0 8px;border-radius:10px;background:#0f2a43;color:#cfe3ee;overflow:hidden}
 #pcbar span{white-space:nowrap;opacity:.7}#pcbar span.on{opacity:1;color:#fff;font-weight:800}#pcbar span.ok{opacity:.9;color:#8fd6a8}#pcbar b{color:#fff;margin-right:2px}
 #pcbar button{margin-left:auto;background:none;border:0;color:#cfe3ee;font-size:15px;padding:0 2px;cursor:pointer}
@@ -1563,16 +1563,19 @@ setInterval(mvNomNav,1500);mvNomNav();
 #mv .mvval.mvpulse{animation:mvpulse .9s ease}@keyframes mvpulse{30%{color:#8fffb0}}
 #mv .mvnote.vu{animation:mvnote 2.6s ease forwards}@keyframes mvnote{0%{opacity:0;transform:translate(-50%,6px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}`;document.head.appendChild(st)}
 /* CASINO HORS DU MENU (son choix 2026-12-14) : grand bouton sous le parcours, onglet masqué */
+/* vignettes 3D gardées en mémoire du téléphone (son ask 15/12 00:11 : le bandeau doit apparaître tout de suite, comme le reste) */
+let MVTC={};try{MVTC=JSON.parse(localStorage.getItem('quizpoker.mvthumb'))||{}}catch(e){}
+function mvTh(c){let u='';try{if(window.MV3D)u=MV3D.thumb(c)}catch(e){}if(u&&MVTC[c]!==u){MVTC[c]=u;try{localStorage.setItem('quizpoker.mvthumb',JSON.stringify(MVTC))}catch(e){}}return u||MVTC[c]||''}
 function mvGoCard(){const g=document.getElementById('pcgo');let c=document.getElementById('mvgo');if(!g){if(c)c.remove();document.getElementById('mvnx2')?.remove();return}
  if(!c){c=document.createElement('button');c.type='button';c.id='mvgo';c.className='card';c.dataset.mvopen='1';g.after(c)}else if(c.previousElementSibling!==g)g.after(c);c.style.display='';
  let st={hab:0,recette:0,places:0,pot:0,moy:0},F={lo:0,hi:0,moy:0};try{mvLibreInit();st=mvStats();F=mvFourch(st)}catch(e){}const f=x=>x.toLocaleString('fr-FR'),n=mvCasN()||1;
- const h=`<span class="mvgi">${window.MV3D?`<img src="${MV3D.thumb(mvCC(n))}" alt="">`:MVI.coin}</span><span class="mvgt"><b>Mon casino · ${MV_ITEM[mvCC(n)][0]}</b><small>Valeur de l'île <b>${mvFmt(mvValeur())}</b>${typeof mvCasPeut==='function'&&mvCasPeut()?' · <b>agrandissement possible</b>':''}</small><small>≈ ${mvFmt(F.moy+MVGAIN.parcours)} par session</small>${mvBarre()}</span><span class="mvga">›</span>`;if(c.dataset.h!==h){c.innerHTML=h;c.dataset.h=h}
+ const h=`<span class="mvgi">${(u=>u?`<img src="${u}" alt="">`:MVI.coin)(mvTh(mvCC(n)))}</span><span class="mvgt"><b>Mon casino · ${MV_ITEM[mvCC(n)][0]}</b><small>Valeur de l'île <b>${mvFmt(mvValeur())}</b>${typeof mvCasPeut==='function'&&mvCasPeut()?' · <b>agrandissement possible</b>':''}</small><small>≈ ${mvFmt(F.moy+MVGAIN.parcours)} par session</small>${mvBarre()}</span><span class="mvga">›</span>`;if(c.dataset.h!==h){c.innerHTML=h;c.dataset.h=h}
  let x=document.getElementById('mvnx2');const hx=mvProchains();if(!hx){if(x)x.remove()}else{if(!x){x=document.createElement('div');x.id='mvnx2';x.dataset.mvopen='1'}if(x.previousElementSibling!==c)c.after(x);if(x.dataset.h!==hx){x.innerHTML=hx;x.dataset.h=hx}}}
 /* BARRE DE PROGRESSION de l'île (son ask 12:03) : valeur / valeur max (île de Luca, jeu fini), échelle en puissance 0,5 (0,35 trop rapide au début, son avis 12:49) :
    lente au début, de plus en plus rapide, et un gratte-ciel pèse bien plus qu'une tente */
 /* PROCHAINES CONSTRUCTIONS sur la carte (son ask 15:09) : le bâtiment le plus cher que tu peux acheter + le suivant (pas encore les moyens) avec jauge ; si rien n'est abordable, le moins cher avec « il manque X ». Visuel 3D (vignettes), peu de texte */
 function mvProchains(){try{if(MVVIS)return'';const e=MVS.e,n=mvCasN()||1,TER='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 17l5-3 4 2 5-4 4 2v5H3z" fill="#7cc36a"/><path d="M3 17l5-3 4 2 5-4 4 2" fill="none" stroke="#3f8a3a" stroke-width="1.4"/><path d="M15 11V5l4 1.5L15 8" fill="#f2b84b" stroke="#c98a12" stroke-width="1"/></svg>';
- const th=c=>{const u=window.MV3D?MV3D.thumb(c):'';return u?`<img src="${u}" alt="">`:`<i class="mvpq">${MVI.coin}</i>`};
+ const th=c=>{const u=mvTh(c);return u?`<img src="${u}" alt="">`:`<i class="mvpq">${MVI.coin}</i>`};
  const L=mvLad().filter(c=>mvCatOf(c)==='hab'&&!mvFait(c)&&mvDebloque(c)&&mvPlaces(c,false).length).map(c=>({n:MV_ITEM[c][0],p:MV_ITEM[c][1],im:()=>th(c)}));
  if(MV_CAS[n+1]){const c=mvCC(n+1);L.push({n:MV_ITEM[c][0],p:MV_ITEM[c][1],im:()=>th(c)})}
  /* plus aucune place libre (son île pleine, 15:33) : le prochain terrain à acheter compte aussi */
