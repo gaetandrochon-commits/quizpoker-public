@@ -1677,7 +1677,7 @@ mvCasUp=function(){const n=mvCasN()||1,m=n+1;if(!MV_CAS[m])return;const pr=MV_IT
  const rc=m.querySelector('.mvval [data-mvinfo="rec"]');if(rc)rc.innerHTML=`${MVI.coin}≈ ${mvFmt(F.moy)}`;
  if(!B)return;MVpop=B;let pp=m.querySelector('#mvpop');if(!pp){pp=document.createElement('div');pp.id='mvpop';m.appendChild(pp)}const n=ST.n,mm=n+1,nx=MV_CAS[mm],th=x=>window.MV3D?`<img src="${MV3D.thumb(x)}" alt="">`:'',s=mvSeuilCA(n),ca=mvCA7(),pr=nx?MV_ITEM[mvCC(mm)][1]:0,okC=ca>=s,ok=okC&&MVS.e>=pr,L=MVS.last;
  pp.innerHTML=`<button type="button" class="mvx" data-mvpopx aria-label="Fermer">✕</button><div class="mvmini">${th(mvCC(n))}<div><small>Niveau ${n} / 10</small><b>${MV_ITEM[mvCC(n)][0]}</b></div></div>
- <div class="mvcard"><p>Recette par session : <b>${mvFmt(MVGAIN.parcours+F.rlo)} à ${mvFmt(MVGAIN.parcours+F.rhi)}</b></p><p class="mvdim">Bonus régularité aujourd'hui : <b>+${Math.round((F.b-1)*100)} %</b> (+1,5 % par session, max +15 %)</p>${L?`<p class="mvdim">Dernière session : ${mvFmt(L.r)}</p>`:''}${ST.plein?`<p class="mvdim">Ton casino est plein : agrandis-le pour gagner plus.</p>`:''}</div>`+
+ <div class="mvcard"><p>Recette par session : <b>${mvFmt(MVGAIN.parcours+F.rlo)} à ${mvFmt(MVGAIN.parcours+F.rhi)}</b></p><p class="mvdim">Soit ≈ <b>${mvFmt(F.moy*10)}</b> par jour (10 sessions)</p><p class="mvdim">Bonus régularité aujourd'hui : <b>+${Math.round((F.b-1)*100)} %</b> (+1,5 % par session, max +15 %)</p>${L?`<p class="mvdim">Dernière session : ${mvFmt(L.r)}</p>`:''}${ST.plein?`<p class="mvdim">Ton casino est plein : agrandis-le pour gagner plus.</p>`:''}</div>`+
  (nx?`<div class="mvupg">${th(mvCC(mm))}<div style="flex:1"><small>Agrandir en</small><b>${MV_ITEM[mvCC(mm)][0]}</b><div class="mvcag"><u><s style="width:${Math.min(100,ca/s*100)}%"></s></u><span>Chiffre d'affaires 7 jours : ${mvFmt(ca)} / ${mvFmt(s)}${okC?' ✓':''}</span></div></div></div>
  <button type="button" class="mvgo" data-mvcas ${ok?'':'disabled'}>${!okC?'Encore '+mvFmt(s-ca)+' sur 7 jours':ok?'Agrandir · '+mvFmt(pr):'Il manque '+mvFmt(pr-MVS.e)}</button>`:'<p class="mvtip">Niveau maximum. Bravo !</p>');m.classList.add('mvbaron')}}
 {const st=document.createElement('style');st.textContent=`#mvpop .mvcard{background:#16263a;border-radius:10px;padding:6px 9px;margin-top:8px}#mvpop .mvcard p{margin:2px 0;font-size:12.5px}#mvpop .mvdim{color:#9fb2c6!important;font-size:11.5px!important}#mvpop .mvdim b{color:#8fffb0}#mvpop .mvmini small{display:block;color:#9fb2c6;font-size:11px}
@@ -1927,6 +1927,49 @@ mvEqSync();
 if(MVS.div15&&!MVS.mul15){MVS.e=Math.round((MVS.e||0)*15);MVS.mul15=1;try{MVS.v=mvValeur()}catch(e){}mvSave()}
 {const t0=mvTirage;mvTirage=function(){const r=t0.apply(this,arguments);try{const L=MVS.cah[MVS.cah.length-1];if(L)L.r+=MVGAIN.parcours;if(MVS.last)MVS.last.r+=MVGAIN.parcours}catch(e){}return r}}
 mvSeuilCA=function(n){return MV_CAS[n]?MV_CAS[n][0]*120*35+175000:Infinity};
+/* ===== ÉCONOMIE RÉALISTE (son ask 2026-12-14 03:55) : tripot ≈ 1 000 €/jour au début, palace ≈ 15 M€/jour à la fin ; casino N2/N3 vite atteints ; prix recalés, yacht et aéroport très chers.
+   Recette d'une session = joueurs de passage (la moitié des places, mise selon le niveau) + habitants (l'autre moitié, mise de leurs logements × attrait × bonus casino). Plus de somme fixe par session. */
+const MV_ECO=[[500,150],[1e4,800],[1e5,5000],[1e6,40000],[1e7,1e6],[1e8,4e7],[5e8,1e9]];
+function mvEcoP(x){if(!(x>0))return 0;const A=MV_ECO,l=Math.log10(x);if(x<=A[0][0])return Math.round(x*A[0][1]/A[0][0]);
+ for(let i=1;i<A.length;i++)if(x<=A[i][0]||i===A.length-1){const a=Math.log10(A[i-1][0]),b=Math.log10(A[i][0]),fa=Math.log10(A[i-1][1]),fb=Math.log10(A[i][1]);return Math.pow(10,fa+(l-a)/(b-a)*(fb-fa))}}
+const MV_CASP={'2':2000,'3':12000,'4':60000,'5':250000,'6':1e6,'7':4e6,'8':1.2e7,'9':3e7,'0':8e7};
+{const PL={1:10,2:25,3:60,4:150,5:400,6:1000,7:2500,8:4000,9:8000,10:15000};for(const n in PL)if(MV_CAS[n])MV_CAS[n][0]=PL[n];}
+if(!window.MV_ECOOK){window.MV_ECOOK=1;
+ for(const c in MV_ITEM){if(/\d/.test(c))continue;MV_ITEM[c][1]=mvNice(mvEcoP(MV_ITEM[c][1]))}
+ for(const c in MV_CASP)if(MV_ITEM[c])MV_ITEM[c][1]=MV_CASP[c];
+ if(typeof MV_EQOLD!=='undefined')for(const m in MV_EQOLD)MV_EQOLD[m]=mvNice(mvEcoP(MV_EQOLD[m]));
+ MV_ITEM.Y[1]=25e6;MV_ITEM.J[1]=5e8;
+ for(const b in MV_EQ)MV_EQ[b][1].forEach(L=>{L[1]=mvNice(mvEcoP(L[1]))});
+ for(const c in MV_HAB)MV_HAB[c][1]=Math.round(10*Math.pow(MV_HAB[c][1]/20,.3));
+ if(MV_HOT.H)MV_HOT.H[1]=150;MV_YVIS[1]=200;
+ if(typeof MV_CASREQ!=='undefined')MV_CASREQ.Y=5;
+}
+try{mvEqSync()}catch(e){}
+try{if(typeof MV_LAD!=='undefined'&&Array.isArray(MV_LAD))MV_LAD.sort((a,b)=>(MV_ITEM[a]?MV_ITEM[a][1]:0)-(MV_ITEM[b]?MV_ITEM[b][1]:0))}catch(e){}
+function mvPassM(n){return Math.round(20*Math.pow(1.2,(n||1)-1))}
+/* recette = passants (moitié des places) + habitants (le reste) */
+mvStats=(function(s0){return function(){const ST=s0.apply(this,arguments),n=ST.n||1,cb=1+MV_CASMISE*(n-1);
+ const pc=Math.floor(ST.places/2),hp=ST.pot,hc=Math.min(ST.places-pc,hp),mh=(ST.moy0||0)*(1+ST.att/100)*cb,mp=mvPassM(n),clients=pc+hc,moy=clients?(pc*mp+hc*mh)/clients:0;
+ return Object.assign(ST,{pot:hp+pc,passants:pc,moyH:mh,moy,clients,recette:Math.round(pc*mp+hc*mh),plein:hp+pc>ST.places})}})(mvStats);
+/* la fourchette et le tirage travaillent sur les clients habitants (les passants viennent toujours) */
+mvFourch=function(ST){const pc=ST.passants||0,mp=mvPassM(ST.n),pt=ST.pot-pc,cap=ST.places-pc,lo=Math.min(cap,Math.round(pt*(1-MV_VAR))),hi=Math.min(cap,Math.round(pt*(1+MV_VAR))),b=1+mvReg();
+ const R=h=>(pc*mp+h*ST.moyH);return{lo:lo+pc,hi:hi+pc,b,rlo:Math.round(R(lo)*(1-MV_LUCK)*b),rhi:Math.round(R(hi)*(1+MV_LUCK)*b),moy:Math.round(R((lo+hi)/2)*b)}};
+mvTirage=function(){const ST=mvStats(),pc=ST.passants||0,cap=ST.places-pc,d=Math.round((ST.pot-pc)*(1-MV_VAR+Math.random()*2*MV_VAR)),h=Math.min(cap,d),b=1+mvReg(),r=Math.round((pc*mvPassM(ST.n)+h*ST.moyH)*(1-MV_LUCK+Math.random()*2*MV_LUCK)*b);
+ mvCA7();MVS.cah.push({t:Date.now(),r});MVS.ca=(MVS.ca||0)+r;MVS.last={c:pc+h,r,d,b,t:Date.now()};return r};
+/* plus de somme fixe : la session rapporte la recette du casino ; série et bonus du jour proportionnels à la recette */
+function mvSessMoy(){try{return mvFourch(mvStats()).moy}catch(e){return 100}}
+Object.defineProperty(MVGAIN,'parcours',{get:()=>0,set:()=>{},configurable:true});
+Object.defineProperty(MVGAIN,'serie',{get:()=>Math.max(20,mvNice(mvSessMoy()*.2)),set:()=>{},configurable:true});
+Object.defineProperty(MVGAIN,'objectif',{get:()=>Math.max(500,mvNice(mvSessMoy()*5)),set:()=>{},configurable:true});
+{const g0=mvGain;mvGain=function(x,why){if(!(Math.round(x)>0)&&MVrecP&&/parcours fini/.test(why||'')){const r=MVrecP;MVrecP=0;return g0(r,'· recette du casino')}return g0.apply(this,arguments)}}
+/* passer le casino au niveau suivant : recette des 7 derniers jours ≥ prix du niveau suivant */
+mvSeuilCA=function(n){const m=n+1;return MV_CAS[m]?MV_ITEM[mvCC(m)][1]:Infinity};
+mvPrixTer=(function(p0){return function(k){const v=p0(k);return v?mvNice(v*.03):0}})(mvPrixTer);
+/* conversion unique de son argent et de son historique de recette à la nouvelle échelle */
+if(!MVS.eco2){MVS.eco2=1;if(MVS.e>0)MVS.e=mvNice(mvEcoP(MVS.e));(MVS.cah||[]).forEach(x=>{x.r=Math.round(mvEcoP(x.r))});if(MVS.last&&MVS.last.r)MVS.last.r=Math.round(mvEcoP(MVS.last.r));try{MVS.v=mvValeur()}catch(e){}mvSave()}
+mvInfo=(function(i0){return function(k,ST){let h=i0(k,ST);if(k==='rec'){const F=mvFourch(ST);h+=`<p>Soit ≈ <b>${mvFmt(F.moy*10)}</b> par jour (10 sessions). La moitié des places est prise par des joueurs de passage ; tes habitants remplissent le reste.</p>`}return h}})(mvInfo);
+/* mvMot avait disparu (02:25) : chaque gain plantait juste après l'encaissement */
+function mvMot(t){return String(t||'').replace(/parcours finis?/g,'session de travail finie').replace(/parcours/g,'sessions de travail').replace(/ta ville/g,'ton île')}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
