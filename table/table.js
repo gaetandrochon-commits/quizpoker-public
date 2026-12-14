@@ -1146,7 +1146,7 @@ setTimeout(()=>flRender(),0);
    La 3D (three.js + modèles Kenney CC0) est dans monde/monde.js du dépôt public, chargée seulement à l'ouverture de l'onglet Ville. */
 /* ===== MA VILLE : carte, prix et plan d'achats automatiques (sans 3D) ===== */
 const MV_N0=12,MV_O=3,MV_N=18,MV_T=8; // cœur 12 x 12 (plan d'origine, inchangé) + couronne de 3 terrains cachés sous les nuages
-const MV_BM0=['NNNNMMMMN~~~','NNMMMLLMM~~~','DDMFFLLFMB~~','DDFFFCCFFB~~','DDFPPCCCPBH~','KDPPCCCCPBH~','KKPPCCVCPBB~','KKKPPCCPPBB~','KKFFPPPPBB~~','~KBBBBBBB~~~','~~~~~~~~~II~','~~A~~~~~~II~'];
+const MV_BM0=['NNNNMMMMN~~~','NNMMMLLMM~~~','DDMFFLLFMB~~','DDFFFCCFFB~~','DDFPPCCCPBH~','KDPPCCCCPBH~','KKPPCCVCPBB~','KKKPPCCPPBB~','KKFFPPPPBB~~','~KBBBBBBB~~~','~~~~~~~~~~~~','~~~~~~~~~~~~'] /* volcan + plage du bas retirés (son ask 2026-12-14 10:54) */;
 const MV_BM=(()=>{const g=Array.from({length:MV_N},()=>new Array(MV_N).fill('~'));MV_BM0.forEach((r,j)=>[...r].forEach((c,i)=>g[j+MV_O][i+MV_O]=c));
  const set=(L,c)=>L.forEach(([i,j])=>{if(g[j][i]==='~')g[j][i]=c});const R=(i0,i1,j0,j1)=>{const o=[];for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)o.push([i,j]);return o};
  set(R(4,11,0,0),'G');set(R(2,12,1,2),'G');set(R(0,2,3,4),'G');set(R(0,2,5,10),'E');set(R(0,2,11,13),'J');set(R(2,3,12,13),'J');
@@ -2091,6 +2091,20 @@ function mvSansEq(){if(MVS.noeq||!MVS.own||!MVS.own.length||!Object.keys(MVS.lot
  try{for(const k in MVS.lots)MVS.lots[k].forEach((c,l)=>{if(c&&MV_EQC.has(c)){let v=0;try{v=MV_ITEM[c]?MV_ITEM[c][1]:0}catch(e){}if(c==='w'&&MVS.ge1&&(MVS.eq||{}).w<=1)v=0;rb+=v;MVS.lots[k][l]='';if(MVS.cnt[c])MVS.cnt[c]=0}});MVS.eq={};
   if(rb>0){MVS.e+=rb;MVS.h=MVS.h||[];MVS.h.unshift({t:Date.now(),x:rb,why:'· équipements retirés (remboursés)',a:[],na:0})}MVS.ver=(MVS.ver||0)+1;try{MVS.v=mvValeur()}catch(e){}}catch(e){}mvSave();try{window.MV3D&&MV3D.refresh(true)}catch(e){}}
 mvSansEq();{const li5=mvLibreInit;mvLibreInit=function(){const r=li5.apply(this,arguments);mvSansEq();return r}}
+/* ===== ATTRACTIONS SUPPRIMÉES (son ask 2026-12-14 10:52 : « on garde que les bâtiments et lampadaires ») : retirées et remboursées, l'attrait ne vient plus que des lampadaires ===== */
+const MV_HABC=new Set([...(MV_CATS.find(k=>k[0]==='hab')||['','',''])[2]].concat(Object.keys(MV_HAB)));
+const mvEstAtt=c=>!!c&&!/\d/.test(c)&&!MV_HABC.has(c);
+{const i=MV_CATS.findIndex(k=>k[0]==='att');if(i>=0)MV_CATS.splice(i,1)}
+if(typeof MVcat!=='undefined'&&!MV_CATS.some(k=>k[0]===MVcat))MVcat=MV_CATS[0][0];
+{const c4=mvCatOf;mvCatOf=function(c){return mvEstAtt(c)?'x':c4(c)}}
+for(let i=MV_LAD.length-1;i>=0;i--)if(mvEstAtt(MV_LAD[i]))MV_LAD.splice(i,1);
+function mvSansAtt(){if(MVS.noatt||!MVS.own||!MVS.own.length||!Object.keys(MVS.lots||{}).length)return;MVS.noatt=1;let rb=0;
+ try{for(const k in MVS.lots)MVS.lots[k].forEach((c,l)=>{if(mvEstAtt(c)){rb+=MV_ITEM[c]?MV_ITEM[c][1]:0;MVS.lots[k][l]='';if(MVS.cnt[c])MVS.cnt[c]=0}});
+  if(rb>0){MVS.e+=rb;MVS.h=MVS.h||[];MVS.h.unshift({t:Date.now(),x:rb,why:'· attractions retirées (remboursées)',a:[],na:0})}MVS.ver=(MVS.ver||0)+1;try{MVS.v=mvValeur()}catch(e){}}catch(e){}mvSave();try{window.MV3D&&MV3D.refresh(true)}catch(e){}}
+mvSansAtt();{const li6=mvLibreInit;mvLibreInit=function(){const r=li6.apply(this,arguments);mvSansAtt();return r}}
+/* lampadaires : l'ancien placement (4 par terrain) est remplacé par le réseau de routes ; anciennes améliorations remboursées une fois */
+(function(){if(MVS.lampR)return;MVS.lampR=1;let rb=0;const L=MVS.lampL||{};for(const id in L)if(/^\d+,\d+\|\d+$/.test(id)){const n=mvLampN(id);for(let i=1;i<n;i++)rb+=MV_LAMP[i][1];delete L[id]}
+ if(rb>0){MVS.e+=rb;MVS.h=MVS.h||[];MVS.h.unshift({t:Date.now(),x:rb,why:'· lampadaires déplacés (remboursés)',a:[],na:0})}mvSave()})();
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
