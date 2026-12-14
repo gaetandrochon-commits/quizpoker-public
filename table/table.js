@@ -2227,6 +2227,12 @@ function mvZoneOk(c,k){if(k.startsWith('~'))return true;const [i,j]=k.split(',')
 {const pl5=mvPlaces;mvPlaces=function(c,o){return pl5.apply(this,arguments).filter(p=>mvZoneOk(c,p.k))}}
 {const L5=mvLuca;mvLuca=function(){const L=L5.apply(this,arguments),ck=mvCasK();for(const k in L.lots){if(k===ck||k.startsWith('~'))continue;const [i,j]=k.split(',').map(Number),b=mvBio(i,j),d=mvDistCas(k);
  L.lots[k]=L.lots[k].map((c,l)=>{if(!c)return c;const r=mvRnd(i,j,l+11);if(b==='B')return'';if('CVH'.includes(b)||d<=3)return'S';return r<.45?'κ':r<.75?'M':'v'})}L.cnt=mvCntDe(L.lots);return L}}
+/* ===== PLAGES SANS CONSTRUCTION (son ask 12:41 : l'eau trop proche des maisons) : aucun bâtiment sur un terrain de plage ; plages non achetables sauf celle du lagon ; bâtiments déjà posés remboursés une fois ===== */
+for(const c in MV_OK)if(c!=='e'&&MV_OK[c]&&MV_OK[c].delete)MV_OK[c].delete('B');
+{const z0=mvZoneOk;mvZoneOk=function(c,k){if(!k.startsWith('~')){const [i,j]=k.split(',').map(Number);if(mvBio(i,j)==='B')return false}return z0.apply(this,arguments)}}
+{const a1=mvAchetables;mvAchetables=function(){const own=new Set(MVS.own);return a1.apply(this,arguments).filter(x=>{const [i,j]=x.k.split(',').map(Number);return mvBio(i,j)!=='B'||x.k===MV_LAGON.k||own.has(x.k)})}}
+(function(){if(MVS.plage0||!MVS.lots)return;MVS.plage0=1;let rb=0;for(const k in MVS.lots){if(k.startsWith('~'))continue;const [i,j]=k.split(',').map(Number);if(mvBio(i,j)!=='B')continue;MVS.lots[k]=MVS.lots[k].map(c=>{if(c&&MV_ITEM[c]){rb+=MV_ITEM[c][1];return''}return c})}
+ if(rb>0){MVS.e+=rb;MVS.h=MVS.h||[];MVS.h.unshift({t:Date.now(),x:rb,why:'· bâtiments retirés des plages (remboursés)',a:[],na:0});MVS.ver=(MVS.ver||0)+1;try{MVS.cnt=mvCntDe(MVS.lots)}catch(e){}}mvSave()})();
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
