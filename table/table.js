@@ -1970,6 +1970,8 @@ if(!MVS.eco2){MVS.eco2=1;if(MVS.e>0)MVS.e=mvNice(mvEcoP(MVS.e));(MVS.cah||[]).fo
 mvInfo=(function(i0){return function(k,ST){let h=i0(k,ST);if(k==='rec'){const F=mvFourch(ST);h+=`<p>Soit ≈ <b>${mvFmt(F.moy*10)}</b> par jour (10 sessions). La moitié des places est prise par des joueurs de passage ; tes habitants remplissent le reste.</p>`}return h}})(mvInfo);
 /* mvMot avait disparu (02:25) : chaque gain plantait juste après l'encaissement */
 function mvMot(t){return String(t||'').replace(/parcours finis?/g,'session de travail finie').replace(/parcours/g,'sessions de travail').replace(/ta ville/g,'ton île')}
+/* campement recalé (son œil 09:52) : entre cabane et maisonnette, prix par habitant et mise logiques */
+MV_ITEM.y[1]=1500;if(MV_HAB.y)MV_HAB.y[1]=12;
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
