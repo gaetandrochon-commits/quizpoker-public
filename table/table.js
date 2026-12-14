@@ -1703,7 +1703,7 @@ mvCasUp=function(){const n=mvCasN()||1,m=n+1;if(!MV_CAS[m])return;const pr=MV_IT
  if(!B)return;MVpop=B;let pp=m.querySelector('#mvpop');if(!pp){pp=document.createElement('div');pp.id='mvpop';m.appendChild(pp)}const n=ST.n,mm=n+1,nx=MV_CAS[mm],th=x=>window.MV3D?`<img src="${MV3D.thumb(x)}" alt="">`:'',s=mvSeuilCA(n),ca=mvCA7(),pr=nx?MV_ITEM[mvCC(mm)][1]:0,okC=ca>=s,ok=okC&&MVS.e>=pr,L=MVS.last;
  pp.innerHTML=`<button type="button" class="mvx" data-mvpopx aria-label="Fermer">✕</button><div class="mvmini">${th(mvCC(n))}<div><small>Niveau ${n} / 10</small><b>${MV_ITEM[mvCC(n)][0]}</b></div></div>
  <div class="mvcard"><p>Recette par session : <b>${mvFmt(MVGAIN.parcours+F.rlo)} à ${mvFmt(MVGAIN.parcours+F.rhi)}</b></p><p class="mvdim">Soit ≈ <b>${mvFmt(F.moy*10)}</b> par jour (10 sessions)</p><p class="mvdim">Bonus régularité aujourd'hui : <b>+${Math.round((F.b-1)*100)} %</b> (+1,5 % par session, max +15 %)</p>${L?`<p class="mvdim">Dernière session : ${mvFmt(L.r)}</p>`:''}${ST.plein?`<p class="mvdim">Ton casino est plein : agrandis-le pour gagner plus.</p>`:''}</div>`+
- (nx?`<div class="mvupg">${th(mvCC(mm))}<div style="flex:1"><small>Agrandir en</small><b>${MV_ITEM[mvCC(mm)][0]}</b><div class="mvcag"><u><s style="width:${Math.min(100,ca/s*100)}%"></s></u><span>Chiffre d'affaires 7 jours : ${mvFmt(ca)} / ${mvFmt(s)}${okC?' ✓':''}</span></div></div></div>
+ (nx?`<div class="mvupg">${th(mvCC(mm))}<div style="flex:1"><small>Agrandir en</small><b>${MV_ITEM[mvCC(mm)][0]}</b><div class="mvcag"><u><s style="width:${Math.min(100,MVS.e/pr*100)}%"></s></u><span>Ton argent : ${mvFmt(MVS.e)} / ${mvFmt(pr)}${MVS.e>=pr?' ✓':''}</span></div></div></div>
  <button type="button" class="mvgo" data-mvcas ${ok?'':'disabled'}>${!okC?'Encore '+mvFmt(s-ca)+' sur 7 jours':ok?'Agrandir · '+mvFmt(pr):'Il manque '+mvFmt(pr-MVS.e)}</button>`:'<p class="mvtip">Niveau maximum. Bravo !</p>');m.classList.add('mvbaron')}}
 {const st=document.createElement('style');st.textContent=`#mvpop .mvcard{background:#16263a;border-radius:10px;padding:6px 9px;margin-top:8px}#mvpop .mvcard p{margin:2px 0;font-size:12.5px}#mvpop .mvdim{color:#9fb2c6!important;font-size:11.5px!important}#mvpop .mvdim b{color:#8fffb0}#mvpop .mvmini small{display:block;color:#9fb2c6;font-size:11px}
 #mvpop .mvcag{margin-top:4px}#mvpop .mvcag u{display:block;height:6px;border-radius:3px;background:#24405e;overflow:hidden;text-decoration:none}#mvpop .mvcag s{display:block;height:100%;background:#f2b84b}#mvpop .mvcag span{display:block;font-size:11px;color:#cfe0f0;margin-top:2px}`;document.head.appendChild(st)}
@@ -2053,6 +2053,19 @@ Object.assign(MV_REAL,{f:5e5,ζ:3e6,C:8e6,V:6e6,z:3e7,o:6e6,i:1.2e7,ϰ:2.5e8,ρ:
 for(const c in MV_REAL)if(MV_ITEM[c])MV_ITEM[c][1]=MV_REAL[c];
 for(const b in MV_EQ)MV_EQ[b][1].forEach(L=>{if(MV_REAL[L[2]])L[1]=MV_REAL[L[2]]});
 try{mvEqSync()}catch(e){}try{MV_LAD.sort((a,b)=>(MV_ITEM[a]?MV_ITEM[a][1]:0)-(MV_ITEM[b]?MV_ITEM[b][1]:0))}catch(e){}
+/* ===== CASINO AU PRIX RÉEL (son ask 10:14) : agrandissements chers, gains du casino en rapport, capital de départ, et bâtiments bloqués tant que le casino n'est pas assez grand (pour ne jamais dépenser l'argent de l'agrandissement) ===== */
+Object.assign(MV_CASP,{'2':150000,'3':500000,'4':2e6,'5':8e6,'6':2.5e7,'7':8e7,'8':2e8,'9':4e8,'0':8e8});for(const c in MV_CASP)if(MV_ITEM[c])MV_ITEM[c][1]=MV_CASP[c];
+MV_CAS[9][0]=6000;MV_CAS[10][0]=7500;
+MV_PASSM.splice(0,10,20,100,117,133,150,160,160,175,190,200); // passants seuls : 1 k, 12 k, 35 k, 100 k, 300 k, 800 k, 2 M, 3,5 M, 5,7 M, 7,5 M par jour
+for(const c in MV_HAB)MV_HAB[c][1]=MV_HAB[c][1]*4;if(MV_HOT.H)MV_HOT.H[1]=400;MV_YVIS[1]=600;
+mvSeuilCA=function(){return 0};
+const MV_PCAP={1:50000,2:150000,3:700000,4:3e6,5:1e7,6:3e7,7:8e7,8:1.5e8,9:3e8,10:Infinity};
+function mvNivPrix(c){const pr=MV_ITEM[c]?MV_ITEM[c][1]:0;for(let n=1;n<=10;n++)if(pr<=MV_PCAP[n])return n;return 10}
+mvNivReq=function(c){if(/\d/.test(c))return 1;return Math.max(MV_CASREQ[c]||1,mvNivPrix(c))};
+if(!MVS.cap1){MVS.cap1=1;MVS.e=(MVS.e||0)+300000;MVS.h=MVS.h||[];MVS.h.unshift({t:Date.now(),x:300000,why:'· capital de départ',a:[],na:0});mvSave()}
+window.addEventListener('click',e=>{const q=e.target.closest&&e.target.closest('#mv [data-mvlk]');if(!q)return;const c=q.dataset.mvlk;if(!mvPossible(c)||MV_CASREQ[c])return;e.stopPropagation();e.preventDefault();
+ const n=mvNivReq(c);mvNote(MV_ITEM[c][0]+' : il faut un casino niveau '+n+' ('+MV_ITEM[mvCC(n)][0]+'), pour garder de quoi l\'agrandir.',typeof MVGO_CAS!=='undefined'?MVGO_CAS:undefined)},true);
+{const st=document.createElement('style');st.textContent='#mv .mvnote.btn{flex-direction:column;gap:6px;max-width:70%}';document.head.appendChild(st)}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
