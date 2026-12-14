@@ -2074,7 +2074,7 @@ mvLad=function(){return MV_LAD.filter(c=>!'YG'.includes(c))};
 {const d0=mvDebloque;mvDebloque=function(c){if(!(MVS.cnt[c]>0)&&!'YG'.includes(c)&&!mvPossible(c))return false;return d0.apply(this,arguments)}}
 function mvLieux(c){return[...(MV_OK[c]||[])].map(b=>MV_BIO[b]?MV_BIO[b][0].toLowerCase():'').filter(Boolean)}
 window.addEventListener('click',e=>{const q=e.target.closest&&e.target.closest('#mv [data-mvlk]');if(!q)return;const c=q.dataset.mvlk;if(mvPossible(c))return;e.stopPropagation();e.preventDefault();
- if(c==='e'){mvNote('Maison sur pilotis : elle se pose sur l\'eau, à quelques endroits seulement, au large des plages sud et est. Achète un de ces terrains de plage pour la débloquer.');return}const L=mvLieux(c),eau=[...(MV_OK[c]||[])].every(b=>'BAHL'.includes(b));mvNote(MV_ITEM[c][0]+(eau?' : se construit seulement au bord de l\'eau':' : il faut un terrain adapté')+' ('+L.slice(0,4).join(', ')+'). Achète un terrain de ce type pour le débloquer.')},true);
+ if(c==='e'){mvNote('Maison sur pilotis : elle se pose dans le lagon de luxe, au large de la plage sud (12 places). Achète ce terrain de plage pour le débloquer.');return}const L=mvLieux(c),eau=[...(MV_OK[c]||[])].every(b=>'BAHL'.includes(b));mvNote(MV_ITEM[c][0]+(eau?' : se construit seulement au bord de l\'eau':' : il faut un terrain adapté')+' ('+L.slice(0,4).join(', ')+'). Achète un terrain de ce type pour le débloquer.')},true);
 /* prix réels v3 (son ask 10:12) : ferme, caserne, école, mairie, parc éolien, immeubles, hôpitaux, centrale recalés sur la vraie vie */
 Object.assign(MV_REAL,{f:5e5,ζ:3e6,C:8e6,V:6e6,z:3e7,o:6e6,i:1.2e7,ϰ:2.5e8,ρ:8e8,q:1e9,b:1e9,λ:4e7,ξ:1.5e7,η:8e7});
 for(const c in MV_REAL)if(MV_ITEM[c])MV_ITEM[c][1]=MV_REAL[c];
@@ -2198,6 +2198,15 @@ for(const b of 'BAHL')if(MV_OK.e)MV_OK.e.add(b);
  if(k==='att'||k==='cli')return mvInfo('rec',ST);
  const r=i9.apply(this,arguments);return typeof r==='string'?r.replace(/Pour gagner plus : [^<]*/,'Pour gagner plus : plus d\'habitants, des logements plus riches, un casino plus grand.'):r}}
 {const st=document.createElement('style');st.textContent=`#mvhud .mvj u{display:none!important}#mvhud .mvj.ko,#mvhud .mvj.pl{box-shadow:none!important}`;document.head.appendChild(st)}
+/* ===== LAGON DE LUXE (son ask 11:51 : « un truc arrondi au max, comme les îles de luxe / Dubaï ») : remplace les 10 emplacements éparpillés.
+   Un ponton circulaire au large de la plage sud (terrain 8,12), 12 villas sur pilotis tout autour, tournées vers le large. Stocké dans MVS.lots['~lagon'] (12 places). */
+const MV_LAGON={k:'8,12',n:12};window.MV_LAGON=MV_LAGON;window.MV_PILS=null;
+{const pl3=mvPlaces;mvPlaces=function(c,o){if(c!=='e')return pl3.apply(this,arguments);if(!MVS.own.includes(MV_LAGON.k))return[];const L=MVS.lots['~lagon']||[],R=[];for(let l=0;l<MV_LAGON.n;l++){if(!L[l])R.push({k:'~lagon',l});else if(o)R.push({k:'~lagon',l,occ:true})}return R}}
+{const po3=mvPossible;mvPossible=function(c){if(c==='e')return MVS.own.includes(MV_LAGON.k);return po3.apply(this,arguments)}}
+{const p0=mvPoser;mvPoser=function(c,p){if(p&&p.k==='~lagon'&&!MVS.lots['~lagon'])MVS.lots['~lagon']=new Array(MV_LAGON.n).fill('');return p0.apply(this,arguments)}}
+(function(){if(MVS.lag0||!MVS.lots)return;MVS.lag0=1;let rb=0;for(const k in MVS.lots){if(!k.startsWith('~')||k==='~lagon')continue;MVS.lots[k].forEach(c=>{if(c==='e')rb+=MV_ITEM.e[1]});delete MVS.lots[k]}
+ if(rb>0){MVS.e+=rb;MVS.h=MVS.h||[];MVS.h.unshift({t:Date.now(),x:rb,why:'· pilotis déplacés vers le lagon (remboursés)',a:[],na:0})}mvSave()})();
+{const L3=mvLuca;mvLuca=function(){const L=L3.apply(this,arguments);for(const k in L.lots)if(k.startsWith('~'))delete L.lots[k];L.lots['~lagon']=new Array(MV_LAGON.n).fill('e');L.cnt=mvCntDe(L.lots);return L}}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */

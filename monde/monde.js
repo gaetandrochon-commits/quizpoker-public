@@ -351,18 +351,21 @@ function roadNet(put,glows,own){const g=new THREE.Group(),E=new Map(),ek=(a,b)=>
    const hb=new THREE.Mesh(new THREE.BoxGeometry(.7,1.9,.7),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));hb.position.set(cx,y+.9,cz);hb.userData.tap={t:'lamp',k:lid};world.add(hb);taps.push(hb)}}}
 const RM={asp:new THREE.MeshStandardMaterial({color:0x45484e,roughness:.92,side:THREE.DoubleSide}),sw:new THREE.MeshStandardMaterial({color:0xc4bdb0,roughness:.9,side:THREE.DoubleSide}),dash:new THREE.MeshStandardMaterial({color:0xf3efe4,roughness:.7,side:THREE.DoubleSide}),rail:new THREE.MeshStandardMaterial({color:0xe2ddd2,roughness:.6,side:THREE.DoubleSide}),pil:new THREE.MeshStandardMaterial({color:0x9b958a,roughness:.85})};
 /* yachts libres (son ask 11:14 : trajectoires trop tracées) : chacun file vers un point de mer au hasard, tourne doucement, évite les côtes */
-const merOk=(x,z)=>H(x,z)<-.6&&Math.abs(x)<HALF+24&&Math.abs(z)<HALF+24;
+let LAGC=null;const merOk=(x,z)=>(!LAGC||Math.hypot(x-LAGC[0],z-LAGC[1])>LAGC[2]+4)&&H(x,z)<-.6&&Math.abs(x)<HALF+24&&Math.abs(z)<HALF+24;
 function merPt(){for(let k=0;k<300;k++){const x=(Math.random()*2-1)*(HALF+22),z=(Math.random()*2-1)*(HALF+22);if(merOk(x,z))return[x,z]}return[HALF+15,HALF+15]}
 function merCible(b){for(let k=0;k<60;k++){const [x,z]=merPt(),d=Math.hypot(x-b.x,z-b.z);if(d<12||d>70)continue;let ok=true;for(let s=1;s<=12&&ok;s++){if(!merOk(b.x+(x-b.x)*s/12,b.z+(z-b.z)*s/12))ok=false}if(ok){b.tx=x;b.tz=z;return}}const [x,z]=merPt();b.tx=x;b.tz=z}
 /* pilotis posés SUR L'EAU (son ask 11:45) : emplacements fixes window.MV_PILS [terrain, dx, dz, décalage] ; ponton depuis la plage ; emplacement libre = ponton seul */
-function pilotisEau(E,own){const P=window.MV_PILS;if(!P)return;const n={};const bois=new THREE.MeshStandardMaterial({color:0x8a6440,roughness:.9});
- for(const s of P){const [k,dx,dz,o]=s;n[k]=(n[k]||0);const l=n[k]++;if(!own.has(k))continue;const [pi,pj]=k.split(',').map(Number);
-  let x=-HALF+pi*8+4+(dz?o:0),z=-HALF+pj*8+4+(dx?o:0),sx=null,sz=null;for(let q=0;q<60;q++){x+=dx*.25;z+=dz*.25;const h=H(x,z);if(sx===null&&h<.05){sx=x;sz=z}if(h<-.5)break}
-  x+=dx*2.4;z+=dz*2.4;if(sx===null){sx=x;sz=z}const ry=dx?-Math.PI/2:Math.PI,len=Math.hypot(x-sx,z-sz)-.6;
-  const pt=new THREE.Mesh(new THREE.BoxGeometry(dx?len:.38,.06,dx?.38:len),bois);pt.position.set((sx+x-dx*.6)/2,.52,(sz+z-dz*.6)/2);pt.castShadow=pt.receiveShadow=true;world.add(pt);
-  for(let t=.8;t<len;t+=1.1){for(const sd of [-1,1]){const pp=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1,5),bois);pp.position.set(sx+dx*t+(dz?sd*.17:0),0,sz+dz*t+(dx?sd*.17:0));world.add(pp)}}
-  const c=((E.lots['~'+k]||[])[l]);if(c!=='e')continue;const g=G.pilEau();g.position.set(x,0,z);g.rotation.y=ry;world.add(g);
-  const hb=new THREE.Mesh(new THREE.BoxGeometry(1.8,2,1.8),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));hb.position.set(x,1,z);hb.userData.tap={t:'lot',k:{k:'~'+k,l}};world.add(hb);taps.push(hb)}}
+function pilotisEau(E,own){const LG=window.MV_LAGON;if(!LG||!own.has(LG.k))return;const [pi,pj]=LG.k.split(',').map(Number),bois=new THREE.MeshStandardMaterial({color:0x8a6440,roughness:.9}),bois2=new THREE.MeshStandardMaterial({color:0x6b4a2b,roughness:.9});
+ const x0=-HALF+pi*8+4;let z=-HALF+pj*8+4,zs=null;for(let q=0;q<80;q++){z+=.25;const h=H(x0,z);if(zs===null&&h<.05)zs=z;if(h<-.55)break}if(zs===null)zs=z;
+ const R=5.2,cz=z+1.2+R,Y=.5,planche=(x1,z1,x2,z2,w)=>{const L=Math.hypot(x2-x1,z2-z1),m=new THREE.Mesh(new THREE.BoxGeometry(w,.07,L+.04),bois);m.position.set((x1+x2)/2,Y,(z1+z2)/2);m.rotation.y=Math.atan2(x2-x1,z2-z1);m.castShadow=m.receiveShadow=true;world.add(m);
+  for(let t=0;t<=L;t+=1.2)for(const sd of [-1,1]){const a=Math.atan2(x2-x1,z2-z1),px=x1+(x2-x1)*t/L+Math.cos(a)*sd*w*.45,pz=z1+(z2-z1)*t/L-Math.sin(a)*sd*w*.45,pp=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.2,5),bois2);pp.position.set(px,Y-.6,pz);world.add(pp)}};
+LAGC=[x0,cz,R]; planche(x0,zs-.3,x0,cz-R,.5);
+ const SEG=48;for(let s=0;s<SEG;s++){const a1=s/SEG*Math.PI*2,a2=(s+1)/SEG*Math.PI*2;planche(x0+Math.sin(a1)*R,cz-Math.cos(a1)*R,x0+Math.sin(a2)*R,cz-Math.cos(a2)*R,.5)}
+ const L=E.lots['~lagon']||[];for(let l=0;l<LG.n;l++){const a=(Math.PI/6)+l*(Math.PI*5/3)/(LG.n-1);const bx=x0+Math.sin(a)*(R+1.6),bz=cz-Math.cos(a)*(R+1.6);
+  planche(x0+Math.sin(a)*R,cz-Math.cos(a)*R,x0+Math.sin(a)*(R+.9),cz-Math.cos(a)*(R+.9),.35);if(L[l]!=='e')continue;
+  const g=G.pilEau();g.position.set(bx,0,bz);g.rotation.y=-a;world.add(g);
+  const hb=new THREE.Mesh(new THREE.BoxGeometry(1.8,2,1.8),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));hb.position.set(bx,1,bz);hb.userData.tap={t:'lot',k:{k:'~lagon',l}};world.add(hb);taps.push(hb)}
+ const gl=new THREE.Mesh(new THREE.CircleGeometry(R-.6,40).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x52d0e0,transparent:true,opacity:.55,roughness:.2}));gl.position.set(x0,-.02,cz);world.add(gl)}
 function build(){const E=mvE(),own=E.own;
  scene.remove(world);world.traverse(o=>{if(o.isInstancedMesh)o.dispose()});world=new THREE.Group();scene.add(world);anims=[];cars=[];boats=[];planes=[];balloons=[];marks=[];
  labels.forEach(l=>l.el.remove());labels=[];taps=[];
