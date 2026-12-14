@@ -116,7 +116,9 @@ function tbEval(expr,vars){
 }
 function tbJuge(spot,vars){
   for(const e of spot.exclure||[])if(tbEval(e.si,vars))return{exclu:e.raison};
-  const fill=t=>t.replace(/\{(\w+)\}/g,(_,n)=>n==='haute'?TB_NOMR[vars.haute]:n==='psb'?String(vars.psb).replace('.',','):(vars[n]??''));
+  const fill0=t=>t.replace(/\{(\w+)\}/g,(_,n)=>n==='haute'?TB_NOMR[vars.haute]:n==='psb'?String(vars.psb).replace('.',','):(vars[n]??''));
+  /* « ici 50 % » → « ici 1 BB dans un pot de 2 BB = 50 % » (son signalement 14/12 21:41 : il calculait la part du pot final) */
+  const fill=t=>{let x=fill0(t);if(vars.miseBB&&vars.potAvant)x=x.replace(/\(ici (\d+) %\)/g,(m,n)=>`(ici ${String(vars.miseBB).replace('.',',')} BB dans un pot de ${String(vars.potAvant).replace('.',',')} BB = ${n} % du pot)`);return x};
   for(let k=0;k<spot.regles.length;k++){const r=spot.regles[k];if(tbEval(r.si,vars)){
     const o={action:r.action,regle:k,pourquoi:fill(r.pourquoi)};if(r.pqSi){const m=r.pqSi.find(x=>tbEval(x[0],vars));if(m)o.pourquoi=fill(m[1])} /* pqSi : explication selon le cas */if(r.aussi&&(!r.aussiSi||tbEval(r.aussiSi,vars))){if(r.limite)o.limite=1;o.aussi=r.aussi;if(r.aussiPq)o.pourquoi+=' '+fill(r.aussiPq)} // autres réponses acceptées (aussiSi = seulement si)
     if(r.difficile){const ok=tbEval(r.difficile.si,vars);if(ok||r.difficile.sinon)o.dif={action:ok?r.difficile.action:r.difficile.sinon,pourquoi:fill(r.difficile.pourquoi)}}
@@ -236,7 +238,7 @@ function tbScenario(kind){
   const moi=P[hero].stack-P[hero].inv,effB=st.length>2&&moi>st[0]?(st[0]+st[1]+1)/2:st[0];
   return{kind,P,hero,vil,L,flop,pot,mise,potType,adv:live.length,profil,hole,board,effB,psb:Math.round(effB/pot*10)/10};
 }
-function tbVars(d){const m=tbMain(d.hole,d.board);return Object.assign(m,{misePct:d.misePct||0,turnNom:m.turnR?TB_NOMR[m.turnR]:'',adv:d.adv,pot:d.potType,profil:d.profil,psb:d.psb,mise:d.mise||0,stackMise:d.mise?Math.round(d.effB/d.mise*10)/10:99})}
+function tbVars(d){const m=tbMain(d.hole,d.board);return Object.assign(m,{miseBB:d.misePct?d.mise:0,potAvant:d.misePct?d.pot:0,misePct:d.misePct||0,turnNom:m.turnR?TB_NOMR[m.turnR]:'',adv:d.adv,pot:d.potType,profil:d.profil,psb:d.psb,mise:d.mise||0,stackMise:d.mise?Math.round(d.effB/d.mise*10)/10:99})}
 const tbRegles=sp=>sp.reglesDe?Object.assign({},sp,{exclure:(TBR.spots.find(x=>x.id===sp.reglesDe)||sp).exclure,regles:(TBR.spots.find(x=>x.id===sp.reglesDe)||sp).regles}):sp;
 // spots où je me trompe le plus = tirés plus souvent (taux lissé : (ok+1)/(n+2), poids de 0,5 à 3)
 const tbTaux=id=>{const x=TB.st[id]||{ok:0,ko:0};return(x.ok+1)/(x.ok+x.ko+2)};
