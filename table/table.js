@@ -1660,7 +1660,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#mv'))return;let q;
 #mvpop .mvbtn .mvno{width:auto;padding:0 12px;font-size:13px}#mvpop .mvbtn .mvgo svg{width:13px;height:13px;vertical-align:-2px}#mvpop{padding:10px 12px}#mvpop .mvlk2 svg{width:13px;height:13px;vertical-align:-2px;margin-right:4px;color:#ff8a7a}`;document.head.appendChild(st)}
 /* ===== CASINO RÉALISTE (son ask 2026-12-14 03:16, réglé 03:22) : affluence ±15 % par session ; chance de la soirée ×0,9 à ×1,1
    + BONUS RÉGULARITÉ +1,5 % par session déjà faite aujourd'hui (max +15 %). Agrandissement = chiffre d'affaires des 7 DERNIERS JOURS ≥ seuil, + le prix. ===== */
-const MV_VAR=.15,MV_LUCK=.1;
+const MV_VAR=.06,MV_LUCK=.04;
 function mvSeuilCA(n){return MV_CAS[n]?MV_CAS[n][0]*120*35:Infinity}
 function mvReg(){try{return Math.min(10,pcJour())*.015}catch(e){return 0}}
 function mvCA7(){const t0=Date.now()-7*864e5;MVS.cah=(MVS.cah||[]).filter(x=>x.t>=t0);return MVS.cah.reduce((a,x)=>a+x.r,0)}
@@ -1758,7 +1758,7 @@ const MV_CATS=[['hab','Logements','tcyhkaveoiS','<svg viewBox="0 0 24 24"><path 
  ['inf','Équipements','fwzmubqg','<svg viewBox="0 0 24 24"><path d="M13.5 2 5 13.5h6L10 22l8.5-11.5h-6z" fill="currentColor"/></svg>']];
 var MVcat=localStorage.getItem('quizpoker.mvcat')||'hab';
 function mvCatOf(c){const x=MV_CATS.find(k=>k[2].includes(c));return x?x[0]:'att'}
-mvStripHTML=function(th){const L=mvLad().filter(c=>!mvFait(c)&&mvCatOf(c)===MVcat);const ouv=L.filter(c=>mvDebloque(c)),lk=L.find(c=>!mvDebloque(c)),list=lk?ouv.concat(lk):ouv;
+mvStripHTML=function(th){const L=mvLad().filter(c=>!mvFait(c)&&mvCatOf(c)===MVcat);const ouv=L.filter(c=>mvDebloque(c)),lk=L.find(c=>!mvDebloque(c)),list=L;
  const tabs=`<div class="mvcats">${MV_CATS.map(([k,n,,ic])=>`<button type="button" class="${k===MVcat?'on':''}" data-mvcat="${k}" aria-label="${n}" title="${n}">${ic}</button>`).join('')}</div>`;
  return tabs+list.map(c=>{const [nm,pr]=MV_ITEM[c],l=c===lk,ok=!l&&MVS.e>=pr,n=MVS.cnt[c]||0;
   return `<div class="mvsc2 ${ok?'ok':''} ${l?'lk':''} ${!l&&!ok?'cher':''}" ${l?`data-mvlk="${c}"`:`data-mvask="${c}"`}><div class="im">${th(c)}${l?`<i class="cad">${MVI.lock}</i>`:''}</div><b>${nm}</b><span>${mvFmt(pr)}</span><em>${l?'':mvIcones(c)}</em>${n?`<small>×${n}</small>`:''}</div>`}).join('')};
@@ -1836,6 +1836,15 @@ mvEffet=(function(e0){return function(c){return e0(c).replace(/(<br>)?Électrici
  const L=MV_LAD.filter(c=>!/\d/.test(c)&&mvCatOf(c)!=='x'&&mvNivReq(c)===n&&!(MVS.cnt[c]>0));if(!L.length)return;const d=document.createElement('div');d.className='mvdeb';
  d.innerHTML=`<small>Le niveau ${n} débloque</small><div>${L.map(c=>`<span>${window.MV3D?`<img src="${MV3D.thumb(c)}" alt="">`:''}<b>${MV_ITEM[c][0]}</b></span>`).join('')}</div>`;pp.appendChild(d)}}
 {const st=document.createElement('style');st.textContent=`#mvpop .mvdeb{margin-top:8px}#mvpop .mvdeb small{display:block;font-size:11px;opacity:.7;margin-bottom:4px}#mvpop .mvdeb div{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}#mvpop .mvdeb span{flex:0 0 64px;text-align:center;font-size:10px;line-height:1.15}#mvpop .mvdeb img{width:52px;height:52px;border-radius:9px;background:#24405e;display:block;margin:0 auto 2px}`;document.head.appendChild(st)}
+/* ===== RÉGLAGES (son ask 2026-12-14 04:00) : terrains moins chers au début, toute la boutique visible (cadenas), le casino agrandi fait aussi miser plus ===== */
+mvPrixTer=(function(p0){return function(k){const f=Math.min(1,.15+.08*MVS.own.length);return Math.round(p0(k)*f/10000)*10000}})(mvPrixTer);
+const MV_CASMISE=.05;
+mvStats=(function(s0){return function(){const ST=s0.apply(this,arguments),b=1+MV_CASMISE*((ST.n||1)-1);ST.moy*=b;ST.recette=Math.round(ST.clients*ST.moy);return ST}})(mvStats);
+{const pB=mvPanel;mvPanel=function(){pB.apply(this,arguments);if(!MVpop||MVpop.t!=='cas')return;const pp=document.querySelector('#mv #mvpop');if(!pp)return;const n=(mvCasN()||1)+1;if(n>10)return;
+ const d=pp.querySelector('.mvdeb')||(()=>{const x=document.createElement('div');x.className='mvdeb';pp.appendChild(x);return x})();if(d.dataset.v)return;d.dataset.v=1;
+ const L=MV_LAD.filter(c=>!/\d/.test(c)&&mvCatOf(c)!=='x'&&mvNivReq(c)===n&&!(MVS.cnt[c]>0)),pl=MV_CAS[n][0]-MV_CAS[n-1][0];
+ d.innerHTML=`<small>Au niveau ${n} (${MV_ITEM[mvCC(n)][0]})</small><p class="mvgn"><span>${MVI_C}<b>+${pl.toLocaleString('fr-FR')}</b> places</span><span>${MVI_M}<b>+${Math.round(MV_CASMISE*100)} %</b> de mise</span></p>`+(L.length?`<small>Débloque</small><div>${L.map(c=>`<span>${window.MV3D?`<img src="${MV3D.thumb(c)}" alt="">`:''}<b>${MV_ITEM[c][0]}</b></span>`).join('')}</div>`:'')}}
+{const st=document.createElement('style');st.textContent=`#mvpop .mvgn{display:flex;gap:12px;margin:0 0 6px;font-size:12.5px}#mvpop .mvgn span{display:flex;align-items:center;gap:4px;white-space:nowrap;flex:none}#mvpop .mvgn b{display:inline}#mvpop .mvgn .mvic{width:15px;height:15px}`;document.head.appendChild(st)}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
