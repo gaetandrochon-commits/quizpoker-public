@@ -1230,7 +1230,7 @@ function mvRep(ok){if(ok){MVS.s=(MVS.s||0)+1;if(MVS.s%10===0)mvGain(MVGAIN.serie
 let MVlast=null;
 {const e0=pcEnd;pcEnd=function(){const x=e0.apply(this,arguments);try{const loy=MVGAIN.loyer*MVS.v,auj=PCH.filter(p=>new Date(p.fin).toDateString()===new Date().toDateString()).length;
   let tot=MVGAIN.parcours+loy,why='· parcours fini'+(loy>=1000?' (dont '+mvFmt(loy)+' de loyers)':'');if(auj===PCOBJ){tot+=MVGAIN.objectif;why+=' + bonus objectif du jour'}
-  const e1=MVS.e,a=mvGain(tot,why);MVlast={x:Math.max(0,MVS.e-e1)||tot,a};setTimeout(mvFinAff,0)}catch(e){console.warn(e)}return x}}
+  const e1=MVS.e,a=mvGain(tot,why);MVlast={x:Math.max(0,MVS.e-e1)||tot,a,reel:MVS.e>e1};setTimeout(mvFinAff,0)}catch(e){console.warn(e)}return x}}
 /* MONTANT GAGNÉ SUR LA CARTE DE FIN (son ask 13:31) : pcFin s'ouvrait AVANT le calcul du gain → rien ne s'affichait. On l'ajoute après coup, avec pièces qui tombent et compteur animé */
 function mvFinAff(){try{const o=document.getElementById('pcfin');if(!o||!MVlast||o.querySelector('.mvfin'))return;const c=o.querySelector('.card')||o.firstElementChild||o,d=document.createElement('div');d.className='mvfin mvfanim';
  const C='<svg viewBox="0 0 20 20" width="18" height="18"><circle cx="10" cy="10" r="9" fill="#f2b84b" stroke="#c98a12" stroke-width="1.5"/><text x="10" y="14" font-size="10" font-weight="800" text-anchor="middle" fill="#7a4d00">€</text></svg>';
@@ -1390,7 +1390,7 @@ function mvMsg(t,ok){const m=document.getElementById('mv');if(!m)return;let d=m.
 mvAchete=function(){return[]};
 mvGain=function(x,why){x=Math.round(x);if(!(x>0))return[];if(MVrecP&&/parcours fini/.test(why)){x+=MVrecP;why+=' + recette du casino '+mvFmt(MVrecP);MVrecP=0}MVS.e+=x;MVS.g+=x;MVS.h.unshift({t:Date.now(),x,why,a:[],na:0});MVS.h=MVS.h.slice(0,40);mvSave();mvToast(x,why,[]);try{mvPanel()}catch(e){}return[]};
 var MVpin=null;MVGAIN.loyer=0;
-{const e1=pcEnd;pcEnd=function(){try{mvLibreInit();mvCasInit();MVrecP=mvTirage()}catch(e){MVrecP=0}const rec=MVrecP;const x=e1.apply(this,arguments);try{if(MVlast&&rec&&!MVrecP)MVlast.x+=rec}catch(e){}MVrecP=0;return x}}
+{const e1=pcEnd;pcEnd=function(){try{mvLibreInit();mvCasInit();MVrecP=mvTirage()}catch(e){MVrecP=0}const rec=MVrecP;const x=e1.apply(this,arguments);try{if(MVlast&&rec&&!MVrecP&&!MVlast.reel)MVlast.x+=rec}catch(e){}MVrecP=0;return x}}
 function mvPin(c){MVbar=0;MVpop=null;const T=mvPlaces(c,true);if(!T.length){mvMsg('Aucun emplacement possible : achète un terrain adapté.');return}MVtab='';mvPanel();
  MVpin=c;const m=document.getElementById('mv');let bn=m.querySelector('.mvpinb');if(!bn){bn=document.createElement('div');bn.className='mvpinb';m.appendChild(bn)}
  bn.innerHTML=`Touche un emplacement pour <b>${MV_ITEM[c][0]}</b> (${mvFmt(MV_ITEM[c][1])}).<small>+ = libre · ↻ = remplace (l'ancien est perdu)</small><button type="button" data-mvpinx>Annuler</button>`;
