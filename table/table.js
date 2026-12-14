@@ -1560,6 +1560,23 @@ function mvAncien(p){const L=MVS.lots[p.k]||[];return p.l===-1||p.gros?L.filter(
 document.addEventListener('click',e=>{if(!e.target.closest('#mv'))return;if(e.target.closest('[data-mvrepok]')&&MVpop&&MVpop.t==='rep'){e.stopPropagation();const {c,p}=MVpop;MVpop=null;mvAcheter(c,p);mvPanel()}},true);
 {const st=document.createElement('style');st.textContent=`#mvpop .mvrep{display:flex;align-items:center;gap:6px;margin:8px 0 0}#mvpop .mvrep>div{flex:1;background:#16263a;border-radius:10px;padding:6px;text-align:center;min-width:0}#mvpop .mvrep>i{font-style:normal;font-size:20px;color:#f2b84b}
 #mvpop .mvrep img{width:44px;height:44px;border-radius:8px;background:#24405e;margin:0 1px}#mvpop .mvrep b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mvpop .mvrep p{margin:2px 0;font-size:11px}#mvpop .mvrep p i{font-style:normal;margin:0 2px}#mvpop .mvrep span{font-size:11px;color:#f2b84b;font-weight:700}#mvpop .mvrep span.ko{color:#ff8a7a}`;document.head.appendChild(st)}
+/* MENU : Parcours · Entraînement · Stats · Cours (son ask 2026-12-14 03:00). Préflop = 1re « rue » de l'Entraînement (bascule binaire préflop / table). L'onglet Préflop reste dans le DOM (masqué) pour le parcours et « Travailler ». */
+var TBlast=localStorage.getItem('quizpoker.tbmode')||'table';
+function navLbl(sel,txt){const b=document.querySelector('nav '+sel);if(!b)return;const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);let t,last=null;while(t=w.nextNode())if(t.textContent.trim())last=t;if(last&&last.textContent!==txt)last.textContent=txt}
+function navFix(){const n=document.querySelector('nav');if(!n)return;navLbl('[data-tab="today"]','Parcours');navLbl('[data-tab="table"]:not([data-rgnav])','Entraînement');
+ const want=['[data-tab="today"]','[data-tab="table"]:not([data-rgnav])','[data-tab="stats"]','[data-tab="list"]'];const cur=[...n.querySelectorAll('button')].filter(b=>getComputedStyle(b).display!=='none');
+ if(want.some((q,i)=>cur[i]!==n.querySelector('button'+q)))want.forEach(q=>{const b=n.querySelector('button'+q);if(b)n.appendChild(b)});
+ const t=n.querySelector('[data-tab="table"]:not([data-rgnav])');if(t&&typeof view!=='undefined'){t.classList.toggle('on',view==='table');if(view==='table')t.setAttribute('aria-current','page')}}
+setInterval(navFix,700);navFix();
+{const g0=rgNav;rgNav=function(){g0.apply(this,arguments);requestAnimationFrame(()=>requestAnimationFrame(navFix))}}
+// clic à la main sur l'onglet Entraînement : on revient au dernier mode choisi (préflop ou table), pas toujours la table
+document.addEventListener('click',ev=>{const b=ev.target.closest('nav [data-tab="table"]');if(!b)return;if(b.dataset.rgnav){TBlast='ranges';return}if(ev.isTrusted&&TBlast==='ranges'){RGmode='ranges';try{localStorage.setItem('quizpoker.tbmode','ranges')}catch(e){}}else TBlast='table'},true);
+function tbBascule(m,rue){TBlast=m;RGmode=m;try{localStorage.setItem('quizpoker.tbmode',m)}catch(e){}if(m==='table'&&rue){try{if(!tbRuesOn().includes(rue)){TB.rues=[rue];TB.rue=rue;tbNew();tbSave()}}catch(e){}}rgR();scrollTo(0,0)}
+{const r1=rTable;rTable=function(){let h=r1.apply(this,arguments);if(typeof h!=='string')return h;
+ if(RGmode==='ranges')return `<div class="trues tbpf">${['Préflop','Flop','Turn','River'].map(r=>`<button class="true${r==='Préflop'?' on':''}" data-pf="${r}">${r}</button>`).join('')}</div>`+h;
+ return h.replace('<div class="trues">','<div class="trues"><button class="true" data-pf="Préflop">Préflop</button>')}}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-pf]');if(!b)return;ev.stopPropagation();ev.preventDefault();const r=b.dataset.pf;if(r==='Préflop'){if(RGmode!=='ranges')tbBascule('ranges')}else if(RGmode==='ranges')tbBascule('table',r)},true);
+{const st=document.createElement('style');st.textContent=`nav [data-rgnav]{display:none!important}#app .trues.tbpf{margin-bottom:8px}`;document.head.appendChild(st)}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
