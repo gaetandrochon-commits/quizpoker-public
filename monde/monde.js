@@ -336,14 +336,14 @@ function roadNet(put,glows,own){const g=new THREE.Group(),E=new Map(),ek=(a,b)=>
   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])if(!has([dx,dz])){const o=W+SW/2;if(dx)quad(PS,[x+dx*W,y+.05,z-W],[x+dx*(W+SW),y+.05,z-W],[x+dx*(W+SW),y+.05,z+W],[x+dx*W,y+.05,z+W]);else quad(PS,[x-W,y+.05,z+dz*W],[x+W,y+.05,z+dz*W],[x+W,y+.05,z+dz*(W+SW)],[x-W,y+.05,z+dz*(W+SW)])}}
  const mk=(A,mat)=>{if(!A.length)return;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(A,3));geo.computeVertexNormals();const o=new THREE.Mesh(geo,mat);o.receiveShadow=true;g.add(o)};
  mk(PA,RM.asp);mk(PS,RM.sw);mk(PD,RM.dash);mk(PR,RM.rail);world.add(g);
- /* lampadaires : un au milieu de chaque tronçon qui borde un de ses terrains, côté de son terrain */
+ /* lampadaires : aux 4 coins de chacun de ses terrains quand une route passe par ce coin (comme avant, son ask 11:01) */
  const yAt=(x,z)=>{let b=1e9,y=.2;for(const s of samp){const d=(s[0]-x)**2+(s[1]-z)**2;if(d<b){b=d;y=s[2]}}return y};
- for(const [u,v] of E.values()){const hz=u[1]===v[1],i=Math.min(u[0],v[0]),j=Math.min(u[1],v[1]);const sides=hz?[[i,j-1,-1],[i,j,1]]:[[i-1,j,-1],[i,j,1]];
-  const s=sides.filter(([a,b])=>own.has(a+','+b)&&bio(a,b)!=='~');if(!s.length)continue;const [,,sg]=s.length===2?sides[(i+j)%2]:s[0];
-  const cx=hz?RVX(i)+4:RVX(i)+sg*(W+SW*.55),cz=hz?RVX(j)+sg*(W+SW*.55):RVX(j)+4;if(H(cx,cz)<SEA)continue;const lid='r'+i+','+j+(hz?'h':'v'),y=yAt(cx,cz)+.05;
-  const LV=Math.min(3,Math.max(1,((MVS.lampL||{})[lid]||1))),sf=LV===1?'':LV;const ry=LV===2&&!hz?Math.PI/2:0;put('lampP'+sf,cx,cz,ry,1,y);put('lampT'+sf,cx,cz,ry,1,y);
-  if(LV===2){for(const q of [-1,1])glows.push([cx+(hz?q*.2:0),y+1.38,cz+(hz?0:q*.2),0xffe2a0,.9])}else glows.push([cx,y+(LV===3?1.41:1.13),cz,LV===3?0xffc860:0xffd690,LV===3?1.1:.8]);
-  const hb=new THREE.Mesh(new THREE.BoxGeometry(.7,1.9,.7),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));hb.position.set(cx,y+.9,cz);hb.userData.tap={t:'lamp',k:lid};world.add(hb);taps.push(hb)}}
+ for(const key of own){const [pi,pj]=key.split(',').map(Number);if(bio(pi,pj)==='~')continue;
+  for(const [lx,lz] of [[0,0],[1,0],[0,1],[1,1]]){const vk=(pi+lx)+','+(pj+lz);if(!deg.get(vk))continue;const cx=RVX(pi+lx)+(lx?-1:1)*(W+SW+.2),cz=RVX(pj+lz)+(lz?-1:1)*(W+SW+.2);if(H(cx,cz)<SEA)continue;
+   const lid=key+'|'+(lx?1:0)+(lz?2:0),y=Math.max(.21,H(cx,cz)+.03);
+   const LV=Math.min(3,Math.max(1,((MVS.lampL||{})[lid]||1))),sf=LV===1?'':LV,ry=LV===2?(lx===lz?-Math.PI/4:Math.PI/4):0;put('lampP'+sf,cx,cz,ry,1,y);put('lampT'+sf,cx,cz,ry,1,y);
+   if(LV===2){for(const q of [-1,1])glows.push([cx+q*.2*Math.cos(ry),y+1.38,cz-q*.2*Math.sin(ry),0xffe2a0,.9])}else glows.push([cx,y+(LV===3?1.41:1.13),cz,LV===3?0xffc860:0xffd690,LV===3?1.1:.8]);
+   const hb=new THREE.Mesh(new THREE.BoxGeometry(.7,1.9,.7),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));hb.position.set(cx,y+.9,cz);hb.userData.tap={t:'lamp',k:lid};world.add(hb);taps.push(hb)}}}
 const RM={asp:new THREE.MeshStandardMaterial({color:0x45484e,roughness:.92,side:THREE.DoubleSide}),sw:new THREE.MeshStandardMaterial({color:0xc4bdb0,roughness:.9,side:THREE.DoubleSide}),dash:new THREE.MeshStandardMaterial({color:0xf3efe4,roughness:.7,side:THREE.DoubleSide}),rail:new THREE.MeshStandardMaterial({color:0xe2ddd2,roughness:.6,side:THREE.DoubleSide}),pil:new THREE.MeshStandardMaterial({color:0x9b958a,roughness:.85})};
 function build(){const E=mvE(),own=E.own;
  scene.remove(world);world.traverse(o=>{if(o.isInstancedMesh)o.dispose()});world=new THREE.Group();scene.add(world);anims=[];cars=[];boats=[];planes=[];balloons=[];marks=[];

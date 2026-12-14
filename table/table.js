@@ -1869,7 +1869,7 @@ mvStats=(function(s0){return function(){const ST=s0.apply(this,arguments),b=1+MV
 {const pB=mvPanel;mvPanel=function(){pB.apply(this,arguments);if(!MVpop||MVpop.t!=='cas')return;const pp=document.querySelector('#mv #mvpop');if(!pp)return;const n=(mvCasN()||1)+1;if(n>10)return;
  const d=pp.querySelector('.mvdeb')||(()=>{const x=document.createElement('div');x.className='mvdeb';pp.appendChild(x);return x})();if(d.dataset.v)return;d.dataset.v=1;
  const L=MV_LAD.filter(c=>!/\d/.test(c)&&mvCatOf(c)!=='x'&&mvNivReq(c)===n&&!(MVS.cnt[c]>0)),pl=MV_CAS[n][0]-MV_CAS[n-1][0];
- d.innerHTML=`<small>Au niveau ${n} (${MV_ITEM[mvCC(n)][0]})</small><p class="mvgn"><span>${MVI.coin}Recette max <b>×${Math.round(MV_CAS[n][0]/MV_CAS[n-1][0]*10)/10}</b></span><span>${MVI_M}<b>+${Math.round(MV_CASMISE*100)} %</b> de mise</span></p>`+(L.length?`<small>Débloque</small><div>${L.map(c=>`<span>${window.MV3D?`<img src="${MV3D.thumb(c)}" alt="">`:''}<b>${MV_ITEM[c][0]}</b></span>`).join('')}</div>`:'')}}
+ d.innerHTML=`<small>Au niveau ${n} (${MV_ITEM[mvCC(n)][0]})</small><p class="mvgn"><span>${MVI.coin}Au moins <b>${mvFmt(Math.floor(MV_CAS[n][0]/2)*mvPassM(n)*10)}</b> / jour</span><span>${MVI_M}<b>+${Math.round(MV_CASMISE*100)} %</b> de mise</span></p>`+(L.length?`<small>Débloque</small><div>${L.map(c=>`<span>${window.MV3D?`<img src="${MV3D.thumb(c)}" alt="">`:''}<b>${MV_ITEM[c][0]}</b></span>`).join('')}</div>`:'')}}
 {const st=document.createElement('style');st.textContent=`#mvpop .mvgn{display:flex;gap:12px;margin:0 0 6px;font-size:12.5px}#mvpop .mvgn span{display:flex;align-items:center;gap:4px;white-space:nowrap;flex:none}#mvpop .mvgn b{display:inline}#mvpop .mvgn .mvic{width:15px;height:15px}`;document.head.appendChild(st)}
 /* ===== ÉQUIPEMENTS À NIVEAUX (son ask 2026-12-14 04:03, logique Clash of Clans) : 1 bâtiment par type, modeste au début, à améliorer ; chaque palier d'habitants demande un équipement à un niveau ===== */
 const MV_EQ={w:['Énergie',[['Éolienne',20000,'w'],['Panneaux solaires',600000,'z'],['Centrale',15000000,'q']]],
@@ -2105,6 +2105,10 @@ mvSansAtt();{const li6=mvLibreInit;mvLibreInit=function(){const r=li6.apply(this
 /* lampadaires : l'ancien placement (4 par terrain) est remplacé par le réseau de routes ; anciennes améliorations remboursées une fois */
 (function(){if(MVS.lampR)return;MVS.lampR=1;let rb=0;const L=MVS.lampL||{};for(const id in L)if(/^\d+,\d+\|\d+$/.test(id)){const n=mvLampN(id);for(let i=1;i<n;i++)rb+=MV_LAMP[i][1];delete L[id]}
  if(rb>0){MVS.e+=rb;MVS.h=MVS.h||[];MVS.h.unshift({t:Date.now(),x:rb,why:'· lampadaires déplacés (remboursés)',a:[],na:0})}mvSave()})();
+/* une seule catégorie et plus d'attractions (son ask 11:01) : pas d'onglet de catégorie dans la boutique, pas de pastille attrait en haut */
+{const st=document.createElement('style');st.textContent=`#mvstrip .mvcats{display:none!important}#mvstrip{scroll-padding-left:0!important}#mvhud [data-mvinfo="att"]{display:none!important}`;document.head.appendChild(st)}
+/* Salles de poker doivent rapporter plus (son ask 11:02) : passants seuls ≈ 1 k, 30 k, 78 k, 200 k, 560 k, 1,45 M, 3,75 M, 6,2 M, 9,6 M, 12,4 M par jour */
+MV_PASSM.splice(0,10,20,250,260,270,280,290,300,310,320,330);
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
