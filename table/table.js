@@ -138,7 +138,7 @@ function tbRange(str){
 function tbClasse(c1,c2){const R='23456789TJQKA';let a=c1,b=c2;if(R.indexOf(a[0])<R.indexOf(b[0]))[a,b]=[b,a];
   return a[0]===b[0]?a[0]+b[0]:a[0]+b[0]+(a[1]===b[1]?'s':'o')}
 /* ----- TABLE : tirage des donnes, rendu de la table, correction, signalements ----- */
-const TBK='quizpoker.table';const TB_VER='13/12 14:20';
+const TBK='quizpoker.table';const TB_VER='14/12 11:40';
 let TB=(()=>{try{return JSON.parse(localStorage.getItem(TBK))||{}}catch(e){return{}}})();
 TB.f=TB.f||[];if(TB.niv===undefined)TB.niv=TB.dur?2:0;TB.dur=TB.niv===2;if(TB.auto===undefined)TB.auto=true;TB.st=TB.st||{};TB.rep=TB.rep||[];
 let TBR=(()=>{try{return JSON.parse(localStorage.getItem(TBK+'.regles'))}catch(e){return null}})();
@@ -172,50 +172,52 @@ function tbHole(deck,rangeName){
 const TB_POS=['BTN','SB','BB'];
 /* une donne : sièges, récit préflop, pot, stacks, cartes */
 function tbScenario(kind){
-  const deck=tbDeck(), P={};TB_POS.forEach(p=>P[p]={pos:p,stack:tbR1(8+tbRnd(35)/2),inv:0,st:'in',act:''});
+  const deck=tbDeck(), P={};TB_POS.forEach(p=>P[p]={pos:p,stack:tbR1(12+tbRnd(27)/2),inv:0,st:'in',act:''}); /* tapis 12-25 BB (son ask 2026-12-14 : plus profonds) */
+  const gros=()=>tbRnd(100)<20; /* pots à 6 BB et + : 1 fois sur 5 (son ask) */
   const L=[];let hero,vil,pot,potType='relance',rangeN,adv=1,profil=tbPick(['passif','agressif']),flop=[];
   const pay=(p,x)=>{P[p].inv=x};
   const fold=p=>{P[p].st='fold';L.push(p+' se couche')};
   if(kind==='cbet_ip'||kind==='raise_cbet'){
-    const v=tbRnd(4);
+    const v=gros()?2:tbPick([0,1,3]);
     if(v===0){hero='BTN';vil='BB';L.push('BTN (toi) raise 2 BB');pay('SB',.5);fold('SB');pay('BTN',2);pay('BB',2);L.push('BB call');rangeN='ouvre'}
     else if(v===1){hero='BTN';vil='SB';L.push('BTN (toi) raise 2 BB');pay('BTN',2);pay('SB',2);L.push('SB call');pay('BB',1);fold('BB');rangeN='ouvre'}
     else if(v===2){hero='BB';vil='SB';fold('BTN');L.push('SB limp');L.push('BB (toi) raise 3 BB');L.push('SB call');pay('SB',3);pay('BB',3);rangeN='ouvre'}
-    else{hero='BTN';vil='BB';L.push('BTN (toi) limp');pay('SB',.5);fold('SB');L.push('BB check');pay('BTN',1);pay('BB',1);potType='limpe';rangeN='limp'} // l'initiative va au limper BTN (investi volontairement)
-    flop.push(vil+' check');P[vil].act='Check';
+    else{hero='SB';vil='BB';fold('BTN');L.push('SB (toi) limp');L.push('BB check');pay('SB',1);pay('BB',1);potType='limpe';rangeN='limp'} // il ne limp jamais au BTN (son ask 2026-12-14) : pot limpé = SB limp, BB check, l'initiative va au SB
+    if(hero!=='SB'){flop.push(vil+' check');P[vil].act='Check'}
   }else if(kind==='cbet_3w'){ // 3-way : je suis BTN, les 2 blindes checkent
     hero='BTN';vil='SB';
-    if(tbRnd(2)){L.push('BTN (toi) raise 2 BB');L.push('SB call');L.push('BB call');TB_POS.forEach(p=>pay(p,2));rangeN='ouvre'}
-    else{potType='limpe';L.push('BTN (toi) limp');L.push('SB complète');L.push('BB check');TB_POS.forEach(p=>pay(p,1));rangeN='limp'}
+    L.push('BTN (toi) raise 2 BB');L.push('SB call');L.push('BB call');TB_POS.forEach(p=>pay(p,2));rangeN='ouvre'; // jamais de limp au BTN (son ask)
     flop.push('SB check');flop.push('BB check');P.SB.act='Check';P.BB.act='Check';
   }else if(kind==='vs_cbet'){ // vilain a relancé préflop, je call, il CBET
-    const v=tbRnd(4);
+    const v=gros()?3:tbRnd(3);
     if(v===0){hero='BB';vil='BTN';L.push('BTN raise 2 BB');pay('SB',.5);fold('SB');L.push('BB (toi) call');pay('BTN',2);pay('BB',2);rangeN='defend';flop.push('BB (toi) check')}
     else if(v===1){hero='SB';vil='BTN';L.push('BTN raise 2 BB');L.push('SB (toi) call');pay('BTN',2);pay('SB',2);pay('BB',1);fold('BB');rangeN='defend';flop.push('SB (toi) check')}
     else if(v===2){hero='BB';vil='SB';fold('BTN');L.push('SB raise 2 BB');L.push('BB (toi) call');pay('SB',2);pay('BB',2);rangeN='defend'}
     else{hero='SB';vil='BB';fold('BTN');L.push('SB (toi) limp');L.push('BB raise 3 BB');L.push('SB (toi) call');pay('SB',3);pay('BB',3);rangeN='limp';flop.push('SB (toi) check')}
   }else if(kind==='vs_donk'){ // j'ai relancé préflop, vilain call puis mise le premier
-    const v=tbRnd(3);
+    const v=gros()?2:tbRnd(2);
     if(v===0){hero='BTN';vil='BB';L.push('BTN (toi) raise 2 BB');pay('SB',.5);fold('SB');pay('BTN',2);pay('BB',2);L.push('BB call');rangeN='ouvre'}
     else if(v===1){hero='BTN';vil='SB';L.push('BTN (toi) raise 2 BB');pay('BTN',2);pay('SB',2);L.push('SB call');pay('BB',1);fold('BB');rangeN='ouvre'}
     else{hero='BB';vil='SB';fold('BTN');L.push('SB limp');L.push('BB (toi) raise 3 BB');L.push('SB call');pay('SB',3);pay('BB',3);rangeN='ouvre'}
   }else{ // donk : je parle en premier, sans être l'agresseur
     adv=tbRnd(2)?1:2;
-    if(adv===1){const v=tbRnd(3);
+    if(adv===1){const v=gros()?2:tbRnd(2);
       if(v===0){hero='BB';vil='BTN';L.push('BTN raise 2 BB');pay('SB',.5);fold('SB');L.push('BB (toi) call');pay('BTN',2);pay('BB',2);rangeN='defend'}
       else if(v===1){hero='SB';vil='BTN';L.push('BTN raise 2 BB');L.push('SB (toi) call');pay('BTN',2);pay('SB',2);pay('BB',1);fold('BB');rangeN='defend'}
       else{hero='SB';vil='BB';fold('BTN');L.push('SB (toi) limp');L.push('BB raise 3 BB');L.push('SB (toi) call');pay('SB',3);pay('BB',3);rangeN='limp'}
     }else{
       vil='BTN';hero=tbRnd(2)?'SB':'BB';
-      if(tbRnd(2)){potType='limpe';L.push('BTN limp');L.push('SB '+(hero==='SB'?'(toi) ':'')+'complète');L.push('BB '+(hero==='BB'?'(toi) ':'')+'check');TB_POS.forEach(p=>pay(p,1));rangeN=hero==='SB'?'limp':'toutes'}
+      if(!gros()){potType='limpe';L.push('BTN limp');L.push('SB '+(hero==='SB'?'(toi) ':'')+'complète');L.push('BB '+(hero==='BB'?'(toi) ':'')+'check');TB_POS.forEach(p=>pay(p,1));rangeN=hero==='SB'?'limp':'toutes'}
       else{L.push('BTN raise 2 BB');L.push('SB '+(hero==='SB'?'(toi) ':'')+'call');L.push('BB '+(hero==='BB'?'(toi) ':'')+'call');TB_POS.forEach(p=>pay(p,2));rangeN='defend'}
       if(hero==='BB'){flop.push('SB check');P.SB.act='Check'}
     }
   }
   pot=TB_POS.reduce((a,p)=>a+P[p].inv,0);
+  /* réalisme (son ask) : derrière, au moins ~2,5 pots ; les gros pots (6 BB et +) se jouent surtout à 15-25 BB */
+  TB_POS.forEach(p=>{if(pot>=6)P[p].stack=Math.max(P[p].stack,tbR1(15+tbRnd(21)/2));P[p].stack=Math.max(P[p].stack,P[p].inv+Math.ceil(pot*2.5))});
   // stacks : contre 1 joueur au donk, on fixe nettement sous ou au-dessus de 2 PSB
   if(kind==='donk'&&adv===1){
-    const short=tbRnd(2)===0, psb=short?0.6+tbRnd(14)/10:2.1+tbRnd(40)/10;
+    const short=tbRnd(2)===0, psb=short?1.3+tbRnd(7)/10:2.1+tbRnd(30)/10; /* court mais réaliste : 1,3 à 1,9 pot derrière */
     const eff=Math.max(1,tbR1(psb*pot));P[hero].stack=eff+P[hero].inv;P[vil].stack=eff+P[vil].inv+tbR1(tbRnd(12));if(tbRnd(2))[P[hero].stack,P[vil].stack]=[P[vil].stack,P[hero].stack];
   }
   TB_POS.forEach(p=>{P[p].stack=Math.max(P[p].stack,P[p].inv+3)});
