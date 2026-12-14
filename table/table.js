@@ -1739,19 +1739,21 @@ function rgCibHtml(){const L=rgCibs(),F=[...new Set(Object.values(RGSP).map(v=>v
  if(du){const e=rgCibEtat(du);r=r.replace(/<span class="rginfo">[\s\S]*?<\/span>/,`<span class="rginfo">Ciblée : ${rgNomId(du).replace(/<\/?b>/g,'')} · ${e.today}/${RGCQ}</span>`)}
  if(RGcui.open){const sp=RGcui.s||'husb',deps=rgIds().filter(id=>id.replace(/\d+$/,'')===sp).map(id=>id.match(/\d+$/)[0]).sort((a,b)=>b-a),dp=deps.includes(RGcui.b)?RGcui.b:deps[0],cur=sp+dp,on=!!RGM.cib[cur];
   const grp=f=>`<optgroup label="${f==='HU'?'Heads-up':f}">${Object.keys(RGSP).filter(s=>RGSP[s][0]===f).map(s=>`<option value="${s}"${s===sp?' selected':''}>${f==='HU'?'HU':'3-way'} · ${RGSP[s][1]}</option>`).join('')}</optgroup>`;
-  let P=`<div class="rgcibp"><select data-rgsel="s">${grp('3-way')+grp('HU')}</select><select data-rgsel="b">${deps.map(d=>`<option value="${d}"${d===dp?' selected':''}>${d} BB</option>`).join('')}</select><button class="tchipf${on?' on':''}" data-rgcib="${cur}">${RGI_COEUR(on)}${on?'Ciblée':'Cibler'}</button></div>`;
-  if(L.length)P+=`<div class="rgcibl">${L.map(id=>{const e=rgCibEtat(id);return`<button class="tchipf on rgcibc" data-rgcib="${id}">${rgNomId(id)}<span class="rgcibs">${e.due?(e.today?e.today+'/'+RGCQ:'à faire'):'fait'}</span><i>×</i></button>`}).join('')}</div>`;const i0=r.indexOf('<div class="tfil rgfil">'),i1=i0<0?-1:r.indexOf('</div>',i0);r=i1<0?P+r:r.slice(0,i1+6)+P+r.slice(i1+6)}
+  let P=`<div class="rgpan"><div class="rgpanh"><b>Ranges à travailler en priorité</b><button class="rgok" data-rgco>OK</button></div>
+<div class="rgcibp"><select data-rgsel="s">${grp('3-way')+grp('HU')}</select><select data-rgsel="b">${deps.map(d=>`<option value="${d}"${d===dp?' selected':''}>${d} BB</option>`).join('')}</select><button class="tchipf${on?' on':''}" data-rgcib="${cur}">${on?'Retirer':'Ajouter'}</button></div>
+${L.length?`<div class="rgcibl">${L.map(id=>{const e=rgCibEtat(id);return`<button class="tchipf on rgcibc" data-rgcib="${id}">${rgNomId(id)}<span class="rgcibs">${e.due?(e.today?e.today+'/'+RGCQ:'à faire'):'fait'}</span><i>×</i></button>`}).join('')}</div>`:`<div class="rgcibv">Choisis un spot et un tapis, puis Ajouter. Ces ranges passeront en premier tant qu'elles ne sont pas assez travaillées.</div>`}
+<div class="rgpanf"><button class="rglien" data-rg="fo">Filtrer les spots joués</button></div></div>`;const i0=r.indexOf('<div class="tfil rgfil">'),i1=i0<0?-1:r.indexOf('</div>',i0);r=i1<0?P+r:r.slice(0,i1+6)+P+r.slice(i1+6)}
  return r}}
 /* barre compacte (son ask 19:05 : le filtre ne doit pas faire descendre le jeu) : ♥ et entonnoir remontés sur la ligne Préflop | Postflop, plus de ligne d'info */
 {const t0=rTable;rTable=function(){let h=t0.apply(this,arguments);if(RGmode!=='ranges'||typeof h!=='string'||RGF.open)return h;
  const m=h.match(/<div class="tfil rgfil">([\s\S]*?)<\/div>/);if(!m)return h;h=h.replace(m[0],'');
  const nB=new Set(rgIds().map(id=>id.match(/\d+$/)[0])).size,nf=(RGF.s.length&&RGF.s.length<Object.keys(RGSP).length)||(RGF.b.length&&RGF.b.length<nB),L=rgCibs().length;
- const btn=`<span class="rgtopb"><button class="tchipf tfbtn rgcibb${RGcui.open?' on':''}" data-rgco aria-label="Ranges ciblées">${RGI_COEUR(L>0)}${L||''}</button><button class="tchipf tfbtn rgfob${nf?' on':''}" data-rg="fo" aria-label="Filtres">${TBI_FIL}${nf?'<b>Filtré</b>':''}</button></span>`;
+ const btn=`<span class="rgtopb"><button class="rgcibb${RGcui.open?' on':''}${L||nf?' plein':''}" data-rgco aria-label="Ranges à travailler">${RGI_COEUR(L>0)}</button></span>`;
  return h.replace(/(<div class="trues tbpf">[\s\S]*?)(<\/div>)/,`$1${btn}$2`)}}
 document.addEventListener('click',ev=>{const c=ev.target.closest('[data-rgco]');if(!c)return;ev.stopPropagation();ev.preventDefault();RGcui.open=!RGcui.open;if(RGcui.open&&RGF.open){RGF.open=false}rgR()},true);
+document.addEventListener('click',ev=>{if(ev.target.closest('[data-rg="fo"]'))RGcui.open=false},true);
 document.addEventListener('change',ev=>{const c=ev.target.closest('[data-rgsel]');if(!c)return;if(c.dataset.rgsel==='s'){RGcui.s=c.value;RGcui.b=null}else RGcui.b=c.value;rgR()},true);
-{const r0=rRangesHand;rRangesHand=function(){let h=r0.apply(this,arguments);const d=RGd;if(!d||typeof h!=='string')return h;const on=!!(RGM.cib&&RGM.cib[d.id]);
- return h.replace(/<div class="rgbb">([^<]*)<\/div>/,(m,t)=>`<div class="rgbb">${t}<button class="rgcoeur${on?' on':''}" data-rgcib="${d.id}" aria-label="Range ciblée">${RGI_COEUR(on)}</button>${on&&rgCibEtat(d.id).due?'<span class="rgcibtag">Range ciblée</span>':''}</div>`)}}
+/* plus de cœur ni d'étiquette sur la carte (son ask 15/12 00:06 : ça gêne et ça trahit la range) */
 document.addEventListener('click',ev=>{const c=ev.target.closest('[data-rgcib],[data-rgcf],[data-rgcs]');if(!c)return;ev.stopPropagation();ev.preventDefault();
  if(c.dataset.rgcf){RGcui.f=RGcui.f===c.dataset.rgcf?null:c.dataset.rgcf;RGcui.s=null}
  else if(c.dataset.rgcs)RGcui.s=RGcui.s===c.dataset.rgcs?null:c.dataset.rgcs;
@@ -1766,6 +1768,10 @@ document.addEventListener('click',ev=>{const c=ev.target.closest('[data-rgcib],[
 #app .rgcibp{display:flex;gap:6px;align-items:center;margin:0 0 6px}#app .rgcibp select{flex:1;min-width:0;font:inherit;font-size:12px;padding:4px 6px;border-radius:99px;border:1px solid var(--line,rgba(127,127,127,.35));background:var(--card);color:var(--ink)}#app .rgcibp select[data-rgsel="b"]{flex:0 0 74px}#app .rgcibp .tchipf{flex:none;display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 #app .rgcibl{display:flex;gap:5px;overflow-x:auto;white-space:nowrap;margin:0 0 8px;padding-bottom:2px;scrollbar-width:none}#app .rgcibl::-webkit-scrollbar{display:none}#app .rgcibl .tchipf{flex:none}
 #app .trues.tbpf{display:flex;align-items:center}#app .rgtopb{margin-left:auto;display:flex;gap:6px}#app .rgtopb .tchipf{margin:0;display:inline-flex;align-items:center;gap:3px;padding:4px 9px}#app .rgfob svg{margin:0!important}#app .rgcibp{margin-top:2px}
+#app .rgtopb .rgcibb{background:none;border:0;padding:4px 6px;min-height:0;color:var(--muted);line-height:0;cursor:pointer}#app .rgtopb .rgcibb svg{width:18px;height:18px}
+#app .rgpan{background:var(--card);border:1px solid var(--line,rgba(127,127,127,.25));border-radius:12px;padding:10px 12px;margin:0 0 10px}#app .rgpanh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:13px}
+#app .rgok{background:var(--accent,#00819c);color:#fff;border:0;border-radius:99px;padding:4px 16px;font-weight:700;min-height:0;font-size:12.5px}#app .rgpan .rgcibl{flex-wrap:wrap;white-space:normal;overflow:visible}
+#app .rgpanf{margin-top:6px}#app .rglien{background:none;border:0;padding:0;min-height:0;color:var(--muted);font-size:11.5px;text-decoration:underline;cursor:pointer}
 #app .rgcibtag{font-size:10.5px;font-weight:700;color:#e0577f;border:1px solid #e0577f;border-radius:99px;padding:1px 7px}`;document.head.appendChild(st)}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
