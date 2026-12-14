@@ -146,10 +146,7 @@ function build(){const P=mvP(),E=mvEtat(P,MVS.n),own=E.own;
    const u=o.userData;if(u.rot)anims.push(u.rot);if(u.beam)anims.push({beam:u.beam});if(u.blink){anims.push({blink:u.blink});glows.push([cx,y+26.1,cz,0xff4a3a,3])}if(u.wheel)anims.push({wheel:u.wheel,cabs:u.cabs});if(u.ski)anims.push({ski:u.ski});
    if(c==='J'){const pl=G.avion();world.add(pl);planes.push({g:pl,cx,cz,y})}}
   if(lk&&b==='~')continue}
- {const vis=k=>{const [i,j]=k.split(',').map(Number);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if(own.has((i+a)+','+(j+b)))return true;return false};const cl=[];
-  for(let pj=0;pj<N;pj++)for(let pi=0;pi<N;pi++){const k=pi+','+pj;if(mvCoeur(k)||vis(k))continue;for(let q=0;q<5;q++){const x=-HALF+pi*8+1+rnd(pi,pj,q+20)*6,z=-HALF+pj*8+1+rnd(pj,pi,q+30)*6;cl.push([x,Math.max(1.5,H(x,z))+2+rnd(q,pi,pj)*2.5,z,2.6+rnd(pi,q,pj)*1.8])}}
-  if(cl.length){const im=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0xffffff,flatShading:true,roughness:1,transparent:true,opacity:.97}),cl.length),o=new THREE.Object3D();
-   cl.forEach(([x,y,z,r],n)=>{o.position.set(x,y,z);o.scale.set(r,r*.6,r);o.rotation.set(0,n,0);o.updateMatrix();im.setMatrixAt(n,o.matrix)});world.add(im)}}
+ /* nuages sur les terres lointaines retirés (2026-12-14 : trop lourd) */
  ronds.forEach(k=>{const [vi,vj]=k.split(',').map(Number),x=-HALF+vi*8,z=-HALF+vj*8;put('road/road-roundabout',x,z,0,2,.215);if(rnd(vi,vj,5)<.5)put('road/sign-highway',x+1.4,z+1.4,Math.PI/4,.5,.21)});
  {const seen0=Math.min(MVS.vu||0,MVS.n);for(let q=Math.max(seen0,MVS.n-25);q<MVS.n;q++){const s=P[q];if(!s.k||s.l<0)continue;const L=E.lots[s.k]||[],b=bio(...s.k.split(',').map(Number)),rd='CVPBH'.includes(b)&&L.filter(Boolean).length>=3&&!L.some(c=>'ZJ'.includes(c));const [x,z]=lotPos(s.k,s.l,rd),y=H(x,z);
   put('road/construction-barrier',x+1.05,z,0,.4,y);put('road/construction-barrier',x-1.05,z,0,.4,y);put('road/construction-light',x+1.05,z+.5,0,.15,y);
