@@ -184,7 +184,15 @@ const G={
   const lL=leg(-.045),lR=leg(.045),aL=arm(-.13),aR=arm(.13);g.add(mesh(new THREE.BoxGeometry(.2,.28,.12),M(SH),0,.45,0));g.add(mesh(new THREE.CylinderGeometry(.03,.035,.05,6),M(SK),0,.61,0));
   g.add(mesh(new THREE.SphereGeometry(.075,10,8),M(SK),0,.69,0));const hr=mesh(new THREE.SphereGeometry(.08,10,6,0,Math.PI*2,0,Math.PI/2),M(HA),0,.7,-.008);g.add(hr);
   let ph=0;g.userData.marche=d=>{ph+=d*9;const s=Math.sin(ph)*.55;lL.rotation.x=s;lR.rotation.x=-s;aL.rotation.x=-s*.8;aR.rotation.x=s*.8};return g},
- club(){const g=G.salle();g.scale.setScalar(1.3);const [sg]=G.enseigne('CLUB',.9,.3,110,'#ffd86b');sg.position.set(0,1.42,.2);g.add(sg);return g},
+ club(){/* niveau 3 : vrai bâtiment plus luxueux que la salle (son ask 13:41 : aperçu identique aux Salles de poker) — 2 étages, colonnes dorées, marquise, tapis rouge */
+  const g=new THREE.Group(),GOLD=M(0xd9a93a,{metalness:.85,roughness:.25}),NOIR=M(0x1b1d2a),CR=M(0xf1e6cf),VIT=M(0x2a3f66,{emissive:0xffc860,emissiveIntensity:.35});
+  g.add(mesh(new THREE.BoxGeometry(2.5,1.1,1.9),NOIR,0,.55,0));g.add(mesh(new THREE.BoxGeometry(2.6,.1,2.0),GOLD,0,1.12,0));
+  g.add(mesh(new THREE.BoxGeometry(2.1,.85,1.55),CR,0,1.6,-.1));g.add(mesh(new THREE.BoxGeometry(2.2,.09,1.65),GOLD,0,2.06,-.1));
+  for(let k=0;k<5;k++){g.add(mesh(new THREE.BoxGeometry(.26,.42,.02),VIT,-.9+k*.45,.62,.96));g.add(mesh(new THREE.BoxGeometry(.24,.36,.02),VIT,-.8+k*.4,1.6,.68))}
+  g.add(mesh(new THREE.BoxGeometry(1.1,.08,.75),GOLD,0,.98,1.3));for(const x of [-.48,.48])g.add(mesh(new THREE.CylinderGeometry(.05,.05,.95,10),GOLD,x,.48,1.6));
+  g.add(mesh(new THREE.BoxGeometry(.55,.03,1.2),M(0xb3122e),0,.02,1.4));
+  for(const x of [-1.05,1.05]){g.add(mesh(new THREE.CylinderGeometry(.13,.1,.22,10),GOLD,x,.11,1.2));g.add(mesh(new THREE.SphereGeometry(.2,10,8),M(0x2f7a3a),x,.36,1.2))}
+  const [sg,nm]=G.enseigne('POKER CLUB',1.6,.34,80,'#ffd86b');sg.position.set(0,2.32,.4);g.add(sg);g.userData.neon=nm;return g},
  pilotis(){const g=new THREE.Group();for(const [x,z] of [[-.55,-.45],[.55,-.45],[-.55,.45],[.55,.45]])g.add(mesh(new THREE.CylinderGeometry(.07,.07,1.1,5),M(0x6b4a2b),x,.55,z));
   g.add(mesh(new THREE.BoxGeometry(1.5,.08,1.3),M(0x9b7148),0,1.1,0));g.add(mesh(new THREE.BoxGeometry(1.1,.6,.9),M(0xf4ead8),0,1.45,-.05));const r=mesh(new THREE.ConeGeometry(.95,.55,4),M(0x2e8fa8),0,2.02,-.05);r.rotation.y=Math.PI/4;g.add(r);
   g.add(mesh(new THREE.BoxGeometry(.35,.05,.8),M(0x9b7148),.45,.55,.95));const w=mesh(new THREE.CircleGeometry(1.05,14),M(0x37a9cf,{roughness:.2,metalness:.1}),0,.04,0);w.rotation.x=-Math.PI/2;g.add(w);return g},

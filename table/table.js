@@ -2250,6 +2250,8 @@ function mvSansBord(){if(MVS.eau0||!window.MV3D||!MV3D.lotEau||!MVS.lots)return;
 setInterval(()=>{if(!MVVIS)mvSansBord()},3000);
 /* cadenas du bouton « il manque » à taille fixe (son écran 13:39 : cadenas géant sur « Agrandir ») */
 {const st=document.createElement('style');st.textContent='[data-mvmanque] svg,[data-mvmanque] .mvic{width:16px!important;height:16px!important;display:inline-block;vertical-align:-3px;margin-right:4px;flex:none}[data-mvmanque]{display:flex;align-items:center;justify-content:center;gap:2px}';document.head.appendChild(st)}
+/* aperçu du prochain niveau en GRAND (son ask 13:41) : casino et bâtiments */
+{const st=document.createElement('style');st.textContent='#mvpop .mvupg img{width:92px!important;height:92px!important;border-radius:12px}#mvpop .mvupg{padding:8px}';document.head.appendChild(st)}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
