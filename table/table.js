@@ -1627,7 +1627,7 @@ function mvVente(k,l){const L=MVS.lots[k]||[],c=L[l];if(!c||/\d/.test(c))return{
  if(MV_SVCOF[c]){const h0=mvStats().hab;L[l]='';const h1=mvStats().hab;L[l]=c;if(h1<h0)return{ok:false,why:MV_SVCOF[c][0],prix}}return{ok:true,prix}}
 function mvVendre(k,l){const v=mvVente(k,l);if(!v.ok)return;const L=MVS.lots[k],c=L[l];L[l]='';MVS.e+=v.prix;MVpop=null;MVlastC=c;mvApres(MV_ITEM[c][0]+' vendu(e) : +'+mvFmt(v.prix))}
 const MVI_A='<svg class="mvic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2l2 4.3 4.6.5-3.4 3.1 1 4.6L8 11.3l-4.2 2.4 1-4.6L1.4 6l4.6-.5z" fill="#ff9fd0"/></svg>';
-const MVI_C='<svg class="mvic" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3" width="13" height="10" rx="2" fill="#c9455f"/><circle cx="5" cy="8" r="1.6" fill="#fff"/><circle cx="11" cy="8" r="1.6" fill="#fff"/><circle cx="8" cy="8" r="1.6" fill="#ffd86b"/></svg>';
+const MVI_C='<svg class="mvic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#d23c58"/><circle cx="8" cy="8" r="4.3" fill="none" stroke="#fff" stroke-width="1.3" stroke-dasharray="2.2 1.6"/><circle cx="8" cy="8" r="2.4" fill="#fff"/><path d="M8 1v2.2M8 12.8V15M1 8h2.2M12.8 8H15" stroke="#fff" stroke-width="1.6"/></svg>';
 function mvInfo(k,ST){const f=x=>x.toLocaleString('fr-FR');
  if(k==='hab')return`<b>${MVI.hab}Habitants : ${f(ST.hab)} / ${f(ST.brut)}</b><p>Tes logements peuvent loger ${f(ST.brut)} personnes (tente +1, maison +4, immeuble +60…). Mais chaque service limite la population séparément :</p>${mvSvcHTML(ST)}<p>${ST.bloq?`Il manque <b>${MV_SVC[ST.bloq].nom.toLowerCase()}</b> : construis ${Object.keys(MV_SVC[ST.bloq].it).filter(c=>mvDebloque(c)).map(c=>MV_ITEM[c][0]).join(' ou ')}.`:'Pour monter : construis des logements, puis les services quand une barre devient rouge.'}</p>`;
  if(k==='cli'){const F=mvFourch(ST);return`<b>${MVI_C}Clients : ${f(F.lo)} à ${f(F.hi)} / ${f(ST.places)} places</b><p>À chaque session de travail finie, environ ${Math.round(MV_VISIT*100)} % des habitants viennent jouer (+${MV_YVIS[0]} par yacht), plus ton attrait. Le nombre varie un peu d'une session à l'autre (±15 %).</p><p>${ST.plein?'Ton casino est souvent <b>plein</b> : des clients repartent.':'Il reste des places : construis des logements ou des attractions.'}</p><button type="button" class="mvgo" data-mvcasopen>Voir le casino</button>`}
@@ -1691,6 +1691,64 @@ function mvRichesse(ST){const m=Math.round(ST.moy||0);return m>=400?'très riche
 {const i1=mvInfo;mvInfo=function(k,ST){let h=i1(k,ST);if(k==='hab'||k==='rec')h+=`<p class="mvrich">Richesse des habitants : <b>${mvRichesse(ST)}</b> (mise moyenne ${mvFmt(Math.round(ST.moy||0))} par client). Tente 20 €, maison 100 €, villa 600 €, gratte-ciel 400 €, yacht 3 000 €.</p>`;return h}}
 {const st=document.createElement('style');st.textContent=`#mv .mvsolde{display:flex;flex-direction:column;align-items:flex-end;line-height:1.05;padding:3px 10px!important}#mv .mvsolde small{font-size:9.5px;font-weight:600;color:#cfe0f0;letter-spacing:.3px}
 #mv .mvile{display:inline-block;font-style:normal;font-size:11px;font-weight:700;color:#f2b84b;margin-left:4px;vertical-align:2px}#mvpop .mvrich{color:#cfe0f0}`;document.head.appendChild(st)}
+/* ===== SIMPLIFICATION (son ask 2026-12-14 03:31) =====
+   1) Valeur de l'île = seulement ce qui est construit (pas les terrains).
+   2) Plus de services à jauges : 4 ÉTAPES simples. Pour dépasser N habitants, il faut AU MOINS 1 bâtiment précis. Une éolienne est offerte au départ.
+   3) Tous les bâtiments logiques sont constructibles partout (campagne comprise) ; seuls les spéciaux gardent leur terrain (eau, montagne, désert, volcan).
+   4) Messages « il faut d'abord… » avec un bouton pour y aller. 5) Jauges du haut sur une ligne. ===== */
+mvValeur=function(){let v=0;for(const k in MVS.lots)MVS.lots[k].forEach(c=>{if(c&&MV_ITEM[c])v+=MV_ITEM[c][1]});return v+(MVS.ya||0)*MV_ITEM.Y[1]+(MVS.ba||0)*MV_ITEM.G[1]};
+MV_ITEM.z=['Panneaux solaires',600000];MV_LAD.push('z');{const i=MV_LAD.indexOf('g');if(i>=0)MV_LAD.splice(i,1)}MV_LAD.sort((a,b)=>MV_ITEM[a][1]-MV_ITEM[b][1]||a.localeCompare(b));
+MV_HAB.f=[4,60];MV_ATT.m=3;MV_ATT.b=2;delete MV_UPG.f;
+{const LAND='VPFCBHLMDKNAIEJG',SP={e:'BAHL',L:'BHA',W:'NGM',X:'DE',x:'DE',U:'I',a:'FJ',O:'MNG',p:'BAHL'};for(const c of MV_LAD){if('YG'.includes(c))continue;MV_OK[c]=new Set(SP[c]||LAND)}}
+mvLad=function(){return MV_LAD.slice()};
+mvDebloque=function(c){if((MVS.cnt[c]||0)>0)return true;return(mvCasN()||1)>=mvNivReq(c)};
+const MV_ETAP=[[100,'f','de nourriture : il faut une ferme'],[300,'z','d\'électricité : il faut des panneaux solaires'],[1500,'u','d\'emplois : il faut une usine'],[6000,'q','de plus d\'électricité : il faut une centrale']];
+function mvEtape(brut,cnt){for(const [n,c,t] of MV_ETAP){if(brut<=n)break;if((cnt[c]||0)>0||(MVS.etok||[]).includes(c))continue;return{n,c,t}}return null}
+mvStats=function(){let hab=0,mise=0,att=0;const cnt=mvCnt();for(const c in cnt){const H=MV_HAB[c];if(H){hab+=H[0]*cnt[c];mise+=H[0]*H[1]*cnt[c]}if(MV_ATT[c])att+=MV_ATT[c]*cnt[c]}
+ if(!MVS.etv){MVS.etok=MV_ETAP.filter(([n,c])=>hab>n&&!(cnt[c]>0)).map(x=>x[1]);MVS.etv=1;try{mvSave()}catch(e){}}
+ const et=mvEtape(hab,cnt),eff=et?Math.min(hab,et.n):hab,mo=hab?mise/hab:0,ya=MVS.ya||0;att+=Math.min(20,MVS.ba||0)*MV_GATT;
+ const base=eff*MV_VISIT+ya*MV_YVIS[0],pot=Math.round(base*(1+att/100)),moy=base?(eff*mo*MV_VISIT+ya*MV_YVIS[0]*MV_YVIS[1])/base:0;
+ const n=mvCasN()||1,places=MV_CAS[n][0],clients=Math.min(places,pot),recette=Math.round(clients*moy);return{hab:eff,brut:hab,et,bloq:et&&et.c,att,pot,moy,places,clients,recette,plein:pot>places,n}};
+// éolienne offerte au départ (une seule fois)
+function mvEolGift(){if(MVS.eolv||!MVS.own.length)return;try{if(!Object.values(MVS.lots).some(L=>L.includes('w'))){const p=mvPlaces('w',false)[0];if(!p)return;mvPoser('w',p);MVS.cnt.w=(MVS.cnt.w||0)+1;MVS.ver=(MVS.ver||0)+1;MVS.v=mvValeur()}}catch(e){return}MVS.eolv=1;mvSave();try{window.MV3D&&MV3D.refresh(true)}catch(e){}}
+mvIcones=function(c){const H=MV_HAB[c]?MV_HAB[c][0]:c==='Y'?MV_YVIS[0]:0,A=MV_ATT[c]||(c==='G'?MV_GATT:0),E=MV_ETAP.find(x=>x[1]===c);return(H?`<i>${MVI.hab}+${H}</i>`:'')+(A?`<i>${MVI_A}+${A} %</i>`:'')+(E&&!H?`<i>${f0(E[0])}+ hab.</i>`:'')+(c==='w'?'<i>électricité</i>':'')};
+function f0(x){return x.toLocaleString('fr-FR')}
+mvEffet=function(c){const H=MV_HAB[c]?MV_HAB[c][0]:c==='Y'?MV_YVIS[0]:0,A=MV_ATT[c]||(c==='G'?MV_GATT:0),E=MV_ETAP.find(x=>x[1]===c);
+ return[H?`${MVI.hab}<b>+${H}</b> habitant${H>1?'s':''} sur l'île${c==='Y'?' (riches)':''}`:'',A?`${MVI_A}<b>+${A} %</b> de clients au casino`:'',E?`Nécessaire pour dépasser <b>${f0(E[0])}</b> habitants`:'',c==='w'?'Électricité du village':''].filter(Boolean).join('<br>')||'Décoration'};
+mvVente=function(k,l){const L=MVS.lots[k]||[],c=L[l];if(!c||/\d/.test(c))return{ok:false,why:'casino'};const prix=Math.round(MV_ITEM[c][1]*.6);const E=MV_ETAP.find(x=>x[1]===c);
+ if(E){const cnt=mvCnt();if((cnt[c]||0)<=1&&!(MVS.etok||[]).includes(c)&&mvStats().brut>E[0])return{ok:false,why:'etape',prix}}return{ok:true,prix}};
+mvAnim=function(c){const H=MV_HAB[c]?MV_HAB[c][0]:c==='Y'?MV_YVIS[0]:0,A=MV_ATT[c]||(c==='G'?MV_GATT:0);if(H)mvAnimTxt(`${MVI.hab}+${H}`);else if(A)mvAnimTxt(`${MVI_A}+${A} %`)};
+// notes avec bouton « Voir »
+var MVgo=null;mvNote=function(t,go){const m=document.getElementById('mv');if(!m)return;let d=m.querySelector('.mvnote');if(!d){d=document.createElement('div');d.className='mvnote';m.appendChild(d)}MVgo=go||null;
+ d.innerHTML='<span></span>'+(go?`<button type="button" data-mvgo>${go.l}</button>`:'');d.querySelector('span').textContent=t;d.classList.toggle('btn',!!go);d.classList.remove('vu');void d.offsetWidth;d.classList.add('vu');clearTimeout(mvNote.t);mvNote.t=setTimeout(()=>d.remove(),go?4500:2600)};
+const MVGO_CAS={l:'Voir le casino',fn:()=>{MVpop={t:'cas'};MVbar=0;mvPanel()}},mvGoBuy=c=>({l:'Voir',fn:()=>{MVpop={t:'buy',c};MVbar=0;mvPanel()}});
+document.addEventListener('click',e=>{if(!e.target.closest('#mv'))return;let q;
+ if(e.target.closest('[data-mvgo]')){e.stopPropagation();document.querySelector('#mv .mvnote')?.remove();if(MVgo)MVgo.fn();return}
+ if(q=e.target.closest('[data-mvlk]')){const c=q.dataset.mvlk,n=mvNivReq(c);mvNote('Casino niveau '+n+' ('+MV_ITEM[mvCC(n)][0]+') nécessaire pour : '+MV_ITEM[c][0]+'.',MVGO_CAS);return}
+ if(q=e.target.closest('[data-mvupglk]')){const n=+q.dataset.mvupglk;mvNote('Casino niveau '+n+' ('+MV_ITEM[mvCC(n)][0]+') nécessaire.',MVGO_CAS);return}
+ if(q=e.target.closest('[data-mvsellko]')){mvNote(q.dataset.mvsellko==='etape'?'Impossible : ta ville en a besoin pour garder ses habitants.':'Impossible de vendre.');return}},true);
+// infos : habitants (étapes au lieu des jauges de services)
+{const i2=mvInfo;mvInfo=function(k,ST){if(k!=='hab')return i2(k,ST);const et=ST.et;return`<b>${MVI.hab}Habitants : ${f0(ST.hab)}${ST.brut>ST.hab?' / '+f0(ST.brut):''}</b><p>Les logements donnent des habitants (tente +1, maison +4, immeuble +60…).</p>`+
+ (et?`<p class="mvko">Ta ville est bloquée à <b>${f0(et.n)}</b> habitants : elle manque ${et.t}.</p><button type="button" class="mvgo" data-mvgobuy="${et.c}">Voir : ${MV_ITEM[et.c][0]}</button>`:`<p>Étapes : ${MV_ETAP.map(([n,c])=>`${f0(n)} hab. → ${MV_ITEM[c][0].toLowerCase()}${(mvCnt()[c]||0)>0||(MVS.etok||[]).includes(c)?' ✓':''}`).join(' · ')}</p>`)+
+ `<p class="mvrich">Richesse des habitants : <b>${mvRichesse(ST)}</b> (mise moyenne ${mvFmt(Math.round(ST.moy||0))} par client).</p>`}}
+document.addEventListener('click',e=>{const q=e.target.closest('#mv [data-mvgobuy]');if(!q)return;e.stopPropagation();MVpop={t:'buy',c:q.dataset.mvgobuy};MVbar=0;mvPanel()},true);
+// jauges du haut : une seule ligne, sous le titre
+function mvK(x){x=Math.round(x||0);return x<1000?x+' €':x<1e6?(x/1e3).toFixed(x<1e4?1:0).replace('.',',')+' k€':(x/1e6).toFixed(x<1e7?1:0).replace('.',',')+' M€'}
+{const p6=mvPanel;mvPanel=function(){p6.apply(this,arguments);const m=document.getElementById('mv');if(!m)return;mvEolGift();const ST=mvStats(),F=mvFourch(ST);let hd=m.querySelector('#mvhud');if(!hd){hd=document.createElement('div');hd.id='mvhud';m.appendChild(hd)}
+ const ph=ST.et?100:Math.min(100,ST.hab/Math.max(1,(MV_ETAP.find(x=>ST.brut<=x[0])||[ST.brut*1.5])[0])*100),pc=Math.min(100,ST.places?(F.lo+F.hi)/2/ST.places*100:0);
+ const h=`<span class="mvj${ST.et?' ko':''}" data-mvinfo="hab">${MVI.hab}<em>${f0(ST.hab)}</em><u><s style="width:${ph}%"></s></u></span><span class="mvj${ST.plein?' pl':''}" data-mvinfo="cli">${MVI_C}<em>${F.lo===F.hi?f0(F.lo):f0(F.lo)+'–'+f0(F.hi)}<small>/${f0(ST.places)}</small></em><u><s style="width:${pc}%"></s></u></span><span class="mvj" data-mvinfo="att">${MVI_A}<em>+${ST.att} %</em></span><span class="mvj" data-mvinfo="rec">${MVI.coin}<em>≈${mvK(F.moy)}</em></span>`;
+ if(hd.dataset.h!==h){hd.innerHTML=h;hd.dataset.h=h}}}
+Object.assign(window,{});
+{const st=document.createElement('style');st.textContent=`#mv .mvval{display:none!important}
+#mvhud{position:absolute;top:calc(env(safe-area-inset-top) + 52px);left:10px;right:58px;z-index:4;display:flex;gap:5px;flex-wrap:nowrap}
+#mvhud .mvj{flex:1 1 0;min-width:0;justify-content:center;display:flex;align-items:center;gap:3px;background:rgba(13,22,35,.78);border-radius:11px;padding:4px 6px 6px;position:relative;cursor:pointer;color:#fff;font:700 12px system-ui;white-space:nowrap}
+#mvhud .mvj em{font-style:normal;overflow:hidden;text-overflow:ellipsis}#mvhud .mvj small{opacity:.6;font-weight:600;font-size:10.5px}#mvhud .mvic{width:14px;height:14px;flex:none;margin:0}
+#mvhud .mvj u{position:absolute;left:8px;right:8px;bottom:2px;height:2px;border-radius:1px;background:rgba(255,255,255,.18);overflow:hidden;text-decoration:none}#mvhud .mvj s{display:block;height:100%;background:#4fc38a}
+#mvhud .mvj.ko{box-shadow:inset 0 0 0 1.5px #ff7a6a}#mvhud .mvj.ko s{background:#ff7a6a}#mvhud .mvj.pl{box-shadow:inset 0 0 0 1.5px #f2b84b}#mvhud .mvj.pl s{background:#f2b84b}
+#mv .mvnote.btn{pointer-events:auto;display:flex;align-items:center;gap:8px;background:rgba(13,22,35,.82)}#mv .mvnote button{border:0;border-radius:9px;background:#f2b84b;color:#0d1623;font:800 12px system-ui;padding:5px 10px;white-space:nowrap}#mv .mvnote.btn.vu{animation:mvnote2 4.5s ease forwards}@keyframes mvnote2{0%{opacity:0}6%,88%{opacity:1}100%{opacity:0}}
+#mvpop .mvko{color:#ff9d8f!important}`;document.head.appendChild(st)}
+/* terrains achetables : seulement les 4 voisins collés (haut, bas, gauche, droite), pas en diagonale (son ask 2026-12-14 03:32) */
+mvAchetables=function(){const own=new Set(MVS.own),o=[];for(const k of own){const [i,j]=k.split(',').map(Number);for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const kk=(i+a)+','+(j+b);if(own.has(kk)||o.some(x=>x.k===kk))continue;if(i+a<0||j+b<0||i+a>=MV_N||j+b>=MV_N)continue;const bb=mvBio(i+a,j+b);if(bb==='~')continue;const prix=mvPrixTer(kk);o.push({k:kk,b:bb,nom:MV_BIO[bb][0],prix,ok:MVS.e>=prix})}}o.sort((a,b)=>a.prix-b.prix);if(!MVS.cadeau&&o.length){o[0].prix=0;o[0].ok=true;o[0].nom+=' (offert)'}return o};
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
