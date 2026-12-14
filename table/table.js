@@ -1703,6 +1703,47 @@ function rgNbMains(){const o={};for(const x of (RGLOG||[]))o[x.id]=(o[x.id]||0)+
  RGdisc=(RGdisc+1)%2;if(RGdisc!==1)return id;const nb=rgNbMains(),bs=x=>x.replace(/\d+$/,''),prevB=avant?bs(avant.id):null;
  let c=pool.filter(x=>bs(x)!==prevB);if(!c.length)c=pool;const m=Math.min(...c.map(x=>nb[x]||0));const L=c.filter(x=>(nb[x]||0)===m),nid=L[Math.floor(Math.random()*L.length)];
  if(nid&&nid!==id){RGB.id=nid;RGB.hist[RGB.hist.length-1]=nid}return RGB.id}}
+/* ===== PRÉFLOP : RANGES CIBLÉES ♥ (son ask 2026-12-14 18:11) =====
+   Il marque un spot + un tapis précis comme point faible (cœur sur la donne, ou Filtres > Ranges ciblées : format → spot → tapis).
+   Une range ciblée passe en priorité (parcours ET jeu libre) quand elle n'a pas été travaillée assez récemment :
+   quota 6 mains dans la journée ; écart entre 2 jours de travail = 1 j (0-2 jours travaillés sur les 7 derniers, ou < 80 % récemment), 2 j (3-4), 3 j (5+).
+   Les filtres cochés sont respectés. Mode « Mélange » supprimé (il ne s'en servait pas) : toujours Progressif. */
+RGauto=true;try{localStorage.setItem(RGMK+'.auto','1')}catch(e){}
+const RGCQ=6,RGI_COEUR=(on)=>`<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 14.2S1.6 10.2 1.6 5.6A3.4 3.4 0 0 1 8 4a3.4 3.4 0 0 1 6.4 1.6C14.4 10.2 8 14.2 8 14.2z" fill="${on?'#e0577f':'none'}" stroke="${on?'#e0577f':'currentColor'}" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+let RGcui={f:null,s:null};
+const rgJourK=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function rgCibs(){RGM.cib=RGM.cib||{};return Object.keys(RGM.cib).filter(id=>RG&&RG[id])}
+function rgCibEtat(id){const now=Date.now(),auj=rgJourK(now),par={};for(const x of (RGLOG||[]))if(x.id===id){const k=rgJourK(x.t);par[k]=(par[k]||0)+1}
+ const today=par[auj]||0;let dern=null,k7=0;for(let i=1;i<=30;i++){const k=rgJourK(now-i*864e5);if((par[k]||0)>=RGCQ){if(dern===null)dern=i;if(i<=7)k7++}}
+ const a=rgAcc(id),ecart=(a.n>=10&&a.p<80)||k7<=2?1:k7<=4?2:3,due=today<RGCQ&&(today>0||dern===null||dern>=ecart);return{today,dern,ecart,due}}
+function rgCibDue(){const f=rgIds().filter(id=>{const b=id.replace(/\d+$/,'');return(!RGF.s.length||RGF.s.includes(b))&&(!RGF.b.length||RGF.b.includes(id.slice(b.length)))});
+ return rgCibs().filter(id=>f.includes(id)).map(id=>[id,rgCibEtat(id)]).filter(x=>x[1].due).sort((x,y)=>(y[1].today>0)-(x[1].today>0)||(y[1].dern===null?99:y[1].dern)-(x[1].dern===null?99:x[1].dern)).map(x=>x[0])}
+{const p0=rgPool;rgPool=function(){const due=rgCibDue();if(due.length){if(RGB&&RGB.id!==due[0])RGB=null;return[due[0]]}return p0.apply(this,arguments)}}
+const rgNomId=id=>{const b=id.replace(/\d+$/,'');return`<b>${RGSP[b][0]}</b> ${RGSP[b][1]} · <b>${id.match(/\d+$/)[0]}</b> BB`};
+function rgCibHtml(){const L=rgCibs(),F=[...new Set(Object.values(RGSP).map(v=>v[0]))];
+ let h=`<div class="rgcib"><div class="rgcibt">${RGI_COEUR(1)}Ranges ciblées</div>`;
+ h+=L.length?`<div class="tfil rgrow">${L.map(id=>{const e=rgCibEtat(id);return`<button class="tchipf on rgcibc" data-rgcib="${id}">${rgNomId(id)}<span class="rgcibs">${e.due?'à faire':e.today>=RGCQ?'fait aujourd\'hui':'ok'}</span><i>×</i></button>`}).join('')}</div>`:`<div class="rgcibv">Aucune. Ajoute une range qui te pose problème :</div>`;
+ h+=`<div class="tfil rgrow"><span class="rgcibn">1</span>${F.map(f=>`<button class="tchipf${RGcui.f===f?' on':''}" data-rgcf="${f}">${f==='HU'?'Heads-up':f}</button>`).join('')}</div>`;
+ if(RGcui.f)h+=`<div class="tfil rgrow"><span class="rgcibn">2</span>${Object.keys(RGSP).filter(s=>RGSP[s][0]===RGcui.f).map(s=>`<button class="tchipf${RGcui.s===s?' on':''}" data-rgcs="${s}">${RGSP[s][1]}</button>`).join('')}</div>`;
+ if(RGcui.s)h+=`<div class="tfil rgrow"><span class="rgcibn">3</span>${rgIds().filter(id=>id.replace(/\d+$/,'')===RGcui.s).sort((a,b)=>b.match(/\d+$/)[0]-a.match(/\d+$/)[0]).map(id=>`<button class="tchipf${RGM.cib[id]?' on':''}" data-rgcib="${id}">${RGM.cib[id]?RGI_COEUR(1):''}<b>${id.match(/\d+$/)[0]}</b> BB</button>`).join('')}</div>`;
+ return h+'</div>'}
+{const f0=rgFilHtml;rgFilHtml=function(h){let r=f0.apply(this,arguments);r=r.replace(/<div class="tfil rgrow">(?:(?!<div)[\s\S])*?data-rg="auto"[\s\S]*?<\/div>/,m=>{const fb=(m.match(/<button class="tchipf tfbtn on" data-rg="fo">[\s\S]*?<\/button>/)||[''])[0];return fb?`<div class="tfil rgrow">${fb}</div>`:''});
+ if(RGF.open)r=r.replace('<details class="rgdet">',rgCibHtml()+'<details class="rgdet">');
+ else{const n=rgCibs().length,du=rgCibDue()[0];if(du){const e=rgCibEtat(du);r=r.replace(/<span class="rginfo">[\s\S]*?<\/span>/,`<span class="rginfo"><span class="rgcibk">${RGI_COEUR(1)}</span> Ciblée : ${rgNomId(du).replace(/<\/?b>/g,'')} · ${e.today}/${RGCQ}</span>`)}else if(n)r=r.replace('<span class="rginfo">',`<span class="rginfo"><span class="rgcibk">${RGI_COEUR(1)}${n}</span> `)}
+ return r}}
+{const r0=rRangesHand;rRangesHand=function(){let h=r0.apply(this,arguments);const d=RGd;if(!d||typeof h!=='string')return h;const on=!!(RGM.cib&&RGM.cib[d.id]);
+ return h.replace(/<div class="rgbb">([^<]*)<\/div>/,(m,t)=>`<div class="rgbb">${t}<button class="rgcoeur${on?' on':''}" data-rgcib="${d.id}" aria-label="Range ciblée">${RGI_COEUR(on)}</button>${on&&rgCibEtat(d.id).due?'<span class="rgcibtag">Range ciblée</span>':''}</div>`)}}
+document.addEventListener('click',ev=>{const c=ev.target.closest('[data-rgcib],[data-rgcf],[data-rgcs]');if(!c)return;ev.stopPropagation();ev.preventDefault();
+ if(c.dataset.rgcf){RGcui.f=RGcui.f===c.dataset.rgcf?null:c.dataset.rgcf;RGcui.s=null}
+ else if(c.dataset.rgcs)RGcui.s=RGcui.s===c.dataset.rgcs?null:c.dataset.rgcs;
+ else{const id=c.dataset.rgcib;RGM.cib=RGM.cib||{};if(RGM.cib[id])delete RGM.cib[id];else RGM.cib[id]=Date.now();try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}try{rgSyncLater()}catch(e){}}
+ rgR()},true);
+{const st=document.createElement('style');st.textContent=`#app .rgcib{margin:8px 0 2px;padding-top:8px;border-top:1px solid var(--line,rgba(127,127,127,.25))}#app .rgcibt{font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;margin-bottom:4px}
+#app .rgcibv{font-size:11.5px;color:var(--muted);margin:0 0 4px}#app .rgcibn{font-size:10.5px;font-weight:700;color:var(--muted);width:14px;text-align:center;line-height:24px}
+#app .rgcibc i{font-style:normal;margin-left:6px;opacity:.6}#app .rgcibs{font-size:10px;font-weight:500;margin-left:6px;opacity:.75}
+#app .rgcibk{display:inline-flex;align-items:center;gap:2px;color:#e0577f;font-weight:700}#app .rgcibk svg,#app .tchipf svg{width:11px;height:11px;vertical-align:-1px;margin-right:2px}
+#app .rgbb{display:flex;align-items:center;justify-content:center;gap:6px}#app .rgcoeur{background:none;border:0;padding:2px;min-height:0;color:var(--muted);cursor:pointer;line-height:0}
+#app .rgcibtag{font-size:10.5px;font-weight:700;color:#e0577f;border:1px solid #e0577f;border-radius:99px;padding:1px 7px}`;document.head.appendChild(st)}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
