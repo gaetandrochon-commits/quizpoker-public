@@ -1202,6 +1202,8 @@ function mvEtat(plan,n){const own=new Set(),lots={};let yachts=0,ballons=0;
 
 const MVK='quizpoker.ville',MVGAIN={parcours:150000,loyer:.0006,serie:50000,objectif:500000};
 var MVS=(()=>{try{return JSON.parse(localStorage.getItem(MVK))}catch(e){return null}})()||{e:0,n:0,v:0,g:0,h:[],vu:0,s:0};
+/* remise à zéro demandée par Gaetan (2026-12-14 10:10) pour tester l'économie comme un nouveau joueur : seulement sur son appareil (celui qui a la synchro), une seule fois ; ancienne partie gardée dans quizpoker.ville.avant-reset */
+try{if(!localStorage.getItem('quizpoker.ville.rz1')&&localStorage.getItem('quizpoker.sync')){localStorage.setItem('quizpoker.ville.avant-reset',JSON.stringify(MVS));MVS={e:0,n:0,v:0,g:0,h:[],vu:0,s:0,retro:1,eco2:1};localStorage.setItem(MVK,JSON.stringify(MVS));localStorage.setItem('quizpoker.ville.rz1','1')}}catch(e){}
 /* Petits choix de style (son idée 2026-12-14) : même prix que l'original, donc l'argent et l'ordre ne changent pas ; modifiable à tout moment. */
 const MV_CHOIX={B:{q:'Style de ta plage',o:[['Villas',{}],['Maisons sur pilotis',{v:'e'}]],th:['v','e']},
  C:{q:'Style du centre-ville',o:[['Tout en gratte-ciel',{}],['Ville verte : parcs entre les tours',{S:'n'}]],th:['S','n'],coin:1},
@@ -1783,7 +1785,7 @@ var MVcat=localStorage.getItem('quizpoker.mvcat')||'hab';
 function mvCatOf(c){const x=MV_CATS.find(k=>k[2].includes(c));return x?x[0]:'att'}
 mvStripHTML=function(th){const L=mvLad().filter(c=>!mvFait(c)&&mvCatOf(c)===MVcat);const ouv=L.filter(c=>mvDebloque(c)),lk=L.find(c=>!mvDebloque(c)),list=L;
  const tabs=`<div class="mvcats">${MV_CATS.map(([k,n,,ic])=>`<button type="button" class="${k===MVcat?'on':''}" data-mvcat="${k}" aria-label="${n}" title="${n}">${ic}</button>`).join('')}</div>`;
- return tabs+list.map(c=>{const [nm,pr]=MV_ITEM[c],l=c===lk,ok=!l&&MVS.e>=pr,n=MVS.cnt[c]||0;
+ return tabs+list.map(c=>{const [nm,pr]=MV_ITEM[c],l=!mvDebloque(c),ok=!l&&MVS.e>=pr,n=MVS.cnt[c]||0;
   return `<div class="mvsc2 ${ok?'ok':''} ${l?'lk':''} ${!l&&!ok?'cher':''}" ${l?`data-mvlk="${c}"`:`data-mvask="${c}"`}><div class="im">${th(c)}${l?`<i class="cad">${MVI.lock}</i>`:''}</div><b>${nm}</b><span>${mvFmt(pr)}</span><em>${l?'':mvIcones(c)}</em>${n?`<small>×${n}</small>`:''}</div>`}).join('')};
 document.addEventListener('click',e=>{const q=e.target.closest('#mv [data-mvcat]');if(!q)return;e.stopPropagation();MVcat=q.dataset.mvcat;try{localStorage.setItem('quizpoker.mvcat',MVcat)}catch(x){}const st=document.getElementById('mvstrip');if(st)st.scrollLeft=0;mvPanel()},true);
 {const p7=mvPanel;mvPanel=function(){p7.apply(this,arguments);const sx=document.getElementById('mvstrip');if(sx&&!sx.dataset.z){sx.dataset.z=1;sx.scrollLeft=0}const nx=document.getElementById('mvnx');if(nx){nx.style.setProperty('--p','0%');const cb=mvLad().find(c=>mvDebloque(c)&&!(MVS.cnt[c]>0)&&!mvFait(c)&&mvCatOf(c)!=='x'),h=MVbar?'<span class="mvrg" data-me="1"><i class="mvxx">✕</i></span>':cb&&window.MV3D?`<span class="mvrg" data-me="1"><img src="${MV3D.thumb(cb)}" alt=""></span>`:'<span class="mvrg" data-me="1"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 21h18M5 21V10l7-5 7 5v11" fill="none" stroke="#0d1623" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 21v-5h4v5" fill="none" stroke="#0d1623" stroke-width="2.2"/><path d="M16 3v4" stroke="#0d1623" stroke-width="2.2" stroke-linecap="round"/></svg></span>';if(nx.dataset.h!==h||!nx.querySelector('[data-me]')){nx.innerHTML=h;nx.dataset.h=h}}}}
@@ -2039,6 +2041,13 @@ function mvLampPop(){const m=document.getElementById('mv');if(!m||!MVpop||MVpop.
 {const p0=mvPanel;mvPanel=function(){const B=MVpop&&MVpop.t==='lamp'?MVpop:null;if(B)MVpop=null;const r=p0.apply(this,arguments);if(B){MVpop=B;mvLampPop()}return r}}
 document.addEventListener('click',e=>{const b=e.target.closest('#mv [data-mvlampup]');if(!b)return;e.stopPropagation();const n=mvLampN(),nx=MV_LAMP[n];if(!nx)return;const pr=nx[1]*mvLampNb();if(MVS.e<pr)return;
  MVS.e-=pr;MVS.lampN=n+1;MVS.ver=(MVS.ver||0)+1;mvSave();try{MV3D.refresh(true)}catch(x){}mvPanel()},true);
+/* ===== BORD DE L'EAU (son ask 10:09) : pilotis plus cher ; tout ce qui ne se pose qu'au bord de l'eau est visible mais cadenassé tant qu'on n'a pas de terrain adapté, avec l'explication ===== */
+MV_REAL.e=2.5e6;if(MV_ITEM.e)MV_ITEM.e[1]=2.5e6;try{MV_LAD.sort((a,b)=>(MV_ITEM[a]?MV_ITEM[a][1]:0)-(MV_ITEM[b]?MV_ITEM[b][1]:0))}catch(e){}
+mvLad=function(){return MV_LAD.filter(c=>!'YG'.includes(c))};
+{const d0=mvDebloque;mvDebloque=function(c){if(!(MVS.cnt[c]>0)&&!'YG'.includes(c)&&!mvPossible(c))return false;return d0.apply(this,arguments)}}
+function mvLieux(c){return[...(MV_OK[c]||[])].map(b=>MV_BIO[b]?MV_BIO[b][0].toLowerCase():'').filter(Boolean)}
+window.addEventListener('click',e=>{const q=e.target.closest&&e.target.closest('#mv [data-mvlk]');if(!q)return;const c=q.dataset.mvlk;if(mvPossible(c))return;e.stopPropagation();e.preventDefault();
+ const L=mvLieux(c),eau=[...(MV_OK[c]||[])].every(b=>'BAHL'.includes(b));mvNote(MV_ITEM[c][0]+(eau?' : se construit seulement au bord de l\'eau':' : il faut un terrain adapté')+' ('+L.slice(0,4).join(', ')+'). Achète un terrain de ce type pour le débloquer.')},true);
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
