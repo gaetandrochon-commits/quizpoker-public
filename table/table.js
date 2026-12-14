@@ -2170,6 +2170,11 @@ window.mvNat=mvNat;
 /* montgolfières retirées (son ask 11:22) : remboursées une fois */
 (function(){if(MVS.noba)return;MVS.noba=1;const n=MVS.ba||0;if(n>0&&MV_ITEM.G){const rb=n*MV_ITEM.G[1];MVS.e+=rb;MVS.ba=0;MVS.h=MVS.h||[];MVS.h.unshift({t:Date.now(),x:rb,why:'· montgolfières retirées (remboursées)',a:[],na:0})}MVS.ba=0;mvSave()})();
 {const L0=mvLuca;mvLuca=function(){const L=L0.apply(this,arguments);L.ba=0;return L}}
+/* ===== ZONAGE (son ask 11:43 : « des gratte-ciel sur la plage, c'est pas too much ? ») : tours seulement en ville / village / port ; immeubles aussi à la campagne et au lac ; le reste (maisons, villas, pilotis…) partout où c'était permis ===== */
+{const Z=(codes,bios)=>[...codes].forEach(c=>{if(MV_OK[c])MV_OK[c]=new Set([...MV_OK[c]].filter(b=>bios.includes(b)))});Z('Sψω','CVH');Z('ioιP','CVHPL')}
+/* Luca : tours en ville, pilotis sur la plage et au lac, villas / manoirs ailleurs */
+{const L1=mvLuca;mvLuca=function(){const L=L1.apply(this,arguments),ck=mvCasK();for(const k in L.lots){if(k===ck)continue;const [i,j]=k.split(',').map(Number),b=mvBio(i,j);
+ L.lots[k]=L.lots[k].map((c,l)=>{if(!c)return c;const r=mvRnd(i,j,l+7);if('CVH'.includes(b))return'S';if(b==='B')return r<.75?'e':'κ';if(b==='L')return r<.5?'e':'κ';return r<.4?'M':r<.75?'κ':'v'})}L.cnt=mvCntDe(L.lots);return L}}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
