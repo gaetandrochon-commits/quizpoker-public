@@ -359,16 +359,25 @@ function merPt(){for(let k=0;k<300;k++){const x=(Math.random()*2-1)*(HALF+22),z=
 function merCible(b){for(let k=0;k<60;k++){const [x,z]=merPt(),d=Math.hypot(x-b.x,z-b.z);if(d<12||d>70)continue;let ok=true;for(let s=1;s<=12&&ok;s++){if(!merOk(b.x+(x-b.x)*s/12,b.z+(z-b.z)*s/12))ok=false}if(ok){b.tx=x;b.tz=z;return}}const [x,z]=merPt();b.tx=x;b.tz=z}
 /* pilotis posés SUR L'EAU (son ask 11:45) : emplacements fixes window.MV_PILS [terrain, dx, dz, décalage] ; ponton depuis la plage ; emplacement libre = ponton seul */
 function pilotisEau(E,own){const LG=window.MV_LAGON;if(!LG||!own.has(LG.k))return;const [pi,pj]=LG.k.split(',').map(Number),bois=new THREE.MeshStandardMaterial({color:0x8a6440,roughness:.9}),bois2=new THREE.MeshStandardMaterial({color:0x6b4a2b,roughness:.9});
- const x0=-HALF+pi*8+4;let z=-HALF+pj*8+4,zs=null;for(let q=0;q<80;q++){z+=.25;const h=H(x0,z);if(zs===null&&h<.05)zs=z;if(h<-.55)break}if(zs===null)zs=z;
- const R=5.2,cz=z+1.2+R,Y=.5,planche=(x1,z1,x2,z2,w)=>{const L=Math.hypot(x2-x1,z2-z1),m=new THREE.Mesh(new THREE.BoxGeometry(w,.07,L+.04),bois);m.position.set((x1+x2)/2,Y,(z1+z2)/2);m.rotation.y=Math.atan2(x2-x1,z2-z1);m.castShadow=m.receiveShadow=true;world.add(m);
-  for(let t=0;t<=L;t+=1.2)for(const sd of [-1,1]){const a=Math.atan2(x2-x1,z2-z1),px=x1+(x2-x1)*t/L+Math.cos(a)*sd*w*.45,pz=z1+(z2-z1)*t/L-Math.sin(a)*sd*w*.45,pp=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.2,5),bois2);pp.position.set(px,Y-.6,pz);world.add(pp)}};
-LAGC=[x0,cz,R]; planche(x0,zs-.3,x0,cz-R,.5);
- const SEG=48;for(let s=0;s<SEG;s++){const a1=s/SEG*Math.PI*2,a2=(s+1)/SEG*Math.PI*2;planche(x0+Math.sin(a1)*R,cz-Math.cos(a1)*R,x0+Math.sin(a2)*R,cz-Math.cos(a2)*R,.5)}
- const L=E.lots['~lagon']||[];for(let l=0;l<LG.n;l++){const a=(Math.PI/6)+l*(Math.PI*5/3)/(LG.n-1);const bx=x0+Math.sin(a)*(R+1.6),bz=cz-Math.cos(a)*(R+1.6);
-  planche(x0+Math.sin(a)*R,cz-Math.cos(a)*R,x0+Math.sin(a)*(R+.9),cz-Math.cos(a)*(R+.9),.35);if(L[l]!=='e')continue;
-  const g=G.pilEau();g.position.set(bx,0,bz);g.rotation.y=-a;world.add(g);
-  const hb=new THREE.Mesh(new THREE.BoxGeometry(1.8,2,1.8),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));hb.position.set(bx,1,bz);hb.userData.tap={t:'lot',k:{k:'~lagon',l}};world.add(hb);taps.push(hb)}
- const gl=new THREE.Mesh(new THREE.CircleGeometry(R-.6,40).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x52d0e0,transparent:true,opacity:.55,roughness:.2}));gl.position.set(x0,-.02,cz);world.add(gl)}
+ /* lagon en GOUTTE courbée (son ask 11:55 : plus grand, plus beau, moins scolaire) : pointe vers la plage, ventre rond au large, légère courbure en virgule */
+ const x0=-HALF+pi*8+4;let z=-HALF+pj*8+4,zs=null;for(let q=0;q<80;q++){z+=.25;const h=H(x0,z);if(zs===null&&h<.05)zs=z;if(h<-.45)break}if(zs===null)zs=z;
+ const tipZ=z+.6,Lg=13,Wd=7.2,Y=.5,NP=96,pt=t=>{const zz=Lg*(1-Math.cos(t))/2,u=zz/Lg;return[x0+Wd*Math.sin(t)*Math.sin(t/2)+3.2*u*u-1.2*u,tipZ+zz]};
+ const C=[];for(let i=0;i<=NP;i++)C.push(pt(i/NP*Math.PI*2));LAGC=[x0+1,tipZ+Lg*.6,Lg*.55];
+ const planche=(x1,z1,x2,z2,w)=>{const L=Math.hypot(x2-x1,z2-z1),m=new THREE.Mesh(new THREE.BoxGeometry(w,.07,L+.05),bois);m.position.set((x1+x2)/2,Y,(z1+z2)/2);m.rotation.y=Math.atan2(x2-x1,z2-z1);m.castShadow=m.receiveShadow=true;world.add(m)};
+ const pieu=(x,z)=>{const pp=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.2,5),bois2);pp.position.set(x,Y-.6,z);world.add(pp)};
+ planche(x0,zs-.3,C[0][0],C[0][1],.55);for(let t=zs;t<C[0][1];t+=1.2){pieu(x0-.25,t);pieu(x0+.25,t)}
+ for(let i=0;i<NP;i++){planche(C[i][0],C[i][1],C[i+1][0],C[i+1][1],.55);if(i%3===0)pieu(C[i][0],C[i][1])}
+ /* eau du lagon : forme pleine légèrement au-dessus des vagues (plus de tache sombre qui bouge) */
+ {const sh=new THREE.Shape();C.forEach(([x,zz],i)=>i?sh.lineTo(x,-zz):sh.moveTo(x,-zz));const g=new THREE.ShapeGeometry(sh,2).rotateX(-Math.PI/2);const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x5fd6df,roughness:.15,metalness:.05}));m.position.y=.04;m.receiveShadow=true;world.add(m)}
+ /* îlot au centre du ventre : sable + 2 palmiers */
+ {const [cx,cz2]=pt(Math.PI);const ix=(x0+cx)/2+1.6,iz=tipZ+Lg*.62;const isl=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.6,.25,20),new THREE.MeshStandardMaterial({color:0xf0e0b0,roughness:.95}));isl.position.set(ix,.06,iz);isl.receiveShadow=true;world.add(isl);
+  for(const [dx,dz] of [[-.4,.2],[.5,-.3]]){const p=palm(ix+dx,iz+dz);p.position.y=.18;world.add(p)}}
+ /* villas : réparties le long de la goutte (hors pointe), tournées vers le lagon */
+ let acc=[0];for(let i=1;i<=NP;i++)acc.push(acc[i-1]+Math.hypot(C[i][0]-C[i-1][0],C[i][1]-C[i-1][1]));const TOT=acc[NP],cen=[C.reduce((a,c)=>a+c[0],0)/C.length,C.reduce((a,c)=>a+c[1],0)/C.length];
+ const L=E.lots['~lagon']||[];for(let l=0;l<LG.n;l++){const d=TOT*(.14+.72*l/(LG.n-1));let i=1;while(i<NP&&acc[i]<d)i++;const [ax,az]=C[i-1],[bx2,bz2]=C[i],tx=bx2-ax,tz=bz2-az,tl=Math.hypot(tx,tz)||1;let nx=tz/tl,nz=-tx/tl;
+  if((ax-cen[0])*nx+(az-cen[1])*nz<0){nx=-nx;nz=-nz}const px=(ax+bx2)/2,pz=(az+bz2)/2;planche(px,pz,px+nx*1,pz+nz*1,.35);if(L[l]!=='e')continue;
+  const vx=px+nx*1.75,vz=pz+nz*1.75,g=G.pilEau();g.position.set(vx,0,vz);g.rotation.y=Math.atan2(-nx,-nz);world.add(g);
+  const hb=new THREE.Mesh(new THREE.BoxGeometry(1.8,2,1.8),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));hb.position.set(vx,1,vz);hb.userData.tap={t:'lot',k:{k:'~lagon',l}};world.add(hb);taps.push(hb)}}
 function build(){const E=mvE(),own=E.own;
  scene.remove(world);world.traverse(o=>{if(o.isInstancedMesh)o.dispose()});world=new THREE.Group();scene.add(world);anims=[];cars=[];boats=[];planes=[];balloons=[];marks=[];
  labels.forEach(l=>l.el.remove());labels=[];taps=[];
