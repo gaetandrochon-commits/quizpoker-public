@@ -1739,10 +1739,11 @@ function rgCibHtml(){const L=rgCibs(),F=[...new Set(Object.values(RGSP).map(v=>v
  if(du){const e=rgCibEtat(du);r=r.replace(/<span class="rginfo">[\s\S]*?<\/span>/,`<span class="rginfo">Ciblée : ${rgNomId(du).replace(/<\/?b>/g,'')} · ${e.today}/${RGCQ}</span>`)}
  if(RGcui.open){const sp=RGcui.s||'husb',deps=rgIds().filter(id=>id.replace(/\d+$/,'')===sp).map(id=>id.match(/\d+$/)[0]).sort((a,b)=>b-a),dp=deps.includes(RGcui.b)?RGcui.b:deps[0],cur=sp+dp,on=!!RGM.cib[cur];
   const grp=f=>`<optgroup label="${f==='HU'?'Heads-up':f}">${Object.keys(RGSP).filter(s=>RGSP[s][0]===f).map(s=>`<option value="${s}"${s===sp?' selected':''}>${f==='HU'?'HU':'3-way'} · ${RGSP[s][1]}</option>`).join('')}</optgroup>`;
-  let P=`<div class="rgpan"><div class="rgpanh"><b>Ranges à travailler en priorité</b><button class="rgok" data-rgco>OK</button></div>
+  const T=RGcui.tab==='spots';const ids=rgIds(),dps=[...new Set(ids.map(id=>id.match(/\d+$/)[0]))].sort((a,b)=>b-a);
+  let P=`<div class="rgpan"><div class="rgpanh"><span class="rgtabs"><button class="${T?'':'on'}" data-rgtab="cib">Priorités</button><button class="${T?'on':''}" data-rgtab="spots">Spots joués</button></span><button class="rgok" data-rgco>OK</button></div>`+(T?`<div class="rgcibv">Coche les spots et tapis à jouer (rien de coché = tout).</div><div class="tfil rgrow">${Object.keys(RGSP).map(s=>`<button class="tchipf${RGF.s.includes(s)?' on':''}" data-rg="fs" data-id="${s}"><b>${RGSP[s][0]==='HU'?'HU':'3-way'}</b> ${RGSP[s][1]}</button>`).join('')}</div><div class="tfil rgrow">${dps.map(d=>`<button class="tchipf${RGF.b.includes(d)?' on':''}" data-rg="fb" data-id="${d}"><b>${d}</b> BB</button>`).join('')}</div></div>`:`<div class="rgcibv">Ces ranges passent en premier tant qu'elles ne sont pas assez travaillées.</div>
 <div class="rgcibp"><select data-rgsel="s">${grp('3-way')+grp('HU')}</select><select data-rgsel="b">${deps.map(d=>`<option value="${d}"${d===dp?' selected':''}>${d} BB</option>`).join('')}</select><button class="tchipf${on?' on':''}" data-rgcib="${cur}">${on?'Retirer':'Ajouter'}</button></div>
-${L.length?`<div class="rgcibl">${L.map(id=>{const e=rgCibEtat(id);return`<button class="tchipf on rgcibc" data-rgcib="${id}">${rgNomId(id)}<span class="rgcibs">${e.due?(e.today?e.today+'/'+RGCQ:'à faire'):'fait'}</span><i>×</i></button>`}).join('')}</div>`:`<div class="rgcibv">Choisis un spot et un tapis, puis Ajouter. Ces ranges passeront en premier tant qu'elles ne sont pas assez travaillées.</div>`}
-<div class="rgpanf"><button class="rglien" data-rg="fo">Filtrer les spots joués</button></div></div>`;const i0=r.indexOf('<div class="tfil rgfil">'),i1=i0<0?-1:r.indexOf('</div>',i0);r=i1<0?P+r:r.slice(0,i1+6)+P+r.slice(i1+6)}
+${L.length?`<div class="rgcibl">${L.map(id=>{const e=rgCibEtat(id);return`<button class="tchipf on rgcibc" data-rgcib="${id}">${rgNomId(id)}<span class="rgcibs">${e.due?(e.today?e.today+'/'+RGCQ:'à faire'):'fait'}</span><i>×</i></button>`}).join('')}</div>`:''}
+</div>`);const i0=r.indexOf('<div class="tfil rgfil">'),i1=i0<0?-1:r.indexOf('</div>',i0);r=i1<0?P+r:r.slice(0,i1+6)+P+r.slice(i1+6)}
  return r}}
 /* barre compacte (son ask 19:05 : le filtre ne doit pas faire descendre le jeu) : ♥ et entonnoir remontés sur la ligne Préflop | Postflop, plus de ligne d'info */
 {const t0=rTable;rTable=function(){let h=t0.apply(this,arguments);if(RGmode!=='ranges'||typeof h!=='string'||RGF.open)return h;
@@ -1751,7 +1752,7 @@ ${L.length?`<div class="rgcibl">${L.map(id=>{const e=rgCibEtat(id);return`<butto
  const btn=`<span class="rgtopb"><button class="rgcibb${RGcui.open?' on':''}${L||nf?' plein':''}" data-rgco aria-label="Ranges à travailler">${RGI_COEUR(L>0)}</button></span>`;
  return h.replace(/(<div class="trues tbpf">[\s\S]*?)(<\/div>)/,`$1${btn}$2`)}}
 document.addEventListener('click',ev=>{const c=ev.target.closest('[data-rgco]');if(!c)return;ev.stopPropagation();ev.preventDefault();RGcui.open=!RGcui.open;if(RGcui.open&&RGF.open){RGF.open=false}rgR()},true);
-document.addEventListener('click',ev=>{if(ev.target.closest('[data-rg="fo"]'))RGcui.open=false},true);
+RGF.open=false;document.addEventListener('click',ev=>{const t=ev.target.closest('[data-rgtab]');if(!t)return;ev.stopPropagation();ev.preventDefault();RGcui.tab=t.dataset.rgtab;rgR()},true);
 document.addEventListener('change',ev=>{const c=ev.target.closest('[data-rgsel]');if(!c)return;if(c.dataset.rgsel==='s'){RGcui.s=c.value;RGcui.b=null}else RGcui.b=c.value;rgR()},true);
 /* plus de cœur ni d'étiquette sur la carte (son ask 15/12 00:06 : ça gêne et ça trahit la range) */
 document.addEventListener('click',ev=>{const c=ev.target.closest('[data-rgcib],[data-rgcf],[data-rgcs]');if(!c)return;ev.stopPropagation();ev.preventDefault();
@@ -1772,6 +1773,7 @@ document.addEventListener('click',ev=>{const c=ev.target.closest('[data-rgcib],[
 #app .rgpan{background:var(--card);border:1px solid var(--line,rgba(127,127,127,.25));border-radius:12px;padding:10px 12px;margin:0 0 10px}#app .rgpanh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:13px}
 #app .rgok{background:var(--accent,#00819c);color:#fff;border:0;border-radius:99px;padding:4px 16px;font-weight:700;min-height:0;font-size:12.5px}#app .rgpan .rgcibl{flex-wrap:wrap;white-space:normal;overflow:visible}
 #app .rgpanf{margin-top:6px}#app .rglien{background:none;border:0;padding:0;min-height:0;color:var(--muted);font-size:11.5px;text-decoration:underline;cursor:pointer}
+#app .rgtabs{display:flex;gap:4px}#app .rgtabs button{background:none;border:0;border-bottom:2px solid transparent;padding:2px 6px;min-height:0;font-size:13px;font-weight:600;color:var(--muted);border-radius:0}#app .rgtabs button.on{color:var(--ink);border-bottom-color:var(--accent,#00819c)}
 #app .rgcibtag{font-size:10.5px;font-weight:700;color:#e0577f;border:1px solid #e0577f;border-radius:99px;padding:1px 7px}`;document.head.appendChild(st)}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
