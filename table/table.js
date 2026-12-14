@@ -1626,7 +1626,7 @@ window.mvTap=function(t,k){if(!document.getElementById('mv'))return;MVpop=t==='c
 function mvVente(k,l){const L=MVS.lots[k]||[],c=L[l];if(!c||/\d/.test(c))return{ok:false,why:'casino'};const prix=Math.round(MV_ITEM[c][1]*.6);
  if(MV_SVCOF[c]){const h0=mvStats().hab;L[l]='';const h1=mvStats().hab;L[l]=c;if(h1<h0)return{ok:false,why:MV_SVCOF[c][0],prix}}return{ok:true,prix}}
 function mvVendre(k,l){const v=mvVente(k,l);if(!v.ok)return;const L=MVS.lots[k],c=L[l];L[l]='';MVS.e+=v.prix;MVpop=null;MVlastC=c;mvApres(MV_ITEM[c][0]+' vendu(e) : +'+mvFmt(v.prix))}
-const MVI_A='<svg class="mvic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2l2 4.3 4.6.5-3.4 3.1 1 4.6L8 11.3l-4.2 2.4 1-4.6L1.4 6l4.6-.5z" fill="#ff9fd0"/></svg>';
+const MVI_A='<svg class="mvic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.2S1.6 10.4 1.6 5.8A3.3 3.3 0 0 1 8 4.3a3.3 3.3 0 0 1 6.4 1.5c0 4.6-6.4 8.4-6.4 8.4z" fill="#ff7fb8"/></svg>';
 const MVI_C='<svg class="mvic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#d23c58"/><circle cx="8" cy="8" r="4.3" fill="none" stroke="#fff" stroke-width="1.3" stroke-dasharray="2.2 1.6"/><circle cx="8" cy="8" r="2.4" fill="#fff"/><path d="M8 1v2.2M8 12.8V15M1 8h2.2M12.8 8H15" stroke="#fff" stroke-width="1.6"/></svg>';
 function mvInfo(k,ST){const f=x=>x.toLocaleString('fr-FR');
  if(k==='hab')return`<b>${MVI.hab}Habitants : ${f(ST.hab)} / ${f(ST.brut)}</b><p>Tes logements peuvent loger ${f(ST.brut)} personnes (tente +1, maison +4, immeuble +60…). Mais chaque service limite la population séparément :</p>${mvSvcHTML(ST)}<p>${ST.bloq?`Il manque <b>${MV_SVC[ST.bloq].nom.toLowerCase()}</b> : construis ${Object.keys(MV_SVC[ST.bloq].it).filter(c=>mvDebloque(c)).map(c=>MV_ITEM[c][0]).join(' ou ')}.`:'Pour monter : construis des logements, puis les services quand une barre devient rouge.'}</p>`;
@@ -1777,7 +1777,7 @@ MV_UPG.v='M';
 /* limites : au-delà, ça n'apporte plus rien */
 const MV_MAX={f:12,w:6,z:6,g:6,u:8,b:6,q:3,m:12,E:1,I:1,B:2,s:3,j:3,d:2,l:6};
 {const f0=mvFait;mvFait=function(c){return f0(c)||(MV_MAX[c]!=null&&(mvCnt()[c]||0)>=MV_MAX[c])}}
-{const s0=mvStripHTML;mvStripHTML=function(th){let h=s0(th);const cnt=mvCnt();for(const c in MV_MAX){if((cnt[c]||0)>=MV_MAX[c]&&mvCatOf(c)===MVcat)h+=`<div class="mvsc2 max"><div class="im">${th(c)}</div><b>${MV_ITEM[c][0]}</b><span>Maximum</span><em>${cnt[c]} / ${MV_MAX[c]}</em></div>`}return h}}
+{const s0=mvStripHTML;mvStripHTML=function(th){let h=s0(th);const cnt=mvCnt();for(const c in MV_MAX){if((cnt[c]||0)>=MV_MAX[c]&&mvCatOf(c)===MVcat)h+=`<div class="mvsc2 max"><div class="im">${th(c)}</div><b>${MV_ITEM[c][0]}</b>${MV_MAX[c]===1?'<span>Construit</span><em></em>':`<span>Maximum</span><em>${cnt[c]} / ${MV_MAX[c]}</em>`}</div>`}return h}}
 /* pivoter / déplacer un bâtiment acheté */
 function mvRotK(k,l){return k+'|'+l}
 function mvPivoter(k,l){const L=MVS.lots[k]||[];if(L.some(x=>x&&MV_GROS.includes(x)))l=L.findIndex(x=>x&&MV_GROS.includes(x));MVS.rot=MVS.rot||{};const r=mvRotK(k,l);MVS.rot[r]=((MVS.rot[r]||0)+1)%4;MVS.ver=(MVS.ver||0)+1;mvSave();try{MV3D.refresh(true)}catch(e){}mvPanel()}
@@ -1815,6 +1815,27 @@ mvEffet=(function(e0){return function(c){let h=e0(c);const H=MV_HAB[c],T=MV_HOT[
  if(T)h=`${MVI_C}<b>+${T[0]}</b> clients (touristes)<br>`+h;
  if(H||T)h=h.replace(/^Décoration$/,'')+(h&&h!=='Décoration'?'<br>':'')+`${MVI_M}Mise <b>${mvFmt((H||T)[1])}</b> / client`;return h}})(mvEffet);
 {const st=document.createElement('style');st.textContent=`#mvhud{gap:4px!important}#mvhud .mvj{flex:1 1 auto!important;padding:4px 5px 6px!important;font-size:11.5px!important}#mvhud .mvic{width:13px!important;height:13px!important}`;document.head.appendChild(st)}
+/* ===== ÉQUIPEMENTS OBLIGATOIRES + PLUS DE CHOIX (son ask 2026-12-14 03:55) : logements = habitants, attractions = attrait, éclair = bâtiments obligatoires (1 seul) pour passer un cap d'habitants ===== */
+Object.assign(MV_ITEM,{'β':['Bancs et lampadaires',20000],'α':['Aire de jeux',80000],'δ':['Square',120000],'γ':['Kiosque à musique',250000],'θ':['Maisonnette',120000],'ι':['Petit immeuble',800000],
+ A:['Marché',300000],C:['École',1000000],'ζ':['Caserne de pompiers',3000000],N:['Hôpital',8000000],V:['Mairie',12000000],'η':['Gare',60000000]});
+Object.assign(MV_HAB,{'θ':[3,60],'ι':[16,90]});Object.assign(MV_ATT,{'β':1,'α':1,'δ':1,'γ':2});
+delete MV_HAB.f;delete MV_ATT.m;delete MV_ATT.b;delete MV_UPG.w;delete MV_UPG.m;delete MV_UPG.f;
+MV_ETAP.splice(0,MV_ETAP.length,[20,'w','d\'électricité : il faut une éolienne'],[60,'f','de nourriture : il faut une ferme'],[150,'A','de commerces : il faut un marché'],[300,'z','d\'électricité : il faut des panneaux solaires'],[500,'C','d\'une école'],[800,'m','de magasins : il faut des commerces'],[1200,'ζ','de pompiers : il faut une caserne'],[1500,'u','d\'emplois : il faut une usine'],[2500,'N','d\'un hôpital'],[4000,'V','d\'une mairie'],[6000,'q','de plus d\'électricité : il faut une centrale'],[10000,'η','de transports : il faut une gare']);
+{const LAND='VPFCBHLMDKNAIEJG';for(const c of 'βαδγθιACζNVη'){if(!MV_LAD.includes(c))MV_LAD.push(c);MV_OK[c]=new Set(LAND)}MV_LAD.sort((a,b)=>MV_ITEM[a][1]-MV_ITEM[b][1]||a.localeCompare(b))}
+MV_CATS[0][2]+='θι';MV_CATS[1][2]='βpαδrγlsLjndRZOQWXTUJYGDFEHIB'.split('').filter(c=>MV_ITEM[c]).join('');MV_CATS[2][2]=MV_ETAP.map(x=>x[1]).join('');
+MV_CATS[1][3]='<svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v14M5 10h14M7 5l10 10M17 5 7 15" stroke="currentColor" stroke-width="1.4"/><path d="M8 21l4-11 4 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+for(const [,c] of MV_ETAP)MV_MAX[c]=1;
+{const c0=mvCatOf;mvCatOf=function(c){return 'gb'.includes(c)?'x':c0(c)}}
+Object.assign(MV_NIVP,{1:2000000,2:5000000,3:12000000,4:25000000,5:50000000,6:100000000,7:200000000,8:350000000,9:600000000});
+/* ville existante : les nouvelles étapes déjà dépassées sont offertes */
+if(!MVS.etv2){try{let h=0;const cnt=mvCnt();for(const c in cnt)if(MV_HAB[c])h+=MV_HAB[c][0]*cnt[c];MVS.etok=[...new Set((MVS.etok||[]).concat(MV_ETAP.filter(([n,c])=>h>n&&!(cnt[c]>0)).map(x=>x[1])))];MVS.etv2=1;mvSave()}catch(e){}}
+mvIcones=(function(i0){return function(c){return i0(c).replace('<i>électricité</i>','')}})(mvIcones);
+mvEffet=(function(e0){return function(c){return e0(c).replace(/(<br>)?Électricité du village/,'')||'Décoration'}})(mvEffet);
+/* casino : montrer seulement les bâtiments que le prochain niveau débloque */
+{const pA=mvPanel;mvPanel=function(){pA.apply(this,arguments);if(!MVpop||MVpop.t!=='cas')return;const pp=document.querySelector('#mv #mvpop');if(!pp||pp.querySelector('.mvdeb'))return;const n=(mvCasN()||1)+1;if(n>10)return;
+ const L=MV_LAD.filter(c=>!/\d/.test(c)&&mvCatOf(c)!=='x'&&mvNivReq(c)===n&&!(MVS.cnt[c]>0));if(!L.length)return;const d=document.createElement('div');d.className='mvdeb';
+ d.innerHTML=`<small>Le niveau ${n} débloque</small><div>${L.map(c=>`<span>${window.MV3D?`<img src="${MV3D.thumb(c)}" alt="">`:''}<b>${MV_ITEM[c][0]}</b></span>`).join('')}</div>`;pp.appendChild(d)}}
+{const st=document.createElement('style');st.textContent=`#mvpop .mvdeb{margin-top:8px}#mvpop .mvdeb small{display:block;font-size:11px;opacity:.7;margin-bottom:4px}#mvpop .mvdeb div{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}#mvpop .mvdeb span{flex:0 0 64px;text-align:center;font-size:10px;line-height:1.15}#mvpop .mvdeb img{width:52px;height:52px;border-radius:9px;background:#24405e;display:block;margin:0 auto 2px}`;document.head.appendChild(st)}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
