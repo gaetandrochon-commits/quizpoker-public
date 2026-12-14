@@ -1029,9 +1029,9 @@ function pcJours(nj){const out=[];for(let i=nj-1;i>=0;i--){const a=new Date();a.
 function pcStats(){const J=pcJours(14),W=320,H=162,l=26,r=8,t=8,b=34,iw=W-l-r,ih=H-t-b,x=i=>l+iw*(i+.5)/J.length,y=v=>t+ih*(1-v/100),mx=Math.max(PCOBJ,...J.map(j=>j.n));
  let g='';[0,50,90,100].forEach(v=>{g+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" style="stroke:${v==90?'#2f8f5b':'var(--line)'}" stroke-width="1"${v==90?' stroke-dasharray="4 3"':''}/><text x="${l-4}" y="${y(v)+3}" font-size="8" text-anchor="end" style="fill:var(--muted)">${v}</text>`});
  {const i0=J.findIndex(j=>j.n);if(i0>=0){const pts=J.slice(i0).map((j,i)=>[x(i+i0),y(Math.min(100,j.n*100/PCOBJ))]);
-  g+=`<path d="${pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('')}" fill="none" style="stroke:var(--muted)" stroke-width="1.6" stroke-dasharray="1 0" opacity=".8"/>`+pts.map(p=>`<rect x="${p[0]-2.3}" y="${p[1]-2.3}" width="4.6" height="4.6" style="fill:var(--muted)"/>`).join('')}}
+  g+=`<path d="${pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('')}" fill="none" style="stroke:var(--muted)" stroke-width="1.6" stroke-dasharray="1 0" opacity=".8"/>`}}
  PCC.forEach(([k,,c])=>{const pts=J.map((j,i)=>j[k]==null?null:[x(i),y(j[k])]);let d='',m=true;pts.forEach(p=>{if(!p){m=true;return}d+=(m?'M':'L')+p[0].toFixed(1)+' '+p[1].toFixed(1);m=false});
-  g+=`<path d="${d}" fill="none" style="stroke:${c}" stroke-width="2.2" stroke-linejoin="round"/>`+pts.filter(Boolean).map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.2" style="fill:${c}"/>`).join('')});
+  g+=`<path d="${d}" fill="none" style="stroke:${c}" stroke-width="2.2" stroke-linejoin="round"/>`});
  {const L=J.length-1;PCC.forEach(([k,,c],n)=>{if(J[L][k]!=null)g+=`<text x="${x(L)-6}" y="${y(J[L][k])+(n?11:-6)}" font-size="9" font-weight="700" text-anchor="end" style="fill:${c}">${J[L][k]}</text>`})}
  J.forEach((j,i)=>{if(i%2==(J.length-1)%2)g+=`<text x="${x(i)}" y="${H-20}" font-size="8" text-anchor="middle" style="fill:var(--muted)">${j.d.getDate()}/${j.d.getMonth()+1}</text>`});
  J.forEach((j,i)=>{if(j.n)g+=`<text x="${x(i)}" y="${H-6}" font-size="9" font-weight="700" text-anchor="middle" style="fill:${j.n>=PCOBJ?'#2f8f5b':'var(--muted)'}">${j.n}</text>`});g+=`<text x="${l-4}" y="${H-6}" font-size="8" text-anchor="end" style="fill:var(--muted)">nb</text>`;
@@ -1039,8 +1039,19 @@ function pcStats(){const J=pcJours(14),W=320,H=162,l=26,r=8,t=8,b=34,iw=W-l-r,ih
  const rows=J.filter(j=>j.n).reverse().map(j=>`<tr><td>${j.d.getDate()}/${j.d.getMonth()+1}</td><td${j.n<PCOBJ?' style="color:#c23f37"':''}>${j.n}/${PCOBJ}</td>${PCC.map(([k])=>`<td${red(j[k])}>${fmt(j[k])} <span class="muted">(${j[k+'n']})</span></td>`).join('')}</tr>`).join('');
  return`<div class="card" id="pcstats"><div style="display:flex;justify-content:space-between;align-items:baseline"><h3 style="margin:0">Travail</h3><span class="muted" style="font-size:13px">Aujourd'hui <b style="color:${td.n>=PCOBJ?'#2f8f5b':'var(--ink)'}">${td.n}/${PCOBJ}</b></span></div>
  <div class="pcleg">${PCC.map(([k,n,c])=>`<span><i style="background:${c}"></i>${n} ${fmt(td[k])}</span>`).join('')}<span><i style="background:var(--muted)"></i>Sessions de travail (1 = 10 %, ${PCOBJ} = 100 %)</span></div>
- <svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${g}</svg>
+ <div class="pcsc"><svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block;touch-action:pan-y" data-pcj='${JSON.stringify(J.map((j,i)=>({x:+x(i).toFixed(1),d:j.d.getDate()+'/'+(j.d.getMonth()+1),n:j.n,pre:j.pre,tb:j.tb})))}' data-w="${W}" data-t="${t}" data-b="${H-b}">${g}<line class="pcsl" y1="${t}" y2="${H-b}" x1="-9" x2="-9"/></svg><div class="pctip"></div></div>
  ${rows?`<details><summary class="muted" style="font-size:13px;cursor:pointer">Détail par jour</summary><table class="pctab"><tr><th>Jour</th><th>Sessions</th>${PCC.map(([,n])=>`<th>${n}</th>`).join('')}</tr>${rows}</table></details>`:'<p class="muted" style="font-size:13px;margin:6px 0 0">Aucune session encore : lance-en une depuis l\'onglet Travailler.</p>'}</div>`}
+/* lecture au doigt (son ask 14/12 16:31 : plus de gros points ; glisser pour lire chaque jour) : trait vertical + étiquette avec les 3 valeurs */
+(function(){const show=(sv,cx)=>{let J;try{J=JSON.parse(sv.dataset.pcj)}catch(e){return}const r=sv.getBoundingClientRect(),W=+sv.dataset.w,xv=(cx-r.left)/r.width*W;let bi=0;J.forEach((j,i)=>{if(Math.abs(j.x-xv)<Math.abs(J[bi].x-xv))bi=i});const j=J[bi],ln=sv.querySelector('.pcsl');ln.setAttribute('x1',j.x);ln.setAttribute('x2',j.x);
+  const tp=sv.parentNode.querySelector('.pctip'),f=v=>v==null?'–':v+' %';tp.innerHTML=`<b>${j.d}</b><span><i style="background:var(--gold)"></i>Préflop ${f(j.pre)}</span><span><i style="background:#e0577f"></i>Post-flop ${f(j.tb)}</span><span><i style="background:var(--muted)"></i>Sessions ${j.n}/${PCOBJ}</span>`;tp.style.display='flex';
+  const px=j.x/W*r.width;tp.style.left=Math.max(0,Math.min(r.width-tp.offsetWidth,px-tp.offsetWidth/2))+'px'};
+ const hide=sv=>{const ln=sv.querySelector('.pcsl');if(ln){ln.setAttribute('x1',-9);ln.setAttribute('x2',-9)}const tp=sv.parentNode.querySelector('.pctip');if(tp)tp.style.display='none'};
+ let act=null;document.addEventListener('pointerdown',e=>{const sv=e.target.closest&&e.target.closest('#pcstats svg[data-pcj]');if(!sv)return;act=sv;show(sv,e.clientX)});
+ document.addEventListener('pointermove',e=>{if(act)show(act,e.clientX)});
+ document.addEventListener('pointerup',()=>{act=null});document.addEventListener('pointercancel',()=>{act=null});
+ document.addEventListener('pointerdown',e=>{if(!(e.target.closest&&e.target.closest('#pcstats .pcsc')))document.querySelectorAll('#pcstats svg[data-pcj]').forEach(hide)},true);
+ document.addEventListener('touchmove',e=>{if(act&&e.cancelable)e.preventDefault()},{passive:false});
+ const st=document.createElement('style');st.textContent='#pcstats .pcsc{position:relative}#pcstats .pcsl{stroke:var(--ink);stroke-width:1;opacity:.5}#pcstats .pctip{display:none;position:absolute;top:-6px;flex-direction:column;gap:1px;padding:5px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.25);font-size:11px;pointer-events:none;white-space:nowrap}#pcstats .pctip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}';document.head.appendChild(st)})();
 function pcStatsMount(){const app=document.getElementById('app');if(!app||view!=='stats'){return}if(document.getElementById('pcstats'))return;const w=document.createElement('div');w.innerHTML=pcStats();app.prepend(w.firstChild)}
 const pcMs=ms=>{const t=Math.max(0,Math.ceil(ms/1e3)),m=Math.floor(t/60),x=t%60;return m+':'+String(x).padStart(2,'0')};
 function pcBtn(){const r=pcReste();return r>0?`<button class="pcgo wait" data-pc="go" disabled>⏳ <span class="pccd">${pcMs(r)}</span><small>Travail fini, la prochaine session se débloque à ${pcHm(Date.now()+r)}</small></button><button class="pclk" data-pc="force">lancer quand même</button>`
@@ -1674,7 +1685,7 @@ function mvSvcHTML(ST){return`<div class="mvsv">${Object.keys(MV_SVC).map(s=>{co
  const scrollX=el=>{for(let e=el;e&&e!==document.body;e=e.parentElement){if(e.scrollWidth>e.clientWidth+4){const o=getComputedStyle(e).overflowX;if(o==='auto'||o==='scroll')return true}}return false};
  document.addEventListener('touchstart',e=>{ok=false;if(e.touches.length!==1)return;const t=e.target,app=document.getElementById('app');if(!app||!app.contains(t))return;
   if(document.body.classList.contains('mvon'))return;const v=document.getElementById('viewer');if(v&&v.innerHTML.trim())return;
-  if(t.closest('input,textarea,select,canvas,[contenteditable],[data-rgmc],.rggrid,.rgg,svg.chart')||scrollX(t))return;
+  if(t.closest('input,textarea,select,canvas,[contenteditable],[data-rgmc],.rggrid,.rgg,svg.chart,#pcstats svg')||scrollX(t))return;
   x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now();ok=true},{passive:true});
  document.addEventListener('touchend',e=>{if(!ok)return;ok=false;const c=e.changedTouches[0],dx=c.clientX-x0,dy=c.clientY-y0;if(Date.now()-t0>700||Math.abs(dx)<70||Math.abs(dx)<2*Math.abs(dy))return;
   if(x0<24||x0>innerWidth-24)return; /* bords : geste retour du téléphone */
