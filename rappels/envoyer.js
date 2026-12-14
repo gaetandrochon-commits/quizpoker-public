@@ -16,6 +16,6 @@ const lire=async p=>{const j=await api(p);return j&&j.content?{v:JSON.parse(Buff
  for(const f of (await api('ranges/journal'))||[])if(f.name.endsWith('.json')){const j=await lire('ranges/journal/'+f.name);for(const p of (j&&j.v.parcours)||[])if(p.fin>=minuit)nb++}
  const relance=now-ech>=3600e3;
  for(const f of (await api('notif/abonnements'))||[])if(f.name.endsWith('.json')){const a=await lire('notif/abonnements/'+f.name);if(!a||!a.v.sub||a.v.off)continue;
-  try{await wp.sendNotification(a.v.sub,JSON.stringify({title:'⏰ Au travail',body:(relance?'Toujours là ? ':'Compteur fini, ')+"ta mémoire t'attend : session "+(nb+1)+'/10 du jour (4 min).',url:'/#parcours',tag:'parcours'}),{TTL:3000,urgency:'high'})}catch(e){console.log('Envoi refusé',e.statusCode||'')}}
+  try{await wp.sendNotification(a.v.sub,JSON.stringify({title:'⏰ Au travail',body:(relance?'Toujours là ? ':'Compteur fini, ')+"ta mémoire t'attend : session "+(nb+1)+'/10 du jour (10 min).',url:'/#parcours',tag:'parcours'}),{TTL:3000,urgency:'high'})}catch(e){console.log('Envoi refusé',e.statusCode||'')}}
  await api('notif/etat.json',{method:'PUT',body:JSON.stringify({message:'Rappels : envoi',content:Buffer.from(JSON.stringify({envoye:now})).toString('base64'),...(E?{sha:E.sha}:{})})});console.log('OK, rappel envoyé');
 }catch(e){console.log('Erreur',e.name);process.exit(1)}})();
