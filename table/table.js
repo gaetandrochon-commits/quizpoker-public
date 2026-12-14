@@ -138,7 +138,7 @@ function tbRange(str){
 function tbClasse(c1,c2){const R='23456789TJQKA';let a=c1,b=c2;if(R.indexOf(a[0])<R.indexOf(b[0]))[a,b]=[b,a];
   return a[0]===b[0]?a[0]+b[0]:a[0]+b[0]+(a[1]===b[1]?'s':'o')}
 /* ----- TABLE : tirage des donnes, rendu de la table, correction, signalements ----- */
-const TBK='quizpoker.table';const TB_VER='14/12 11:40';
+const TBK='quizpoker.table';const TB_VER='14/12 11:50';
 let TB=(()=>{try{return JSON.parse(localStorage.getItem(TBK))||{}}catch(e){return{}}})();
 TB.f=TB.f||[];if(TB.niv===undefined)TB.niv=TB.dur?2:0;TB.dur=TB.niv===2;if(TB.auto===undefined)TB.auto=true;TB.st=TB.st||{};TB.rep=TB.rep||[];
 let TBR=(()=>{try{return JSON.parse(localStorage.getItem(TBK+'.regles'))}catch(e){return null}})();
@@ -367,7 +367,8 @@ function tbTurn(d,type,o){
   d.turn=[];d.mise=0;d.misePct=0;
   if(type==='vs_barrel'||type==='vs_stab'){
     if(ordre.indexOf(d.hero)<ordre.indexOf(d.vil)){d.turn.push(tbJoue(d,d.hero)+' check');d.P[d.hero].act='Check'}
-    const t=tbRnd(100),pct=t<15?33:t<50?50:t<75?66:t<90?75:100,m=Math.max(1,tbR1(d.pot*pct/100));
+    /* sizings JAMAIS collés aux seuils de ses règles (33/66/75/100 %) : au moins 4 points d'écart (son ask 2026-12-14 11:40, « 66 % pile = piège de tête ») */
+    let m=1,pct=50;for(let k=0;k<40;k++){const t=tbRnd(100),c=t<12?25:t<25?40:t<50?50:t<62?58:t<78?70:t<90?82:t<96?92:115;m=Math.max(1,tbR1(d.pot*c/100));pct=Math.round(m/d.pot*100);if(![33,66,75,100].some(x=>Math.abs(pct-x)<4))break}
     d.mise=m;d.misePct=pct;
     if(d.P[d.vil].stack-d.P[d.vil].inv<m+2)d.P[d.vil].stack=d.P[d.vil].inv+m+2+tbRnd(10);
     if(d.P[d.hero].stack-d.P[d.hero].inv<m+1)d.P[d.hero].stack=d.P[d.hero].inv+m+1+tbRnd(10);
@@ -1639,6 +1640,18 @@ function mvSvcHTML(ST){return`<div class="mvsv">${Object.keys(MV_SVC).map(s=>{co
 {const st=document.createElement('style');st.textContent=`#mvpop .mvsv{background:#16263a;border-radius:10px;padding:6px 8px;margin-top:6px;display:grid;gap:4px}#mvpop .mvsv>div{display:grid;grid-template-columns:96px 1fr 84px;align-items:center;gap:6px;font-size:11.5px}
 #mvpop .mvsv u{display:block;height:6px;border-radius:3px;background:#24405e;overflow:hidden;text-decoration:none}#mvpop .mvsv s{display:block;height:100%;background:#4fc38a}#mvpop .mvsv .ko s{background:#ff8a7a}#mvpop .mvsv em{font-style:normal;white-space:nowrap;text-align:right;color:#8fd3a8}#mvpop .mvsv .ko em{color:#ff8a7a;font-weight:700}
 #mv .mvbloq{display:inline-block;border-radius:8px;background:rgba(255,90,70,.9);color:#fff;font:normal 700 10.5px system-ui;padding:0 6px;margin-left:3px;cursor:pointer;text-shadow:none}#mv .mvbloq .mvic{margin-right:1px}`;document.head.appendChild(st)}
+/* ===== GLISSER ENTRE LES ONGLETS DU MENU (son ask 2026-12-14 11:40) : glisser à gauche = onglet suivant, à droite = précédent.
+   Ignoré sur une zone qui défile en largeur, un champ de saisie, la grille préflop, quand un cours PDF, l'île ou une fenêtre est ouverte. */
+(function(){let x0=0,y0=0,t0=0,ok=false;
+ const scrollX=el=>{for(let e=el;e&&e!==document.body;e=e.parentElement){if(e.scrollWidth>e.clientWidth+4){const o=getComputedStyle(e).overflowX;if(o==='auto'||o==='scroll')return true}}return false};
+ document.addEventListener('touchstart',e=>{ok=false;if(e.touches.length!==1)return;const t=e.target,app=document.getElementById('app');if(!app||!app.contains(t))return;
+  if(document.body.classList.contains('mvon'))return;const v=document.getElementById('viewer');if(v&&v.innerHTML.trim())return;
+  if(t.closest('input,textarea,select,canvas,[contenteditable],[data-rgmc],.rggrid,.rgg,svg.chart')||scrollX(t))return;
+  x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now();ok=true},{passive:true});
+ document.addEventListener('touchend',e=>{if(!ok)return;ok=false;const c=e.changedTouches[0],dx=c.clientX-x0,dy=c.clientY-y0;if(Date.now()-t0>700||Math.abs(dx)<70||Math.abs(dx)<2*Math.abs(dy))return;
+  if(x0<24||x0>innerWidth-24)return; /* bords : geste retour du téléphone */
+  const B=[...document.querySelectorAll('nav [data-tab]')].filter(b=>b.offsetParent!==null),i=B.findIndex(b=>b.classList.contains('on'));if(i<0)return;const j=i+(dx<0?1:-1);if(j<0||j>=B.length)return;
+  const app=document.getElementById('app');B[j].click();if(app&&app.animate)app.animate([{transform:`translateX(${dx<0?28:-28}px)`,opacity:.4},{transform:'none',opacity:1}],{duration:180,easing:'ease-out'})},{passive:true});})();
 /* ===== PRÉFLOP : DÉCOUVERTE DES RANGES PEU TRAVAILLÉES (son ask 2026-12-14 11:25 : « ça tourne autour de mes erreurs, des ranges sont encore à 0 ») =====
    1 bloc sur 2 (hors 1er bloc « plus faible » du parcours) va à la range la MOINS jouée (total de mains), en évitant le spot du bloc précédent.
    Les erreurs gardent leur place (blocs de 5, lignes revues) mais moins souvent (30 % au lieu de 50 / 40 %). */
