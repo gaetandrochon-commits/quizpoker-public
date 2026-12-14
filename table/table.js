@@ -1220,7 +1220,7 @@ function mvLoad3D(){if(window.MV3D)return Promise.resolve();if(MVload)return MVl
 function mvOpen(){if(document.getElementById('mv'))return;const o=document.createElement('div');o.id='mv';
  o.innerHTML=`<div class="mvtop"><button type="button" data-mv="close" aria-label="Fermer">✕</button><b>Ma ville</b><span class="mvsolde"></span></div>
  <div class="mvmap" id="mvmap"><div class="mvload">Chargement de ta ville…</div></div>
- <div class="mvctl"><button type="button" data-mvt="cat" aria-label="Prix et achats">🛒</button><button type="button" data-mvt="hist" aria-label="Historique">🕘</button><button type="button" data-mvt="gagner" aria-label="Comment gagner">€</button><button type="button" data-mv="dn" aria-label="Jour ou nuit">◐</button><button type="button" data-mv="home" aria-label="Recentrer">⌂</button></div>
+ <div class="mvctl"><button type="button" data-mvt="cat" aria-label="Prix et achats">🛒</button><button type="button" data-mvt="hist" aria-label="Historique">🕘</button><button type="button" data-mvt="gagner" aria-label="Comment gagner">€</button><button type="button" data-mv="home" aria-label="Recentrer">⌂</button></div>
  <div class="mvnx" id="mvnx"></div><div class="mvsheet" id="mvbas"></div>`;document.body.appendChild(o);document.body.classList.add('mvon');MVtab='';mvAchete();
  try{history.pushState({mv:1},'')}catch(e){}mvPanel();
  mvLoad3D().then(()=>MV3D.mount(document.getElementById('mvmap'),(n,t)=>{const l=o.querySelector('.mvload');if(l)l.textContent='Chargement de ta ville… '+n+' / '+t})).then(()=>{o.querySelector('.mvload')?.remove();mvPanel();setTimeout(()=>{MVS.vu=MVS.n;mvSave()},1500)})
