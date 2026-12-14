@@ -2109,6 +2109,26 @@ mvSansAtt();{const li6=mvLibreInit;mvLibreInit=function(){const r=li6.apply(this
 {const st=document.createElement('style');st.textContent=`#mvstrip .mvcats{display:none!important}#mvstrip{scroll-padding-left:0!important}#mvhud [data-mvinfo="att"]{display:none!important}`;document.head.appendChild(st)}
 /* Salles de poker doivent rapporter plus (son ask 11:02) : passants seuls ≈ 1 k, 30 k, 78 k, 200 k, 560 k, 1,45 M, 3,75 M, 6,2 M, 9,6 M, 12,4 M par jour */
 MV_PASSM.splice(0,10,20,250,260,270,280,290,300,310,320,330);
+/* ===== VISITE DE L'ÎLE D'UN VOISIN (son ask 11:08) : Luca, jeu fini à 100 % (toute l'île, casino niveau 10, gratte-ciel partout, lanternes partout). Lecture seule : rien n'est sauvegardé, sa propre île est remise au retour ===== */
+var MVVIS=null;
+function mvLuca(){const L=JSON.parse(JSON.stringify(MVS)),own=[],lots={},lamp={},ck=mvCasK();
+ for(let j=0;j<MV_N;j++)for(let i=0;i<MV_N;i++){if(mvBio(i,j)==='~')continue;const k=i+','+j;own.push(k);lots[k]=k===ck?['','','','','0','','','','']:new Array(9).fill('S');for(let n=0;n<4;n++)lamp[k+'|'+n]=3}
+ Object.assign(L,{own,lots,lampL:lamp,rot:{},e:2.5e9,rec:[],ya:30,ba:20,ver:(MVS.ver||0)+1e6});L.cnt=mvCntDe(lots);return L}
+function mvCntDe(lots){const o={};for(const k in lots)for(const c of lots[k])if(c)o[c]=(o[c]||0)+1;return o}
+{const s0=mvSave;mvSave=function(){if(MVVIS)return;return s0.apply(this,arguments)}}
+function mvVisite(){if(MVVIS)return;MVVIS=MVS;MVS=mvLuca();MVpop=null;MVtab='';MVbar=0;const m=document.getElementById('mv');if(m)m.classList.add('mvvis');try{MV3D.refresh(true)}catch(e){}mvPanel()}
+function mvRetour(){if(!MVVIS)return;MVS=MVVIS;MVVIS=null;MVpop=null;const m=document.getElementById('mv');if(m)m.classList.remove('mvvis');try{MV3D.refresh(true);MV3D.recentrer()}catch(e){}try{mvPanel()}catch(e){}}
+{const c0=mvClose;mvClose=function(){if(MVVIS){MVS=MVVIS;MVVIS=null}return c0.apply(this,arguments)}}
+{const g0=mvGain;mvGain=function(){if(MVVIS)mvRetour();return g0.apply(this,arguments)}}
+{const t0=window.mvTap;window.mvTap=function(){if(MVVIS)return;return t0.apply(this,arguments)}}
+{const p0=mvPanel;mvPanel=function(){const r=p0.apply(this,arguments);const m=document.getElementById('mv');if(!m)return r;
+ const c=m.querySelector('.mvctl');if(c&&!c.querySelector('[data-mvvis]')){const b=document.createElement('button');b.type='button';b.dataset.mvvis='1';b.setAttribute('aria-label','Visiter une île voisine');b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c2.9.2 5 2.6 5 5.8"/></svg>';c.appendChild(b)}
+ let v=m.querySelector('.mvvisb');if(MVVIS){if(!v){v=document.createElement('div');v.className='mvvisb';v.innerHTML='<b>Île de Luca</b><span>100 % terminée</span><button type="button" data-mvret>Revenir chez moi</button>';m.appendChild(v)}const t=m.querySelector('.mvtop b');if(t&&t.firstChild&&t.firstChild.nodeType===3)t.firstChild.nodeValue='Île de Luca'}
+ else{if(v)v.remove();const t=m.querySelector('.mvtop b');if(t&&t.firstChild&&t.firstChild.nodeType===3&&t.firstChild.nodeValue!=='Mon casino')t.firstChild.nodeValue='Mon casino'}return r}}
+document.addEventListener('click',e=>{const a=e.target.closest('#mv [data-mvvis]'),r=e.target.closest('#mv [data-mvret]');if(!a&&!r)return;e.stopPropagation();e.preventDefault();if(r)return mvRetour();if(MVVIS)mvRetour();else mvVisite()},true);
+{const st=document.createElement('style');st.textContent=`#mv.mvvis .mvnx,#mv.mvvis .mvsheet,#mv.mvvis #mvstrip,#mv.mvvis .mvctl [data-mvt],#mv.mvvis #mvpop{display:none!important}#mv.mvvis .mvctl [data-mvvis]{background:#f2b84b;color:#0d1623}
+#mv .mvvisb{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:6;display:flex;align-items:center;gap:10px;background:rgba(13,22,35,.92);color:#fff;border-radius:14px;padding:8px 8px 8px 14px;font:600 12px system-ui;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#mv .mvvisb b{font-size:14px}#mv .mvvisb span{opacity:.65}#mv .mvvisb button{border:0;border-radius:10px;background:#f2b84b;color:#0d1623;font:800 13px system-ui;padding:8px 12px}`;document.head.appendChild(st)}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
