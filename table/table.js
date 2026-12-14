@@ -1640,6 +1640,8 @@ function mvSvcHTML(ST){return`<div class="mvsv">${Object.keys(MV_SVC).map(s=>{co
 /* ===== PRÉFLOP : DÉCOUVERTE DES RANGES PEU TRAVAILLÉES (son ask 2026-12-14 11:25 : « ça tourne autour de mes erreurs, des ranges sont encore à 0 ») =====
    1 bloc sur 2 (hors 1er bloc « plus faible » du parcours) va à la range la MOINS jouée (total de mains), en évitant le spot du bloc précédent.
    Les erreurs gardent leur place (blocs de 5, lignes revues) mais moins souvent (30 % au lieu de 50 / 40 %). */
+/* filtres préflop respectés AUSSI pendant le parcours (son ask 11:27) : le parcours tire dans les spots/tapis cochés (tous si rien n'est coché) */
+{const pp=rgPool;rgPool=function(){if(!pcOn('pre'))return pp.apply(this,arguments);const f=rgIds().filter(id=>{const b=id.replace(/\d+$/,'');return(!RGF.s.length||RGF.s.includes(b))&&(!RGF.b.length||RGF.b.includes(id.slice(b.length)))});return f.length?f:rgIds()}}
 let RGdisc=0;
 function rgNbMains(){const o={};for(const x of (RGLOG||[]))o[x.id]=(o[x.id]||0)+1;for(const id in (RGM.h||{}))o[id]=Math.max(o[id]||0,RGM.h[id].length);return o}
 {const b0=rgBloc;rgBloc=function(pool){const avant=RGB,f0=typeof PC!=='undefined'&&PC&&PC.faible,id=b0.apply(this,arguments);if(!RGB||RGB===avant||RGB.n!==0||pool.length<2)return id;
