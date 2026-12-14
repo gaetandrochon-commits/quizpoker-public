@@ -1095,7 +1095,7 @@ const FLK='quizpoker.flammes';let FL={pre:{c:0,best:0},tb:{c:0,best:0}};try{FL=O
 function flAdd(k,win){const f=FL[k];const up=win;f.c=win?f.c+1:0;if(f.c>f.best)f.best=f.c;try{localStorage.setItem(FLK,JSON.stringify(FL))}catch(e){}flRender(k,up)}
 function flRender(k0,pop){document.querySelectorAll('nav .fl,.rgcard>.fl,.ttab>.fl').forEach(e=>e.remove());
  // une seule flamme, au même endroit dans les 2 jeux : à droite de la 1re ligne (réglages préflop / rues de la table)
- const k=RGmode==='ranges'?'pre':'tb',row=document.querySelector(k==='pre'?'#app .rgf':'#app .trues'),c=FL[k].c;
+ const k=RGmode==='ranges'?'pre':'tb',row=document.querySelector('#app .trues'),c=FL[k].c;
  const bst=FL[k].best||0,show=view==='table'&&row&&(c>0||bst>0)&&!(PC&&PC.step&&PC.step!=='fin');document.body.classList.toggle('flon',!!show);
  let e=document.getElementById('flfix');if(!show){if(e)e.remove();return}
  if(!e){e=document.createElement('div');e.id='flfix';e.className='fl';e.innerHTML=`<svg viewBox="0 0 32 40" aria-hidden="true"><defs>
@@ -1576,11 +1576,25 @@ if(typeof view!=='undefined'&&view==='table')setTimeout(()=>{try{rgR()}catch(e){
 // clic à la main sur l'onglet Entraînement : on revient au dernier mode choisi (préflop ou table), pas toujours la table
 document.addEventListener('click',ev=>{const b=ev.target.closest('nav [data-tab="table"]');if(!b)return;if(b.dataset.rgnav){TBlast='ranges';return}if(ev.isTrusted&&TBlast==='ranges'){RGmode='ranges';try{localStorage.setItem('quizpoker.tbmode','ranges')}catch(e){}}else TBlast='table'},true);
 function tbBascule(m,rue){TBlast=m;RGmode=m;try{localStorage.setItem('quizpoker.tbmode',m)}catch(e){}if(m==='table'&&rue){try{if(!tbRuesOn().includes(rue)){TB.rues=[rue];TB.rue=rue;tbNew();tbSave()}}catch(e){}}rgR();scrollTo(0,0)}
-{const r1=rTable;rTable=function(){let h=r1.apply(this,arguments);if(typeof h!=='string')return h;
- if(RGmode==='ranges')return `<div class="trues tbpf">${['Préflop','Flop','Turn','River'].map(r=>`<button class="true${r==='Préflop'?' on':''}" data-pf="${r}">${r}</button>`).join('')}</div>`+h;
- return h.replace('<div class="trues">','<div class="trues"><button class="true" data-pf="Préflop">Préflop</button>')}}
-document.addEventListener('click',ev=>{const b=ev.target.closest('[data-pf]');if(!b)return;ev.stopPropagation();ev.preventDefault();const r=b.dataset.pf;if(r==='Préflop'){if(RGmode!=='ranges')tbBascule('ranges')}else if(RGmode==='ranges')tbBascule('table',r)},true);
-{const st=document.createElement('style');st.textContent=`nav [data-rgnav]{display:none!important}#app .trues.tbpf{margin-bottom:8px}`;document.head.appendChild(st)}
+/* PRÉFLOP | POSTFLOP (son ask 2026-12-14 09:51) : les 3 rues réunies en « Postflop » (toutes les rues jouées), les puces de spots servent de filtres et sont repliées derrière un bouton « Filtres » */
+const TBFK='quizpoker.tbfil';let TBfil=false;try{TBfil=localStorage.getItem(TBFK)==='1'}catch(e){}
+function tbPostRues(){try{if(PC&&PC.step&&PC.step!=='fin')return;const all=tbRuesDispo();if(all.length&&(TB.rues||[]).join()!==all.join()){TB.rues=all.slice();tbSave()}}catch(e){}}
+const TBI_FIL='<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true" style="vertical-align:-1px;margin-right:3px"><path d="M2 3h12l-4.6 5.4V13l-2.8 1.2V8.4z" fill="currentColor"/></svg>';
+{const r1=rTable;rTable=function(){if(RGmode!=='ranges')tbPostRues();let h=r1.apply(this,arguments);if(typeof h!=='string')return h;
+ const top=`<button class="true${RGmode==='ranges'?' on':''}" data-pf="Préflop">Préflop</button><button class="true${RGmode==='ranges'?'':' on'}" data-pf="Postflop">Postflop</button>`;
+ if(RGmode==='ranges')return `<div class="trues tbpf">${top}</div>`+h;
+ h=h.replace(/<button class="true[^"]*" data-tb="rue"[^>]*>[^<]*<\/button>/g,'').replace('<div class="trues">','<div class="trues">'+top);
+ h=h.replace(/<div class="tfil">([\s\S]*?)<\/div>/,(m,inner)=>{const n=(inner.match(/data-tb="f"/g)||[]).length,k=(inner.match(/class="tchipf on/g)||[]).length,cur=(inner.match(/<button class="tchipf[^"]* cur"[\s\S]*?<\/button>/)||[''])[0];
+  const lab=k>=n||!k?'Tous les spots':k+' / '+n+' spots';
+  return TBfil?`<div class="tfil"><button class="tchipf tfbtn on" data-tbfil>${TBI_FIL}Fermer</button>${inner}</div>`:`<div class="tfil"><button class="tchipf tfbtn" data-tbfil>${TBI_FIL}${lab}</button>${cur}</div>`});
+ return h}}
+document.addEventListener('click',ev=>{const f=ev.target.closest('[data-tbfil]');if(f){ev.stopPropagation();ev.preventDefault();TBfil=!TBfil;try{localStorage.setItem(TBFK,TBfil?'1':'0')}catch(e){}rgR();return}
+ const b=ev.target.closest('[data-pf]');if(!b)return;ev.stopPropagation();ev.preventDefault();const r=b.dataset.pf;if(r==='Préflop'){if(RGmode!=='ranges')tbBascule('ranges')}else if(RGmode==='ranges')tbBascule('table')},true);
+{const st=document.createElement('style');st.textContent=`nav [data-rgnav]{display:none!important}#app .trues.tbpf{margin-bottom:8px}
+#app .tfbtn{color:var(--ink);font-weight:600}#app .tfbtn.on{background:var(--card);border-color:var(--felt);color:var(--felt)}
+#app .rgf{padding:6px 10px;border-radius:10px}#app .rgf summary{font-size:12.5px}
+#app .rgch{gap:5px;margin-top:6px}#app .rgc{font-size:11.5px;font-weight:600;padding:3px 8px;min-height:0;border-radius:99px}
+body.flon #app .rgf{margin-right:0}body.flon #app .trues.tbpf{padding-right:40px}`;document.head.appendChild(st)}
 /* ===== SERVICES (son choix 2026-12-14 03:01) : les habitants viennent des logements, mais chaque service limite la population SÉPARÉMENT.
    Nourriture (ferme, serres) · Énergie (éolienne, raffinerie, centrale) · Emplois (commerces, usine). 10 fermes ne remplacent pas l'énergie.
    Richesse (mise) = type de logement. +% = attractions seulement. Ville existante protégée : MVS.svc0 (réseau de départ) couvre ses habitants actuels. ===== */
