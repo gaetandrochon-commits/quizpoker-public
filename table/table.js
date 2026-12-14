@@ -1548,11 +1548,11 @@ function mvGoCard(){const g=document.getElementById('pcgo');let c=document.getEl
  if(!c){c=document.createElement('button');c.type='button';c.id='mvgo';c.className='card';c.dataset.mvopen='1';g.after(c)}else if(c.previousElementSibling!==g)g.after(c);c.style.display='';
  let st={hab:0,recette:0,places:0,pot:0,moy:0},F={lo:0,hi:0,moy:0};try{mvLibreInit();st=mvStats();F=mvFourch(st)}catch(e){}const f=x=>x.toLocaleString('fr-FR'),n=mvCasN()||1;
  const h=`<span class="mvgi">${window.MV3D?`<img src="${MV3D.thumb(mvCC(n))}" alt="">`:MVI.coin}</span><span class="mvgt"><b>Mon casino · ${MV_ITEM[mvCC(n)][0]}</b><small>Valeur de l'île <b>${mvFmt(mvValeur())}</b>${typeof mvCasPeut==='function'&&mvCasPeut()?' · <b>agrandissement possible</b>':''}</small><small>≈ ${mvFmt(F.moy+MVGAIN.parcours)} par session</small>${mvBarre()}</span><span class="mvga">›</span>`;if(c.dataset.h!==h){c.innerHTML=h;c.dataset.h=h}}
-/* BARRE DE PROGRESSION de l'île (son ask 12:03) : valeur / valeur max (île de Luca, jeu fini), échelle en puissance 0,35 :
+/* BARRE DE PROGRESSION de l'île (son ask 12:03) : valeur / valeur max (île de Luca, jeu fini), échelle en puissance 0,5 (0,35 trop rapide au début, son avis 12:49) :
    lente au début, de plus en plus rapide, et un gratte-ciel pèse bien plus qu'une tente */
 let MVMAX=0;function mvMax(){if(MVMAX)return MVMAX;try{const s0=MVS;if(!MVVIS){MVS=mvLuca();try{MVMAX=mvValeur()}finally{MVS=s0}}else MVMAX=mvValeur()}catch(e){MVMAX=8e10}return MVMAX}
-function mvPct(){const v=MVVIS?mvValeur():mvValeur();return Math.min(100,100*Math.pow(Math.max(0,v)/mvMax(),.35))}
-function mvBarre(){let p=0;try{p=MVVIS?0:mvPct()}catch(e){}const t=p<10?p.toFixed(1).replace('.',','):Math.floor(p);return `<span class="mvpb"><i style="width:${p.toFixed(2)}%"></i></span><small class="mvpt">Île terminée à <b>${t} %</b></small>`}
+function mvPct(){const v=MVVIS?mvValeur():mvValeur();return Math.min(100,100*Math.pow(Math.max(0,v)/mvMax(),.5))}
+function mvBarre(){let p=0;try{p=MVVIS?0:mvPct()}catch(e){}const t=p<1?p.toFixed(2).replace('.',','):p<10?p.toFixed(1).replace('.',','):Math.floor(p);return `<span class="mvpb"><i style="width:${p.toFixed(2)}%"></i></span><small class="mvpt">Progression <b>${t} %</b></small>`}
 setInterval(mvGoCard,800);
 {const st=document.createElement('style');st.textContent=`nav [data-mvnav]{display:none!important}
 #mvgo{display:flex!important;align-items:center;gap:12px;width:100%;text-align:left;border:0;cursor:pointer;font:inherit;color:inherit;padding:10px 12px;background:linear-gradient(135deg,#3a0f1c,#6e1628);color:#fff}
