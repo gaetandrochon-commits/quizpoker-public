@@ -1,16 +1,39 @@
 name: Rappels
+# GitHub ne lance presque jamais les « schedule » (1 seule fois en 16 h, constaté 14/12) :
+# le job tourne donc en boucle ~5 h 50 (vérifie chaque minute), puis se relance lui-même.
+# Le cron reste en secours ; « concurrency » évite deux boucles en même temps.
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '*/30 * * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/rappels.yml', 'rappels/**']
+concurrency:
+  group: rappels
+  cancel-in-progress: false
+permissions:
+  actions: write
+  contents: read
 jobs:
   envoyer:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 358
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: rappels }
       - run: npm i --no-save --no-audit --no-fund --silent web-push@3 >/dev/null 2>&1
-      - run: node rappels/envoyer.js
+      - name: Boucle (chaque minute pendant ~5 h 50)
+        run: |
+          fin=$(( $(date +%s) + 350*60 ))
+          while [ $(date +%s) -lt $fin ]; do
+            node rappels/envoyer.js || true
+            sleep 60
+          done
         env:
           DATA_TOKEN: ${{ secrets.DATA_TOKEN }}
+      - name: Relance
+        if: always()
+        run: gh api -X POST repos/${{ github.repository }}/actions/workflows/rappels.yml/dispatches -f ref=main
+        env:
+          GH_TOKEN: ${{ github.token }}
