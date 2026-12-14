@@ -1565,9 +1565,9 @@ function mvProchains(){try{if(MVVIS)return'';const e=MVS.e,n=mvCasN()||1,TER='<s
  /* plus aucune place libre (son île pleine, 15:33) : le prochain terrain à acheter compte aussi */
  const libre=mvLad().some(c=>mvCatOf(c)==='hab'&&mvDebloque(c)&&mvPlaces(c,false).length);if(!libre){const t=(mvAchetables()||[]).filter(x=>x.prix>0).sort((a,b)=>a.prix-b.prix)[0];if(t)L.push({n:'Nouveau terrain',p:t.prix,im:()=>`<i class="mvpq">${TER}</i>`})}
  if(!L.length)return'';L.sort((a,b)=>a.p-b.p);const ok=L.filter(x=>x.p<=e),A=ok[ok.length-1],up=L.filter(x=>x.p>e),B=up[0],C=A?null:up[1];
- const t=(x,cl,lab,bas)=>`<div class="mvpx ${cl}">${x.im()}<div class="mvpm"><small>${lab}</small><b>${x.n}</b>${bas}</div></div>`;
+ const t=(x,cl,lab,bas)=>`<div class="mvpx ${cl}">${x.im()}<div class="mvpm"><b>${x.n}</b>${bas}</div></div>`;
  const jg=x=>{const p=Math.min(100,e/x.p*100);return`<u><s style="width:${p.toFixed(1)}%"></s></u><em><span>il manque ${mvFmt(x.p-e)}</span><span>${mvFmt(x.p)}</span></em>`};
- let h=`<div class="mvsol"><span>Ton argent</span><b>${MVI.coin}${mvFmt(e)}</b></div>`;if(A)h+=t(A,'ok','À ta portée',`<em><span>tu peux l'acheter</span><span class="pk">${mvFmt(A.p)}</span></em>`);if(B)h+=t(B,'nx','Prochain',jg(B));if(C)h+=t(C,'nx','Ensuite',jg(C));
+ let h=`<div class="mvsol"><span>Constructions possibles</span><b>${MVI.coin}${mvFmt(e)}</b></div>`;if(A)h+=t(A,'ok','À ta portée',`<em><span>tu peux l'acheter</span><span class="pk">${mvFmt(A.p)}</span></em>`);if(B)h+=t(B,'nx','Prochain',jg(B));if(C)h+=t(C,'nx','Ensuite',jg(C));
  return h}catch(x){return''}}
 setTimeout(()=>{const f=()=>{try{if(document.getElementById('mvgo'))mvLoad3D().then(()=>MV3D.prep&&MV3D.prep()).catch(()=>{})}catch(e){}};window.requestIdleCallback?requestIdleCallback(f,{timeout:6000}):f()},3500);
 let MVMAX=0;function mvMax(){if(MVMAX)return MVMAX;try{const s0=MVS;if(!MVVIS){MVS=mvLuca();try{MVMAX=mvValeur()}finally{MVS=s0}}else MVMAX=mvValeur()}catch(e){MVMAX=8e10}return MVMAX}
