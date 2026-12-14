@@ -197,7 +197,17 @@ const G={
   let y=0;[[3.2,5],[2.6,5],[2.1,4.5],[1.6,4],[1.1,3]].forEach(([w,h])=>{g.add(mesh(new THREE.BoxGeometry(w,h,w),gl,0,y+h/2,0));g.add(mesh(new THREE.BoxGeometry(w+.2,.35,w+.2),au,0,y+h,0));y+=h});
   g.add(mesh(new THREE.ConeGeometry(.5,4,4),au,0,y+2,0));const bc=mesh(new THREE.SphereGeometry(.22,8,6),new THREE.MeshBasicMaterial({color:0xff4030}),0,y+4.1,0);g.add(bc);g.userData.blink=bc;return g},
  oasis(){const g=new THREE.Group();g.add(mesh(new THREE.CylinderGeometry(1.5,1.5,.06,16),M(0x3fb6d6,{roughness:.2}),0,.05,0));[[1.6,.4],[-1.4,.9],[.3,-1.6]].forEach(([x,z])=>g.add(palm(x,z)));return g},
- camp(){const g=new THREE.Group();for(const [x,z,s] of [[-.4,0,1],[.5,.3,.8]])g.add(mesh(new THREE.CylinderGeometry(.08*s,.9*s,.8*s,6),M(0xd9b27a),x,.4*s,z));return g},
+ camp(){const g=new THREE.Group();const tent=(x,z,ry,c,r=.42,l=.85)=>{const t=new THREE.Group(),tri=(w,h)=>{const sh=new THREE.Shape();sh.moveTo(-w,0);sh.lineTo(w,0);sh.lineTo(0,h);sh.closePath();return sh};
+  const eg=new THREE.ExtrudeGeometry(tri(r*.9,r*1.25),{depth:l,bevelEnabled:false});eg.translate(0,0,-l/2);t.add(mesh(eg,M(c)));
+  const d=mesh(new THREE.ShapeGeometry(tri(r*.38,r*.8)),M(0x2b2622,{side:THREE.DoubleSide}),0,0,l/2+.006);t.add(d);
+  for(const sx of [-1,1]){const p=mesh(new THREE.CylinderGeometry(.015,.015,r*1.45,4),M(0x6b4a2b),0,r*.72,sx*(l/2+.02));t.add(p)}
+  t.position.set(x,0,z);t.rotation.y=ry;g.add(t)};
+ tent(-.5,-.42,.35,0xe07b39);tent(.52,-.38,-.4,0x3f8f5a);tent(-.1,.62,Math.PI-.15,0x3b6fb0,.36,.75);
+ for(let a=0;a<7;a++){const an=a/7*Math.PI*2;g.add(mesh(new THREE.DodecahedronGeometry(.055),M(0x8a8a86),.05+Math.cos(an)*.17,.04,.08+Math.sin(an)*.17))}
+ for(const r of [.6,-.6]){const lg=mesh(new THREE.CylinderGeometry(.03,.03,.26,5),M(0x5a3a22),.05,.05,.08);lg.rotation.set(Math.PI/2,0,r);g.add(lg)}
+ g.add(mesh(new THREE.ConeGeometry(.08,.24,5),M(0xff8a1f,{emissive:0xff6a00,emissiveIntensity:1.4}),.05,.16,.08));g.add(mesh(new THREE.ConeGeometry(.045,.16,5),M(0xffd34a,{emissive:0xffc400,emissiveIntensity:1.6}),.05,.15,.08));
+ for(const [x,z,ry] of [[.62,.35,1.2],[-.55,.3,-1.1]]){const b=mesh(new THREE.CylinderGeometry(.06,.06,.5,6),M(0x7a5232),x,.06,z);b.rotation.set(Math.PI/2,0,ry);g.add(b)}
+ return g},
  roue(){const g=new THREE.Group(),w=new THREE.Group(),R=3.2;w.position.y=3.9;const st=M(0xe9edf2,{metalness:.4,roughness:.4});
   for(const z of [-.35,.35]){w.add(mesh(new THREE.TorusGeometry(R,.07,6,40),st,0,0,z));for(let k=0;k<12;k++){const sp=mesh(new THREE.CylinderGeometry(.03,.03,R*2,4),st,0,0,z);sp.rotation.z=k*Math.PI/12;w.add(sp)}}
   const cabs=[];for(let k=0;k<12;k++){const a=k*Math.PI/6,c=mesh(new THREE.BoxGeometry(.42,.38,.5),M([0xd94f3d,0xf2b84b,0x2f6fb3,0x4caf7a][k%4]),Math.cos(a)*R,Math.sin(a)*R-.25,0);w.add(c);cabs.push(c)}
@@ -224,7 +234,9 @@ const G={
 const TR={pin:[new THREE.ConeGeometry(.45,1.3,6).translate(0,1,0),M(0x2f6b3a)],feuil:[new THREE.IcosahedronGeometry(.55,0).translate(0,1,0),M(0x4f8f3a)],tronc:[new THREE.CylinderGeometry(.07,.09,.5,5).translate(0,.25,0),M(0x6b4a2b)],cactus:[new THREE.CylinderGeometry(.13,.15,1,6).translate(0,.5,0),M(0x4e8a3a)],roche:[new THREE.DodecahedronGeometry(.45,0).translate(0,.2,0),M(0x8a8178)],lampP:[new THREE.CylinderGeometry(.03,.045,1.1,6).translate(0,.55,0),M(0x2b2f36)],lampT:[new THREE.SphereGeometry(.08,10,8).translate(0,1.16,0),M(0xfff2b0,{emissive:0xffd77a,emissiveIntensity:1.3})]};
 const AB='abcdefghijklmnopqrstu'.split(''),LIST={sub:AB.map(c=>'building-type-'+c).concat(['fence-low','fence-1x2','planter','tree-small','tree-large','path-stones-short','driveway-short']),com:'abcdefghijklmn'.split('').map(c=>'building-'+c).concat('abcde'.split('').map(c=>'building-skyscraper-'+c),['detail-parasol-a','detail-parasol-b']),ind:AB.slice(0,20).map(c=>'building-'+c).concat(['chimney-large','detail-tank']),road:['road-straight','road-crossroad','light-square','road-roundabout','road-bend','construction-cone','construction-barrier','construction-light','sign-highway','road-straight-barrier','road-bend-barrier']};
 const MOD={},GENS=[];
-async function loadAll(prog){const L=new GLTFLoader(),jobs=[];let n=0,tot=0;for(const g of [])for(const c of 'abcdef'){tot++;jobs.push(L.loadAsync(BASE+'gens/character-'+g+'-'+c+'.glb').then(x=>{GENS.push(x)}).catch(e=>console.warn('gens',e)).finally(()=>prog&&prog(++n,tot)))}for(const k in LIST)for(const nm of LIST[k]){tot++;jobs.push(L.loadAsync(BASE+k+'/'+nm+'.glb').then(g=>{let m=null;g.scene.traverse(o=>{if(o.isMesh&&!m)m=o});m.updateWorldMatrix(true,false);const geo=m.geometry.clone().applyMatrix4(m.matrixWorld);geo.computeBoundingBox();MOD[k+'/'+nm]={geo,mat:m.material,bb:geo.boundingBox}}).catch(e=>console.warn(nm,e)).finally(()=>prog&&prog(++n,tot)))}await Promise.all(jobs)}
+async function loadAll(prog){const L=new GLTFLoader(),jobs=[];let n=0,tot=0;for(const g of [])for(const c of 'abcdef'){tot++;jobs.push(L.loadAsync(BASE+'gens/character-'+g+'-'+c+'.glb').then(x=>{GENS.push(x)}).catch(e=>console.warn('gens',e)).finally(()=>prog&&prog(++n,tot)))}for(const k in LIST)for(const nm of LIST[k]){tot++;jobs.push(L.loadAsync(BASE+k+'/'+nm+'.glb').then(g=>{let m=null;g.scene.traverse(o=>{if(o.isMesh&&!m)m=o});m.updateWorldMatrix(true,false);const geo=m.geometry.clone().applyMatrix4(m.matrixWorld);geo.computeBoundingBox();MOD[k+'/'+nm]={geo,mat:m.material,bb:geo.boundingBox}}).catch(e=>console.warn(nm,e)).finally(()=>prog&&prog(++n,tot)))}await Promise.all(jobs);try{const C=MOD['road/road-crossroad'],T=MOD['road/road-straight'];if(C&&T){const parts=[[C.geo.toNonIndexed(),z=>z>-.3],[T.geo.toNonIndexed(),z=>z<=-.3]],att={};const names=Object.keys(parts[0][0].attributes).filter(a=>parts[1][0].attributes[a]);names.forEach(a=>att[a]=[]);
+ for(const [g,keep] of parts){const P=g.attributes.position;for(let t=0;t<P.count;t+=3){const cz=(P.getZ(t)+P.getZ(t+1)+P.getZ(t+2))/3;if(!keep(cz))continue;for(const a of names){const A=g.attributes[a];for(let v=t;v<t+3;v++)for(let q=0;q<A.itemSize;q++)att[a].push(A.array[v*A.itemSize+q])}}}
+ const geo=new THREE.BufferGeometry();names.forEach(a=>geo.setAttribute(a,new THREE.Float32BufferAttribute(att[a],parts[0][0].attributes[a].itemSize)));geo.computeBoundingBox();MOD['road/road-T']={geo,mat:C.mat,bb:geo.boundingBox}}}catch(e){console.warn('roadT',e)}}
 function kMesh(k,sc,face){const m=MOD[k];if(!m)return null;const o=new THREE.Mesh(m.geo,m.mat),bb=m.bb,s=sc/Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z);o.scale.setScalar(s);o.position.y=-bb.min.y*s;o.castShadow=o.receiveShadow=true;const g=new THREE.Group();g.add(o);g.rotation.y=face;return g}
 function kKey(c,v){switch(c){case'h':return['sub/building-type-'+'abcdegijklnoqt'[v%14],1.9];case'v':return['sub/building-type-'+'bdfhmprsu'[v%9],2.05];case'o':return['com/building-'+'abcdefg'[v%7],1.9];case'm':return['com/building-'+'hijk'[v%4],1.9];
  case'i':return['com/building-'+'hijklmn'[v%7],1.95];case'S':return['com/building-skyscraper-'+'abcde'[v%5],1.95];case'u':return['ind/building-'+'abcdefghijklmnopqrst'[v%20],1.9];case'p':return['com/detail-parasol-'+(v%2?'a':'b'),1.2]}return null}
@@ -270,7 +282,7 @@ function build(){const E=mvE(),own=E.own;
  labels.forEach(l=>l.el.remove());labels=[];taps=[];
  const col=tGeo.attributes.color;for(let q=0;q<tCell.length;q++){const lk=!own.has(tCell[q]);for(let v=0;v<3;v++){const i=(q*3+v)*3;let r=baseCol[i],g=baseCol[i+1],b=baseCol[i+2];if(lk){const y=(r+g+b)/3;r=(r*.45+y*.55)*.62;g=(g*.45+y*.55)*.66;b=(b*.45+y*.55)*.74}col.array[i]=r;col.array[i+1]=g;col.array[i+2]=b}}col.needsUpdate=true;
  const isRoad=(pi,pj)=>roadK(pi+','+pj);
- const rond=(vi,vj)=>isRoad(vi-1,vj-1)&&isRoad(vi,vj-1)&&isRoad(vi-1,vj)&&isRoad(vi,vj)&&rnd(vi,vj,77)<.6,ronds=new Set();
+ const rond=(vi,vj)=>isRoad(vi-1,vj-1)&&isRoad(vi,vj-1)&&isRoad(vi-1,vj)&&isRoad(vi,vj)&&rnd(vi,vj,77)<.6,ronds=new Set(),RR=[];
  const inst={},glows=[],put=(key,x,z,ry=0,s=1,y=null,dim=false)=>{(inst[key]=inst[key]||[]).push({x,z,ry,s,y:y===null?H(x,z):y,dim})};
  for(let pj=0;pj<N;pj++)for(let pi=0;pi<N;pi++){const b=bio(pi,pj),key=pi+','+pj,lk=!own.has(key),x0=-HALF+pi*8,z0=-HALF+pj*8;const lots=E.lots[key]||[];const busy=lots.filter(Boolean).length,urb='CVPBH'.includes(b),road=!lk&&roadK(key);
   const dens={F:34,M:12,N:10,P:3,D:5,K:4,L:8,B:2,V:2,C:2,I:4,A:2,J:44,E:2,G:3}[b]||0;
@@ -280,13 +292,9 @@ function build(){const E=mvE(),own=E.own;
    else if(b==='N'||b==='M'||b==='G'||(b==='F'&&rnd(n,9)<.5)){put('pin',x,z,0,sc,h,lk);put('tronc',x,z,0,sc,h,lk)}else{put('feuil',x,z,0,sc,h,lk);put('tronc',x,z,0,sc,h,lk)}}
   if((b==='B'||b==='A')&&!lk)for(let n=0;n<3;n++){const x=x0+1+rnd(pi,n)*6,z=z0+1+rnd(n,pj)*6,h=H(x,z);if(h>.05){const p=palm(x,z);p.position.y=h;world.add(p)}}
   /* ville voisine grisée retirée (2026-12-14) : il veut un départ vide */
-  if(road){for(let a=0;a<8;a++)for(const [lx,lz,rot] of [[a,0,0],[a,7,0],[0,a,1],[7,a,1]]){const corner=(lx===0||lx===7)&&(lz===0||lz===7);
-    if(corner){const vi=pi+(lx?1:0),vj=pj+(lz?1:0);if(rond(vi,vj)){ronds.add(vi+','+vj);continue}
-     const nx=isRoad(pi+(lx?1:-1),pj),nz=isRoad(pi,pj+(lz?1:-1));if(!nx&&!nz){put('road/road-bend',x0+lx+.5,z0+lz+.5,BEND[(lx?1:0)+(lz?2:0)],1,RY(x0+lx+.5,z0+lz+.5));continue}}
-    else{const out=lz===0&&!rot?isRoad(pi,pj-1):lz===7&&!rot?isRoad(pi,pj+1):lx===0?isRoad(pi-1,pj):isRoad(pi+1,pj);if(!out){put('road/road-straight',x0+lx+.5,z0+lz+.5,rot?Math.PI/2:0,1,RY(x0+lx+.5,z0+lz+.5));continue}}
-    put(corner?'road/road-crossroad':'road/road-straight',x0+lx+.5,z0+lz+.5,rot?Math.PI/2:0,1,RY(x0+lx+.5,z0+lz+.5))}
+  if(road){RR.push([pi,pj]);
    for(const [lx,lz] of [[0,0],[7,0],[0,7],[7,7]]){const x=x0+lx+.5+(lx?-.62:.62),z=z0+lz+.5+(lz?-.62:.62);put('lampP',x,z,0,1,RY(x,z));put('lampT',x,z,0,1,RY(x,z));glows.push([x,RY(x,z)+1.16,z,0xffd690,.8])}
-   if(cars.length<30&&rnd(pi,pj,3)<.6)cars.push(...[0].map(n=>({x0,z0,t:rnd(pi,pj,n)*28,v:1.3+rnd(n,pi)*.8,c:[0xd94f3d,0xf2f2f2,0x2f6fb3,0xf2b84b,0x2b2f36][Math.floor(rnd(pj,n)*5)],dir:n?1:-1})))}
+   if(cars.length<30&&rnd(pi,pj,3)<.6)cars.push(...[0].map(n=>({x0,z0,W:isRoad(pi-1,pj),Nn:isRoad(pi,pj-1),t:rnd(pi,pj,n)*28,v:1.3+rnd(n,pi)*.8,c:[0xd94f3d,0xf2f2f2,0x2f6fb3,0xf2b84b,0x2b2f36][Math.floor(rnd(pj,n)*5)],dir:n?1:-1})))}
   for(let k=0;k<9;k++){const c=window.mvEqVis&&lots[k]?mvEqVis(lots[k]):lots[k];if(!c)continue;const big=BIGC.includes(c),[cx,cz,face0]=lotPos(key,k,road),face=face0+((MVS.rot||{})[key+'|'+k]||0)*Math.PI/2,y=big?Math.max(.2,H(cx,cz)):H(cx,cz),v=Math.floor(rnd(cx,cz)*100),kk=kKey(c,v);
    if(kk){put(kk[0],cx,cz,face,kk[1],y);if(c==='b')put('ind/chimney-large',cx+.6,cz-.6,0,1.2,y);
     if((c==='h'||c==='v')&&!road){const fx=Math.sin(face),fz=Math.cos(face),sx=Math.cos(face),sz=-Math.sin(face);
@@ -302,6 +310,10 @@ function build(){const E=mvE(),own=E.own;
   if(!lk&&typeof mvCasK==='function'&&key===mvCasK()){const cc=lots.find(x=>/\d/.test(x||''));const lv=cc?casL(cc):1;if(cc&&!BIGC.includes(cc)){const [,zr2]=lotPos(key,7,road),[,zr0]=lotPos(key,1,road),xm=x0+4+(road?0:-.2);const gj=G.jardinCas(lv);gj.position.set(xm,H(xm,zr2),zr2);world.add(gj);if(lv>=2){const pk=G.parking();pk.position.set(xm,H(xm,zr0),zr0);pk.rotation.y=Math.PI;world.add(pk)}}}
   if(lk&&b==='~')continue}
  /* nuages sur les terres lointaines retirés (2026-12-14 : trop lourd) */
+{const S=new Set(),ck=(a,b)=>a+','+b;for(const [pi,pj] of RR){const xa=pi*8-(isRoad(pi-1,pj)?1:0),za=pj*8-(isRoad(pi,pj-1)?1:0),xb=pi*8+7,zb=pj*8+7;for(let x=xa;x<=xb;x++){S.add(ck(x,za));S.add(ck(x,zb))}for(let z=za;z<=zb;z++){S.add(ck(xa,z));S.add(ck(xb,z))}}
+  for(const c of S){const [gx,gz]=c.split(',').map(Number),n=S.has(ck(gx,gz-1)),s=S.has(ck(gx,gz+1)),w=S.has(ck(gx-1,gz)),e=S.has(ck(gx+1,gz)),k=n+s+w+e,x=-HALF+gx+.5,z=-HALF+gz+.5,y=RY(x,z);
+   if(k===4)put('road/road-crossroad',x,z,0,1,y);else if(k===3)put(MOD['road/road-T']?'road/road-T':'road/road-crossroad',x,z,!n?0:!s?Math.PI:!w?Math.PI/2:-Math.PI/2,1,y);
+   else if(k===2&&!(n&&s)&&!(w&&e))put('road/road-bend',x,z,BEND[(w?1:0)+(n?2:0)],1,y);else put('road/road-straight',x,z,(n||s)&&!(w||e)?Math.PI/2:0,1,y)}}
  ronds.forEach(k=>{const [vi,vj]=k.split(',').map(Number),x=-HALF+vi*8,z=-HALF+vj*8;put('road/road-roundabout',x,z,0,2,RY(x,z)+.005);if(rnd(vi,vj,5)<.5)put('road/sign-highway',x+1.4,z+1.4,Math.PI/4,.5,RY(x+1.4,z+1.4))});
  {const rc=(MVS.rec||[]).filter(r=>r.t>Date.now()-5000&&r.l>=0);for(const r of rc){const L=E.lots[r.k]||[],b=bio(...r.k.split(',').map(Number)),rd=roadK(r.k);const [x,z]=lotPos(r.k,r.l,rd),y=H(x,z);
   put('road/construction-barrier',x+1.05,z,0,.4,y);put('road/construction-barrier',x-1.05,z,0,.4,y);put('road/construction-light',x+1.05,z+.5,0,.15,y);
@@ -341,7 +353,7 @@ function loop(){if(!running)return;const now=performance.now(),dt=Math.min(.05,(
   if(a.cloud){a.cloud.position.x+=a.v*dt;if(a.cloud.position.x>80)a.cloud.position.x=-80}
   if(a.ski)a.ski.cab.forEach((c,k)=>{const f=((t*.08+k/4)%1);c.position.lerpVectors(a.ski.a,a.ski.b,f).y-=.25})}
  for(const k of cars){k.t=(k.t+k.v*dt*k.dir+28)%28;const s=k.t,side=Math.floor(s/7),f=s%7,o=k.dir>0?.32:.68;let x,z,r;
-  if(side===0){x=k.x0+.5+f;z=k.z0+o;r=0}else if(side===1){x=k.x0+7.5-o;z=k.z0+.5+f;r=-Math.PI/2}else if(side===2){x=k.x0+7.5-f;z=k.z0+8-o;r=Math.PI}else{x=k.x0+o;z=k.z0+7.5-f;r=Math.PI/2}
+  {const xa=k.x0-(k.W?1:0),za=k.z0-(k.Nn?1:0),lx=k.x0+7-xa,lz=k.z0+7-za,u=s/28*(2*(lx+lz));if(u<lx){x=xa+.5+u;z=za+o;r=0}else if(u<lx+lz){x=xa+lx+1-o;z=za+.5+(u-lx);r=-Math.PI/2}else if(u<2*lx+lz){x=xa+lx+.5-(u-lx-lz);z=za+lz+1-o;r=Math.PI}else{x=xa+o;z=za+lz+.5-(u-2*lx-lz);r=Math.PI/2}}
   if(k.dir<0)r+=Math.PI;k.g.position.set(x,RY(x,z),z);k.g.rotation.y=r;k.hl.material.opacity=nt*.9}
  for(const g of gens){g.s=((g.s+g.v*dt)%25.2+25.2)%25.2;const side=Math.floor(g.s/6.3),f=g.s%6.3,a=.85,b=7.15;let x,z,r;
   if(side===0){x=g.x0+a+f;z=g.z0+a;r=Math.PI/2}else if(side===1){x=g.x0+b;z=g.z0+a+f;r=0}else if(side===2){x=g.x0+b-f;z=g.z0+b;r=-Math.PI/2}else{x=g.x0+a;z=g.z0+b-f;r=Math.PI}
