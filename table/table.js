@@ -1902,6 +1902,10 @@ MV_CATS[0][2]+='κψω';MV_CATS[1][2]+='φχτ';
 const MV_CASREQ={s:2,r:2,j:3,d:4,D:3,M:3,'κ':3,'φ':3,F:4,H:4,'χ':4,Y:4,P:5,E:5,'ψ':5,I:6,'τ':6,B:6,'ω':7,J:7,T:8,U:8};
 mvNivReq=function(c){return MV_CASREQ[c]||1};
 mvDebloque=function(c){if((MVS.cnt[c]||0)>0)return true;return(mvCasN()||1)>=mvNivReq(c)};
+/* lampadaires améliorables (son ask 04:19) */
+Object.assign(MV_ITEM,{'ϐ':['Allée éclairée',120000],'ϑ':['Promenade lumineuse',500000]});Object.assign(MV_ATT,{'ϐ':2,'ϑ':4});Object.assign(MV_UPG,{'β':'ϐ','ϐ':'ϑ'});
+for(const c of 'ϐϑ')MV_OK[c]=new Set('VPFCBHLMDKNAIEJG');
+{const c2=mvCatOf;mvCatOf=function(c){return 'ϐϑ'.includes(c)?'x':c2(c)}}
 /* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
    Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
    Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
