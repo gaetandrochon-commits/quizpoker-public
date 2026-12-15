@@ -1929,7 +1929,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rgtp]');
 // menu : Ranges (ancien Préflop) | Préflop (table) | Postflop | Descente
 {const r1=rTable;rTable=function(){let h=r1.apply(this,arguments);if(typeof h!=='string')return h;try{if(PC&&PC.step&&PC.step!=='fin')return h}catch(e){}
  const on=RGtpOn&&!RGduoOn&&RGmode==='ranges';
- h=h.replace(/<button class="true( on)?" data-pf="Préflop">Préflop<\/button>/,(m,o)=>`<button class="true${o&&!on?' on':''}" data-pf="Préflop">Ranges</button><button class="true${on?' on':''}" data-rgtpm>Préflop</button>`);return h}}
+ /* ordre (son ask 12:02) : Préflop | Postflop | Ranges | Descente */let rb='';h=h.replace(/<button class="true( on)?" data-pf="Préflop">Préflop<\/button>/,(m,o)=>{rb=`<button class="true${o&&!on?' on':''}" data-pf="Préflop">Ranges</button>`;return`<button class="true${on?' on':''}" data-rgtpm>Préflop</button>`});if(rb)h=h.replace(/(data-pf="Postflop">Postflop<\/button>)/,'$1'+rb);return h}}
 document.addEventListener('click',ev=>{const m=ev.target.closest('[data-rgtpm]');if(m){ev.stopPropagation();ev.preventDefault();if(RGtpOn&&!RGduoOn&&RGmode==='ranges')return;
   if(RGduoOn){rgDuoSet(false);if(RGd&&RGd.duo){RGd=null}}rgTpSet(true);RGmode='ranges';TBlast='ranges';try{localStorage.setItem('quizpoker.tbmode','ranges')}catch(e){}if(!RGd||RGmen||RGans||RGd.duo){RGd=rgDeal();RGans=null;RGmen=null}rgR();scrollTo(0,0);return}
  if(ev.target.closest('[data-pf],[data-rgduom]')&&RGtpOn){rgTpSet(false);if(RGans&&RGd&&!RGd.duo){RGd=rgDeal();RGans=null}setTimeout(rgR,0)}},true);
@@ -1948,6 +1948,20 @@ let RGprobLast='';
 {const d0=rgDeal;rgDeal=function(){const x=d0.apply(this,arguments);try{if(!x||x.duo||!RG||Math.random()>=.15)return x;if(RGq.some(q=>q.id===x.id&&q.r===x.r&&q.c===x.c))return x;
  const b=x.id.replace(/\d+$/,''),P=rgProb(b).filter(([h])=>!(RGd&&rgHand(RGd.r,RGd.c)===h));if(!P.length)return x;let t=P.reduce((a,p)=>a+p[1],0),z=Math.random()*t,h=P[0][0];for(const[hh,w]of P){z-=w;if(z<=0){h=hh;break}}
  RGprobLast=h;const[r,c]=rgRC(h);return{id:x.id,r,c}}catch(e){console.warn(e)}return x}}
+/* ===== MENU MODERNE (son ask 2026-12-15 12:01 : icônes « old school ») : icônes au trait fin arrondi, onglet actif = pastille dorée derrière l'icône (plus de soulignement), libellé plus net ===== */
+(function(){const I={today:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" class="nvf"/>',
+ table:'<rect x="3.5" y="5" width="10" height="14" rx="2.2" transform="rotate(-10 8.5 12)"/><rect x="10.5" y="5" width="10" height="14" rx="2.2" transform="rotate(8 15.5 12)" class="nvb"/><path d="M15.6 10.2l1.4 2.1-1.4 2.1-1.4-2.1z" class="nvf"/>',
+ stats:'<rect x="4" y="12" width="3.6" height="8" rx="1.3"/><rect x="10.2" y="7" width="3.6" height="13" rx="1.3"/><rect x="16.4" y="3.5" width="3.6" height="16.5" rx="1.3"/>',
+ list:'<path d="M12 6.5C10.2 5 7.6 4.5 4 4.8v13.4c3.6-.3 6.2.2 8 1.8 1.8-1.6 4.4-2.1 8-1.8V4.8c-3.6-.3-6.2.2-8 1.7z"/><path d="M12 6.5V20"/>'};
+ function go(){const nav=document.querySelector('header nav');if(!nav)return false;nav.querySelectorAll('button').forEach(b=>{if(b.dataset.rgnav||b.dataset.mvnav||b.querySelector('.nvi'))return;const k=b.dataset.tab;if(!I[k])return;
+  const sv=b.querySelector('svg');const sp=document.createElement('span');sp.className='nvi';sp.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;if(sv)sv.replaceWith(sp);else b.prepend(sp)});return true}
+ if(!go())addEventListener('DOMContentLoaded',go);setTimeout(go,500);
+ const st=document.createElement('style');st.textContent=`header nav button{border-bottom:0!important;opacity:.72!important;gap:3px!important;font-weight:600;letter-spacing:.01em;transition:opacity .15s}
+header nav button .nvi{display:grid;place-items:center;width:44px;height:26px;border-radius:999px;transition:background .2s}
+header nav button .nvi svg{width:19px!important;height:19px!important;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+header nav button .nvi .nvf{fill:currentColor;stroke:none}header nav button .nvi .nvb{fill:var(--felt,#0f2a43)}
+header nav button.on{opacity:1!important;font-weight:700}header nav button.on .nvi{background:color-mix(in srgb,var(--gold,#1aa0bf) 22%,transparent)}header nav button.on .nvi svg{stroke:var(--gold,#f2b84b)}header nav button.on .nvi .nvf{fill:var(--gold,#f2b84b)}
+@media (min-width:600px){header nav button .nvi{width:30px;height:26px}}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
