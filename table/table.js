@@ -2215,7 +2215,8 @@ function mvCoinFete(x,k,n){document.getElementById('mvcf')?.remove();const d=doc
    RGM.pat2 [{b,h,a,d[]}], pré-rempli une fois depuis le fichier PRIVÉ ranges/patterns2.json (23 patterns vérifiés). ===== */
 const RGPOS=[['BTN','3-way',['btn']],['SB','3-way',['sbbb','sblimp']],['BB','3-way',['bbbtn','bbsb']],['SB','Heads-up',['husb']],['BB','Heads-up',['hubb']]];
 const RGSIT={btn:'Open',sbbb:'vs BB',sblimp:'vs BTN limp',bbbtn:'vs BTN limp',bbsb:'vs SB limp',husb:'vs BB',hubb:'vs SB limp'}; // son format 15:22 : « vs X limp », sans parenthèses
-let RGPN=(()=>{try{return JSON.parse(localStorage.getItem('quizpoker.patnav'))||{p:-1,b:''}}catch(e){return{p:-1,b:''}}})();
+let RGPN=(()=>{try{return JSON.parse(localStorage.getItem('quizpoker.patnav'))||{p:0,b:'',t:0}}catch(e){return{p:0,b:'',t:0}}})();if(!(RGPN.p>=0))RGPN.p=0;RGPN.t=RGPN.t||0;
+const RGPOSN=['3-way BTN','3-way SB','3-way BB','HU SB','HU BB'];
 (async()=>{try{if(RGM.pat2||!(SY&&SY.token&&SY.repo))return;const r=await fetch(`https://api.github.com/repos/${SY.repo}/contents/ranges/patterns2.json`,{cache:'no-store',headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github.raw'}});if(!r.ok)return;
  const L=await r.json();if(!RGM.pat2){RGM.pat2=L;localStorage.setItem(RGMK,JSON.stringify(RGM))}}catch(e){}})();
 function rgPatCells(h){const R='AKQJT98765432',out=[];for(const t0 of String(h).trim().split(/[\s,;]+/)){const t=t0.replace(/-$/,'−').toUpperCase().replace(/S$/,'s').replace(/O$/,'o');if(!t)continue;
@@ -2231,10 +2232,18 @@ rgPatPage=function(k){if(!RG){try{if(!k)rgLoad()}catch(e){}if((k||0)<25){setTime
  const save=()=>{try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}try{rgSyncLater()}catch(e){}try{localStorage.setItem('quizpoker.patnav',JSON.stringify(RGPN))}catch(e){}};
  const draw=()=>{const P=RGPOS[RGPN.p],bs=P?P[2]:[];if(P&&bs.length===1)RGPN.b=bs[0];if(P&&!bs.includes(RGPN.b))RGPN.b='';const b=RGPN.b;
   let h=`<div class="rgiph"><button data-pn="x" aria-label="Fermer">✕</button><b>📐 Mes patterns</b><span>${RGM.pat2.length}</span></div><div class="rgipb">`;
-  h+=`<div class="pnlab">1. Ta position</div><div class="pnrow">${RGPOS.map(([n,f],i)=>`<button class="pnb${RGPN.p===i?' on':''}" data-pnp="${i}"><b>${n}</b><small>${f}</small></button>`).join('')}</div>`;
-  if(P)h+=`<div class="pnlab">2. La situation</div><div class="pnrow">${bs.map(x=>`<button class="pnb pns${b===x?' on':''}" data-pnb="${x}"><b>${RGSIT[x]}</b></button>`).join('')}</div>`;
-  if(b){const L=RGM.pat2.map((x,i)=>[x,i]).filter(([x])=>x.b===b).sort((u,v)=>Math.max(...(v[0].d||[99]))-Math.max(...(u[0].d||[99])));
-   h+=`<div class="pnlab">3. Les patterns · ${RGPOS[RGPN.p][0]} ${RGSIT[b]}</div>`;
+  /* sélecteur compact (son modèle 15:3x) : lignes POSITION / SPOT / TAPIS, pilules, choisie = pleine */
+  const all0=b?rgDepths(b):[];if(RGPN.t&&!all0.includes(RGPN.t))RGPN.t=0;
+  h+=`<div class="pnsel"><div class="pnl">Position</div><div class="pnpills">${RGPOS.map((x,i)=>`<button class="pnpi${RGPN.p===i?' on':''}" data-pnp="${i}">${RGPOSN[i]}</button>`).join('')}</div>`;
+  if(P)h+=`<div class="pnl">Spot</div><div class="pnpills">${bs.map(x=>`<button class="pnpi${b===x?' on':''}" data-pnb="${x}">${RGSIT[x]}</button>`).join('')}</div>`;
+  if(b)h+=`<div class="pnl">Tapis</div><div class="pnpills"><button class="pnpi${!RGPN.t?' on':''}" data-pntp="0">Tous</button>${all0.map(D=>`<button class="pnpi${RGPN.t===D?' on':''}" data-pntp="${D}">${D} BB</button>`).join('')}</div>`;
+  h+=`</div>`;
+  if(b&&RGPN.t){const D=RGPN.t,g=RG[b+D],L=RGM.pat2.map((x,i)=>[x,i]).filter(([x])=>x.b===b&&(!x.d||!x.d.length||x.d.includes(D)));
+   const on=new Set();L.forEach(([x])=>(rgPatCells(x.h)||[]).forEach(([r,c])=>on.add(r+','+c)));let t='';
+   if(g)for(let r=0;r<13;r++)for(let c=0;c<13;c++){const l=g[r][c];t+=`<i class="${on.has(r+','+c)?'pon':''}" style="background:${l=='W'?'#fff':RGCOL[l]}">${rgHand(r,c)}</i>`}
+   const row1=([x,i])=>{const c=rgPatCheck(x);return`<div class="pnp${open===i?' open':''}" data-pni="${i}"><span class="pnh">${rgPatEsc(x.h)}</span><span class="pna" style="background:${RGBC[x.a]||'#e9edf2'};color:${rgPatTxt(x.a)}">${rgPatLab(b,x.a)}</span><span class="pnd2">${rgPatDep(x)}</span>${c?`<span class="pnk ${c.ok?'ok':'ko'}">${c.ok?'✓':'✗'}</span>`:''}${open===i?`<div class="pnx">${c&&!c.ok?`<span class="pnerr">Ne colle pas : ${c.msg}</span>`:c?'<span class="pnokm">Vérifié sur tes tableaux.</span>':''}<button data-pnd="${i}">Supprimer</button></div>`:''}</div>`};
+   h+=`<div class="pngrp pnbig"><div class="pngt">${RGPOSN[RGPN.p]} · ${RGSIT[b]} · ${D} BB</div><div class="pnbg">${t}</div><div class="pnleg">${L.length?L.map(row1).join(''):'<p class="muted" style="margin:6px 2px">Aucun pattern à ce tapis.</p>'}</div></div>`}
+  if(b&&!RGPN.t){const L=RGM.pat2.map((x,i)=>[x,i]).filter(([x])=>x.b===b).sort((u,v)=>Math.max(...(v[0].d||[99]))-Math.max(...(u[0].d||[99])));
    /* v4 (son ask 15:25) : patterns groupés par tapis couverts ; pour chaque groupe, les grilles de ces tapis (mains du pattern en couleur, le reste estompé) puis la légende dessous ; groupes d'abord individuels, dans l'ordre */
    const all=rgDepths(b),gk=x=>(x.d&&x.d.length?x.d:all).slice().sort((u,v)=>v-u),grp={};L.forEach(([x,i])=>{const k=gk(x).join(',');(grp[k]=grp[k]||[]).push([x,i])});
    const keys=Object.keys(grp).sort((u,v)=>u.split(',').length-v.split(',').length||Math.max(...v.split(',').map(Number))-Math.max(...u.split(',').map(Number)));
@@ -2243,7 +2252,8 @@ rgPatPage=function(k){if(!RG){try{if(!k)rgLoad()}catch(e){}if((k||0)<25){setTime
     for(let r=0;r<13;r++)for(let c=0;c<13;c++){const l=g[r][c],k=r+','+c;t+=`<i class="${on.has(k)?'pon':''}" style="background:${l=='W'?'#fff':RGCOL[l]}"></i>`}return`<div class="pngw"><div class="png">${t}</div><b>${D} BB</b></div>`};
    h+=keys.length?keys.map(k=>{const ds=k.split(',').map(Number),P=grp[k],tit=ds.length===all.length?'Tous les tapis':ds.length===1?ds[0]+' BB':ds[0]+' à '+ds[ds.length-1]+' BB';
     return`<div class="pngrp"><div class="pngt">${tit}</div><div class="pngs">${ds.map(D=>grid(D,P)).join('')}</div><div class="pnleg">${P.map(row).join('')}</div></div>`}).join(''):'<p class="muted">Aucun pattern pour ce spot.</p>';
-   if(form){const acts=rgPatActs(b),ds=rgDepths(b),chk=form.h&&form.a?rgPatCheck({b,h:form.h,a:form.a,d:form.d}):null;
+  }
+  if(b){if(form){const acts=rgPatActs(b),ds=rgDepths(b),chk=form.h&&form.a?rgPatCheck({b,h:form.h,a:form.a,d:form.d}):null;
     h+=`<div class="pnf"><div class="pnlab" style="margin-top:0">Nouveau pattern</div><input class="pnin" placeholder="Mains : 99+, TT−, AK AQ, KQo…" value="${rgPatEsc(form.h||'')}">
      <div class="pnsub">Action</div><div class="pnacts">${acts.map(([k])=>`<button data-pna="${k}" class="${form.a===k?'on':''}" style="background:${RGBC[k]};color:${rgPatTxt(k)}">${rgPatLab(b,k)}</button>`).join('')}</div>
      <div class="pnsub">Tapis (rien = tous)</div><div class="pndeps">${ds.map(D=>`<button data-pnt="${D}" class="${form.d.includes(D)?'on':''}">${D} BB</button>`).join('')}</div>
@@ -2256,6 +2266,7 @@ rgPatPage=function(k){if(!RG){try{if(!k)rgLoad()}catch(e){}if((k||0)<25){setTime
   if(D.pn==='x'){save();p.remove();document.body.style.overflow='';return}
   if(D.pnp!==undefined){RGPN.p=+D.pnp;RGPN.b='';form=null;open=-1;save();draw();return}
   if(D.pnb){RGPN.b=D.pnb;form=null;open=-1;save();draw();return}
+  if(D.pntp!==undefined){RGPN.t=+D.pntp;open=-1;save();draw();return}
   if(D.pn==='add'){form={h:'',a:'',d:[]};draw();p.querySelector('.pnin')?.focus();return}
   if(D.pn==='annuler'){form=null;draw();return}
   if(D.pna){form.a=D.pna;draw();return}
@@ -2264,7 +2275,13 @@ rgPatPage=function(k){if(!RG){try{if(!k)rgLoad()}catch(e){}if((k||0)<25){setTime
   if(D.pnd!==undefined){if(t.classList.contains('sure')){RGM.pat2.splice(+D.pnd,1);open=-1;save();draw()}else{t.classList.add('sure');t.textContent='Sûr ?'}return}
   if(D.pni!==undefined){const i=+D.pni;open=open===i?-1:i;draw()}})}
 {const c0=rgPatCard;rgPatCard=function(){c0.apply(this,arguments);const s=document.querySelector('#rgpato small');if(s){const n=(RGM.pat2||[]).length;s.textContent=n?n+' pattern'+(n>1?'s':''):'Par position et par situation'}}}
-(function(){const s=document.createElement('style');s.textContent=`#rgimp .pnlab{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;opacity:.6;margin:16px 0 7px}
+(function(){const s=document.createElement('style');s.textContent=`#rgimp .pnsel{display:grid;grid-template-columns:auto 1fr;gap:9px 10px;align-items:start;background:var(--card,#fff);border-radius:14px;padding:12px;margin:4px 0 12px}
+#rgimp .pnl{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--gold,#c9a227);padding-top:8px}
+#rgimp .pnpills{display:flex;flex-wrap:wrap;gap:6px}#rgimp .pnpi{border:1px solid var(--line,#d5dbe3);background:transparent;color:inherit;border-radius:10px;padding:6px 11px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+#rgimp .pnpi.on{background:var(--gold,#f2c94c);border-color:var(--gold,#f2c94c);color:#1b1b1b}
+#rgimp .pnbg{display:grid;grid-template-columns:repeat(13,1fr);gap:1px;padding:2px;background:#cfd6df;border-radius:6px}#rgimp .pnbg i{font-style:normal;font-size:clamp(7px,2.2vw,10px);font-weight:700;text-align:center;line-height:2.1;color:#13202c;opacity:.22;overflow:hidden;white-space:nowrap}#rgimp .pnbg i.pon{opacity:1;box-shadow:0 0 0 1.5px #13202c inset}
+#rgimp .pnd2{font-size:11px;font-weight:700;opacity:.55}
+#rgimp .pnlab{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;opacity:.6;margin:16px 0 7px}
 #rgimp .pnrow{display:flex;flex-wrap:wrap;gap:7px}#rgimp .pnb{flex:1 1 calc(33% - 7px);min-width:90px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 6px;border-radius:12px;border:1px solid var(--line,#d5dbe3);background:var(--card,#fff);color:inherit;font:inherit;cursor:pointer}
 #rgimp .pnb b{font-size:15px}#rgimp .pnb small{font-size:11px;opacity:.65}#rgimp .pnb.pns{flex-basis:100%;align-items:flex-start;padding:11px 12px}#rgimp .pnb.pns b{font-size:14px}
 #rgimp .pnb.on{border-color:#00819c;background:color-mix(in srgb,#00819c 12%,var(--card,#fff));box-shadow:0 0 0 1px #00819c inset}
