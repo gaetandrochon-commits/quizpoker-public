@@ -2000,21 +2000,12 @@ function fpShow(){if(document.getElementById('fpause'))return;FP.prop=Date.now()
    une phrase à retenir : « Limp/broke avec 99, c'est à 8 BB et moins (ici 10 BB : Open/fold) ». Sur 1 seul tapis : rien (pas assez important, sa règle). */
 /* v2 13:04 : tranches de tapis (milieux entre tableaux), seulement si ≥ 2 tableaux VOISINS ; rien si une autre action coupe la suite. */
 function rgTapMsg(d,ans){const base=d.id.replace(/\d+$/,''),ds=rgDepths(base),cur=rgDepth(d.id),act=D=>{const g=RG[base+D];return g?rgU(base,g[d.r][d.c]):null};
- const lab=u=>u=='fold'?RGFOLD[base]:(RGU.find(x=>x[0]==u)||[0,u])[1],nf=x=>String(Math.round(x*10)/10).replace('.',','),hd=rgHand(d.r,d.c),good=act(cur);
- // v3 (son ask 13:09) : LA phrase la plus utile pour mémoriser. 1) exception : seul tapis du spot où la main a cette action ; 2) tranche de la bonne action ; 3) tranche de sa réponse.
- // tranches : limites = milieux entre tableaux voisins ; au-dessus / en dessous dès 1 tableau, « entre deux » = 2 tableaux voisins minimum.
- const okR=R=>R.length>=2||R[0]===ds[0]||R[R.length-1]===ds[ds.length-1];
+ const lab=u=>u=='fold'?RGFOLD[base]:(RGU.find(x=>x[0]==u)||[0,u])[1],nf=x=>String(Math.round(x*10)/10).replace('.',',');
+ // tranches de tapis (son ask 13:04) : limites = milieux entre 2 tableaux voisins ; seulement des tableaux VOISINS (≥ 2 d'affilée) avec la même action
+ const runs=[];let r=[];const okR=R=>R.length>=2||R[0]===ds[0]||R[R.length-1]===ds[ds.length-1];/* 13:06 : au-dessus / en dessous = dès 1 tableau ; entre deux = 2 tableaux voisins minimum */for(const D of ds){if(act(D)===ans&&D!==cur)r.push(D);else{if(r.length&&okR(r))runs.push(r);r=[]}}if(r.length&&okR(r))runs.push(r);if(!runs.length)return'';
  const i=D=>ds.indexOf(D),hi=D=>i(D)>0?(D+ds[i(D)-1])/2:null,lo=D=>i(D)<ds.length-1?(D+ds[i(D)+1])/2:null;
  const band=(a,z)=>{const h=hi(a),l=lo(z);return h==null&&l==null?'à tous les tapis':h==null?`au-dessus de ${nf(l)} BB`:l==null?`en dessous de ${nf(h)} BB`:`de ${nf(h)} à ${nf(l)} BB`};
- const runsOf=(u,sauf)=>{const R=[];let r=[];for(const D of ds){if(act(D)===u&&D!==sauf)r.push(D);else{if(r.length&&okR(r))R.push(r);r=[]}}if(r.length&&okR(r))R.push(r);return R};
- const txt=R=>R.map(x=>band(x[0],x[x.length-1])).join(' et ');
- const rA=runsOf(ans,cur),autre=rA.length?` ${lab(ans)}, c'est ${txt(rA)}.`:'';
- if(ds.length>=3&&i(cur)>0&&i(cur)<ds.length-1&&ds.filter(D=>act(D)===good).length===1)return`<div class="rgtapm">Attention : <b>${cur} BB</b> est le seul tapis où ${hd} se joue <b>${lab(good)}</b> ici.${autre}</div>`;
- const rG=runsOf(good,null).filter(R=>R.includes(cur));
- if(rG.length&&rG[0].length===ds.length)return`<div class="rgtapm"><b>${lab(good)}</b> avec ${hd} à <b>tous les tapis</b> de ce spot.</div>`;
- if(rG.length)return`<div class="rgtapm"><b>${lab(good)}</b> avec ${hd}, c'est ${txt(rG)}.${autre}</div>`;
- if(rA.length)return`<div class="rgtapm"><b>${lab(ans)}</b> avec ${hd}, c'est ${txt(rA)}. Ici, à ${cur} BB : <b>${lab(good)}</b>.</div>`;
- return''}
+ return`<div class="rgtapm"><b>${lab(ans)}</b> avec ${rgHand(d.r,d.c)}, c'est ${runs.map(R=>band(R[0],R[R.length-1])).join(' et ')}. Ici, à ${cur} BB : <b>${lab(act(cur))}</b>.</div>`}
 {const r0=rRangesHand;rRangesHand=function(){const h=r0.apply(this,arguments);try{const d=RGd;if(!d||d.duo||!RGans||!RG||!RG[d.id])return h;const base=d.id.replace(/\d+$/,''),good=rgU(base,RG[d.id][d.r][d.c]);if(RGans===good)return h;
  const m=rgTapMsg(d,RGans);if(!m)return h;const i=h.indexOf('<div class="rgres ko">');if(i<0)return h;const j=h.indexOf('</b>',i);if(j<0)return h;return h.slice(0,j+4)+m+h.slice(j+4)}catch(e){console.warn(e)}return h}}
 (function(){const s=document.createElement('style');s.textContent=`.rgtapm{margin:7px 0 2px;padding:7px 10px;border-radius:10px;background:color-mix(in srgb,var(--gold,#f2b84b) 18%,transparent);border-left:3px solid var(--gold,#f2b84b);font-size:12.5px;line-height:1.35;font-weight:500;text-align:left}`;document.head.appendChild(s)})();
