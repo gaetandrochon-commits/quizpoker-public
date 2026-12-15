@@ -2422,6 +2422,17 @@ new MutationObserver(()=>setTimeout(rgCatCard,0)).observe(document.getElementByI
 #rgcat .rgcbig{background:var(--card,#fff);border-radius:14px;padding:12px;margin-top:12px;scroll-margin-top:8px}#rgcat .rgcbt{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}#rgcat .rgcbt b{font-size:16px;font-weight:900}#rgcat .rgcbt button{border:0;background:none;color:inherit;font-size:18px;opacity:.6;cursor:pointer}
 #rgcat textarea.rgmnin{display:block;width:100%;box-sizing:border-box;margin:10px 0 0;padding:4px 2px!important;border:0!important;background:transparent!important;color:inherit;font:inherit;font-style:italic;font-size:15px;line-height:1.45;resize:none;overflow:hidden;min-height:28px;outline:none;box-shadow:none!important}#rgcat textarea.rgmnin::placeholder{color:inherit;opacity:.45}
 #rgcat .rgchint{font-size:12.5px;opacity:.6;text-align:center;margin:14px 0}`;document.head.appendChild(s)})();
+/* ===== PAGES DANS LE FLUX (son retour 15/12 19:36 : « je peux pas réactualiser » sur le Catalogue) =====
+   Catalogue (#rgcat) et coloriage du parcours (#pccol) ne sont plus des calques fixes qui bloquent le défilement de la page :
+   ils prennent la place de #app dans la page normale, donc « tirer vers le bas pour actualiser » marche comme partout. */
+(function(){const ids=['rgcat','pccol'];const fix=()=>{const app=document.getElementById('app');let on=false;ids.forEach(id=>{const el=document.getElementById(id);if(!el)return;on=true;
+  if(app&&el.parentNode===document.body&&el.previousElementSibling!==app){app.after(el);document.body.style.overflow='';scrollTo(0,0)}else if(document.body.style.overflow==='hidden')document.body.style.overflow=''});
+  document.body.classList.toggle('pgon',on)};
+ new MutationObserver(fix).observe(document.body,{childList:true});fix();
+ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('header [data-tab]')){const c=document.getElementById('pccol');if(c){c.remove();fix()}}},true); // le coloriage du parcours reste en mémoire (PC.col), « Reprendre » le rouvre
+ const s=document.createElement('style');s.textContent=`body.pgon #app{display:none!important}
+#rgcat,#pccol{position:static!important;inset:auto!important;top:auto!important;z-index:auto!important;overflow:visible!important;min-height:calc(100vh - 60px)}
+#pccol{padding:10px 12px 30px!important}`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
