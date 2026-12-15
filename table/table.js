@@ -2810,7 +2810,7 @@ function fsGo(s){if(!FS5.includes(s))return;const v=typeof view!=='undefined'?vi
  setTimeout(()=>{fsMount();scrollTo(0,0)},0)}
 const FSIMG=k=>FCTH+k+'-g.webp';
 function fsRing(p,sz,w,col){const r=(sz-w)/2,C=2*Math.PI*r;return`<svg class="fsrg" viewBox="0 0 ${sz} ${sz}" width="${sz}" height="${sz}"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="${w}"/>${p>0?`<circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${col||'#f2b84b'}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(C*Math.min(1,p)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${sz/2} ${sz/2})"/>`:''}</svg>`}
-function fsHd(cur){const i=FS5.indexOf(cur);return FS5.map((s,j)=>{const d=Math.abs(j-i);return d>2?'':`<button data-fs="${s}" class="${d===0?'on':d===2?'e':''}">${FS5N[s]}</button>`}).join('')}
+function fsHd(cur){return FS5.map(s=>`<button data-fs="${s}" class="${s===cur?'on':''}">${FS5N[s]}</button>`).join('')}
 function fsSub(k){const s=fcSt(k),du=fcDues().length;if(fcLocked(k))return`Fait ✓ · revient à ${fcHeure(s.lock)}`;if((k==='rg'||k==='tp')&&s.lock>Date.now()&&du)return`${du} révision${du>1?'s':''}`;
  if(s.n)return`${s.n}/${FCQ[k]} · en cours`;return k==='col'?'1 range · 3 essais':`${FCQ[k]} ${k==='duo'?'séries':k==='tb'?'mains':'questions'}`}
 /* --- Travail --- */
@@ -2933,7 +2933,20 @@ body.fs-list details.th>summary{padding:14px 12px 14px 20px!important;border:0!i
 body.fs-list details.th:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--fsc,#1f5c3f)}
 body.fs-list details.th strong{font-family:Fraunces,Georgia,serif;font-size:17px;font-weight:700}
 body.fs-list details.th:nth-of-type(6n+1){--fsc:#2e8b5e}body.fs-list details.th:nth-of-type(6n+2){--fsc:#a8304f}body.fs-list details.th:nth-of-type(6n+3){--fsc:#2b7bb5}body.fs-list details.th:nth-of-type(6n+4){--fsc:#c9961f}body.fs-list details.th:nth-of-type(6n+5){--fsc:#6d55b0}body.fs-list details.th:nth-of-type(6n){--fsc:#5b6b78}
-@media (max-height:700px){.fsstack{height:360px}.fssc{height:340px}.fsbig{width:170px;height:170px}.fsbig b{font-size:52px}}
+
+/* menu fixe + écrans sans défilement (son ask 23:54) */
+#fshd{display:grid!important;grid-template-columns:repeat(5,1fr);gap:0;padding-left:6px;padding-right:6px}
+#fshd button,#fshd button.on{font-size:15.5px!important;opacity:.4;padding:6px 0;text-align:center}#fshd button.on{opacity:1}#fshd button.on:after{left:22%;right:22%}
+.fsh1{font-size:clamp(25px,4.3vh,34px)}
+.fsbig{width:min(210px,25vh);height:min(210px,25vh);margin:min(22px,2.4vh) auto 4px}.fsbig b{font-size:min(66px,8vh)}
+.fssteps{margin-top:min(22px,2.2vh)}
+.fsstack{height:min(418px,calc(100vh - 330px));margin-top:min(16px,1.8vh)}.fssc{height:calc(min(418px,calc(100vh - 330px)) - 18px)}.fssc img{height:58%}
+.fsb{padding:min(14px,1.6vh) 20px}.fsb h4{font-size:min(30px,3.8vh)}.fsb p{margin-bottom:min(12px,1.2vh)}
+.fsleg{display:none}
+.fsisl{height:min(270px,calc(100vh - 470px));min-height:120px;margin:min(14px,1.5vh) -6px 4px}.fsisl img{width:auto;height:85%;max-width:190px}
+.fsmoney{font-size:min(46px,5.6vh)}.fsenter{margin:min(14px,1.5vh) 0 4px;padding:min(16px,1.8vh)}
+body.fs-cas #mvnx2 .mvpx+.mvpx{display:none!important}
+
 </style>`);
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
