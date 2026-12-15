@@ -2240,7 +2240,7 @@ rgPatPage=function(k){if(!RG){try{if(!k)rgLoad()}catch(e){}if((k||0)<25){setTime
   if(b){const L=RGM.pat2.map((x,i)=>[x,i]).filter(([x])=>x.b===b).sort((u,v)=>(v[0].d&&v[0].d.length?Math.max(...v[0].d):99)-(u[0].d&&u[0].d.length?Math.max(...u[0].d):99)||(u[0].d||all0).length-(v[0].d||all0).length);
    const S=open>=0&&RGM.pat2[open]&&RGM.pat2[open].b===b?RGM.pat2[open]:null,on=new Set();if(S)(rgPatCells(S.h)||[]).forEach(([r,c])=>on.add(r+','+c));
    const inS=D=>!S||!S.d||!S.d.length||S.d.includes(D);
-   const grid=D=>{const g=RG[b+D];if(!g)return'';let t='';for(let r=0;r<13;r++)for(let c=0;c<13;c++){const l=g[r][c],k=r+','+c;t+=`<i class="${S&&inS(D)?(on.has(k)?'pon':'poff'):''}" style="background:${l=='W'?'#fff':RGCOL[l]}"></i>`}
+   const grid=D=>{const g=RG[b+D];if(!g)return'';let t='';for(let r=0;r<13;r++)for(let c=0;c<13;c++){const l=g[r][c],k=r+','+c;t+=`<i class="${S?(on.has(k)&&(inS(D)||rgU(b,l)===S.a)?'pon':'poff'):''}" style="background:${l=='W'?'#fff':RGCOL[l]}"></i>`}
     return`<div class="pnc${S&&!inS(D)?' hors':''}"><b>${D} BB${S&&inS(D)?' ✓':''}</b><div class="pncg">${t}</div></div>`};
    h+=`<div class="pnall">${all0.map(grid).join('')}</div>`;
    const row=([x,i])=>{const c=rgPatCheck(x);return`<div class="pnp${open===i?' open':''}" data-pni="${i}"><span class="pnh">${rgPatEsc(x.h)}</span><span class="pna" style="background:${RGBC[x.a]||'#e9edf2'};color:${rgPatTxt(x.a)}">${rgPatLab(b,x.a)}</span><span class="pnd2">${rgPatDep(x)}</span>${c?`<span class="pnk ${c.ok?'ok':'ko'}">${c.ok?'✓':'✗'}</span>`:''}${open===i?`<div class="pnx">${c&&!c.ok?`<span class="pnerr">Ne colle pas : ${c.msg}</span>`:'<span></span>'}<button data-pnd="${i}">Supprimer</button></div>`:''}</div>`};
