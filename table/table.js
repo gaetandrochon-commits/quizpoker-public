@@ -2123,12 +2123,14 @@ document.addEventListener('input',e=>{const ta=e.target.closest&&e.target.closes
 document.addEventListener('change',e=>{const ta=e.target.closest&&e.target.closest('.rgmnta');if(ta){clearTimeout(RGmnTo);rgMnSave(ta)}},true);
 document.addEventListener('focusin',e=>{if(e.target.closest&&e.target.closest('.rgmnta'))RGimgFoc=1},true);
 document.addEventListener('focusout',e=>{if(e.target.closest&&e.target.closest('.rgmnta'))setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('.rgmnta'))RGimgFoc=document.querySelector('.rgmnta')?RGimgFoc:0},0)},true);
-new MutationObserver(()=>{const ta=document.querySelector('#app .rgmnta');if(!ta||ta.dataset.ok)return;ta.dataset.ok=1;rgMnGrow(ta);if(RGimgFoc&&document.activeElement!==ta){ta.focus({preventScroll:true});try{ta.setSelectionRange(ta.value.length,ta.value.length)}catch(_){}}}).observe(document.getElementById('app')||document.body,{childList:true,subtree:true});
-{const r0=rRangesHand;rRangesHand=function(){const h=r0.apply(this,arguments);try{const d=RGd;if(!d||d.duo||RGtpOn||!RG||!RGans||!RG[d.id]||h.indexOf('class="rggrid"')<0)return h;
- const id=(typeof RGgv!=='undefined'&&RGgv&&RG[RGgv])?RGgv:d.id,err=RGans!==rgU(d.id.replace(/\d+$/,''),RG[d.id][d.r][d.c]),t=RGM.img[id]||'',e2=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- /* v2 (son ask 16:41) : plus de bloc ni de bouton ; son texte en italique, comme une histoire ; il tape dessus et l'écrit directement (enregistré tout seul) */
- const box=`<textarea class="rgmnta rgmnin" rows="1" maxlength="800" placeholder="Image mentale de la range…" data-rgmnid="${id}">${e2(RGimgDr!=null&&RGimgEd===id?RGimgDr:t)}</textarea>`;
- const i=h.indexOf('<div class="rgleg">');if(i<0)return h;const j=h.indexOf('</div>',i)+6;return h.slice(0,j)+box+h.slice(j)}catch(e){console.warn(e)}return h}}
+new MutationObserver(()=>{const ta=document.querySelector('#app .rgmnta');if(!ta||ta.dataset.ok)return;ta.dataset.ok=1;rgMnGrow(ta);if(RGimgFoc&&document.activeElement!==ta){ta.focus({preventScroll:true});try{ta.setSelectionRange(ta.value.length,ta.value.length)}catch(_){}}}).observe(document.body,{childList:true,subtree:true});
+/* v2 (son ask 16:41) : plus de bloc ni de bouton ; son texte en italique, comme une histoire ; il tape dessus et l'écrit directement (enregistré tout seul).
+   v3 (son ask 17:23 « à chaque fois dans la réponse ») : aussi Préflop table, Descente (tableau de l'onglet affiché), Coloriage (jeu + parcours) */
+function rgMnBox(id){const t=RGM.img[id]||'',e2=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ return`<textarea class="rgmnta rgmnin" rows="1" maxlength="800" placeholder="Image mentale de la range…" data-rgmnid="${id}">${e2(RGimgDr!=null&&RGimgEd===id?RGimgDr:t)}</textarea>`}
+{const r0=rRangesHand;rRangesHand=function(){const h=r0.apply(this,arguments);try{const d=RGd;if(!d||!RG||h.indexOf('class="rggrid"')<0)return h;let id;
+ if(d.duo&&d.duo.ch){const D=d.duo;if((D.ans||[]).length<D.ch.length)return h;id=D.ch[Math.min(D.v||0,D.ch.length-1)]}else{if(!RGans||!RG[d.id])return h;id=(typeof RGgv!=='undefined'&&RGgv&&RG[RGgv])?RGgv:d.id}
+ const i=h.indexOf('<div class="rgleg">');if(i<0)return h;const j=h.indexOf('</div>',i)+6;return h.slice(0,j)+rgMnBox(id)+h.slice(j)}catch(e){console.warn(e)}return h}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rgmn]');if(!b)return;e.preventDefault();e.stopPropagation();const d=RGd;if(!d)return;
  const id=(typeof RGgv!=='undefined'&&RGgv&&RG[RGgv])?RGgv:d.id,k=b.dataset.rgmn,y=scrollY;
  if(k==='open')RGimgOpen=id;else if(k==='edit'){RGimgEd=id;RGimgDr=null;RGimgFoc=1}else if(k==='annuler'){RGimgEd=null;RGimgDr=null;RGimgFoc=0}
@@ -2138,7 +2140,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 #app .rgmnh{font-size:11.5px;font-weight:800;opacity:.8;margin-bottom:4px}#app .rgmnt{font-size:14px;line-height:1.4}#app .rgmnt.vide{opacity:.55;font-style:italic;font-size:13px}
 #app .rgmnta{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:9px;border-radius:10px;border:1px solid var(--line,#ccd);background:var(--card,#fff);color:inherit;resize:none;overflow:hidden;min-height:90px;line-height:1.4}
 #app .rgmnb{display:flex;justify-content:flex-end;gap:8px;margin-top:7px}#app .rgmnb button{border:0;border-radius:10px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:transparent;color:inherit;opacity:.75}#app .rgmnb button.ok{background:#8a5bff;color:#fff;opacity:1}#app .rgmnb [data-rgmn=edit]{border:1px solid color-mix(in srgb,#8a5bff 45%,transparent)}
-#app textarea.rgmnin{display:block;width:100%;box-sizing:border-box;margin:10px 0 2px;padding:4px 2px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;font-style:italic;font-size:15px;line-height:1.45;resize:none;overflow:hidden;min-height:28px;outline:none}#app textarea.rgmnin::placeholder{color:inherit;opacity:.45}#app textarea.rgmnin:focus{background:color-mix(in srgb,#8a5bff 8%,transparent)}#app .rgmnmini{display:block;margin:10px 0 2px;border:1px dashed color-mix(in srgb,#8a5bff 45%,transparent);background:transparent;color:inherit;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:700;opacity:.75;cursor:pointer}`;document.head.appendChild(s)})();
+:is(#app,#pccol) textarea.rgmnin{display:block;width:100%;box-sizing:border-box;margin:10px 0 2px;padding:4px 2px!important;border:0!important;border-radius:6px;background:transparent!important;color:inherit;font:inherit;font-style:italic;font-size:15px;line-height:1.45;resize:none;overflow:hidden;min-height:28px;outline:none;box-shadow:none!important}:is(#app,#pccol) textarea.rgmnin::placeholder{color:inherit;opacity:.45}:is(#app,#pccol) textarea.rgmnin:focus{background:color-mix(in srgb,#8a5bff 8%,transparent)!important}#app .rgmnmini{display:block;margin:10px 0 2px;border:1px dashed color-mix(in srgb,#8a5bff 45%,transparent);background:transparent;color:inherit;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:700;opacity:.75;cursor:pointer}`;document.head.appendChild(s)})();
 /* ===== PARCOURS : 10 MAINS SUR UNE RANGE + COLORIAGE (son ask 15/12 16:57) =====
    Étape préflop = exactement 10 mains sur UNE range (PC.faible), plus d'allongement sur erreur. Puis « coloriage » : la même grille vide (tout en fold),
    les actions en haut, il recolorie en GLISSANT le doigt (chaque case traversée est peinte, la page ne défile pas). Valider → % juste + nombre d'erreurs
@@ -2160,7 +2162,7 @@ function pcColShow(){if(!PC||PC.step!=='color'||!PC.col)return;if(!RG){try{rgLoa
   o.innerHTML=`<div class="pcch"><b>Coloriage</b><span>${rgNomId(id)}</span></div>
    ${R?`<div class="pccr"><div class="pccp ${R.p>=100?'ok':''}">${R.p} %</div><div>${R.e?`<b>${R.e} erreur${R.e>1?'s':''}</b> · entourées en rouge sur la vraie grille`:'<b>Parfait !</b> Aucune erreur.'}</div></div>`
      :`<div class="pccpal">${acts.map(l=>`<button data-l="${l}" class="${l===cur?'on':''}" style="background:${l=='W'?'#fff':RGCOL[l]};color:${txt(l)}">${lab(l)}</button>`).join('')}</div><div class="pcchint">Glisse le doigt sur la grille pour colorier.</div>`}
-   <div class="pccg${R?' res':''}">${cells}</div>
+   <div class="pccg${R?' res':''}">${cells}</div>${R?rgMnBox(id):''}
    <div class="pccb">${R?'<button data-a="go" class="main">Continuer</button>':'<button data-a="raz">Tout effacer</button><button data-a="ok" class="main">Valider</button>'}</div>`;
   const G=o.querySelector('.pccg');if(R)return;
   const at=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.closest&&el.closest('.pccg i')};
@@ -2219,7 +2221,7 @@ function rgColHTML(){if(!RG){rgLoad();return'<div class="card"><p class="muted" 
  let cells='';for(let r=0;r<13;r++)for(let c=0;c<13;c++){const i=r*13+c,l=R?g[r][c]:RGcol.c[i],bad=R&&RGcol.c[i]!==g[r][c];cells+=`<i data-i="${i}" class="${bad?'bad':''}" style="background:${l=='W'?'#fff':RGCOL[l]};color:${rgColTxt(l)}">${rgHand(r,c)}</i>`}
  h+=R?`<div class="pccr"><div class="pccp ${R.p>=100?'ok':''}">${R.p} %</div><div>${R.e?`<b>${R.e} erreur${R.e>1?'s':''}</b> · entourées en rouge sur la vraie grille`:'<b>Parfait !</b> Aucune erreur.'}</div></div>`
   :`<div class="pccpal">${acts.map(l=>`<button data-rgcoll="${l}" class="${l===cur?'on':''}" style="background:${l=='W'?'#fff':RGCOL[l]};color:${rgColTxt(l)}">${lab(l)}</button>`).join('')}</div><div class="pcchint">Glisse le doigt sur la grille pour colorier.</div>`;
- h+=`<div class="pccg${R?' res':''}" data-rgcolg>${cells}</div><div class="pccb">${R?'<button data-rgcola="next" class="main">Range suivante</button>':'<button data-rgcola="raz">Tout effacer</button><button data-rgcola="ok" class="main">Valider</button>'}</div></div>`;
+ h+=`<div class="pccg${R?' res':''}" data-rgcolg>${cells}</div>${R?rgMnBox(id):''}<div class="pccb">${R?'<button data-rgcola="next" class="main">Range suivante</button>':'<button data-rgcola="raz">Tout effacer</button><button data-rgcola="ok" class="main">Valider</button>'}</div></div>`;
  return h}
 {const r0=rRangesHand;rRangesHand=function(){if(RGcolOn&&!rgColPar())return rgColHTML();return r0.apply(this,arguments)}}
 {const r1=rTable;rTable=function(){let h=r1.apply(this,arguments);if(typeof h!=='string'||rgColPar())return h;try{const on=RGcolOn&&RGmode==='ranges';
