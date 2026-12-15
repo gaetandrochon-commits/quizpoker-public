@@ -1847,9 +1847,11 @@ function rgActL(id,L){const b=id.replace(/\d+$/,'');return L=='W'?RGFOLD[b]:RGA[
 // confusions : erreur dont la réponse = l'action d'un tapis voisin (les 2 voisins comptent si les deux collent) → par spot et par main
 function rgDuoConf(){const S={},C={};for(const e of RGLOG){if(e.a===e.g||!RG[e.id])continue;const[r,c]=rgRC(e.hd),b=e.id.replace(/\d+$/,'');
  const nbs=e.duo?rgVois(e.id):rgVois(e.id).filter(v=>rgU(b,RG[v][r][c])===e.a);if(!nbs.length)continue;S[b]=(S[b]||0)+(e.duo?.5:1);(C[b]=C[b]||{})[r+','+c]=1}return{S,C}}
+let RGduoRep=(()=>{try{return JSON.parse(localStorage.getItem('quizpoker.rgduorep'))||{n:0}}catch(e){return{n:0}}})();
 function rgDescMk(){const ids=rgIds().filter(id=>{const b=id.replace(/\d+$/,'');return!RGF.s.length||RGF.s.includes(b)}),bases=[...new Set(ids.map(id=>id.replace(/\d+$/,'')))].filter(b=>rgDepths(b).length>1);if(!bases.length)return null;
  const{S,C}=rgDuoConf(),prevB=RGd&&RGd.duo?RGd.id.replace(/\d+$/,''):'',w=bases.map(b=>(1+3*(S[b]||0))*(b===prevB?.4:1));
  let z=Math.random()*w.reduce((a,x)=>a+x,0),b=bases[0];for(let i=0;i<bases.length;i++){z-=w[i];if(z<=0){b=bases[i];break}}
+ /* après une erreur : 3 autres mains sur le MÊME spot (son ask 13:47, images mentales des tableaux) */if(RGduoRep.n>0&&bases.includes(RGduoRep.b)){b=RGduoRep.b;RGduoRep.n--;try{localStorage.setItem('quizpoker.rgduorep',JSON.stringify(RGduoRep))}catch(e){}}
  const ds=rgDepths(b),hi=ds.filter(d=>d<=20&&d!==ds[ds.length-1]),top=hi[0],low=hi.slice(1);const st=ds[0];/* son choix 11:59 : toujours le plus gros tapis du spot, pour une vision complète de la main */
  const ch=ds.filter(d=>d<=st).map(d=>b+d),G=ch.map(id=>RG[id]),cw=[];let t=0;
  for(let r=0;r<13;r++)for(let c=0;c<13;c++){if(G.every(g=>g[r][c]===G[0][r][c]))continue;let x=1;if(C[b]&&C[b][r+','+c])x*=4;if(ch.some(id=>{const it=RGM.it[id+'|'+r+','+c];return it&&it.n>it.ok}))x*=2;if(RGd&&RGd.r===r&&RGd.c===c)x*=.1;cw.push([r,c,x]);t+=x}
@@ -1886,7 +1888,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rgduo]')
  if(a==='ans'){if(D.ans.length>=D.ch.length)return;D.ans.push(id);if(D.ans.length<D.ch.length){rgR();return}const keep=RGd;
   D.ch.forEach((sid,i)=>{const ans=D.ans[i],g=rgU(base,RG[sid][keep.r][keep.c]),ok=ans===g;RGd={id:sid,r:keep.r,c:keep.c};
    RGev={t:Date.now(),id:sid,hd:rgHand(keep.r,keep.c),a:ans,g,dt:null,duo:1,self:ok?2:0};try{rgRecord(ok?1:0);if(ok)rgLineOk(RGd,1);else rgLineErr(RGd)}catch(e){console.warn(e)}rgLog()});
-  RGd=keep;D.v=0;try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}/* flamme Descente : 1 victoire = toute la série juste (son ask 13:40) */try{if(!(PC&&PC.step&&PC.step!=='fin'))flAdd('duo',D.ch.every((sid,i)=>D.ans[i]===rgU(base,RG[sid][keep.r][keep.c])))}catch(e){}rgR()}
+  RGd=keep;D.v=0;try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}/* flamme Descente : 1 victoire = toute la série juste (son ask 13:40) */try{if(!(PC&&PC.step&&PC.step!=='fin'))flAdd('duo',D.ch.every((sid,i)=>D.ans[i]===rgU(base,RG[sid][keep.r][keep.c])))}catch(e){}try{if(!D.ch.every((sid,i)=>D.ans[i]===rgU(base,RG[sid][keep.r][keep.c]))){RGduoRep={b:base,n:3};localStorage.setItem('quizpoker.rgduorep',JSON.stringify(RGduoRep))}}catch(e){}rgR()}
  else if(a==='redo'){if(D.ans.length<D.ch.length){D.ans=[];try{rgCurSave()}catch(e){}rgR()}} // son ask 13:28 : rien n'est enregistré avant la fin, donc aucune pénalité
  else if(a==='v'){D.v=+id;rgR()}
  else if(a==='next'){RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}});
