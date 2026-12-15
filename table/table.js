@@ -2805,7 +2805,7 @@ const FS5=['stats','cas','trav','jeux','list'],FS5N={stats:'Stats',trav:'Travail
 let FSsub='trav',FSsel=null;
 const fsQuiz=()=>{try{return view==='today'&&typeof sess!=='undefined'&&sess&&!sess.over}catch(e){return false}};
 function fsCur(){const v=typeof view!=='undefined'?view:'today';return v==='stats'?'stats':v==='list'?'list':v==='table'?'jeux':FSsub}
-function fsGo(s){if(!FS5.includes(s))return;const v=typeof view!=='undefined'?view:'today';
+function fsGo(s){if(!FS5.includes(s))return;fsMemo.c={};const v=typeof view!=='undefined'?view:'today';
  if(s==='stats'||s==='list'){if(v!==s)fcView(s)}else{FSsub=s;try{localStorage.setItem('quizpoker.fs',s)}catch(e){}if(v!=='today')fcView('today')}
  setTimeout(()=>{fsMount();scrollTo(0,0)},0)}
 const FSIMG=k=>FCTH+k+'-g.webp';
@@ -2853,18 +2853,22 @@ function fsStatHTML(){const day=t=>{const d=new Date(t);d.setHours(0,0,0,0);retu
 function fsCoursHTML(){return`<span class="fsk">Apprendre</span><h1 class="fsh1">Mes cours</h1>`}
 /* --- montage --- */
 function fsPut(app,id,html,where){let el=document.getElementById(id);if(!el){el=document.createElement('div');el.id=id;el.className='fsscr';where==='pre'?app.prepend(el):app.appendChild(el)}if(el.dataset.h!==html){el.innerHTML=html;el.dataset.h=html}el.style.display='';return el}
-function fsMount(){try{if(!document.body)return;const app=document.getElementById('app');if(!app)return;const v=typeof view!=='undefined'?view:'today',q=fsQuiz(),cur=fsCur(),B=document.body.classList;
+const FSOFF=(()=>{try{if(/classique/.test(location.hash)){localStorage.setItem('quizpoker.fsoff','1')}if(/moderne/.test(location.hash))localStorage.removeItem('quizpoker.fsoff');return localStorage.getItem('quizpoker.fsoff')==='1'}catch(e){return false}})();
+const fsMemo=(k,ms,f)=>{const c=fsMemo.c||(fsMemo.c={}),n=Date.now();if(c[k]&&n-c[k].t<ms)return c[k].v;const v=f();c[k]={t:n,v};return v};
+function fsMount(){try{if(FSOFF||!document.body)return;const app=document.getElementById('app');if(!app)return;const v=typeof view!=='undefined'?view:'today',q=fsQuiz(),cur=fsCur(),B=document.body.classList;
  FS5.forEach(s=>B.toggle('fs-'+s,!q&&s===cur&&(v!=='table'||s!=='jeux')));B.toggle('fsquiz',q);B.toggle('fson',1);
  let hd=document.getElementById('fshd');if(!hd){hd=document.createElement('div');hd.id='fshd'}if(hd.nextElementSibling!==app)app.before(hd);const h=fsHd(cur);if(hd.dataset.h!==h){hd.innerHTML=h;hd.dataset.h=h}try{const hh=hd.offsetHeight;if(hh&&document.documentElement.style.getPropertyValue('--fshh')!==hh+'px')document.documentElement.style.setProperty('--fshh',hh+'px')}catch(e){}
  let dt=document.getElementById('fsdots');if(!dt){dt=document.createElement('div');dt.id='fsdots';document.body.appendChild(dt)}const dh=FS5.map(s=>`<i class="${s===cur?'on':''}"></i>`).join('');if(dt.dataset.h!==dh){dt.innerHTML=dh;dt.dataset.h=dh}
- if(v==='today'&&!q){fsPut(app,'fstrav',fsTravHTML(),'pre');fsPut(app,'fsjeux',fsJeuxHTML());fsPut(app,'fscas',fsCasHTML())}
- if(v==='stats'){const el=fsPut(app,'fsstat',fsStatHTML(),'pre');if(app.firstElementChild!==el)app.prepend(el)}
+ if(v==='today'&&!q){fsPut(app,'fstrav',fsMemo('trav',1500,fsTravHTML),'pre');fsPut(app,'fsjeux',fsMemo('jeux',1500,fsJeuxHTML));fsPut(app,'fscas',fsMemo('cas',3000,fsCasHTML))}
+ if(v==='stats'){const el=fsPut(app,'fsstat',fsMemo('stat',8000,fsStatHTML),'pre');if(app.firstElementChild!==el)app.prepend(el)}
  if(v==='list'){const el=fsPut(app,'fscours',fsCoursHTML(),'pre');if(app.firstElementChild!==el)app.prepend(el)}}catch(e){console.warn('fsMount',e)}}
-new MutationObserver(()=>{if(window.FSbusy)return;window.FSbusy=1;try{fsMount()}finally{window.FSbusy=0}}).observe(document.documentElement,{childList:true,subtree:true});
-setInterval(fsMount,30e3);setTimeout(fsMount,0);
+{let n=0,t0=0,later=0;const run=()=>{if(window.FSbusy)return;window.FSbusy=1;try{fsMount()}finally{window.FSbusy=0}};
+ /* garde-fou (16/12 00:52, appli figée chez lui) : au-delà de 25 passages par seconde, on ne remonte plus qu'une fois toutes les 600 ms */
+ if(!FSOFF)new MutationObserver(()=>{const now=Date.now();if(now-t0>1000){t0=now;n=0}if(++n>25){if(!later)later=setTimeout(()=>{later=0;run()},600);return}run()}).observe(document.documentElement,{childList:true,subtree:true})}
+setInterval(()=>{fsMemo.c={};fsMount()},30e3);setTimeout(fsMount,0);
 /* navigation */
 window.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('[data-fs],[data-fssel],.fclock [data-fcnav="today"],.fclock [data-fcopen]');if(!t)return;ev.preventDefault();ev.stopPropagation();
- if(t.dataset.fs)fsGo(t.dataset.fs);else if(t.dataset.fssel){FSsel=t.dataset.fssel;fsMount()}else fsGo('jeux')},true);
+ if(t.dataset.fs)fsGo(t.dataset.fs);else if(t.dataset.fssel){FSsel=t.dataset.fssel;fsMemo.c={};fsMount()}else fsGo('jeux')},true);
 {const g0=fcGo;fcGo=function(k){FSsub='jeux';try{localStorage.setItem('quizpoker.fs','jeux')}catch(e){}return g0.apply(this,arguments)}}
 {const n0=fcNav;fcNav=function(t){if(t==='today'&&typeof view!=='undefined'&&view==='table'){FSsub='jeux'}return n0.apply(this,arguments)}}
 let FSsnap={},FSgN=-1;
@@ -2885,7 +2889,7 @@ function fsVh(){try{document.documentElement.style.setProperty('--fsvh',innerHei
  const prev=s=>{const k=['trav','jeux','cas'].includes(s)?'today':s;if(FSsnap[k])return`<main class="gid-app">${FSsnap[k]}</main>`;
   try{const f={trav:fsTravHTML,jeux:fsJeuxHTML,cas:fsCasHTML,stats:fsStatHTML,list:fsCoursHTML}[s];const id={trav:'fstrav',jeux:'fsjeux',cas:'fscas',stats:'fsstat',list:'fscours'}[s];return`<main class="gid-app"><div class="fsscr gid-${id}">${f()}</div></main>`}catch(e){return''}};
  const reset=()=>{const a=document.getElementById('app');if(a){a.style.transition='';a.style.transform='';a.style.willChange=''}const g=document.getElementById('fsghost');if(g){g.style.display='none';g.style.transition='';g.innerHTML='';g.dataset.s=''}};
- document.addEventListener('touchstart',e=>{S=null;if(e.touches.length!==1)return;const v=typeof view!=='undefined'?view:'';if(!['today','stats','list'].includes(v)||fsQuiz())return;const B=document.body.classList;if(B.contains('mvon')||B.contains('pgon')||B.contains('fcopen'))return;
+ document.addEventListener('touchstart',e=>{S=null;if(FSOFF||e.touches.length!==1)return;const v=typeof view!=='undefined'?view:'';if(!['today','stats','list'].includes(v)||fsQuiz())return;const B=document.body.classList;if(B.contains('mvon')||B.contains('pgon')||B.contains('fcopen'))return;
   const vw=document.getElementById('viewer');if(vw&&vw.innerHTML.trim())return;const t=e.target;if(t.closest&&t.closest('input,textarea,select,canvas,[contenteditable],.rggrid,.cbg,svg.chart,#pcstats svg,#mv,#mvpop,#fshd')||sx(t))return;
   const x=e.touches[0].clientX;if(x<16||x>W()-16)return;S={x0:x,y0:e.touches[0].clientY,t0:Date.now(),lock:0,i:FS5.indexOf(fsCur()),dx:0,lx:x,lt:Date.now(),vx:0};try{fsSnap();fsGhostCSS()}catch(er){}},{passive:true});
  document.addEventListener('touchmove',e=>{if(!S)return;const c=e.touches[0],dx=c.clientX-S.x0,dy=c.clientY-S.y0;
@@ -2904,7 +2908,7 @@ function fsVh(){try{document.documentElement.style.setProperty('--fsvh',innerHei
  /* filet de sécurité (16/12 00:47, écran bleu) : jamais de page décalée ou d'aperçu coincé hors d'un geste */
  setInterval(()=>{if(S&&Date.now()-S.t0<4000)return;if(Date.now()-LT<700)return;const a=document.getElementById('app'),g=document.getElementById('fsghost');if((a&&a.style.transform)||(g&&g.style.display==='block')){S=null;reset()}},500);
  document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',()=>{if(S&&S.lock){S.dx=0;S.j=-1;end()}else S=null},{passive:true});})();
-document.head.insertAdjacentHTML('beforeend',`<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/fraunces/v40/6NU78FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0KxC9TeP2Xz5c.woff2"><style>@font-face{font-family:Fraunces;font-style:normal;font-weight:500 800;font-display:optional;src:url(https://fonts.gstatic.com/s/fraunces/v40/6NU78FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0KxC9TeP2Xz5c.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}@font-face{font-family:Fraunces;font-style:normal;font-weight:500 800;font-display:optional;src:url(https://fonts.gstatic.com/s/fraunces/v40/6NU78FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0KxCFTeP2Xz5fU8w.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+1E00-1E9F}</style><style id="fsstyle">
+if(!FSOFF)document.head.insertAdjacentHTML('beforeend',`<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/fraunces/v40/6NU78FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0KxC9TeP2Xz5c.woff2"><style>@font-face{font-family:Fraunces;font-style:normal;font-weight:500 800;font-display:optional;src:url(https://fonts.gstatic.com/s/fraunces/v40/6NU78FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0KxC9TeP2Xz5c.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}@font-face{font-family:Fraunces;font-style:normal;font-weight:500 800;font-display:optional;src:url(https://fonts.gstatic.com/s/fraunces/v40/6NU78FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0KxCFTeP2Xz5fU8w.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+1E00-1E9F}</style><style id="fsstyle">
 #fcbar,#fcmini,#fcsheet,#fcca{display:none!important}body{padding-bottom:28px!important}
 #fshd{position:sticky;top:0;z-index:50;display:flex;justify-content:center;align-items:baseline;gap:4px;padding:calc(12px + env(safe-area-inset-top)) 0 10px;background:linear-gradient(var(--bg,#0d1620) 70%,transparent);white-space:nowrap;overflow:hidden}
 #fshd button{border:0;background:none;font-family:Fraunces,Georgia,serif;font-weight:700;font-size:15px;color:var(--ink,#13202c);opacity:.32;padding:6px 9px;cursor:pointer;position:relative}
