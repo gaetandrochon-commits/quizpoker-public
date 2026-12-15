@@ -1013,7 +1013,7 @@ function pcStart(){if(pcOn())return;PC={step:'quiz',t:Date.now(),q:{n:0,ok:0},pr
 function pcStep(s){if(!PC)return;PC.step=s;pcSave();
  if(s==='pre'){RGB=null;RGq=[];RGd=rgDeal();RGans=null;pcNav('[data-rgnav]')}
  else if(s==='table'){pcNav('[data-tab="table"]:not([data-rgnav])');let k=0;const go=()=>{if(!pcOn('table'))return;if(!TBR){if(k++<40)setTimeout(go,250);return}
-  if(!PC.tbPrev){PC.tbPrev={rues:TB.rues,rue:TB.rue,f:TB.f}};const dispo=tbRuesDispo();TB.rues=['Flop','Turn'].filter(x=>dispo.includes(x));if(!TB.rues.length)TB.rues=[dispo[0]];TB.rue=TB.rues[0];TB.f=[];try{const sp=pcTbSpot();if(sp){TB.rues=[sp.rue||'Flop'];TB.rue=TB.rues[0];TB.f=[sp.id]}}catch(e){console.warn(e)}TB.file=[];tbNew();tbSave();pcSave();if(view==='table')render()};setTimeout(go,30)}}
+  if(!PC.tbPrev){PC.tbPrev={rues:TB.rues,rue:TB.rue,f:TB.f}};const dispo=tbRuesDispo();TB.rues=['Flop','Turn'].filter(x=>dispo.includes(x));if(!TB.rues.length)TB.rues=[dispo[0]];TB.rue=TB.rues[0];TB.f=[];try{const fo=pcTbFocus();if(fo){TB.rues=[fo.rue];TB.rue=fo.rue;TB.f=fo.ids.slice()}}catch(e){console.warn(e)}TB.file=[];tbNew();tbSave();pcSave();if(view==='table')render()};setTimeout(go,30)}}
 function pcRestore(){if(PC&&PC.tbPrev){Object.assign(TB,PC.tbPrev);PC.tbPrev=null;try{tbNew();tbSave()}catch(e){}}}
 function pcEnd(){if(!PC)return;pcRestore();PC.step='fin';PCH.push({t:PC.t,fin:Date.now(),q:PC.q,pre:{n:PC.pre.n,ok:PC.pre.ok},tb:{n:PC.tb.n,ok:PC.tb.ok}});const r=PC;PC=null;pcSave();try{rgSyncLater()}catch(e){}pcFin(r)}
 function pcStop(){pcRestore();PC=null;pcSave();document.getElementById('pcbar')?.remove();try{rgR()}catch(e){}}
@@ -1069,7 +1069,7 @@ function pcBar(){const app=document.getElementById('app');if(!app)return;try{flR
   if(view==='today'&&(!sess||sess.over))[...app.children].forEach(c=>{if(c.id!=='pcgo'&&c.id!=='mvgo'&&c.id!=='mvnx2'&&c.style.display!=='none')c.style.display='none'});return}
  document.getElementById('pcgo')?.remove();
  const st=(k,lab,x,tot)=>`<span class="${PC.step===k?'on':x>=tot?'ok':''}">${lab} ${x}/${tot}</span>`;
- const h=`<b data-pc="resume" style="cursor:pointer">Travail ▸</b>${st('quiz','Quiz',PC.q.n,1)}${st('pre','Préflop',PC.pre.n,PC.pre.max)}${st('table','Post-flop',PC.tb.n,PC.tb.max)}<button data-pc="stop" aria-label="Arrêter">✕</button>`;
+ const h=`<b data-pc="resume" style="cursor:pointer">Travail ▸</b>${st('quiz','Quiz',PC.q.n,1)}${st('pre','Préflop',PC.pre.n,PC.pre.max)}${st('table',PC.tbFocus?'Focus '+PC.tbFocus.rue:'Post-flop',PC.tb.n,PC.tb.max)}<button data-pc="stop" aria-label="Arrêter">✕</button>`;
  if(!b){b=document.createElement('div');b.id='pcbar';app.prepend(b)}else if(app.firstChild!==b)app.prepend(b);if(b.innerHTML!==h)b.innerHTML=h;
  // onglet Série pendant un parcours : pas de série manuelle, seulement « Reprendre le parcours »
  if(view==='today'&&(!sess||sess.over)){if(!document.getElementById('pcres')){const g=document.createElement('div');g.id='pcres';g.className='card';
@@ -1992,6 +1992,14 @@ function rgDur(id,r,c){const g=RG[id];if(!g||!rgFront(g,r,c))return false;const 
 /* post-flop du parcours : un seul spot (le plus faible, pondéré) et sa rue */
 function pcTbSpot(){const sp=TBR.spots.filter(s=>['Flop','Turn'].includes(s.rue||'Flop')&&tbRuesDispo().includes(s.rue||'Flop'));if(!sp.length)return null;
  if(PC.tbSpot&&sp.some(s=>s.id===PC.tbSpot))return sp.find(s=>s.id===PC.tbSpot);const id=tbPickW(sp.map(s=>s.id));PC.tbSpot=id;return sp.find(s=>s.id===id)}
+/* post-flop du parcours (son ask 15/12) : FOCUS d'une rue (Flop ou Turn, en alternance d'un parcours à l'autre), 2 spots de cette rue mélangés :
+   un qu'il maîtrise mal + un qu'il maîtrise bien (jamais 2 très durs). Gardé dans PC.tbFocus pour la reprise. */
+function pcTbFocus(){if(PC.tbFocus)return PC.tbFocus;const dispo=tbRuesDispo(),R=['Flop','Turn','River'].filter(r=>dispo.includes(r)&&TBR.spots.some(s=>(s.rue||'Flop')===r));if(!R.length)return null;
+ let last='';try{last=localStorage.getItem('quizpoker.pcrue')||''}catch(e){}const rue=R[(R.indexOf(last)+1)%R.length];try{localStorage.setItem('quizpoker.pcrue',rue)}catch(e){}
+ const st=TB.st||{},fa=id=>{const x=st[id]||{ok:0,ko:0},n=x.ok+x.ko;return 1-(x.ok+1)/(n+2)}; // faiblesse 0..1 (inconnu = 0,5)
+ const sp=TBR.spots.filter(s=>(s.rue||'Flop')===rue).map(s=>s.id).sort((a,b)=>fa(b)-fa(a)+(Math.random()-.5)*.08);
+ const dur=sp[0],fac=sp.length>1?sp[sp.length-1]:null;PC.tbFocus={rue,ids:fac?[dur,fac]:[dur]};pcSave();return PC.tbFocus}
+{const w0=tbPickW;tbPickW=function(ids){try{if(pcOn('table')&&PC.tbFocus&&ids&&ids.length>1&&ids.every(i=>PC.tbFocus.ids.includes(i))){const h=PC.tbH=PC.tbH||[],n=i=>h.filter(x=>x===i).length,m=Math.min(...ids.map(n)),c=ids.filter(i=>n(i)===m),id=c[Math.floor(Math.random()*c.length)];h.push(id);return id}}catch(e){}return w0.apply(this,arguments)}} // parcours : les 2 spots à parts égales
 /* pause proposée en jeu libre */
 const FPK='quizpoker.fpause';let FP=(()=>{try{return JSON.parse(localStorage.getItem(FPK))||{}}catch(e){return{}}})();
 function fpRep(ok){try{if(PC&&PC.step&&PC.step!=='fin')return;const now=Date.now();if(!FP.t0||now-(FP.last||0)>10*60e3){FP={t0:now,last:now,s:0,prop:now+10*60e3}}
