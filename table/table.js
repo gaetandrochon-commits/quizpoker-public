@@ -999,7 +999,10 @@ addEventListener('pagehide',rgCurSave);addEventListener('resize',()=>{try{flRend
    → 6 décisions de table Flop + Turn (+1 par erreur, max 8). Lancé par le bouton de l'onglet Série
    ou par l'adresse #parcours (clic sur la notification). État : localStorage quizpoker.pc ; historique quizpoker.pch. */
 var PC=null;const PCK='quizpoker.pc',PCHK='quizpoker.pch';let PCH=[];try{PC=JSON.parse(localStorage.getItem(PCK));PCH=JSON.parse(localStorage.getItem(PCHK))||[]}catch(e){}
-if(PC&&(PC.step==='fin'||Date.now()-PC.t>3*3600e3))PC=null;
+/* son retour 15/12 11:28 (session en cours remise à 0) : avant, une session commencée il y a plus de 3 h était jetée au chargement. Maintenant elle reste toute la journée (jetée seulement si commencée un autre jour ET il y a plus de 8 h) */
+if(PC&&(PC.step==='fin'||(new Date(PC.t).toDateString()!==new Date().toDateString()&&Date.now()-PC.t>8*3600e3)))PC=null;
+/* 2 fenêtres de l'app ouvertes (ex. ouverte depuis une notification) : on garde la même session partout, une vieille fenêtre n'écrase plus la session en cours */
+addEventListener('storage',e=>{if(e.key!==PCK)return;try{PC=e.newValue?JSON.parse(e.newValue):null;pcBar()}catch(x){}});
 const pcOn=s=>PC&&PC.step===(s||PC.step)&&PC.step!=='fin';
 function pcSave(){try{PC?localStorage.setItem(PCK,JSON.stringify(PC)):localStorage.removeItem(PCK);localStorage.setItem(PCHK,JSON.stringify(PCH.slice(-500)))}catch(e){}}
 function pcNav(sel){setTimeout(()=>{const b=document.querySelector('nav '+sel);if(b)b.click();scrollTo(0,0)},0)}
@@ -1078,13 +1081,13 @@ function pcFin(r){const m=Math.max(1,Math.round((Date.now()-r.t)/60e3)),o=docume
  <p style="margin:0 0 10px"><b>${pcJour()}/${PCOBJ}</b> aujourd'hui${pcJour()>=PCOBJ?' ✓ objectif atteint':''} · compteur relancé : prochain à <b>${pcHm(Date.now()+3600e3)}</b></p>
  ${nt?'<p class="muted" style="margin:0 0 10px">Je te préviens quand le compteur est fini.</p>':typeof pushPossible==='function'&&pushPossible()?'<button class="rgbig" data-pc="push" style="margin-bottom:8px">🔔 Me prévenir à la fin du compteur</button>':''}<button class="rgbig" data-pc="close">OK</button></div>`;document.body.appendChild(o)}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-pc]');if(!b)return;const a=b.dataset.pc;
- if(a==='go'||a==='force')pcStart();else if(a==='resume')pcResume();else if(a==='stop')pcStop();else if(a==='close'){document.getElementById('pcfin')?.remove();try{render()}catch(e){}}
+ if(a==='go'||a==='force')pcStart();else if(a==='resume')pcResume();else if(a==='stop'){/* ✕ : 2e appui pour confirmer (un appui par erreur effaçait toute la session) */if(b.dataset.sure){pcStop()}else{b.dataset.sure=1;b.textContent='Arrêter ?';b.classList.add('pcsure');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='✕';b.classList.remove('pcsure')}},3000)}}else if(a==='close'){document.getElementById('pcfin')?.remove();try{render()}catch(e){}}
  else if(a==='push'&&typeof pushOn==='function'){b.textContent='…';pushOn().then(ok=>{b.textContent=ok?'🔔 Rappels activés (fin du compteur, puis chaque heure)':'Notifications refusées ou indisponibles sur ce navigateur'})}
  else if(a==='pushoff'){b.textContent='…';pushOff().then(()=>{b.textContent='🔕 Rappels coupés'})}});
 new MutationObserver(()=>{pcBar();pcStatsMount();try{typeof mvGoCard==='function'&&mvGoCard()}catch(e){}}).observe(document.getElementById('app'),{childList:true});
 {const st=document.createElement('style');st.textContent=`#pcbar{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;font-size:12px;padding:6px 10px;margin:0 0 8px;border-radius:10px;background:#0f2a43;color:#cfe3ee;overflow:hidden}
 #pcbar span{white-space:nowrap;opacity:.7}#pcbar span.on{opacity:1;color:#fff;font-weight:800}#pcbar span.ok{opacity:.9;color:#8fd6a8}#pcbar b{color:#fff;margin-right:2px}
-#pcbar button{margin-left:auto;background:none;border:0;color:#cfe3ee;font-size:15px;padding:0 2px;cursor:pointer}
+#pcbar button{margin-left:auto;background:none;border:0;color:#cfe3ee;font-size:15px;padding:0 2px;cursor:pointer}#pcbar button.pcsure{background:#c23f37;color:#fff;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:700}
 .pcgo{width:100%;border:0;border-radius:12px;background:#00819c;color:#fff;font-weight:800;font-size:17px;padding:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}.pcgo.wait{background:#c9d1da;color:#56657a;cursor:default}.pcgo.wait .pccd{font-variant-numeric:tabular-nums}.pcgo small{font-weight:500;font-size:12px;opacity:.85}.pcinfo{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin:0 0 10px;color:var(--muted)}.pcinfo b{color:var(--ink)}.pcinfo .ok b{color:#2f8f5b}.pclk{display:block;margin:8px auto 0;background:none;border:0;color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline}
 #pcstats .pcleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin:6px 0 4px;color:var(--muted)}#pcstats .pcleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.pctab{width:100%;font-size:12px;border-collapse:collapse;margin-top:6px}.pctab td,.pctab th{padding:3px 4px;text-align:left;border-bottom:1px solid var(--line)}
 #pcfin{position:fixed;inset:0;background:rgba(15,42,67,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:20px}#pcfin .card{max-width:360px;width:100%}`;document.head.appendChild(st)}
