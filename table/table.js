@@ -2232,9 +2232,9 @@ rgPatPage=function(k){if(!RG){try{if(!k)rgLoad()}catch(e){}if((k||0)<25){setTime
  const draw=()=>{const P=RGPOS[RGPN.p],bs=P?P[2]:[];if(P&&bs.length===1)RGPN.b=bs[0];if(P&&!bs.includes(RGPN.b))RGPN.b='';const b=RGPN.b;
   let h=`<div class="rgiph"><button data-pn="x" aria-label="Fermer">✕</button><b>📐 Mes patterns</b><span>${RGM.pat2.length}</span></div><div class="rgipb">`;
   h+=`<div class="pnlab">1. Ta position</div><div class="pnrow">${RGPOS.map(([n,f],i)=>`<button class="pnb${RGPN.p===i?' on':''}" data-pnp="${i}"><b>${n}</b><small>${f}</small></button>`).join('')}</div>`;
-  if(P&&bs.length>1)h+=`<div class="pnlab">2. La situation</div><div class="pnrow">${bs.map(x=>`<button class="pnb pns${b===x?' on':''}" data-pnb="${x}"><b>${RGSIT[x]}</b></button>`).join('')}</div>`;
+  if(P)h+=`<div class="pnlab">2. La situation</div><div class="pnrow">${bs.map(x=>`<button class="pnb pns${b===x?' on':''}" data-pnb="${x}"><b>${RGSIT[x]}</b></button>`).join('')}</div>`;
   if(b){const L=RGM.pat2.map((x,i)=>[x,i]).filter(([x])=>x.b===b).sort((u,v)=>Math.max(...(v[0].d||[99]))-Math.max(...(u[0].d||[99])));
-   h+=`<div class="pnlab">${bs.length>1?'3':'2'}. Les patterns · ${RGPOS[RGPN.p][0]} ${RGSIT[b]}</div>`;
+   h+=`<div class="pnlab">3. Les patterns · ${RGPOS[RGPN.p][0]} ${RGSIT[b]}</div>`;
    h+=L.length?L.map(([x,i])=>{const c=rgPatCheck(x);return`<div class="pnp${open===i?' open':''}" data-pni="${i}"><span class="pnd">${rgPatDep(x)}</span><span class="pnh">${rgPatEsc(x.h)}</span><span class="pna" style="background:${RGBC[x.a]||'#e9edf2'};color:${rgPatTxt(x.a)}">${rgPatLab(b,x.a)}</span>${c?`<span class="pnk ${c.ok?'ok':'ko'}">${c.ok?'✓':'✗'}</span>`:''}${open===i?`<div class="pnx">${c&&!c.ok?`<span class="pnerr">Ne colle pas : ${c.msg}</span>`:c?'<span class="pnokm">Vérifié sur tes tableaux.</span>':''}<button data-pnd="${i}">Supprimer</button></div>`:''}</div>`}).join(''):'<p class="muted">Aucun pattern pour ce spot.</p>';
    if(form){const acts=rgPatActs(b),ds=rgDepths(b),chk=form.h&&form.a?rgPatCheck({b,h:form.h,a:form.a,d:form.d}):null;
     h+=`<div class="pnf"><div class="pnlab" style="margin-top:0">Nouveau pattern</div><input class="pnin" placeholder="Mains : 99+, TT−, AK AQ, KQo…" value="${rgPatEsc(form.h||'')}">
