@@ -1899,7 +1899,7 @@ document.addEventListener('click',ev=>{const m=ev.target.closest('[data-rgduom]'
    Noms (son idée) : l'ancien jeu s'appelle « Ranges », celui-ci « Préflop » (harmonisé avec « Postflop »). ===== */
 let RGtpOn=false,RGtpNiv=0,RGtpLock=0;try{RGtpOn=localStorage.getItem('quizpoker.rgtp')==='1';RGtpNiv=+(localStorage.getItem('quizpoker.rgtpniv')||0)}catch(e){}
 function rgTpSet(v){RGtpOn=v;try{localStorage.setItem('quizpoker.rgtp',v?'1':'0')}catch(e){}}
-let RGsnd=null;function rgDing(){try{const C=RGsnd=RGsnd||new (window.AudioContext||window.webkitAudioContext)(),t=C.currentTime;[[880,0],[1318.5,.08]].forEach(([f,d])=>{const o=C.createOscillator(),g=C.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.18,t+d+.01);g.gain.exponentialRampToValueAtTime(.001,t+d+.35);o.connect(g).connect(C.destination);o.start(t+d);o.stop(t+d+.4)})}catch(e){}}
+let RGsnd=null;function rgDing(){/* son doux (son retour 11:57 : l'ancien bip pas agréable) : petite note « pluck » feutrée + quinte légère */try{const C=RGsnd=RGsnd||new (window.AudioContext||window.webkitAudioContext)(),t=C.currentTime,lp=C.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;lp.connect(C.destination);[[783.99,0,.09],[1174.66,.055,.06]].forEach(([f,d,v])=>{const o=C.createOscillator(),g=C.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(v,t+d+.006);g.gain.exponentialRampToValueAtTime(.0005,t+d+.22);o.connect(g).connect(lp);o.start(t+d);o.stop(t+d+.25)})}catch(e){}}
 const RGTP_SC={btn:{h:'BTN',f:[],l:[]},sbbb:{h:'SB',f:['BTN'],l:[]},sblimp:{h:'SB',f:[],l:['BTN']},bbbtn:{h:'BB',f:['SB'],l:['BTN']},bbsb:{h:'BB',f:['BTN'],l:['SB']},husb:{h:'SB',f:[],l:[],hu:1},hubb:{h:'BB',f:[],l:['SB'],hu:1}};
 function rgTpTable(d){const base=d.id.replace(/\d+$/,''),S=RGTP_SC[base],D=rgDepth(d.id),hd=rgHand(d.r,d.c),su=['s','h','d','c'],k=(d.r*7+d.c)%4;
  const c1=hd[0]+su[k],c2=hd[1]+(hd.length==2||hd[2]=='o'?su[(k+1+(d.r+d.c)%3)%4]:su[k]);
@@ -1910,7 +1910,7 @@ function rgTpTable(d){const base=d.id.replace(/\d+$/,''),S=RGTP_SC[base],D=rgDep
   return`<div class="tseat ${where}${fo?' out':''}${me?' me':''}">${cards}<div class="tpl"><span class="tav">${p}</span>${(p==='BTN'||(S.hu&&p==='SB'))?'<span class="tdl">D</span>':''}<span class="tinf"><b>${me?'Toi':'Vilain'}</b><small>${tbFmt(D-b)} BB</small></span></div><div class="tactrow">${tag}${!me&&b?`<div class="tbet"><span class="tchip"></span>${tbFmt(b)} BB</div>`:''}</div></div>`};
  let seats;if(S.hu){const o=P.find(p=>p!==S.h);seats=seat(o,'st')+seat(S.h,'sb0')}else{const i=TB_POS.indexOf(S.h);seats=seat(TB_POS[(i+1)%3],'sl')+seat(TB_POS[(i+2)%3],'sr')+seat(S.h,'sb0')}
  const myb=bet[S.h]?`<div class="tbet sb0"><span class="tchip"></span>${tbFmt(bet[S.h])} BB</div>`:'';
- return`<div class="ttab rgtpt"><div class="trail"><div class="tfelt"><div class="tpot">${S.hu?'Heads-up':'3-way'} · Pot <b>${tbFmt(pot)} BB</b><span class="teff">Eff. ${D} BB</span></div></div></div>${seats}${myb}<div class="rgtpok">✓</div></div>`}
+ return`<div class="ttab rgtpt"><div class="trail"><div class="tfelt"><div class="tpot">${S.hu?'Heads-up':'3-way'} · Pot <b>${tbFmt(pot)} BB</b><span class="teff">Eff. ${D} BB</span></div></div></div>${seats}${myb}</div>`}
 function rgTpHtml(orig){const d=RGd,base=d.id.replace(/\d+$/,''),g=RG[d.id],good=rgU(base,g[d.r][d.c]),used=new Set(g.join('').split('').map(L=>rgU(base,L)));
  const lab=u=>u=='fold'?RGFOLD[base]:(RGU.find(x=>x[0]==u)||[0,u])[1],L=RGtpNiv?RGU:RGU.filter(([u])=>used.has(u)),A=RGans;
  let h=`<div class="card rgcard rgtpc${RGSP[base][0]=='HU'?' hu':''}"><div class="rgtph"><span class="rgspot">${RGSP[base][1]}</span><button class="rgtpniv" data-rgtp="niv">${RGtpNiv?'Difficile':'Facile'}</button></div>${rgTpTable(d)}
@@ -1924,7 +1924,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rgtp]');
  RGev={t:Date.now(),id:d.id,hd:rgHand(d.r,d.c),a:id,g:gd,dt:RGt0?Date.now()-RGt0:null,tp:1};RGev.tainted=rgTainted(d);RGev.ligne=rgLineKey(d);
  if(id!==gd){RGans=id;rgRecord(0);rgLineErr(d);rgLog();rgR();return}
  RGev.self=2;const q=rgQ(1);RGev.q=q;rgRecord(q);rgLineOk(d,q);rgLog();try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}
- rgDing();RGtpLock=Date.now()+700;const t=document.querySelector('.rgtpt');if(t)t.classList.add('ok');b.classList.add('good');
+ rgDing();RGtpLock=Date.now()+700;const t=document.querySelector('.rgtpt');if(t){t.classList.add('okg');const w=document.createElement('div');w.className='twin';w.innerHTML=`<span class="twc">✓</span><b>${(id=='fold'?RGFOLD[base]:(RGU.find(x=>x[0]==id)||[0,id])[1])}</b>`;t.appendChild(w)}b.classList.add('good');
  setTimeout(()=>{RGd=rgDeal();RGans=null;rgR()},550)});
 // menu : Ranges (ancien Préflop) | Préflop (table) | Postflop | Descente
 {const r1=rTable;rTable=function(){let h=r1.apply(this,arguments);if(typeof h!=='string')return h;try{if(PC&&PC.step&&PC.step!=='fin')return h}catch(e){}
@@ -1938,7 +1938,7 @@ document.addEventListener('click',ev=>{const m=ev.target.closest('[data-rgtpm]')
 .rgtpniv{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:3px 12px;font:inherit;font-size:12px;font-weight:700}
 .rgtpt .tfelt{justify-content:center;padding-bottom:0}.rgtpt .tbet.sb0{left:22%;bottom:14%}
 .rgtpok{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.4);width:64px;height:64px;border-radius:50%;background:#2f8f5b;color:#fff;font-size:38px;font-weight:900;display:grid;place-items:center;opacity:0;pointer-events:none;z-index:9}
-.rgtpt.ok .rgtpok{animation:rgtpokk .55s cubic-bezier(.2,1.6,.4,1) forwards}@keyframes rgtpokk{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}40%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.rgtpt.okg .trail{box-shadow:0 0 0 3px var(--ok),0 0 18px rgba(46,139,87,.45)}@keyframes rgtpokk{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}40%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 #app .trues.tbpf .true{padding-left:10px;padding-right:10px}`;document.head.appendChild(st)}
 /* ===== MAINS À PROBLÈME (son ok 2026-12-15 11:55) : une main ratée sur PLUSIEURS tapis d'un même spot (dans n'importe quel jeu : Ranges, Préflop, Descente)
    = main à problème du spot. ~15 % des donnes normales de ce spot la reposent au tapis tiré (jamais 2 fois de suite la même, pas sur une main ratée qui revient). ===== */
