@@ -2867,21 +2867,31 @@ window.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closes
  if(t.dataset.fs)fsGo(t.dataset.fs);else if(t.dataset.fssel){FSsel=t.dataset.fssel;fsMount()}else fsGo('jeux')},true);
 {const g0=fcGo;fcGo=function(k){FSsub='jeux';try{localStorage.setItem('quizpoker.fs','jeux')}catch(e){}return g0.apply(this,arguments)}}
 {const n0=fcNav;fcNav=function(t){if(t==='today'&&typeof view!=='undefined'&&view==='table'){FSsub='jeux'}return n0.apply(this,arguments)}}
+let FSsnap={},FSgN=-1;
+function fsSnap(){const a=document.getElementById('app');if(!a)return;const v=typeof view!=='undefined'?view:'';if(!['today','stats','list'].includes(v)||fsQuiz())return;
+ const c=a.cloneNode(true);c.querySelectorAll('[id]').forEach(e=>{e.classList.add('gid-'+e.id);e.removeAttribute('id')});c.querySelectorAll('canvas,script').forEach(e=>e.remove());FSsnap[v]=c.innerHTML}
+function fsGhostCSS(){const ss=document.styleSheets;if(FSgN===ss.length)return;const out=[];
+ const conv=sel=>sel.split(',').map(x=>{if(x.includes('#fsghost')||!/#[A-Za-z]|body\.fs-/.test(x))return null;return x.replace(/#([A-Za-z][\w-]*)/g,'.gid-$1').replace(/body\.fs-(\w+)/g,'#fsghost.g-$1')}).filter(Boolean).join(',');
+ const walk=(R,w)=>{for(const r of R){if(r.selectorText){const q=conv(r.selectorText);if(q)out.push(w(q+'{'+r.style.cssText+'}'))}else if(r.media&&r.cssRules)walk(r.cssRules,x=>w('@media '+r.media.mediaText+'{'+x+'}'))}};
+ let el=document.getElementById('fsgcss');for(const sh of ss){if(el&&sh.ownerNode===el)continue;try{walk(sh.cssRules,x=>x)}catch(e){}}
+ if(!el){el=document.createElement('style');el.id='fsgcss';document.head.appendChild(el)}el.textContent=out.join('\n');FSgN=document.styleSheets.length}
+{const g0=fsGo;fsGo=function(){try{fsSnap()}catch(e){}return g0.apply(this,arguments)}}
 /* glisser qui suit le doigt (son ask 16/12 00:01) : la page voisine arrive avec le doigt, se cale ou revient au relâcher ; verrou horizontal/vertical */
 (function(){let S=null;const W=()=>innerWidth;
  const sx=el=>{for(let e=el;e&&e!==document.body;e=e.parentElement){if(e.scrollWidth>e.clientWidth+4){const o=getComputedStyle(e).overflowX;if(o==='auto'||o==='scroll')return true}}return false};
  const gh=()=>{let g=document.getElementById('fsghost');if(!g){g=document.createElement('div');g.id='fsghost';document.body.appendChild(g)}return g};
- const prev=s=>{try{const f={trav:fsTravHTML,jeux:fsJeuxHTML,cas:fsCasHTML,stats:fsStatHTML,list:fsCoursHTML}[s];return`<div class="fsscr fsg-${s}">${f()}</div>`}catch(e){return''}};
+ const prev=s=>{const k=['trav','jeux','cas'].includes(s)?'today':s;if(FSsnap[k])return`<main class="gid-app">${FSsnap[k]}</main>`;
+  try{const f={trav:fsTravHTML,jeux:fsJeuxHTML,cas:fsCasHTML,stats:fsStatHTML,list:fsCoursHTML}[s];const id={trav:'fstrav',jeux:'fsjeux',cas:'fscas',stats:'fsstat',list:'fscours'}[s];return`<main class="gid-app"><div class="fsscr gid-${id}">${f()}</div></main>`}catch(e){return''}};
  const reset=()=>{const a=document.getElementById('app');if(a){a.style.transition='';a.style.transform='';a.style.willChange=''}const g=document.getElementById('fsghost');if(g){g.style.display='none';g.style.transition='';g.innerHTML='';g.dataset.s=''}};
  document.addEventListener('touchstart',e=>{S=null;if(e.touches.length!==1)return;const v=typeof view!=='undefined'?view:'';if(!['today','stats','list'].includes(v)||fsQuiz())return;const B=document.body.classList;if(B.contains('mvon')||B.contains('pgon')||B.contains('fcopen'))return;
   const vw=document.getElementById('viewer');if(vw&&vw.innerHTML.trim())return;const t=e.target;if(t.closest&&t.closest('input,textarea,select,canvas,[contenteditable],.rggrid,.cbg,svg.chart,#pcstats svg,#mv,#mvpop,#fshd')||sx(t))return;
-  const x=e.touches[0].clientX;if(x<16||x>W()-16)return;S={x0:x,y0:e.touches[0].clientY,t0:Date.now(),lock:0,i:FS5.indexOf(fsCur()),dx:0,lx:x,lt:Date.now(),vx:0}},{passive:true});
+  const x=e.touches[0].clientX;if(x<16||x>W()-16)return;S={x0:x,y0:e.touches[0].clientY,t0:Date.now(),lock:0,i:FS5.indexOf(fsCur()),dx:0,lx:x,lt:Date.now(),vx:0};try{fsSnap();fsGhostCSS()}catch(er){}},{passive:true});
  document.addEventListener('touchmove',e=>{if(!S)return;const c=e.touches[0],dx=c.clientX-S.x0,dy=c.clientY-S.y0;
   if(!S.lock){if(Math.abs(dx)<9&&Math.abs(dy)<9)return;if(Math.abs(dx)>Math.abs(dy)*1.15){S.lock=1;const a=document.getElementById('app');a.style.transition='none';a.style.willChange='transform'}else{S=null;return}}
   if(e.cancelable)e.preventDefault();const now=Date.now();S.vx=(c.clientX-S.lx)/Math.max(1,now-S.lt);S.lx=c.clientX;S.lt=now;
   const j=S.i+(dx<0?1:-1),ok=j>=0&&j<FS5.length,d=ok?dx:dx*.25;S.dx=d;S.j=ok?j:-1;
   const a=document.getElementById('app');a.style.transform=`translateX(${d}px)`;const g=gh();
-  if(ok){const s=FS5[j];if(g.dataset.s!==s){g.innerHTML=prev(s);g.dataset.s=s}g.style.display='block';g.style.transition='none';g.style.transform=`translateX(${d<0?W()+d:d-W()}px)`}else g.style.display='none'},{passive:false});
+  if(ok){const s=FS5[j];if(g.dataset.s!==s){g.innerHTML=prev(s);g.dataset.s=s;g.className='g-'+s;const ap=document.getElementById('app');g.style.top=Math.max(0,ap.getBoundingClientRect().top+scrollY)+'px'}g.style.display='block';g.style.transition='none';g.style.transform=`translateX(${d<0?W()+d:d-W()}px)`}else g.style.display='none'},{passive:false});
  const end=()=>{if(!S)return;const s=S;S=null;if(!s.lock)return;const a=document.getElementById('app'),g=gh(),w=W();
   const go=s.j>=0&&(Math.abs(s.dx)>w*.3||(Math.abs(s.dx)>35&&Math.abs(s.vx)>.45&&Math.sign(s.vx)===Math.sign(s.dx)));const ease='transform .24s cubic-bezier(.2,.8,.2,1)';
   a.style.transition=ease;g.style.transition=ease;
@@ -2889,7 +2899,7 @@ window.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closes
   a.style.transform=`translateX(${s.dx<0?-w:w}px)`;g.style.transform='translateX(0)';const tgt=FS5[s.j];
   setTimeout(()=>{a.style.transition='none';a.style.transform=`translateX(${s.dx<0?-w:w}px)`;fsGo(tgt);let n=0;const wt=()=>{if((fsCur()===tgt&&n>2)||n>25){setTimeout(()=>{a.style.transform='';requestAnimationFrame(()=>reset())},40);return}n++;setTimeout(wt,40)};wt()},250)};
  document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',()=>{if(S&&S.lock){S.dx=0;S.j=-1;end()}else S=null},{passive:true});})();
-document.head.insertAdjacentHTML('beforeend',`<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet"><style id="fsstyle">
+document.head.insertAdjacentHTML('beforeend',`<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/fraunces/v40/6NU78FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0KxC9TeP2Xz5c.woff2"><style>@font-face{font-family:Fraunces;font-style:normal;font-weight:500 800;font-display:optional;src:url(https://fonts.gstatic.com/s/fraunces/v40/6NU78FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0KxC9TeP2Xz5c.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}@font-face{font-family:Fraunces;font-style:normal;font-weight:500 800;font-display:optional;src:url(https://fonts.gstatic.com/s/fraunces/v40/6NU78FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0KxCFTeP2Xz5fU8w.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+1E00-1E9F}</style><style id="fsstyle">
 #fcbar,#fcmini,#fcsheet,#fcca{display:none!important}body{padding-bottom:28px!important}
 #fshd{position:sticky;top:0;z-index:50;display:flex;justify-content:center;align-items:baseline;gap:4px;padding:calc(12px + env(safe-area-inset-top)) 0 10px;background:linear-gradient(var(--bg,#0d1620) 70%,transparent);white-space:nowrap;overflow:hidden}
 #fshd button{border:0;background:none;font-family:Fraunces,Georgia,serif;font-weight:700;font-size:15px;color:var(--ink,#13202c);opacity:.32;padding:6px 9px;cursor:pointer;position:relative}
@@ -2916,7 +2926,7 @@ body.fs-trav #pcgo .pcgo.wait{background:#1c2a36!important;box-shadow:none!impor
 .fssc{position:absolute;left:50%;top:0;width:min(300px,82vw);height:400px;margin-left:calc(min(300px,82vw) / -2);border-radius:28px;overflow:hidden;background:#131c25;color:#eef2f5;box-shadow:0 26px 46px rgba(0,0,0,.45),0 0 0 1px rgba(242,184,75,.35)}
 .fssc img{width:100%;height:60%;object-fit:cover;object-position:top;display:block}
 .fsbk0{transform:rotate(-5deg) translate(-20px,8px);opacity:.75}.fsbk1{transform:rotate(6deg) translate(24px,14px);opacity:.5}
-.fsfr{animation:fsin .35s cubic-bezier(.2,.8,.2,1)}@keyframes fsin{from{transform:translateY(14px) scale(.97);opacity:.4}}
+
 .fsb{padding:14px 20px}.fsb h4{font-family:Fraunces,Georgia,serif;font-size:30px;font-weight:700;margin:0}.fsb p{font-size:13px;opacity:.65;font-weight:600;margin:2px 0 12px}
 .fsplay{border:0;border-radius:999px;padding:10px 26px;font:inherit;font-weight:800;font-size:15px;background:linear-gradient(180deg,#f7cd6a,#e0a52a);color:#2a1a00;box-shadow:0 6px 18px rgba(242,184,75,.3);cursor:pointer}
 .fsrev{position:absolute;top:14px;left:14px;background:#c0392b;color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:5px 10px}
@@ -2978,9 +2988,7 @@ body.fs-cas #mvnx2{flex:none}
 #fshd button.on:after{bottom:auto!important;top:-11px}
 #fsdots{display:none!important}
 body.fson{padding-top:calc(10px + env(safe-area-inset-top))!important;padding-bottom:calc(var(--fshh,56px) + 14px)!important}
-#fsghost{top:calc(10px + env(safe-area-inset-top))!important;height:calc(100dvh - var(--fshh,56px) - 10px)!important}
-#fsghost{display:none;position:fixed;left:0;top:var(--fshh,60px);width:100vw;height:calc(100dvh - var(--fshh,60px));z-index:45;background:var(--bg,#0d1620);overflow:hidden;padding:0 12px;box-sizing:border-box;pointer-events:none;box-shadow:0 0 30px rgba(0,0,0,.35)}
-#fsghost .fsscr{padding-top:6px}#fsghost .fsbig{width:min(210px,25vh);height:min(210px,25vh)}#fsghost .fsstack{height:min(418px,calc(100vh - 330px))}#fsghost .fssc{height:calc(min(418px,calc(100vh - 330px)) - 18px)}
+:root{--fshh:51px}#fsghost{display:none;position:fixed;left:0;top:0;bottom:var(--fshh,56px);width:100vw;z-index:45;background:var(--bg,#0d1620);overflow:hidden;box-sizing:border-box;pointer-events:none;box-shadow:0 0 30px rgba(0,0,0,.35)}#fsghost *{animation:none!important;transition:none!important}
 
 </style>`);
 /* ===== COLORIAGE : ÉCRAN COMPACT + COULEURS PROPRES (son ask 15/12 23:56 : couleurs bizarres, grille trop grande) ===== */
