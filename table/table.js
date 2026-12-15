@@ -2084,6 +2084,27 @@ function rgLadder(base,r,c,D){const ds=rgDepths(base),act=x=>{const g=RG[base+x]
  if(!pick||pick.d.length<2)pick=R.filter(q=>q.d.length>=2).sort((p,q)=>q.d.length-p.d.length)[0];if(!pick)return'';
  const t=pick.d.length===ds.length?'sur tous les tableaux':`sur les tableaux de ${pick.d[0]} à ${pick.d[pick.d.length-1]} BB`;
  return`<div class="rgtapm"><div class="rgth">💡 À retenir</div><b>${lab(pick.u)}</b> ${t}</div>`}
+/* ===== MES IMAGES MENTALES (son ok 2026-12-15 14:01) : une phrase à lui par tableau (spot + tapis), écrite dans l'appli ;
+   affichée sous la grille de la correction (Ranges, Préflop, Descente). Rangée dans RGM.img (donc dans son journal synchronisé, privé). Pré-remplie avec ce qu'il a décrit pour HU BB vs SB limp. ===== */
+RGM.img=RGM.img||{};if(!RGM.imgInit){RGM.imgInit=1;const P={hubb20:"2 crocodiles (lignes vertes, shove) mangent 3 serpents (lignes violettes, iso tierstack). Crêpe au milieu : 9x suités en iso/fold. Les top mains en iso/call.",
+ hubb15:"Un gribouillis au milieu (plein d'actions mélangées). Sur les côtés, shove jusqu'à K6 et T5.",hubb10:"As, rois, dames : on shove tout. Au milieu, iso/call et iso/fold.",hubb8:"On shove tout ce qui est au-dessus de 96.",hubb6:"On shove tout ce qui est au-dessus de T5o."};
+ for(const k in P)if(!RGM.img[k])RGM.img[k]=P[k];try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}}
+function rgImgBox(id){if(!id)return'';const t=(RGM.img||{})[id],esc2=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ return`<div class="rgimg${t?'':' vide'}" data-rgimg="${id}"><div class="rgimgh"><span>🧠 Mon image · ${rgNomId(id)}</span><span>✎</span></div>${t?`<div class="rgimgt">${esc2(t).replace(/\n/g,'<br>')}</div>`:`<div class="rgimgt">Touche pour écrire ton image de ce tableau.</div>`}</div>`}
+function rgImgEdit(id){document.getElementById('rgimm')?.remove();const m=document.createElement('div');m.id='rgimm';
+ m.innerHTML=`<div class="flobc"><div class="flobt">🧠 Mon image · ${rgNomId(id)}</div><p>Une ou deux phrases, avec tes mots. Elle s'affichera sous la grille quand tu te trompes sur ce tableau.</p><textarea rows="5" maxlength="600"></textarea><div class="rgimb"><button data-rgimb="x">Annuler</button><button data-rgimb="ok">Enregistrer</button></div></div>`;
+ document.body.appendChild(m);const ta=m.querySelector('textarea');ta.value=(RGM.img||{})[id]||'';setTimeout(()=>{try{ta.focus()}catch(e){}},80);
+ m.addEventListener('click',e=>{const b=e.target.closest('[data-rgimb]');if(!b){if(!e.target.closest('.flobc'))m.remove();return}
+  if(b.dataset.rgimb==='ok'){const v=ta.value.trim();RGM.img=RGM.img||{};if(v)RGM.img[id]=v;else delete RGM.img[id];try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}try{rgSyncLater()}catch(e){}}m.remove();rgR()})}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rgimg]');if(!b)return;e.preventDefault();e.stopPropagation();rgImgEdit(b.dataset.rgimg)},true);
+{const r0=rRangesHand;rRangesHand=function(){const h=r0.apply(this,arguments);try{const d=RGd;if(!d||!RG||h.indexOf('class="rggrid"')<0)return h;
+ let id=d.id;if(d.duo&&d.duo.ch){const D=d.duo;if((D.ans||[]).length<D.ch.length)return h;id=D.ch[Math.min(D.v||0,D.ch.length-1)]}else if(!RGans)return h;
+ const i=h.indexOf('<div class="rgleg">');if(i<0)return h;const j=h.indexOf('</div>',i)+6;return h.slice(0,j)+rgImgBox(id)+h.slice(j)}catch(e){console.warn(e)}return h}}
+(function(){const s=document.createElement('style');s.textContent=`#app .rgimg{margin:10px 0 2px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,#8a5bff 12%,var(--card,#fff));border:1px solid color-mix(in srgb,#8a5bff 35%,transparent);cursor:pointer;text-align:left}
+#app .rgimgh{display:flex;justify-content:space-between;font-size:11px;font-weight:700;opacity:.8;margin-bottom:3px}#app .rgimgt{font-size:13px;line-height:1.35}#app .rgimg.vide .rgimgt{opacity:.6;font-style:italic}
+#rgimm{position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,18,30,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#rgimm textarea{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:10px;border-radius:12px;border:1px solid var(--line,#ccd);background:transparent;color:inherit;resize:vertical}
+#rgimm .rgimb{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}#rgimm .rgimb button{border:0;border-radius:12px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer;background:transparent;color:inherit;opacity:.7}#rgimm .rgimb [data-rgimb=ok]{background:#8a5bff;color:#fff;opacity:1}`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
