@@ -1112,10 +1112,14 @@ try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',
    une pour le Préflop, une pour la Table, affichées sur leur onglet. Pas comptées pendant le parcours.
    Préflop : victoire = bonne action et pas « Raté » (erreur ou « Raté » = remise à 0). localStorage quizpoker.flammes */
 const FLK='quizpoker.flammes';let FL={pre:{c:0,best:0},tb:{c:0,best:0}};try{FL=Object.assign(FL,JSON.parse(localStorage.getItem(FLK))||{})}catch(e){}
+/* une flamme + un record PAR JEU (son ask 15/12 13:23) : rg = Ranges (ancienne flamme préflop), tp = Préflop à la table, duo = Descente, tb = Postflop. Jamais pendant le parcours. */
+if(!FL.rg){FL.rg=FL.pre||{c:0,best:0}}FL.tp=FL.tp||{c:0,best:0};FL.duo=FL.duo||{c:0,best:0};
+const FLN={rg:'Ranges',tp:'Préflop',duo:'Descente',tb:'Postflop'};
+function flGame(){if(RGmode!=='ranges')return'tb';try{if(RGduoOn)return'duo';if(RGtpOn)return'tp'}catch(e){}return'rg'}
 function flAdd(k,win){const f=FL[k];const up=win;f.c=win?f.c+1:0;if(f.c>f.best)f.best=f.c;try{localStorage.setItem(FLK,JSON.stringify(FL))}catch(e){}flRender(k,up)}
 function flRender(k0,pop){document.querySelectorAll('nav .fl,.rgcard>.fl,.ttab>.fl').forEach(e=>e.remove());
  // une seule flamme, au même endroit dans les 2 jeux : à droite de la 1re ligne (réglages préflop / rues de la table)
- const k=RGmode==='ranges'?'pre':'tb',row=document.querySelector('#app .trues'),c=FL[k].c;
+ const k=flGame(),row=document.querySelector('#app .trues'),c=FL[k].c;
  const bst=FL[k].best||0,show=view==='table'&&row&&(c>0||bst>0)&&!(PC&&PC.step&&PC.step!=='fin');document.body.classList.toggle('flon',!!show);
  let e=document.getElementById('flfix');if(!show){if(e)e.remove();return}
  if(!e){e=document.createElement('div');e.id='flfix';e.className='fl';e.innerHTML=`<svg viewBox="0 0 32 40" aria-hidden="true"><defs>
@@ -1126,19 +1130,19 @@ function flRender(k0,pop){document.querySelectorAll('nav .fl,.rgcard>.fl,.ttab>.
   <text x="16" y="34" text-anchor="middle"></text></svg>`;document.body.appendChild(e)}
  // record (son idée 2026-12-13 : défi = battre son record), sous la flamme ; flamme éteinte si série à 0
  let rc=e.querySelector('.flrec');if(!rc){rc=document.createElement('b');rc.className='flrec';e.appendChild(rc)}
- rc.textContent=c>0&&c>=bst?'Record !':'Rec. '+bst;rc.classList.toggle('nv',c>0&&c>=bst);e.classList.toggle('off0',c===0);
+ rc.innerHTML=(c>0&&c>=bst?'Record !':'Rec. '+bst)+`<i>${FLN[k]}</i>`;rc.classList.toggle('nv',c>0&&c>=bst);e.classList.toggle('off0',c===0);
  const t=e.querySelector('text');t.textContent=c;t.setAttribute('font-size',c>99?8.5:c>9?10.5:12);
  const r=row.getBoundingClientRect();e.style.top=(r.top+scrollY+2)+'px';
  e.classList.toggle('hot',c>=5);e.title='Série en cours : '+c+' · record '+FL[k].best;
  if(pop&&k===k0){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}}
-{const r0=rgRecord;rgRecord=function(q){const x=r0.apply(this,arguments);if(!(PC&&PC.step&&PC.step!=='fin')){const e=RGev;flAdd('pre',!!(e&&e.a===e.g&&e.self!==0&&q>0))}return x}} // victoire = bonne action ET pas « Raté » (son règle 2026-12-13)
+{const r0=rgRecord;rgRecord=function(q){const x=r0.apply(this,arguments);if(!(PC&&PC.step&&PC.step!=='fin')){const e=RGev;flAdd(flGame(),!!(e&&e.a===e.g&&e.self!==0&&q>0))}return x}} // victoire = bonne action ET pas « Raté » (son règle 2026-12-13)
 // Table : une MAIN entière = 1 victoire (son choix 2026-12-13), quel que soit le nombre de rues jouées ; une erreur sur n'importe quelle rue = remise à 0
 FL.h=FL.h||{n:0,fail:0};
 {const j0=tbJour;tbJour=function(rue,ok){const x=j0.apply(this,arguments);if(!(PC&&PC.step&&PC.step!=='fin')){if(ok)FL.h.n++;else{FL.h.fail=1;flAdd('tb',false)}try{localStorage.setItem(FLK,JSON.stringify(FL))}catch(e){}}return x}}
 {const n0=tbNew;tbNew=function(){if(FL.h.n&&!FL.h.fail&&!(PC&&PC.step&&PC.step!=='fin'))flAdd('tb',true);FL.h={n:0,fail:0};try{localStorage.setItem(FLK,JSON.stringify(FL))}catch(e){}return n0.apply(this,arguments)}}
 {const st=document.createElement('style');st.textContent=`.fl{position:absolute;right:14px;z-index:5;width:26px;height:32px;pointer-events:none}
 .fl .flrec{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:0;line-height:1;font-size:9px;font-weight:700;white-space:nowrap;color:var(--muted);letter-spacing:-.02em}
-.fl .flrec.nv{color:#ff8a00}.fl.off0 svg{opacity:.4;filter:grayscale(1);animation:none}.fl.off0 svg *{animation:none}
+.fl .flrec.nv{color:#ff8a00}.fl .flrec i{display:block;font-style:normal;font-weight:600;font-size:8px;opacity:.8;margin-top:1px;text-align:center}.fl.off0 svg{opacity:.4;filter:grayscale(1);animation:none}.fl.off0 svg *{animation:none}
 .fl svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 2px 4px rgba(255,90,0,.35))}
 .fl .flo{transform-box:fill-box;transform-origin:50% 100%;animation:flo 1.15s ease-in-out infinite}
 .fl .fli{transform-box:fill-box;transform-origin:50% 100%;animation:fli .8s ease-in-out infinite alternate}
