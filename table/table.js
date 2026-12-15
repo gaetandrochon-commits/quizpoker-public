@@ -1120,7 +1120,7 @@ function flAdd(k,win){const f=FL[k];const up=win;f.c=win?f.c+1:0;if(f.c>f.best)f
 function flRender(k0,pop){document.querySelectorAll('nav .fl,.rgcard>.fl,.ttab>.fl').forEach(e=>e.remove());
  // une seule flamme, au même endroit dans les 2 jeux : à droite de la 1re ligne (réglages préflop / rues de la table)
  const k=flGame(),row=document.querySelector('#app .trues'),c=FL[k].c;
- const bst=FL[k].best||0,show=view==='table'&&row&&(c>0||bst>0)&&!(PC&&PC.step&&PC.step!=='fin');document.body.classList.toggle('flon',!!show);
+ const bst=FL[k].best||0,show=view==='table'&&row&&!(PC&&PC.step&&PC.step!=='fin');document.body.classList.toggle('flon',!!show);
  let e=document.getElementById('flfix');if(!show){if(e)e.remove();return}
  if(!e){e=document.createElement('div');e.id='flfix';e.className='fl';e.innerHTML=`<svg viewBox="0 0 32 40" aria-hidden="true"><defs>
   <linearGradient id="flo" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3d00"/><stop offset=".55" stop-color="#ff8a00"/><stop offset="1" stop-color="#ffc400"/></linearGradient>
@@ -2023,6 +2023,44 @@ function rgTapMsg(d,ans){const base=d.id.replace(/\d+$/,''),ds=rgDepths(base),cu
 {const r0=rRangesHand;rRangesHand=function(){const h=r0.apply(this,arguments);try{const d=RGd;if(!d||d.duo||!RGans||!RG||!RG[d.id])return h;const base=d.id.replace(/\d+$/,''),good=rgU(base,RG[d.id][d.r][d.c]);if(RGans===good)return h;
  const m=rgTapMsg(d,RGans);if(!m)return h;const i=h.indexOf('<div class="rgres ko">');if(i<0)return h;const re=/<div\b|<\/div>/g;re.lastIndex=i;let n=0,x,j=-1;while(x=re.exec(h)){if(x[0]==='</div>'){if(--n===0){j=x.index;break}}else n++}if(j<0)return h;return h.slice(0,j)+m+h.slice(j)}catch(e){console.warn(e)}return h}}
 (function(){const s=document.createElement('style');s.textContent=`.rgtapm{margin:9px 0 2px;padding:7px 10px 6px;border-radius:12px;background:color-mix(in srgb,var(--gold,#f2b84b) 16%,var(--card,#fff));border:1px dashed color-mix(in srgb,var(--gold,#f2b84b) 70%,transparent);font-size:13px;line-height:1.3;text-align:left;color:var(--ink,#13202c)}.rgtapm .rgth{font-size:11px;font-weight:700;letter-spacing:.02em;opacity:.75;margin-bottom:4px}.rgtapm .rgtl{display:flex;justify-content:space-between;gap:10px;padding:3px 6px;border-radius:7px}.rgtapm .rgtl span{font-variant-numeric:tabular-nums;opacity:.85}.rgtapm .rgtl.ici{background:color-mix(in srgb,var(--ok,#2a9d6a) 18%,transparent)}`;document.head.appendChild(s)})();
+/* ===== OBJECTIF DE SÉRIE (son idée 2026-12-15 13:25) : toucher la flamme (jeu libre) → fenêtre pour fixer un objectif de victoires d'affilée (2, 10, 50…),
+   un par jeu, gardé sans limite de temps (la série en cours aussi). Objectif atteint → fête plein écran (tag façon graffiti + confettis), il peut s'arrêter là. ===== */
+function flObjOpen(){const k=flGame(),f=FL[k];document.getElementById('flobm')?.remove();const m=document.createElement('div');m.id='flobm';
+ m.innerHTML=`<div class="flobc" role="dialog" aria-label="Objectif de série"><div class="flobt">Objectif de série · ${FLN[k]}</div>
+  <p>Combien de bonnes réponses d'affilée vises-tu ? Quand tu y arrives, c'est la fête… et tu peux t'arrêter.</p>
+  <div class="flobi"><input type="number" inputmode="numeric" min="1" max="999" value="${f.obj||''}" placeholder="ex. 10"><button data-flob="ok">Valider</button></div>
+  <div class="flobq">${[3,5,10,20,50].map(n=>`<button data-flob="n" data-n="${n}">${n}</button>`).join('')}</div>
+  <div class="flobs">Série en cours : <b>${f.c}</b> · Record : <b>${f.best||0}</b>${f.obj?` · <button data-flob="del">Retirer l'objectif</button>`:''}</div></div>`;
+ document.body.appendChild(m);const inp=m.querySelector('input');setTimeout(()=>{try{inp.focus()}catch(e){}},80);
+ const set=n=>{n=Math.round(+n);if(n>=1&&n<=999){f.obj=n;try{localStorage.setItem(FLK,JSON.stringify(FL))}catch(e){}}m.remove();flRender()};
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter')set(inp.value)});
+ m.addEventListener('click',e=>{const b=e.target.closest('[data-flob]');if(!b){if(!e.target.closest('.flobc'))m.remove();return}
+  if(b.dataset.flob==='ok')set(inp.value);else if(b.dataset.flob==='n')set(b.dataset.n);else if(b.dataset.flob==='del'){delete f.obj;try{localStorage.setItem(FLK,JSON.stringify(FL))}catch(e){}m.remove();flRender()}})}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#flfix')){e.preventDefault();flObjOpen()}});
+function flObjFete(k,n){document.getElementById('flobf')?.remove();const o=document.createElement('div');o.id='flobf';
+ o.innerHTML=`<div class="flobfc"><div class="flobg">${n}<small>d'affilée !</small></div><div class="flobft">Objectif atteint</div><div class="flobfs">${n} bonnes réponses de suite en ${FLN[k]}. Belle séance : tu peux t'arrêter là.</div>
+  <div class="flobfb"><button data-flof="stop">J'arrête là</button><button data-flof="go">Continuer</button></div></div>`;
+ const f=document.createElement('div');f.className='pcconf';const K=['#f2b84b','#00a2c0','#e0577f','#6ac46a','#ffffff','#f47230','#b46cff'];
+ for(let i=0;i<110;i++){const s=document.createElement('i');s.style.left=Math.random()*100+'%';s.style.background=K[i%K.length];s.style.animationDelay=(Math.random()*1.4)+'s';s.style.animationDuration=(2.2+Math.random()*1.8)+'s';s.style.setProperty('--dx',(Math.random()*180-90)+'px');s.style.setProperty('--r',(Math.random()*900-450)+'deg');if(i%3==0)s.style.borderRadius='50%';f.appendChild(s)}
+ o.appendChild(f);document.body.appendChild(o);try{navigator.vibrate&&navigator.vibrate([80,60,80,60,220])}catch(e){}
+ o.addEventListener('click',e=>{const b=e.target.closest('[data-flof]');if(!b&&e.target.closest('.flobfc'))return;o.remove();if(b&&b.dataset.flof==='stop')pcNav('[data-tab="today"]')})}
+{const a0=flAdd;flAdd=function(k,win){const x=a0.apply(this,arguments);try{const f=FL[k];if(win&&f&&f.obj&&f.c===f.obj)setTimeout(()=>flObjFete(k,f.obj),250)}catch(e){console.warn(e)}return x}}
+{const r0=flRender;flRender=function(){const x=r0.apply(this,arguments);try{const e=document.getElementById('flfix'),k=flGame(),f=FL[k];if(e&&f&&f.obj){const rc=e.querySelector('.flrec');if(rc){rc.innerHTML=`${f.c>=f.obj?'✓ ':''}Obj. ${f.obj}<i>${FLN[k]}</i>`;rc.classList.toggle('nv',f.c>=f.obj)}}}catch(e){}return x}}
+(function(){const s=document.createElement('style');s.textContent=`#flfix{pointer-events:auto;cursor:pointer}#flfix::before{content:'';position:absolute;inset:-8px -10px -22px}
+#flobm,#flobf{position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,18,30,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:flobin .18s ease-out}
+.flobc{width:min(360px,100%);background:var(--card,#fff);color:var(--ink,#13202c);border-radius:18px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.flobt{font-weight:800;font-size:16px}.flobc p{margin:6px 0 12px;font-size:13px;opacity:.75;line-height:1.35}
+.flobi{display:flex;gap:8px}.flobi input{flex:1;min-width:0;font:inherit;font-size:18px;font-weight:700;padding:9px 12px;border-radius:12px;border:1px solid var(--line,#ccd);background:transparent;color:inherit}
+.flobi button,.flobfb button{border:0;border-radius:12px;padding:0 16px;font:inherit;font-weight:700;background:linear-gradient(180deg,#ff9a1f,#ff5a00);color:#fff;cursor:pointer}
+.flobq{display:flex;gap:6px;margin:10px 0 8px;flex-wrap:wrap}.flobq button{flex:1;border:1px solid var(--line,#ccd);background:transparent;color:inherit;border-radius:99px;padding:6px 0;font:inherit;font-weight:700;cursor:pointer}
+.flobs{font-size:12px;opacity:.8}.flobs button{border:0;background:none;color:var(--ko,#d14);font:inherit;text-decoration:underline;padding:0;cursor:pointer}
+.flobfc{position:relative;z-index:2;width:min(360px,100%);text-align:center;color:#fff;padding:10px}
+.flobg{font-family:Impact,'Arial Black',system-ui,sans-serif;font-size:min(34vw,150px);line-height:.9;font-weight:900;letter-spacing:-.03em;transform:rotate(-8deg);background:linear-gradient(120deg,#ffe14d,#ff7a00 40%,#ff2d87 70%,#8a5bff);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px rgba(255,255,255,.85);filter:drop-shadow(0 6px 0 rgba(0,0,0,.35)) drop-shadow(0 0 24px rgba(255,120,0,.6));animation:flobtag .6s cubic-bezier(.2,1.6,.4,1) both}
+.flobg small{display:block;font-size:.2em;letter-spacing:.02em;-webkit-text-stroke:1px rgba(255,255,255,.8);margin-top:6px}
+.flobft{margin-top:22px;font-size:24px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;animation:flobup .4s .35s ease-out both}
+.flobfs{margin:6px auto 16px;font-size:14px;opacity:.9;max-width:290px;animation:flobup .4s .5s ease-out both}
+.flobfb{display:flex;gap:10px;justify-content:center;animation:flobup .4s .65s ease-out both}.flobfb button{padding:11px 18px}.flobfb button+button{background:rgba(255,255,255,.18)}
+@keyframes flobin{from{opacity:0}to{opacity:1}}@keyframes flobtag{0%{opacity:0;transform:rotate(-8deg) scale(2.4)}100%{opacity:1;transform:rotate(-8deg) scale(1)}}@keyframes flobup{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
