@@ -1013,7 +1013,7 @@ function pcStart(){if(pcOn())return;PC={step:'quiz',t:Date.now(),q:{n:0,ok:0},pr
 function pcStep(s){if(!PC)return;PC.step=s;pcSave();
  if(s==='pre'){RGB=null;RGq=[];RGd=rgDeal();RGans=null;pcNav('[data-rgnav]')}
  else if(s==='table'){pcNav('[data-tab="table"]:not([data-rgnav])');let k=0;const go=()=>{if(!pcOn('table'))return;if(!TBR){if(k++<40)setTimeout(go,250);return}
-  if(!PC.tbPrev){PC.tbPrev={rues:TB.rues,rue:TB.rue,f:TB.f}};const dispo=tbRuesDispo();TB.rues=['Flop','Turn'].filter(x=>dispo.includes(x));if(!TB.rues.length)TB.rues=[dispo[0]];TB.rue=TB.rues[0];TB.f=[];TB.file=[];tbNew();tbSave();pcSave();if(view==='table')render()};setTimeout(go,30)}}
+  if(!PC.tbPrev){PC.tbPrev={rues:TB.rues,rue:TB.rue,f:TB.f}};const dispo=tbRuesDispo();TB.rues=['Flop','Turn'].filter(x=>dispo.includes(x));if(!TB.rues.length)TB.rues=[dispo[0]];TB.rue=TB.rues[0];TB.f=[];try{const sp=pcTbSpot();if(sp){TB.rues=[sp.rue||'Flop'];TB.rue=TB.rues[0];TB.f=[sp.id]}}catch(e){console.warn(e)}TB.file=[];tbNew();tbSave();pcSave();if(view==='table')render()};setTimeout(go,30)}}
 function pcRestore(){if(PC&&PC.tbPrev){Object.assign(TB,PC.tbPrev);PC.tbPrev=null;try{tbNew();tbSave()}catch(e){}}}
 function pcEnd(){if(!PC)return;pcRestore();PC.step='fin';PCH.push({t:PC.t,fin:Date.now(),q:PC.q,pre:{n:PC.pre.n,ok:PC.pre.ok},tb:{n:PC.tb.n,ok:PC.tb.ok}});const r=PC;PC=null;pcSave();try{rgSyncLater()}catch(e){}pcFin(r)}
 function pcStop(){pcRestore();PC=null;pcSave();document.getElementById('pcbar')?.remove();try{rgR()}catch(e){}}
@@ -1963,6 +1963,38 @@ header nav button .nvi svg{width:19px!important;height:19px!important;fill:none;
 header nav button .nvi .nvf{fill:currentColor;stroke:none}header nav button .nvi .nvb{fill:var(--felt,#0f2a43)}
 header nav button.on{opacity:1!important;font-weight:700}header nav button.on .nvi{background:color-mix(in srgb,var(--gold,#1aa0bf) 22%,transparent)}header nav button.on .nvi svg{stroke:var(--gold,#f2b84b)}header nav button.on .nvi .nvf{fill:var(--gold,#f2b84b)}
 @media (min-width:600px){header nav button .nvi{width:30px;height:26px}}`;document.head.appendChild(st)})();
+/* ===== ANTI-FATIGUE (son ask 2026-12-15 12:35 : saturé après 5-10 min, mélanger les spots + mains dures épuise) =====
+   1) Parcours : UN seul spot préflop (le plus faible, choisi au 1er bloc) et UN seul spot post-flop pour toute l'étape.
+   2) ~80 % de mains faciles / 20 % dures : un tirage « frais » sur une main frontière non maîtrisée est remplacé 4 fois sur 5 par une main facile du même spot
+      (les mains ratées qui reviennent, les révisions dues, les lignes à revérifier, les mains à problème et les ranges ciblées ne sont jamais remplacées).
+   3) Jeu libre : après ~10 min de jeu, sur une série de 3 bonnes réponses, une carte propose une pause (1 fois par séance ; « Continuer » = re-proposé 10 min plus tard). */
+{const p0=rgPool;rgPool=function(){const p=p0.apply(this,arguments);try{if(pcOn('pre')){if(PC.faible&&p.includes(PC.faible))return[PC.faible];if(p.length===1&&!PC.faible){PC.faible=p[0];pcSave()}}}catch(e){}return p}}
+let RGfac={n:0,f:0};
+function rgDur(id,r,c){const g=RG[id];if(!g||!rgFront(g,r,c))return false;const it=RGM.it[id+'|'+r+','+c];return!(it&&it.b>=3)}
+{const d0=rgDeal;rgDeal=function(){const q0=RGq.slice(),now=Date.now(),ln=JSON.stringify(RGM.ln||{});RGprobLast='';const x=d0.apply(this,arguments);
+ try{if(!x||x.duo||!RG||!RG[x.id])return x;const k=x.id+'|'+x.r+','+x.c,it=RGM.it[k];
+  const garde=RGprobLast||q0.some(q=>q.id===x.id&&q.r===x.r&&q.c===x.c)||(it&&it.d<=now)||JSON.stringify(RGM.ln||{})!==ln||(RGM.cib&&RGM.cib[x.id]);
+  if(garde||!rgDur(x.id,x.r,x.c)||Math.random()>=.8){RGfac.n++;if(!rgDur(x.id,x.r,x.c))RGfac.f++;return x}
+  const g=RG[x.id],c=[];let t=0;for(let r=0;r<13;r++)for(let k2=0;k2<13;k2++){if(rgDur(x.id,r,k2)||(RGd&&RGd.id===x.id&&RGd.r===r&&RGd.c===k2))continue;
+   const i2=RGM.it[x.id+'|'+r+','+k2];let w=rgFront(g,r,k2)?1.5:g[r][k2]==='W'?.3:1;if(i2&&i2.d>now)w*=.4;c.push([r,k2,w]);t+=w}
+  let z=Math.random()*t;for(const[r,k2,w]of c){z-=w;if(z<=0){RGfac.n++;RGfac.f++;return{id:x.id,r,c:k2}}}}catch(e){console.warn(e)}return x}}
+/* post-flop du parcours : un seul spot (le plus faible, pondéré) et sa rue */
+function pcTbSpot(){const sp=TBR.spots.filter(s=>['Flop','Turn'].includes(s.rue||'Flop')&&tbRuesDispo().includes(s.rue||'Flop'));if(!sp.length)return null;
+ if(PC.tbSpot&&sp.some(s=>s.id===PC.tbSpot))return sp.find(s=>s.id===PC.tbSpot);const id=tbPickW(sp.map(s=>s.id));PC.tbSpot=id;return sp.find(s=>s.id===id)}
+/* pause proposée en jeu libre */
+const FPK='quizpoker.fpause';let FP=(()=>{try{return JSON.parse(localStorage.getItem(FPK))||{}}catch(e){return{}}})();
+function fpRep(ok){try{if(PC&&PC.step&&PC.step!=='fin')return;const now=Date.now();if(!FP.t0||now-(FP.last||0)>10*60e3){FP={t0:now,last:now,s:0,prop:now+10*60e3}}
+ FP.last=now;FP.s=ok?(FP.s||0)+1:0;localStorage.setItem(FPK,JSON.stringify(FP));if(ok&&FP.s>=3&&now>=FP.prop)fpShow()}catch(e){}}
+function fpShow(){if(document.getElementById('fpause'))return;FP.prop=Date.now()+10*60e3;localStorage.setItem(FPK,JSON.stringify(FP));const m=Math.max(1,Math.round((Date.now()-FP.t0)/60e3));
+ const d=document.createElement('div');d.id='fpause';d.innerHTML=`<div class="fpt"><b>${m} min, et tu finis sur une série de ${FP.s} ✓</b><span>Bon moment pour une pause : ton cerveau range ce que tu viens d'apprendre pendant que tu souffles.</span></div><div class="fpb"><button data-fp="p">Pause</button><button data-fp="c">Continuer</button></div>`;
+ document.body.appendChild(d);d.addEventListener('click',e=>{const b=e.target.closest('[data-fp]');if(!b)return;e.stopPropagation();d.remove();if(b.dataset.fp==='p'){FP.t0=0;localStorage.setItem(FPK,JSON.stringify(FP));pcNav('[data-tab="today"]')}})}
+{const r0=rgRecord;rgRecord=function(q){const x=r0.apply(this,arguments);try{const e=RGev;fpRep(!!(e&&e.a===e.g&&q>0))}catch(e){}return x}}
+{const j0=tbJour;tbJour=function(rue,ok){const x=j0.apply(this,arguments);fpRep(!!ok);return x}}
+(function(){const s=document.createElement('style');s.textContent=`#fpause{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:min(440px,calc(100% - 24px));display:flex;gap:10px;align-items:center;padding:11px 12px;border-radius:16px;background:var(--card,#fff);color:var(--ink,#0f2a43);box-shadow:0 8px 28px rgba(0,0,0,.28);border:1px solid color-mix(in srgb,var(--ok,#2a9d6a) 45%,transparent);animation:fpin .25s ease-out}
+#fpause .fpt{flex:1;display:flex;flex-direction:column;gap:3px;font-size:12.5px;line-height:1.3}#fpause .fpt span{opacity:.75;font-size:11.5px}
+#fpause .fpb{display:flex;flex-direction:column;gap:6px}#fpause button{border:0;border-radius:99px;padding:7px 14px;font:600 12.5px inherit;font-family:inherit;cursor:pointer}
+#fpause [data-fp=p]{background:var(--ok,#2a9d6a);color:#fff}#fpause [data-fp=c]{background:transparent;color:inherit;opacity:.7}
+@keyframes fpin{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
