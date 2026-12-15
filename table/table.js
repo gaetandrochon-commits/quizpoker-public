@@ -1864,13 +1864,13 @@ function rgDuoHtml(){const d=RGd,D=rgDuoFix(d.duo,d),ch=D.ch,base=d.id.replace(/
   tr+=`<div class="rgduoh">${rgDepth(ch[k-1])} → ${rgDepth(ch[k])} BB</div>${runs.length?`<ul>${runs.join('')}</ul>`:`<p class="muted" style="margin:0 0 6px;font-size:13px">Rien ne change sur cette ligne.</p>`}`}
  const v=Math.min(D.v||0,ch.length-1),G=RG[ch[v]],P=v?RG[ch[v-1]]:null;let nch=0,cells='';
  for(let r=0;r<13;r++)for(let x=0;x<13;x++){const l=G[r][x],fo=l=='W',chg=P&&P[r][x]!==l,me=r==d.r&&x==d.c;if(chg)nch++;
-  cells+=`<div class="rgx on${fo?' f':''}${chg?' chg':''}${me?' me':''}"${fo?'':` style="background:${RGCOL[l]};color:${'NBZP'.includes(l)?'#fff':'#13202c'}"`}>${rgHand(r,x)}</div>`}
+  cells+=`<div class="rgx on${fo?' f':''}${me?' me':''}"${fo?'':` style="background:${RGCOL[l]};color:${'NBZP'.includes(l)?'#fff':'#13202c'}"`}>${rgHand(r,x)}</div>`}
  const used=G.join('');const leg=Object.entries(RGA[base]).filter(([l])=>used.includes(l)).map(([l,nm])=>`<span><i class="rgsw" style="background:${RGCOL[l]}"></i>${nm}</span>`).join('')+(used.includes('W')?`<span><i class="rgsw" style="background:#fff"></i>${RGFOLD[base]}</span>`:'');
  h+=`<div class="rgduores">${rows}<div class="rgduoc"><b>${nok} / ${ch.length}</b> tapis justes</div></div>
   <button class="rgbig" data-rgduo="next">Main suivante</button>
   <div class="rgduol"><div class="rgduoh" style="margin-bottom:6px">Ligne ${rgFamName(fam.h,fam.t)}, quand le tapis baisse</div>${tr}</div>
   <div class="rgduotabs">${ch.map((id,i)=>`<button data-rgduo="v" data-id="${i}" class="${i==v?'on':''}">${rgDepth(id)} BB</button>`).join('')}</div>
-  <div class="rggrid">${cells}</div><div class="rgleg">${leg}</div><p class="muted" style="font-size:12px;margin:6px 0 0">${P?`Encadrées : les ${nch} mains qui changent en passant de ${rgDepth(ch[v-1])} à ${rgDepth(ch[v])} BB.`:`Range complète à ${rgDepth(ch[0])} BB. Touche les tapis suivants pour voir ce qui change.`}</p>`;
+  <div class="rggrid">${cells}</div><div class="rgleg">${leg}</div><p class="muted" style="font-size:12px;margin:6px 0 0">Ta main est entourée. Touche un tapis pour voir sa range.</p>`;
  return h+`</div>`}
 {const r0=rRangesHand;rRangesHand=function(){const h=r0.apply(this,arguments);try{if(RGd&&RGd.duo&&RG){rgDuoFix(RGd.duo,RGd);if(RGd.duo.ch.every(id=>RG[id])){const i=h.indexOf('<div class="card rgcard');if(i>=0)return h.slice(0,i)+rgDuoHtml()}}}catch(e){console.warn(e)}return h}}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rgduo]');if(!b||!RGd||!RGd.duo)return;const a=b.dataset.rgduo,id=b.dataset.id,D=rgDuoFix(RGd.duo,RGd),base=RGd.id.replace(/\d+$/,'');
