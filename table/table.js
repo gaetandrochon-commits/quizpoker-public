@@ -1940,6 +1940,14 @@ document.addEventListener('click',ev=>{const m=ev.target.closest('[data-rgtpm]')
 .rgtpok{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.4);width:64px;height:64px;border-radius:50%;background:#2f8f5b;color:#fff;font-size:38px;font-weight:900;display:grid;place-items:center;opacity:0;pointer-events:none;z-index:9}
 .rgtpt.ok .rgtpok{animation:rgtpokk .55s cubic-bezier(.2,1.6,.4,1) forwards}@keyframes rgtpokk{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}40%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 #app .trues.tbpf .true{padding-left:10px;padding-right:10px}`;document.head.appendChild(st)}
+/* ===== MAINS À PROBLÈME (son ok 2026-12-15 11:55) : une main ratée sur PLUSIEURS tapis d'un même spot (dans n'importe quel jeu : Ranges, Préflop, Descente)
+   = main à problème du spot. ~15 % des donnes normales de ce spot la reposent au tapis tiré (jamais 2 fois de suite la même, pas sur une main ratée qui revient). ===== */
+function rgProb(b){const now=Date.now(),M={};for(const e of RGLOG){if(e.a===e.g&&e.self!==0)continue;if(now-e.t>30*864e5)continue;const bb=e.id.replace(/\d+$/,'');if(bb!==b)continue;(M[e.hd]=M[e.hd]||new Set()).add(e.id)}
+ return Object.entries(M).filter(([h,s])=>s.size>=2).map(([h,s])=>[h,s.size])}
+let RGprobLast='';
+{const d0=rgDeal;rgDeal=function(){const x=d0.apply(this,arguments);try{if(!x||x.duo||!RG||Math.random()>=.15)return x;if(RGq.some(q=>q.id===x.id&&q.r===x.r&&q.c===x.c))return x;
+ const b=x.id.replace(/\d+$/,''),P=rgProb(b).filter(([h])=>!(RGd&&rgHand(RGd.r,RGd.c)===h));if(!P.length)return x;let t=P.reduce((a,p)=>a+p[1],0),z=Math.random()*t,h=P[0][0];for(const[hh,w]of P){z-=w;if(z<=0){h=hh;break}}
+ RGprobLast=h;const[r,c]=rgRC(h);return{id:x.id,r,c}}catch(e){console.warn(e)}return x}}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
