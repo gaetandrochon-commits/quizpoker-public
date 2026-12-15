@@ -2502,7 +2502,7 @@ function rgColErrAdd(id,k){const g=RG[id],base=id.replace(/\d+$/,''),now=Date.no
  try{localStorage.setItem('quizpoker.colerr',JSON.stringify(RGcerr))}catch(e){}}
 var RGvolC={};function rgVol(id,r,c){const base=id.replace(/\d+$/,'');const key=base+'|'+r+','+c;if(RGvolC[key]!=null)return RGvolC[key];
  const set=new Set();try{rgDepths(base).forEach(D=>{const g=RG[base+D];if(g)set.add(rgU(base,g[r][c]))})}catch(e){}return RGvolC[key]=set.size}
-var RGlastA=[],RGdos={n:0,s:0},RGdosP=.45;
+var RGlastA=[],RGdos={n:0,s:0},RGdosP=.4;
 {const d0=rgDeal;rgDeal=function(){const q0=RGq.slice(),now=Date.now(),ln=JSON.stringify(RGM.ln||{});const x=d0.apply(this,arguments);
  try{if(!x||x.duo||!RG||!RG[x.id]||(typeof pcOn==='function'&&pcOn('pre')))return x;const g=RG[x.id],base=x.id.replace(/\d+$/,'');RGdos.n++;
   const it=RGM.it[x.id+'|'+x.r+','+x.c];
@@ -2510,7 +2510,7 @@ var RGlastA=[],RGdos={n:0,s:0},RGdosP=.45;
   const ce=RGcerr[x.id]||{};let y=x;
   if(!garde&&!rgDur(x.id,x.r,x.c)&&!ce[x.r+','+x.c]&&Math.random()<RGdosP){const c=[];let t=0;
    for(let r=0;r<13;r++)for(let k=0;k<13;k++){if(RGd&&RGd.id===x.id&&RGd.r===r&&RGd.c===k)continue;const v=rgVol(x.id,r,k),fr=rgFront(g,r,k),er=ce[r+','+k];
-    if(!fr&&v<3&&!er)continue;const a=rgU(base,g[r][k]);let w=1;if(v>=3)w*=v-1;if(fr)w*=1.5;if(er)w*=4;if(!RGlastA.includes(a))w*=1.8;
+    const a=rgU(base,g[r][k]);let w=(!fr&&a==='fold')?.35:1;if(v>=3)w*=1.4;if(fr)w*=2;if(er)w*=5;if(!RGlastA.includes(a))w*=1.8;
     const i2=RGM.it[x.id+'|'+r+','+k];if(i2&&i2.d>now&&i2.b>=3)w*=.35;c.push([r,k,w]);t+=w}
    let z=Math.random()*t;for(const[r,k,w]of c){z-=w;if(z<=0){y={id:x.id,r,c:k};RGdos.s++;if(ce[r+','+k]){delete ce[r+','+k];try{localStorage.setItem('quizpoker.colerr',JSON.stringify(RGcerr))}catch(e){}}break}}}
   RGlastA.push(rgU(base,g[y.r][y.c]));RGlastA=RGlastA.slice(-3);return y}catch(e){console.warn(e)}return x}}
