@@ -1829,19 +1829,30 @@ let RGduoT=0,RGduoPrev=false;
 function rgRC(hd){const a=RK13.indexOf(hd[0]),b=RK13.indexOf(hd[1]);if(hd.length==2)return[a,a];return hd[2]=='s'?[a,b]:[b,a]}
 function rgVois(id){const b=id.replace(/\d+$/,''),d=+id.slice(b.length),ds=rgIds().filter(x=>x.replace(/\d+$/,'')===b).map(x=>+x.slice(b.length)).sort((x,y)=>y-x),i=ds.indexOf(d);return[ds[i-1],ds[i+1]].filter(x=>x!=null).map(x=>b+x)}
 function rgActL(id,L){const b=id.replace(/\d+$/,'');return L=='W'?RGFOLD[b]:RGA[b][L]}
-function rgDuoMk(hi,lo,pref){const A=RG[hi],B=RG[lo],w=[];let t=0;const now=Date.now();
+function rgDuoMk(hi,lo,pref,boost){const A=RG[hi],B=RG[lo],w=[];let t=0;const now=Date.now();
  for(let r=0;r<13;r++)for(let c=0;c<13;c++){if(A[r][c]===B[r][c])continue;let x=1;if(pref){if(r==pref[0]&&c==pref[1])continue;const fam=pref[0]==pref[1]?r==c:pref[1]>pref[0]?r==pref[0]&&c>r:c==pref[1]&&r>c;if(fam)x=10}
-  const it=RGM.it[hi+'|'+r+','+c],it2=RGM.it[lo+'|'+r+','+c];if((it&&it.n>it.ok)||(it2&&it2.n>it2.ok))x*=2;w.push([r,c,x]);t+=x}
+  const it=RGM.it[hi+'|'+r+','+c],it2=RGM.it[lo+'|'+r+','+c];if((it&&it.n>it.ok)||(it2&&it2.n>it2.ok))x*=2;if(boost&&boost[r+','+c])x*=4;if(RGd&&RGd.r===r&&RGd.c===c)x*=.1;w.push([r,c,x]);t+=x}
  if(!w.length)return null;let z=Math.random()*t;for(const[r,c,x]of w){z-=x;if(z<=0)return{id:hi,r,c,duo:{b:lo,a1:null,a2:null,v:2}}}const[r,c]=w[0];return{id:hi,r,c,duo:{b:lo,a1:null,a2:null,v:2}}}
 const rgDepth=id=>+id.match(/\d+$/)[0];
-{const d0=rgDeal;rgDeal=function(){const x=d0.apply(this,arguments);try{if(!x||!RG)return x;const prev=RGduoPrev;RGduoPrev=false;
- // 1) juste après une erreur où sa réponse est celle d'un tapis voisin
- const e=RGLOG[RGLOG.length-1];if(e&&!e.duo&&e.a!==e.g&&e.t!==RGduoT&&Date.now()-e.t<15*60e3&&RG[e.id]){const[r,c]=rgRC(e.hd);
-  const nb=rgVois(e.id).find(v=>rgU(v.replace(/\d+$/,''),RG[v][r][c])===e.a);if(nb){RGduoT=e.t;const hi=rgDepth(e.id)>rgDepth(nb)?e.id:nb,lo=hi===e.id?nb:e.id,y=rgDuoMk(hi,lo,[r,c]);if(y){y.duo.err=1;RGduoPrev=true;return y}}}
- // 2) de temps en temps, sur le spot tiré (jamais 2 de suite, pas sur une main ratée qui revient, pas sur une range ciblée due)
- if(prev||Math.random()>=1/7)return x;if(RGq.some(q=>q.id===x.id&&q.r===x.r&&q.c===x.c))return x;try{if(rgCibDue().includes(x.id))return x}catch(_){}
- const b=x.id.replace(/\d+$/,''),nbs=rgVois(x.id).filter(v=>!RGF.b.length||RGF.b.includes(v.slice(b.length)));if(!nbs.length)return x;
- const nb=nbs[Math.floor(Math.random()*nbs.length)],hi=rgDepth(x.id)>rgDepth(nb)?x.id:nb,lo=hi===x.id?nb:x.id,y=rgDuoMk(hi,lo,null);if(y){RGduoPrev=true;return y}}catch(err){console.warn(err)}return x}}
+/* v2 (son retour 15/12 11:24 : « trop de questions d'un coup, ça embrouille ») : plus jamais mélangée au jeu normal → JEU À PART, bouton « Ça change ? » à côté de Préflop | Postflop.
+   Chaque donne = une paire de tapis voisins, choisie surtout là où il a confondu (erreur = action du tapis voisin), mains de confusion favorisées. Pas pendant une session de travail. */
+let RGduoOn=false;try{RGduoOn=localStorage.getItem('quizpoker.rgduo')==='1'}catch(e){}
+function rgDuoSet(v){RGduoOn=v;try{localStorage.setItem('quizpoker.rgduo',v?'1':'0')}catch(e){}}
+function rgDuoConf(){const P={},C={};for(const e of RGLOG){if(e.a===e.g||!RG[e.id])continue;const[r,c]=rgRC(e.hd);
+ if(e.duo){const v=rgVois(e.id);v.forEach(nb=>{const hi=rgDepth(e.id)>rgDepth(nb)?e.id:nb,lo=hi===e.id?nb:e.id,k=hi+'|'+lo;P[k]=(P[k]||0)+.5;(C[k]=C[k]||{})[r+','+c]=1});continue}
+ const nb=rgVois(e.id).find(v=>rgU(v.replace(/\d+$/,''),RG[v][r][c])===e.a);if(!nb)continue;const hi=rgDepth(e.id)>rgDepth(nb)?e.id:nb,lo=hi===e.id?nb:e.id,k=hi+'|'+lo;P[k]=(P[k]||0)+1;(C[k]=C[k]||{})[r+','+c]=1}return{P,C}}
+{const d0=rgDeal;rgDeal=function(){const x=d0.apply(this,arguments);try{if(!x||!RG||!RGduoOn||RGmode!=='ranges'||(typeof pcOn==='function'&&pcOn('pre')))return x;
+ const ids=rgIds().filter(id=>{const b=id.replace(/\d+$/,'');return(!RGF.s.length||RGF.s.includes(b))&&(!RGF.b.length||RGF.b.includes(id.slice(b.length)))}),pairs=[];
+ for(const id of ids)for(const nb of rgVois(id))if(rgDepth(nb)<rgDepth(id)&&(ids.includes(nb)||RGF.b.length===0))pairs.push(id+'|'+nb);if(!pairs.length)return x;
+ const{P,C}=rgDuoConf(),prev=RGd&&RGd.duo?RGd.id+'|'+RGd.duo.b:'';const w=pairs.map(k=>(1+3*(P[k]||0))*(k===prev?.5:1));
+ let z=Math.random()*w.reduce((a,b)=>a+b,0),k=pairs[0];for(let i=0;i<pairs.length;i++){z-=w[i];if(z<=0){k=pairs[i];break}}
+ const[hi,lo]=k.split('|'),y=rgDuoMk(hi,lo,null,C[k]);return y||x}catch(err){console.warn(err)}return x}}
+{const r1=rTable;rTable=function(){let h=r1.apply(this,arguments);if(typeof h!=='string')return h;try{if(PC&&PC.step&&PC.step!=='fin')return h}catch(e){}
+ const on=RGduoOn&&RGmode==='ranges';h=h.replace(/(<button class="true)( on)?(" data-pf="Préflop">)/,(m,a,o,c)=>a+(RGmode==='ranges'&&!on?' on':'')+c)
+  .replace('data-pf="Postflop">Postflop</button>',`data-pf="Postflop">Postflop</button><button class="true${on?' on':''}" data-rgduom>Ça change ?</button>`);return h}}
+document.addEventListener('click',ev=>{const m=ev.target.closest('[data-rgduom]'),f=ev.target.closest('[data-pf]');if(!m&&!f)return;
+ if(m){ev.stopPropagation();ev.preventDefault();if(RGduoOn&&RGmode==='ranges')return;rgDuoSet(true);RGmode='ranges';TBlast='ranges';try{localStorage.setItem('quizpoker.tbmode','ranges')}catch(e){}RGd=rgDeal();RGans=null;rgR();scrollTo(0,0);return}
+ if(RGduoOn){rgDuoSet(false);if(RGd&&RGd.duo){RGd=rgDeal();RGans=null}setTimeout(rgR,0)}},true);
 function rgDuoHtml(){const d=RGd,D=d.duo,base=d.id.replace(/\d+$/,''),[f,s]=RGSP[base],hd=rgHand(d.r,d.c),A=RG[d.id],B=RG[D.b],bA=rgDepth(d.id),bB=rgDepth(D.b);
  const gA=rgU(base,A[d.r][d.c]),gB=rgU(base,B[d.r][d.c]),fin=D.a1&&D.a2,step=!D.a1?1:!D.a2?2:0;
  const suit=hd.length==2?['♠','♥']:hd[2]=='s'?['♠','♠']:['♠','♥'];
