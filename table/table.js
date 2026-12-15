@@ -2324,7 +2324,7 @@ document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.clos
  if(D.cba==='fill'){S.k=S.k.map(k=>k||'fold');rgCbSave(w);rgCbRedraw(w);return}
  if(D.cba==='raz'){if(!t.classList.contains('sure')){t.classList.add('sure');t.textContent='Sûr ?';setTimeout(()=>{if(t.isConnected){t.classList.remove('sure');t.textContent='Réinitialiser'}},3000);return}S.k=Array(169).fill('');rgCbSave(w);rgCbRedraw(w);return}
  if(D.cba==='ok'){S.rv=null;let u=0,ok=0,e2=0;for(let i=0;i<169;i++){const tr=rgU(base,g[Math.floor(i/13)][i%13]),m=S.k[i]||'fold';if(tr!=='fold'||m!=='fold'){u++;if(tr===m)ok++}if(tr!==m)e2++}
-  const p=u?Math.round(ok*100/u):100;S.res={id:S.id,p,e:e2,t:Date.now(),v:2,niv:RGcolNiv};
+  const p=u?Math.round(ok*100/u):100;S.res={id:S.id,p,e:e2,t:Date.now(),v:2,niv:RGcolNiv};try{rgColErrAdd(S.id,S.k)}catch(e){}
   const ess=w==='pc'?(S.n||1):1;(S.ps=S.ps||[]).push(p);
   if(w==='game'||(ess===1&&!S.r2)){(RGcol.hist[S.id]=RGcol.hist[S.id]||[]).push(p);RGcol.hist[S.id]=RGcol.hist[S.id].slice(-10)}
   try{(RGcol.log=RGcol.log||[]).push({t:Date.now(),id:S.id,p,e:e2,niv:RGcolNiv,ess,pc:w==='pc'?1:0,fin:S.r2?1:0});RGcol.log=RGcol.log.slice(-1000)}catch(e){}
@@ -2489,6 +2489,31 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 @keyframes rgchPill{0%{transform:scale(.4);opacity:0}15%{transform:scale(1.12);opacity:1}25%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#app .rgcard.rgchsp,#app .rgcard .rgspot,#app .rgcard .rgbb{animation:none!important}}
 </style>`);
+
+/* ===== DOSAGE PRÉFLOP v2 (jeu libre) : moins de mains trop faciles, plus de variété =====
+   L'anti-fatigue remplace 4 mains dures sur 5 par une facile. Ici, 35 % de ces mains faciles sont remplacées par une main
+   « qui fait réfléchir » de la même range : tops/bottoms (frontières, même maîtrisées), mains dont l'action change beaucoup
+   d'un tapis à l'autre (calculé sur les grilles, rien en dur), erreurs de coloriage récentes, en variant les actions demandées.
+   Jamais en parcours, ni en Descente, ni sur une main en rattrapage/révision. */
+var RGcerr={};try{RGcerr=JSON.parse(localStorage.getItem('quizpoker.colerr'))||{}}catch(e){}
+function rgColErrAdd(id,k){const g=RG[id],base=id.replace(/\d+$/,''),now=Date.now(),o=RGcerr[id]=RGcerr[id]||{};
+ for(let i=0;i<169;i++){const r=Math.floor(i/13),c=i%13;if((k[i]||'fold')!==rgU(base,g[r][c]))o[r+','+c]=now}
+ for(const a in RGcerr){for(const c in RGcerr[a])if(now-RGcerr[a][c]>14*864e5)delete RGcerr[a][c];if(!Object.keys(RGcerr[a]).length)delete RGcerr[a]}
+ try{localStorage.setItem('quizpoker.colerr',JSON.stringify(RGcerr))}catch(e){}}
+var RGvolC={};function rgVol(id,r,c){const base=id.replace(/\d+$/,'');const key=base+'|'+r+','+c;if(RGvolC[key]!=null)return RGvolC[key];
+ const set=new Set();try{rgDepths(base).forEach(D=>{const g=RG[base+D];if(g)set.add(rgU(base,g[r][c]))})}catch(e){}return RGvolC[key]=set.size}
+var RGlastA=[],RGdos={n:0,s:0},RGdosP=.45;
+{const d0=rgDeal;rgDeal=function(){const q0=RGq.slice(),now=Date.now(),ln=JSON.stringify(RGM.ln||{});const x=d0.apply(this,arguments);
+ try{if(!x||x.duo||!RG||!RG[x.id]||(typeof pcOn==='function'&&pcOn('pre')))return x;const g=RG[x.id],base=x.id.replace(/\d+$/,'');RGdos.n++;
+  const it=RGM.it[x.id+'|'+x.r+','+x.c];
+  const garde=RGprobLast||q0.some(q=>q.id===x.id&&q.r===x.r&&q.c===x.c)||(it&&it.d<=now)||JSON.stringify(RGM.ln||{})!==ln||(RGM.cib&&RGM.cib[x.id]);
+  const ce=RGcerr[x.id]||{};let y=x;
+  if(!garde&&!rgDur(x.id,x.r,x.c)&&!ce[x.r+','+x.c]&&Math.random()<RGdosP){const c=[];let t=0;
+   for(let r=0;r<13;r++)for(let k=0;k<13;k++){if(RGd&&RGd.id===x.id&&RGd.r===r&&RGd.c===k)continue;const v=rgVol(x.id,r,k),fr=rgFront(g,r,k),er=ce[r+','+k];
+    if(!fr&&v<3&&!er)continue;const a=rgU(base,g[r][k]);let w=1;if(v>=3)w*=v-1;if(fr)w*=1.5;if(er)w*=4;if(!RGlastA.includes(a))w*=1.8;
+    const i2=RGM.it[x.id+'|'+r+','+k];if(i2&&i2.d>now&&i2.b>=3)w*=.35;c.push([r,k,w]);t+=w}
+   let z=Math.random()*t;for(const[r,k,w]of c){z-=w;if(z<=0){y={id:x.id,r,c:k};RGdos.s++;if(ce[r+','+k]){delete ce[r+','+k];try{localStorage.setItem('quizpoker.colerr',JSON.stringify(RGcerr))}catch(e){}}break}}}
+  RGlastA.push(rgU(base,g[y.r][y.c]));RGlastA=RGlastA.slice(-3);return y}catch(e){console.warn(e)}return x}}
 
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
