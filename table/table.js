@@ -2801,8 +2801,8 @@ body.fchomev #app{display:flex;flex-direction:column}body.fchomev #app>*{order:5
 /* ===== 5 ÉCRANS À GLISSER : Stats · Travail · Jeux · Casino · Cours (son choix 15/12 23:44, maquette « A ») =====
    Plus de menu du bas : un titre en haut (écran courant + voisins), on glisse ou on touche un nom. Travail / Jeux / Casino = sous-écrans de l'accueil.
    Jeux = paquet de cartes (vraies captures) + contour de progression vers les 3 sessions du jour sur chaque jeu (son idée 23:44). */
-const FS5=['stats','trav','jeux','cas','list'],FS5N={stats:'Stats',trav:'Travail',jeux:'Jeux',cas:'Casino',list:'Cours'};
-let FSsub=(()=>{try{const x=localStorage.getItem('quizpoker.fs');return['trav','jeux','cas'].includes(x)?x:'trav'}catch(e){return'trav'}})(),FSsel=null;
+const FS5=['stats','cas','trav','jeux','list'],FS5N={stats:'Stats',trav:'Travail',jeux:'Jeux',cas:'Casino',list:'Cours'};
+let FSsub='trav',FSsel=null;
 const fsQuiz=()=>{try{return view==='today'&&typeof sess!=='undefined'&&sess&&!sess.over}catch(e){return false}};
 function fsCur(){const v=typeof view!=='undefined'?view:'today';return v==='stats'?'stats':v==='list'?'list':v==='table'?'jeux':FSsub}
 function fsGo(s){if(!FS5.includes(s))return;const v=typeof view!=='undefined'?view:'today';
@@ -2855,7 +2855,7 @@ function fsCoursHTML(){return`<span class="fsk">Apprendre</span><h1 class="fsh1"
 function fsPut(app,id,html,where){let el=document.getElementById(id);if(!el){el=document.createElement('div');el.id=id;el.className='fsscr';where==='pre'?app.prepend(el):app.appendChild(el)}if(el.dataset.h!==html){el.innerHTML=html;el.dataset.h=html}el.style.display='';return el}
 function fsMount(){try{if(!document.body)return;const app=document.getElementById('app');if(!app)return;const v=typeof view!=='undefined'?view:'today',q=fsQuiz(),cur=fsCur(),B=document.body.classList;
  FS5.forEach(s=>B.toggle('fs-'+s,!q&&s===cur&&(v!=='table'||s!=='jeux')));B.toggle('fsquiz',q);B.toggle('fson',1);
- let hd=document.getElementById('fshd');if(!hd){hd=document.createElement('div');hd.id='fshd'}if(hd.nextElementSibling!==app)app.before(hd);const h=fsHd(cur);if(hd.dataset.h!==h){hd.innerHTML=h;hd.dataset.h=h}
+ let hd=document.getElementById('fshd');if(!hd){hd=document.createElement('div');hd.id='fshd'}if(hd.nextElementSibling!==app)app.before(hd);const h=fsHd(cur);if(hd.dataset.h!==h){hd.innerHTML=h;hd.dataset.h=h}try{const hh=hd.offsetHeight;if(hh&&document.documentElement.style.getPropertyValue('--fshh')!==hh+'px')document.documentElement.style.setProperty('--fshh',hh+'px')}catch(e){}
  let dt=document.getElementById('fsdots');if(!dt){dt=document.createElement('div');dt.id='fsdots';document.body.appendChild(dt)}const dh=FS5.map(s=>`<i class="${s===cur?'on':''}"></i>`).join('');if(dt.dataset.h!==dh){dt.innerHTML=dh;dt.dataset.h=dh}
  if(v==='today'&&!q){fsPut(app,'fstrav',fsTravHTML(),'pre');fsPut(app,'fsjeux',fsJeuxHTML());fsPut(app,'fscas',fsCasHTML())}
  if(v==='stats'){const el=fsPut(app,'fsstat',fsStatHTML(),'pre');if(app.firstElementChild!==el)app.prepend(el)}
@@ -2946,7 +2946,34 @@ body.fs-list details.th:nth-of-type(6n+1){--fsc:#2e8b5e}body.fs-list details.th:
 .fsisl{height:min(270px,calc(100vh - 470px));min-height:120px;margin:min(14px,1.5vh) -6px 4px}.fsisl img{width:auto;height:85%;max-width:190px}
 .fsmoney{font-size:min(46px,5.6vh)}.fsenter{margin:min(14px,1.5vh) 0 4px;padding:min(16px,1.8vh)}
 body.fs-cas #mvnx2 .mvpx+.mvpx{display:none!important}
+body.fs-jeux #fsjeux{display:flex!important;flex-direction:column;height:calc(100dvh - var(--fshh,60px) - 52px);padding-bottom:0}
+body.fs-jeux #fsjeux .fsstack{flex:1;min-height:0;height:auto!important;max-height:520px;margin:12px 0 10px}
+body.fs-jeux #fsjeux .fssc{height:calc(100% - 16px)!important;width:min(310px,84vw)!important;margin-left:calc(min(310px,84vw) / -2)!important}
+body.fs-jeux #fsjeux .fssc img{height:62%!important}
+body.fs-trav #app,body.fs-cas #app{display:flex!important;flex-direction:column;height:calc(100dvh - var(--fshh,60px) - 52px);min-height:0;box-sizing:border-box}
+body.fs-trav #fstrav,body.fs-cas #fscas{flex:1;min-height:0;display:flex!important;flex-direction:column;padding-bottom:10px}
+body.fs-trav .fsbig{flex:1;min-height:130px;width:100%!important;height:auto!important;margin:10px 0 4px!important}
+body.fs-trav .fsbig svg{position:absolute;inset:0;width:100%;height:100%}body.fs-trav .fsbig b{font-size:clamp(52px,9vh,92px)!important}body.fs-trav .fsbig span{font-size:clamp(13px,1.8vh,16px)}
+body.fs-trav .fssteps{margin:12px 4px 6px!important}body.fs-trav .fsst span{width:clamp(56px,8vh,72px);height:clamp(42px,6vh,54px)}
+body.fs-trav #pcgo,body.fs-trav #pcres,body.fs-trav #pcbar{flex:none}
+body.fs-cas .fsisl{flex:1;height:auto!important;min-height:110px}body.fs-cas .fsisl img{height:80%!important;max-height:280px;max-width:80%!important}
+body.fs-cas #mvnx2{flex:none}
 
+</style>`);
+/* ===== COLORIAGE : ÉCRAN COMPACT + COULEURS PROPRES (son ask 15/12 23:56 : couleurs bizarres, grille trop grande) ===== */
+document.head.insertAdjacentHTML('beforeend',`<style id="cbcompact">
+.cb .cbh{padding:8px 12px!important;margin:6px 0!important;border-radius:14px!important}.cb .cbh b{font-family:Fraunces,Georgia,serif;font-size:17px!important}.cb .cbh .cbpos{display:none!important}.cb .cbh>div{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0}.cb .cbh>div>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cb .cbh>div>*{margin:0!important}
+.cb .cbniv{margin-bottom:6px!important}.cb .cbniv button{padding:5px!important;font-size:12.5px!important}
+.cb .cbpal{grid-template-columns:repeat(auto-fit,minmax(56px,1fr))!important;gap:6px!important;padding:7px!important;border-radius:14px!important}
+.cb .cbpal button{opacity:1!important;padding:6px 3px!important;font-size:10.5px!important;white-space:normal!important;word-break:break-word;min-height:40px;border-radius:10px!important;filter:saturate(.75) brightness(.8);transition:transform .12s,filter .12s}
+.cb .cbpal button.on{filter:none;transform:scale(1.04);box-shadow:0 0 0 2px var(--bg,#0d1620),0 0 0 4px #fff!important;border-color:transparent!important}
+.cb .cbpal .cbgom{filter:none;font-size:0!important;background:transparent!important;color:inherit!important;border:1.5px dashed color-mix(in srgb,var(--ink,#13202c) 40%,transparent)!important}
+.cb .cbg{margin:8px auto 2px!important;max-width:min(600px,calc(100vh - 404px))!important}.cb .cbpal .cbgom:before{content:'Gomme';font-size:11px}
+.cb .cbb{margin-top:8px!important;gap:6px!important}
+.cb .cbsec{padding:6px 8px!important;background:transparent!important;color:inherit!important;border:1.5px solid color-mix(in srgb,var(--ink,#13202c) 25%,transparent)!important;box-shadow:none!important;padding:8px 10px!important;font-size:12px!important;text-transform:none!important;letter-spacing:0!important;border-radius:12px!important;opacity:.85}
+.cb .cbmain{padding:10px!important;font-size:16px!important;border-radius:16px!important;text-transform:none!important;letter-spacing:0!important;background:linear-gradient(180deg,#f7cd6a,#e0a52a)!important;color:#2a1a00!important;box-shadow:0 8px 20px rgba(242,184,75,.25)!important}
+#app .rgcolw .rgcolm{margin:0!important;padding-right:62px}#app .rgcolw .rgcolm button{padding:5px 10px!important;font-size:12px!important}
+body.fs-jeux #app .trues.tbpf,#app .trues.tbpf:has(+.rgcolw){min-height:0!important;height:0;margin:0!important}
 </style>`);
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
