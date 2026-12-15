@@ -2293,10 +2293,16 @@ pcColShow=function(){if(!PC||PC.step!=='color'||!PC.col)return;if(!RG){try{rgLoa
  const C=PC.col;if(!RG[C.id]){C.fin=1;PC.step='pre';pcStep('table');return}rgCbInit(C);if(C.res&&C.res.v!==2)C.res=null;
  let o=document.getElementById('pccol');const st=o?o.scrollTop:0;if(!o){o=document.createElement('div');o.id='pccol';document.body.appendChild(o);document.body.style.overflow='hidden'}
  o.innerHTML=rgCbBoard('pc',C);o.scrollTop=C.res?0:st};
-{let P=null,W=null;const at=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.closest&&el.closest('[data-cbg] i')};
- const put=el=>{const S=rgCbS(W);if(!el||!S||!S.k)return;const i=+el.dataset.i,k=S.gom?'':S.cur;if(S.k[i]===k)return;S.k[i]=k;if(k){el.classList.remove('vide');el.style.background=RGBC[k];el.style.color=rgCbTxt(k)}else{el.classList.add('vide');el.style.background='';el.style.color=''}};
- document.addEventListener('pointerdown',e=>{const G=e.target.closest&&e.target.closest('[data-cbg]:not(.res)');if(!G)return;e.preventDefault();P=G;W=G.dataset.cbg;try{G.setPointerCapture(e.pointerId)}catch(_){}put(at(e))},true);
- document.addEventListener('pointermove',e=>{if(!P)return;e.preventDefault();put(at(e))},true);
+/* v2 (son retour 18:51) : repasser sur une case déjà de cette couleur l'efface (le trait entier efface s'il commence sur une case de la couleur choisie) ;
+   trait fluide : points intermédiaires entre deux mouvements (aucune case sautée quand le doigt va vite) ; chaque case ne change qu'une fois par trait */
+{let P=null,W=null,X=0,Y=0,mode=0,done=null;const cellAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest&&el.closest('[data-cbg] i')};
+ const put=el=>{const S=rgCbS(W);if(!el||!S||!S.k||el.closest('[data-cbg]')!==P)return;const i=+el.dataset.i;if(done.has(i))return;done.add(i);
+  const k=mode?'':(S.gom?'':S.cur);if(mode&&S.k[i]!==S.cur)return;if(S.k[i]===k)return;S.k[i]=k;
+  if(k){el.classList.remove('vide');el.style.background=RGBC[k];el.style.color=rgCbTxt(k)}else{el.classList.add('vide');el.style.background='';el.style.color=''}};
+ const line=(x,y)=>{const dx=x-X,dy=y-Y,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/4));for(let s=1;s<=n;s++)put(cellAt(X+dx*s/n,Y+dy*s/n));X=x;Y=y};
+ document.addEventListener('pointerdown',e=>{const G=e.target.closest&&e.target.closest('[data-cbg]:not(.res)');if(!G)return;e.preventDefault();P=G;W=G.dataset.cbg;done=new Set();
+  const S=rgCbS(W),c0=cellAt(e.clientX,e.clientY);mode=(S&&!S.gom&&c0&&S.k&&S.k[+c0.dataset.i]===S.cur)?1:0;try{G.setPointerCapture(e.pointerId)}catch(_){}X=e.clientX;Y=e.clientY;put(c0)},true);
+ document.addEventListener('pointermove',e=>{if(!P)return;e.preventDefault();const L=e.getCoalescedEvents?e.getCoalescedEvents():[];(L.length?L:[e]).forEach(q=>line(q.clientX,q.clientY))},true);
  const up=()=>{if(P){P=null;rgCbSave(W)}};document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',up,true)}
 document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('[data-cbniv],[data-cbk],[data-cba]');if(!t)return;const box=t.closest('[data-cbw]');if(!box)return;ev.stopPropagation();ev.preventDefault();
  const w=box.dataset.cbw,S=rgCbS(w),D=t.dataset;if(!S)return;const g=RG[S.id],base=S.id.replace(/\d+$/,'');
@@ -2318,7 +2324,7 @@ document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.clos
 .cb .cbpal button.on{opacity:1;border-color:var(--ink,#13202c);box-shadow:0 3px 10px rgba(0,0,0,.22)}.cb .cbpal .cbgom{background:transparent;color:inherit;border:2px dashed var(--line,#b9c2cd);opacity:.8}.cb .cbpal .cbgom.on{border-color:var(--ink,#13202c);border-style:dashed}
 .cb .cbg{display:grid;grid-template-columns:14px repeat(13,1fr);gap:2px;margin:12px 0 4px;touch-action:none;user-select:none;-webkit-user-select:none;max-width:600px;margin-left:auto;margin-right:auto}
 .cb .cbax{font-size:10px;font-weight:800;opacity:.55;display:grid;place-items:center}
-.cb .cbg i{font-style:normal;font-size:clamp(7.5px,2.25vw,11px);font-weight:700;text-align:center;line-height:2.5;border-radius:4px;overflow:hidden;white-space:nowrap}
+.cb .cbg i{font-style:normal;font-size:clamp(7px,2.1vw,11px);font-weight:700;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;line-height:1;border-radius:4px;overflow:hidden;white-space:nowrap;min-width:0}.cb .cbg{align-items:stretch}
 .cb .cbg i.vide{background:var(--cbv);color:inherit;opacity:.8;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink,#13202c) 10%,transparent)}
 .cb .cbg.res i.bad{box-shadow:0 0 0 2px #e0243c inset;position:relative;z-index:1}
 .cb .cbb{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:12px}.cb .cbb button{border:0;border-radius:12px;padding:13px 10px;font:inherit;font-weight:900;font-size:13px;text-transform:uppercase;cursor:pointer;background:var(--gold,#f2c94c);color:#1b1b1b}
