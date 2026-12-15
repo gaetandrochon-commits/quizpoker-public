@@ -2306,7 +2306,7 @@ document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.clos
  if(D.cba==='raz'){if(!t.classList.contains('sure')){t.classList.add('sure');t.textContent='Sûr ?';setTimeout(()=>{if(t.isConnected){t.classList.remove('sure');t.textContent='Réinitialiser'}},3000);return}S.k=Array(169).fill('');rgCbSave(w);rgCbRedraw(w);return}
  if(D.cba==='ok'){let u=0,ok=0,e2=0;for(let i=0;i<169;i++){const tr=rgU(base,g[Math.floor(i/13)][i%13]),m=S.k[i]||'fold';if(tr!=='fold'||m!=='fold'){u++;if(tr===m)ok++}if(tr!==m)e2++}
   const p=u?Math.round(ok*100/u):100;S.res={id:S.id,p,e:e2,t:Date.now(),v:2,niv:RGcolNiv};
-  if(w==='game'){(RGcol.hist[S.id]=RGcol.hist[S.id]||[]).push(p);RGcol.hist[S.id]=RGcol.hist[S.id].slice(-10);try{(RGcol.log=RGcol.log||[]).push({t:Date.now(),id:S.id,p,e:e2,niv:RGcolNiv});RGcol.log=RGcol.log.slice(-300)}catch(e){}try{if(!rgColPar())flAdd('col',p>=100)}catch(e){}}
+  (RGcol.hist[S.id]=RGcol.hist[S.id]||[]).push(p);RGcol.hist[S.id]=RGcol.hist[S.id].slice(-10);if(w==='game'){try{(RGcol.log=RGcol.log||[]).push({t:Date.now(),id:S.id,p,e:e2,niv:RGcolNiv});RGcol.log=RGcol.log.slice(-300)}catch(e){}try{if(!rgColPar())flAdd('col',p>=100)}catch(e){}}
   rgCbSave(w);rgCbRedraw(w);if(w==='game')requestAnimationFrame(()=>scrollTo(0,0));return}
  if(D.cba==='next'){if(w==='pc'){S.fin=1;PC.step='pre';pcSave();document.getElementById('pccol')?.remove();document.body.style.overflow='';pcStep('table')}else{rgColNew();rgR();scrollTo(0,0)}}},true);
 (function(){const s=document.createElement('style');s.textContent=`.cb{--cbv:color-mix(in srgb,var(--ink,#13202c) 9%,var(--card,#fff))}
@@ -2340,6 +2340,30 @@ addEventListener('click',ev=>{try{const b=ev.target.closest&&ev.target.closest('
  setTimeout(()=>{if(S.res)tmAdd({g:'col',id:S.id,ok:S.res.p,e:S.res.e,ms:Date.now()-(S.t0||Date.now()),niv:RGcolNiv});S.t0=0;rgCbSave(w)},0)}catch(e){}},true);
 var TMtb=0;{const n0=tbNew;tbNew=function(){const x=n0.apply(this,arguments);TMtb=Date.now();return x}}{const n1=tbNext;tbNext=function(){const x=n1.apply(this,arguments);TMtb=Date.now();return x}}
 {const j0=tbJourSp;tbJourSp=function(sp,rg,ok){try{tmAdd({g:'tb',id:sp,rg,ok:ok?1:0,ms:Date.now()-(TMtb||Date.now())})}catch(e){}return j0.apply(this,arguments)}}
+/* ===== PARCOURS v3 : COLORIAGE D'ABORD, PUIS 10 MAINS CIBLÉES (son idée 15/12 18:04) =====
+   Après le quiz : coloriage d'une range peu maîtrisée / peu faite (ses mieux sues exclues), à refaire jusqu'à 100 % (3 essais max pour ne pas l'épuiser).
+   Puis les 10 mains préflop sur CETTE range, tirées dans ses erreurs de coloriage et leurs voisines sur la même ligne. Puis la table.
+   Une session déjà commencée à l'ancienne (préflop fait) finit comme avant. */
+const PCCOLMAX=3;
+function pcColPick(){const m=RGcol.mode;RGcol.mode='faible';let id=null;try{id=rgColPick()}catch(e){}RGcol.mode=m;return id}
+const pcStepBase=pcStep;
+pcStep=function(s){try{if(s==='pre'&&PC&&!PC.col&&!(PC.pre&&PC.pre.n)){if(!RG){try{rgLoad()}catch(_){}let k=0;const w=()=>{if(RG||k++>40){pcStep('pre')}else setTimeout(w,250)};PC.step='pre';pcSave();setTimeout(w,250);return}
+  const id=pcColPick();if(id&&RG[id]){PC.faible=id;PC.col={id,k:Array(169).fill(''),n:1,errs:[],v3:1};PC.step='color';pcSave();setTimeout(pcColShow,0);return}}}catch(e){console.warn(e)}
+ return pcStepBase.apply(this,arguments)};
+function pcColTq(errs){const set=new Set(errs),out=[],seen=new Set(),add=k=>{if(!seen.has(k)){seen.add(k);out.push(k)}};
+ const sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ sh(errs.slice()).forEach(add);const nb=[];errs.forEach(k=>{const[r,c]=k.split(',').map(Number);let L=[];if(r===c)L=[[r-1,c-1],[r+1,c+1]];else if(c>r)L=[[r,c-1],[r,c+1]];else L=[[r-1,c],[r+1,c]];
+  L.forEach(([a,b])=>{if(a>=0&&b>=0&&a<13&&b<13&&(r===c?a===b:c>r?b>a:a>b)&&!set.has(a+','+b))nb.push(a+','+b)})});sh(nb).forEach(add);return out.slice(0,10)}
+{const b0=rgCbBoard;rgCbBoard=function(w,S){let h=b0.apply(this,arguments);try{if(w==='pc'&&S&&S.v3){const n=S.n||1;
+  h=h.replace('<div class="cbh"><div>',`<div class="cbh"><div><small class="cbess">Parcours · coloriage · essai ${n}/${PCCOLMAX}</small>`);
+  if(S.res){const fin=S.res.p>=100||n>=PCCOLMAX;h=h.replace(/<button data-cba="next"[^>]*>[^<]*<\/button>/,fin?`<button data-cba="next" class="cbmain">${S.res.p>=100?'Bravo ! ':''}Continuer : 10 mains ciblées</button>`:`<button data-cba="again" class="cbmain">Recommencer (essai ${n+1}/${PCCOLMAX})</button><div class="cbhint2">Objectif : 100 % avant de passer aux mains.</div>`)}}}catch(e){}return h}}
+addEventListener('click',ev=>{try{const b=ev.target.closest&&ev.target.closest('#pccol [data-cba="again"],#pccol [data-cba="next"]');if(!b||!PC||!PC.col||!PC.col.v3)return;ev.stopImmediatePropagation();ev.preventDefault();
+ const S=PC.col,g=RG[S.id],base=S.id.replace(/\d+$/,'');if(S.res){for(let i=0;i<169;i++){const tr=rgU(base,g[Math.floor(i/13)][i%13]);if((S.k[i]||'fold')!==tr){const k=Math.floor(i/13)+','+(i%13);if(!S.errs.includes(k))S.errs.push(k)}}}
+ if(b.dataset.cba==='again'){S.n=(S.n||1)+1;S.k=Array(169).fill('');S.res=null;S.t0=0;pcSave();pcColShow();document.getElementById('pccol').scrollTop=0;return}
+ S.fin=1;PC.tq=pcColTq(S.errs);document.getElementById('pccol')?.remove();document.body.style.overflow='';pcSave();
+ if(PC.pre&&PC.pre.n>=(PC.pre.max||10)){PC.step='pre';pcStepBase('table')}else pcStepBase('pre')}catch(e){console.warn(e)}},true);
+{const d0=rgDeal;rgDeal=function(){const x=d0.apply(this,arguments);try{if(x&&pcOn('pre')&&PC.tq&&PC.tq.length&&PC.faible&&x.id===PC.faible){const k=x.r+','+x.c;if(!(PC.col&&PC.col.errs&&PC.col.errs.includes(k))){const t=PC.tq.shift();const[r,c]=t.split(',').map(Number);x.r=r;x.c=c;pcSave()}else{const i=PC.tq.indexOf(k);if(i>=0){PC.tq.splice(i,1);pcSave()}}}}catch(e){}return x}}
+(function(){const s=document.createElement('style');s.textContent=`.cb .cbess{font-size:11px;font-weight:800;opacity:.6;text-transform:uppercase;letter-spacing:.04em}.cb .cbhint2{grid-column:1/-1;text-align:center;font-size:12px;opacity:.65}`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
