@@ -2098,7 +2098,7 @@ function rgImgEdit(id){document.getElementById('rgimm')?.remove();const m=docume
   if(b.dataset.rgimb==='ok'){const v=ta.value.trim();RGM.img=RGM.img||{};if(v)RGM.img[id]=v;else delete RGM.img[id];try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}try{rgSyncLater()}catch(e){}}m.remove();rgR()})}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rgimg]');if(!b)return;e.preventDefault();e.stopPropagation();rgImgEdit(b.dataset.rgimg)},true);
 {const r0=rRangesHand;rRangesHand=function(){const h=r0.apply(this,arguments);try{const d=RGd;if(!d||!RG||h.indexOf('class="rggrid"')<0)return h;
- let id=d.id;if(d.duo&&d.duo.ch){const D=d.duo;if((D.ans||[]).length<D.ch.length)return h;id=D.ch[Math.min(D.v||0,D.ch.length-1)]}else if(!RGans)return h;
+ let id=(typeof RGgv!=='undefined'&&RGgv&&RG[RGgv]&&!d.duo)?RGgv:d.id;if(d.duo&&d.duo.ch){const D=d.duo;if((D.ans||[]).length<D.ch.length)return h;id=D.ch[Math.min(D.v||0,D.ch.length-1)]}else if(!RGans)return h;
  const i=h.indexOf('<div class="rgleg">');if(i<0)return h;const j=h.indexOf('</div>',i)+6;return h.slice(0,j)+rgImgBox(id)+h.slice(j)}catch(e){console.warn(e)}return h}}
 (function(){const s=document.createElement('style');s.textContent=`#app .rgimg{margin:10px 0 2px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,#8a5bff 12%,var(--card,#fff));border:1px solid color-mix(in srgb,#8a5bff 35%,transparent);cursor:pointer;text-align:left}
 #app .rgimgh{display:flex;justify-content:space-between;font-size:11px;font-weight:700;opacity:.8;margin-bottom:3px}#app .rgimgt{font-size:13px;line-height:1.35}#app .rgimg.vide .rgimgt{opacity:.6;font-style:italic}
@@ -2127,6 +2127,22 @@ new MutationObserver(rgImgCard).observe(document.getElementById('app'),{childLis
 #rgimp h3{font-size:13.5px;margin:16px 0 6px}#rgimp .rgipr{display:flex;gap:10px;align-items:flex-start;background:var(--card,#fff);border-radius:12px;padding:8px;margin-bottom:8px}
 #rgimp .rgimn{flex:none;display:grid;grid-template-columns:repeat(13,7px);grid-auto-rows:7px;gap:1px;padding:2px;background:#cfd6df;border-radius:4px}#rgimp .rgimn i{display:block}
 #rgimp .rgipt{flex:1;min-width:0}#rgimp .rgipt b{font-size:12.5px}#rgimp textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;font-size:14px;padding:7px 9px;border-radius:10px;border:1px solid var(--line,#ccd);background:transparent;color:inherit;resize:vertical}`;document.head.appendChild(s)})();
+/* ===== RANGES : SÉLECTEUR DE TAPIS DANS LA CORRECTION (son ask 2026-12-15 14:39) : onglets 20 | 15 | 10… au-dessus de la grille, comme dans Descente,
+   pour vérifier soi-même le « À retenir » (zone entière ou seulement cette main). Autres tapis = grille pleine couleur, sa main entourée. ===== */
+var RGgv=null;
+{const d0=rgDeal;rgDeal=function(){RGgv=null;return d0.apply(this,arguments)}}
+function rgGvGrid(id,r0,c0){const g=RG[id],base=id.replace(/\d+$/,'');let cells='';
+ for(let r=0;r<13;r++)for(let x=0;x<13;x++){const l=g[r][x],fo=l=='W',me=r==r0&&x==c0;cells+=`<div class="rgx on${fo?' f':''}${me?' me':''}"${fo?'':` style="background:${RGCOL[l]};color:${'NBZP'.includes(l)?'#fff':'#13202c'}"`}>${rgHand(r,x)}</div>`}
+ const used=g.join('');const leg=Object.entries(RGA[base]).filter(([l])=>used.includes(l)).map(([l,n])=>`<span><i class="rgsw" style="background:${RGCOL[l]}"></i>${n}</span>`).join('')+(used.includes('W')?`<span><i class="rgsw" style="background:#fff"></i>${RGFOLD[base]}</span>`:'');
+ return{cells,leg}}
+{const r0=rRangesHand;rRangesHand=function(){let h=r0.apply(this,arguments);try{const d=RGd;if(!d||d.duo||!RG||!RGans||!RG[d.id])return h;const base=d.id.replace(/\d+$/,''),ds=rgDepths(base);if(ds.length<2)return h;
+ const gi=h.indexOf('<div class="rggrid">');if(gi<0)return h;const cur=RGgv&&RG[RGgv]?RGgv:d.id;
+ const tabs=`<div class="rgduotabs rggvt">${ds.map(D=>`<button data-rggv="${base+D}" class="${base+D===cur?'on':''}">${D} BB${base+D===d.id?' •':''}</button>`).join('')}</div>`;
+ if(cur!==d.id){const li=h.indexOf('<div class="rgleg">',gi),le=li<0?-1:h.indexOf('</div>',li);if(li<0||le<0)return h;const G=rgGvGrid(cur,d.r,d.c);
+  h=h.slice(0,gi)+`<div class="rggrid">${G.cells}</div><div class="rgleg">${G.leg}</div>`+h.slice(le+6)}
+ const g2=h.indexOf('<div class="rggrid">');return h.slice(0,g2)+tabs+h.slice(g2)}catch(e){console.warn(e)}return h}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rggv]');if(!b)return;e.preventDefault();e.stopPropagation();RGgv=b.dataset.rggv;const y=scrollY;rgR();requestAnimationFrame(()=>scrollTo(0,y))},true);
+(function(){const s=document.createElement('style');s.textContent=`#app .rggvt{margin:10px 0 8px}`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
