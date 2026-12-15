@@ -1841,7 +1841,7 @@ function rgDuoConf(){const S={},C={};for(const e of RGLOG){if(e.a===e.g||!RG[e.i
 function rgDescMk(){const ids=rgIds().filter(id=>{const b=id.replace(/\d+$/,'');return!RGF.s.length||RGF.s.includes(b)}),bases=[...new Set(ids.map(id=>id.replace(/\d+$/,'')))].filter(b=>rgDepths(b).length>1);if(!bases.length)return null;
  const{S,C}=rgDuoConf(),prevB=RGd&&RGd.duo?RGd.id.replace(/\d+$/,''):'',w=bases.map(b=>(1+3*(S[b]||0))*(b===prevB?.4:1));
  let z=Math.random()*w.reduce((a,x)=>a+x,0),b=bases[0];for(let i=0;i<bases.length;i++){z-=w[i];if(z<=0){b=bases[i];break}}
- const ds=rgDepths(b),hi=ds.filter(d=>d<=20&&d!==ds[ds.length-1]),top=hi[0],low=hi.slice(1);const st=!low.length||Math.random()<.5?top:low[Math.floor(Math.random()*low.length)];
+ const ds=rgDepths(b),hi=ds.filter(d=>d<=20&&d!==ds[ds.length-1]),top=hi[0],low=hi.slice(1);const st=ds[0];/* son choix 11:59 : toujours le plus gros tapis du spot, pour une vision complète de la main */
  const ch=ds.filter(d=>d<=st).map(d=>b+d),G=ch.map(id=>RG[id]),cw=[];let t=0;
  for(let r=0;r<13;r++)for(let c=0;c<13;c++){if(G.every(g=>g[r][c]===G[0][r][c]))continue;let x=1;if(C[b]&&C[b][r+','+c])x*=4;if(ch.some(id=>{const it=RGM.it[id+'|'+r+','+c];return it&&it.n>it.ok}))x*=2;if(RGd&&RGd.r===r&&RGd.c===c)x*=.1;cw.push([r,c,x]);t+=x}
  if(!cw.length)return null;z=Math.random()*t;let pk=cw[0];for(const q of cw){z-=q[2];if(z<=0){pk=q;break}}return{id:ch[0],r:pk[0],c:pk[1],duo:{ch,ans:[],v:0}}}
