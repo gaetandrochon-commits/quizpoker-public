@@ -1851,10 +1851,10 @@ function rgDuoHtml(){const d=RGd,D=rgDuoFix(d.duo,d),ch=D.ch,base=d.id.replace(/
  const good=ch.map(id=>rgU(base,RG[id][d.r][d.c])),lab=u=>u=='fold'?RGFOLD[base]:(RGU.find(x=>x[0]==u)||[0,u])[1];
  const suit=hd.length==2?['♠','♥']:hd[2]=='s'?['♠','♠']:['♠','♥'];
  const cards=`<div class="rghand"><span class="pc ${suit[0]=='♥'?'rd':''}">${hd[0]}<i>${suit[0]}</i></span><span class="pc ${suit[1]=='♥'?'rd':''}">${hd[1]}<i>${suit[1]}</i></span><b>${hd}</b></div>`;
- const chips=ch.map((id,i)=>`<span class="${i===n&&!fin?'cur':i<n?'done':''}">${rgDepth(id)}${fin?` <i class="${D.ans[i]==good[i]?'ok':'ko'}">${D.ans[i]==good[i]?'✓':'✗'}</i>`:''}</span>`).join('<span class="rgduoa">›</span>');
+ const chips=ch.map((id,i)=>`<span class="${i===n&&!fin?'cur':fin?(D.ans[i]==good[i]?'rok':'rko'):i<n?'done':''}">${rgDepth(id)}</span>`).join('<span class="rgduoa">›</span>');
  let h=`<div class="card rgcard${f=='HU'?' hu':''}"><span class="rgtag${f=='HU'?' hu':''}">${f=='HU'?'Heads-up':f}</span><div class="rgspot">${s}</div><div class="rgduob">${chips}<small>BB</small></div>${cards}`;
  if(!fin){h+=`<p class="rgduoq">${n?'Et à':'Ton action à'} <b>${rgDepth(ch[n])} BB</b> ?</p><div class="rgbtn">${RGU.map(([u,l])=>`<button data-rgduo="ans" data-id="${u}" style="background:${RGBC[u]};color:${['lcs','ob','ic','it','oc'].includes(u)?'#fff':'#13202c'}">${lab(u)}</button>`).join('')}</div>`;return h+`</div>`}
- const rows=ch.map((id,i)=>`<div class="rgduor ${D.ans[i]==good[i]?'ok':'ko'}"><b>${rgDepth(id)} BB</b><span>${D.ans[i]==good[i]?'✓ ':'✗ '}${lab(good[i])}${D.ans[i]==good[i]?'':` <small>(toi : ${lab(D.ans[i])})</small>`}</span></div>`).join('');
+ const rows=ch.map((id,i)=>{const ok=D.ans[i]==good[i];return`<div class="rgduor"><b>${rgDepth(id)} BB</b><span class="rgdm ${ok?'ok':'ko'}">${lab(D.ans[i])}</span>${ok?'':`<span class="rgdg">${lab(good[i])}</span>`}</div>`}).join('');
  const nok=D.ans.filter((a,i)=>a==good[i]).length;
  // ce qui change sur la ligne de la main, tapis par tapis
  const fam=d.r==d.c?{h:-1,t:'p'}:d.c>d.r?{h:d.r,t:'s'}:{h:d.c,t:'o'},cs=rgCells(fam.h,fam.t);let tr='';
@@ -1892,7 +1892,7 @@ document.addEventListener('click',ev=>{const m=ev.target.closest('[data-rgduom]'
 .rgduoc{padding:7px 10px;border-top:1px solid var(--line);background:color-mix(in srgb,#f2b84b 14%,transparent);font-size:14px}.rgduoa{color:var(--muted)}
 .rgduol{margin:12px 0 4px}.rgduoh{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:6px 0 2px}.rgduol ul{margin:0 0 4px;padding-left:18px;font-size:14px}.rgduol li{margin:2px 0}
 .rgduotabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.rgduotabs button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-weight:700;font-size:13px}.rgduotabs button.on{background:var(--ink);color:var(--bg,#fff)}
-.rgx.chg.chg{box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 3.5px #0f2a43;z-index:1}.rgduoc .rgx{display:inline-block}`;document.head.appendChild(st)}
+.rgduor .rgdm{font-weight:700}.rgduor .rgdm.ok{color:var(--ok,#2f8f5b)}.rgduor .rgdm.ko{color:var(--ko,#c23f37);text-decoration:line-through;text-decoration-thickness:2px}.rgduor .rgdg{color:var(--ok,#2f8f5b);font-weight:700}.rgduob span.rok{opacity:1;color:var(--ok,#2f8f5b)}.rgduob span.rko{opacity:1;color:var(--ko,#c23f37)}.rgx.chg.chg{box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 3.5px #0f2a43;z-index:1}.rgduoc .rgx{display:inline-block}`;document.head.appendChild(st)}
 /* ===== PRÉFLOP À LA TABLE (son ask 2026-12-15 11:47) : même moteur de donnes que le jeu de ranges (spots, frontières, erreurs, révisions, filtres, ♥),
    mais présenté comme le post-flop : une table, ses cartes, les blindes et les limps devant les joueurs. Il enchaîne : bonne réponse = petit son + coche, donne suivante tout de suite ;
    erreur = la range s'affiche dessous comme dans le jeu de ranges. Facile = seulement les actions de la range du spot ; Difficile = les 13 boutons.
