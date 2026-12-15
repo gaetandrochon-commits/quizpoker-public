@@ -1877,7 +1877,7 @@ function rgDuoHtml(){const d=RGd,D=rgDuoFix(d.duo,d),ch=D.ch,base=d.id.replace(/
  const used=G.join('');const leg=Object.entries(RGA[base]).filter(([l])=>used.includes(l)).map(([l,nm])=>`<span><i class="rgsw" style="background:${RGCOL[l]}"></i>${nm}</span>`).join('')+(used.includes('W')?`<span><i class="rgsw" style="background:#fff"></i>${RGFOLD[base]}</span>`:'');
  h+=`<div class="rgduores">${rows}<div class="rgduoc"><b>${nok} / ${ch.length}</b> tapis justes</div></div>
   <button class="rgbig" data-rgduo="next">Main suivante</button>
-  <div class="rgduol"><div class="rgduoh" style="margin-bottom:6px">Ligne ${rgFamName(fam.h,fam.t)}, quand le tapis baisse</div>${tr}</div>
+  ${rgLadder(base,d.r,d.c)}
   <div class="rgduotabs">${ch.map((id,i)=>`<button data-rgduo="v" data-id="${i}" class="${i==v?'on':''}">${rgDepth(id)} BB</button>`).join('')}</div>
   <div class="rggrid">${cells}</div><div class="rgleg">${leg}</div><p class="muted" style="font-size:12px;margin:6px 0 0">Ta main est entourée. Touche un tapis pour voir sa range.</p>`;
  return h+`</div>`}
@@ -2073,6 +2073,12 @@ function flObjFete(k,n){document.getElementById('flobf')?.remove();const o=docum
 (function(){const s=document.createElement('style');s.textContent=`#app .tfr{margin-left:auto;display:inline-flex;align-items:center;gap:4px;flex:none}#app .tfr .tauto{margin-left:0}#app .tfr .tsc:empty{display:none}
 #app .trues .true,#app .trues.tbpf .true{padding-left:7px;padding-right:7px}#app .trues{gap:2px}#app .rgtopb .rgcibb{padding:4px 2px;opacity:.7}#app .rgtopb .rgcibb.plein{opacity:1}`;document.head.appendChild(s)})();
 (function(){const s=document.createElement('style');s.textContent=`#app .rgduorz{display:flex;justify-content:flex-end;margin-top:8px}#app .rgduorz button{border:0;background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:600;padding:4px 2px;min-height:0;cursor:pointer}`;document.head.appendChild(s)})();
+/* Descente (son ask 13:32) : plus de liste « Ligne X, quand le tapis baisse » ; un seul encadré À retenir = l'échelle de SA main sur tous les tapis (tranches aux milieux entre tableaux) */
+function rgLadder(base,r,c){const ds=rgDepths(base),act=D=>{const g=RG[base+D];return g?rgU(base,g[r][c]):null},lab=u=>u=='fold'?RGFOLD[base]:(RGU.find(x=>x[0]==u)||[0,u])[1],nf=x=>String(Math.round(x*10)/10).replace('.',',');
+ const i=D=>ds.indexOf(D),hi=D=>i(D)>0?(D+ds[i(D)-1])/2:null,lo=D=>i(D)<ds.length-1?(D+ds[i(D)+1])/2:null;
+ const band=(a,z)=>{const h=hi(a),l=lo(z);return h==null&&l==null?'Tous les tapis':h==null?`&gt; ${nf(l)} BB`:l==null?`&lt; ${nf(h)} BB`:a===z?`Seulement ${a} BB`:`${nf(l)} – ${nf(h)} BB`};
+ const R=[];for(const D of ds){const u=act(D);if(R.length&&R[R.length-1].u===u)R[R.length-1].z=D;else R.push({u,a:D,z:D})}
+ return`<div class="rgtapm"><div class="rgth">💡 À retenir · ${rgHand(r,c)}</div>${R.map(x=>`<div class="rgtl"><span>${band(x.a,x.z)}</span><b>${lab(x.u)}</b></div>`).join('')}</div>`}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
