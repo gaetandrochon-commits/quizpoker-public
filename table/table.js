@@ -116,9 +116,11 @@ function tbEval(expr,vars){
 }
 function tbJuge(spot,vars){
   for(const e of spot.exclure||[])if(tbEval(e.si,vars))return{exclu:e.raison};
-  const fill=t=>t.replace(/\{(\w+)\}/g,(_,n)=>n==='haute'?TB_NOMR[vars.haute]:n==='psb'?String(vars.psb).replace('.',','):(vars[n]??''));
+  const fill0=t=>t.replace(/\{(\w+)\}/g,(_,n)=>n==='haute'?TB_NOMR[vars.haute]:n==='psb'?String(vars.psb).replace('.',','):(vars[n]??''));
+  /* « ici 50 % » → « ici 1 BB dans un pot de 2 BB = 50 % » (son signalement 14/12 21:41 : il calculait la part du pot final) */
+  const fill=t=>{let x=fill0(t);if(vars.miseBB&&vars.potAvant)x=x.replace(/\(ici (\d+) %\)/g,(m,n)=>`(ici ${String(vars.miseBB).replace('.',',')} BB dans un pot de ${String(vars.potAvant).replace('.',',')} BB = ${n} % du pot)`);return x};
   for(let k=0;k<spot.regles.length;k++){const r=spot.regles[k];if(tbEval(r.si,vars)){
-    const o={action:r.action,regle:k,pourquoi:fill(r.pourquoi)};if(r.aussi&&(!r.aussiSi||tbEval(r.aussiSi,vars))){o.aussi=r.aussi;if(r.aussiPq)o.pourquoi+=' '+fill(r.aussiPq)} // autres réponses acceptées (aussiSi = seulement si)
+    const o={action:r.action,regle:k,pourquoi:fill(r.pourquoi)};if(r.pqSi){const m=r.pqSi.find(x=>tbEval(x[0],vars));if(m)o.pourquoi=fill(m[1])} /* pqSi : explication selon le cas */if(r.aussi&&(!r.aussiSi||tbEval(r.aussiSi,vars))){if(r.limite)o.limite=1;o.aussi=r.aussi;if(r.aussiPq)o.pourquoi+=' '+fill(r.aussiPq)} // autres réponses acceptées (aussiSi = seulement si)
     if(r.difficile){const ok=tbEval(r.difficile.si,vars);if(ok||r.difficile.sinon)o.dif={action:ok?r.difficile.action:r.difficile.sinon,pourquoi:fill(r.difficile.pourquoi)}}
     return o}}
   return{exclu:'Aucune règle ne couvre ce cas.'};
@@ -138,7 +140,7 @@ function tbRange(str){
 function tbClasse(c1,c2){const R='23456789TJQKA';let a=c1,b=c2;if(R.indexOf(a[0])<R.indexOf(b[0]))[a,b]=[b,a];
   return a[0]===b[0]?a[0]+b[0]:a[0]+b[0]+(a[1]===b[1]?'s':'o')}
 /* ----- TABLE : tirage des donnes, rendu de la table, correction, signalements ----- */
-const TBK='quizpoker.table';const TB_VER='13/12 14:20';
+const TBK='quizpoker.table';const TB_VER='14/12 11:50';
 let TB=(()=>{try{return JSON.parse(localStorage.getItem(TBK))||{}}catch(e){return{}}})();
 TB.f=TB.f||[];if(TB.niv===undefined)TB.niv=TB.dur?2:0;TB.dur=TB.niv===2;if(TB.auto===undefined)TB.auto=true;TB.st=TB.st||{};TB.rep=TB.rep||[];
 let TBR=(()=>{try{return JSON.parse(localStorage.getItem(TBK+'.regles'))}catch(e){return null}})();
@@ -172,50 +174,52 @@ function tbHole(deck,rangeName){
 const TB_POS=['BTN','SB','BB'];
 /* une donne : sièges, récit préflop, pot, stacks, cartes */
 function tbScenario(kind){
-  const deck=tbDeck(), P={};TB_POS.forEach(p=>P[p]={pos:p,stack:tbR1(8+tbRnd(35)/2),inv:0,st:'in',act:''});
+  const deck=tbDeck(), P={};TB_POS.forEach(p=>P[p]={pos:p,stack:tbR1(12+tbRnd(27)/2),inv:0,st:'in',act:''}); /* tapis 12-25 BB (son ask 2026-12-14 : plus profonds) */
+  const gros=()=>tbRnd(100)<20; /* pots à 6 BB et + : 1 fois sur 5 (son ask) */
   const L=[];let hero,vil,pot,potType='relance',rangeN,adv=1,profil=tbPick(['passif','agressif']),flop=[];
   const pay=(p,x)=>{P[p].inv=x};
   const fold=p=>{P[p].st='fold';L.push(p+' se couche')};
   if(kind==='cbet_ip'||kind==='raise_cbet'){
-    const v=tbRnd(4);
+    const v=gros()?2:tbPick([0,1,3]);
     if(v===0){hero='BTN';vil='BB';L.push('BTN (toi) raise 2 BB');pay('SB',.5);fold('SB');pay('BTN',2);pay('BB',2);L.push('BB call');rangeN='ouvre'}
     else if(v===1){hero='BTN';vil='SB';L.push('BTN (toi) raise 2 BB');pay('BTN',2);pay('SB',2);L.push('SB call');pay('BB',1);fold('BB');rangeN='ouvre'}
     else if(v===2){hero='BB';vil='SB';fold('BTN');L.push('SB limp');L.push('BB (toi) raise 3 BB');L.push('SB call');pay('SB',3);pay('BB',3);rangeN='ouvre'}
-    else{hero='BTN';vil='BB';L.push('BTN (toi) limp');pay('SB',.5);fold('SB');L.push('BB check');pay('BTN',1);pay('BB',1);potType='limpe';rangeN='limp'} // l'initiative va au limper BTN (investi volontairement)
-    flop.push(vil+' check');P[vil].act='Check';
+    else{hero='SB';vil='BB';fold('BTN');L.push('SB (toi) limp');L.push('BB check');pay('SB',1);pay('BB',1);potType='limpe';rangeN='limp'} // il ne limp jamais au BTN (son ask 2026-12-14) : pot limpé = SB limp, BB check, l'initiative va au SB
+    if(hero!=='SB'){flop.push(vil+' check');P[vil].act='Check'}
   }else if(kind==='cbet_3w'){ // 3-way : je suis BTN, les 2 blindes checkent
     hero='BTN';vil='SB';
-    if(tbRnd(2)){L.push('BTN (toi) raise 2 BB');L.push('SB call');L.push('BB call');TB_POS.forEach(p=>pay(p,2));rangeN='ouvre'}
-    else{potType='limpe';L.push('BTN (toi) limp');L.push('SB complète');L.push('BB check');TB_POS.forEach(p=>pay(p,1));rangeN='limp'}
+    L.push('BTN (toi) raise 2 BB');L.push('SB call');L.push('BB call');TB_POS.forEach(p=>pay(p,2));rangeN='ouvre'; // jamais de limp au BTN (son ask)
     flop.push('SB check');flop.push('BB check');P.SB.act='Check';P.BB.act='Check';
   }else if(kind==='vs_cbet'){ // vilain a relancé préflop, je call, il CBET
-    const v=tbRnd(4);
+    const v=gros()?3:tbRnd(3);
     if(v===0){hero='BB';vil='BTN';L.push('BTN raise 2 BB');pay('SB',.5);fold('SB');L.push('BB (toi) call');pay('BTN',2);pay('BB',2);rangeN='defend';flop.push('BB (toi) check')}
     else if(v===1){hero='SB';vil='BTN';L.push('BTN raise 2 BB');L.push('SB (toi) call');pay('BTN',2);pay('SB',2);pay('BB',1);fold('BB');rangeN='defend';flop.push('SB (toi) check')}
     else if(v===2){hero='BB';vil='SB';fold('BTN');L.push('SB raise 2 BB');L.push('BB (toi) call');pay('SB',2);pay('BB',2);rangeN='defend'}
     else{hero='SB';vil='BB';fold('BTN');L.push('SB (toi) limp');L.push('BB raise 3 BB');L.push('SB (toi) call');pay('SB',3);pay('BB',3);rangeN='limp';flop.push('SB (toi) check')}
   }else if(kind==='vs_donk'){ // j'ai relancé préflop, vilain call puis mise le premier
-    const v=tbRnd(3);
+    const v=gros()?2:tbRnd(2);
     if(v===0){hero='BTN';vil='BB';L.push('BTN (toi) raise 2 BB');pay('SB',.5);fold('SB');pay('BTN',2);pay('BB',2);L.push('BB call');rangeN='ouvre'}
     else if(v===1){hero='BTN';vil='SB';L.push('BTN (toi) raise 2 BB');pay('BTN',2);pay('SB',2);L.push('SB call');pay('BB',1);fold('BB');rangeN='ouvre'}
     else{hero='BB';vil='SB';fold('BTN');L.push('SB limp');L.push('BB (toi) raise 3 BB');L.push('SB call');pay('SB',3);pay('BB',3);rangeN='ouvre'}
   }else{ // donk : je parle en premier, sans être l'agresseur
     adv=tbRnd(2)?1:2;
-    if(adv===1){const v=tbRnd(3);
+    if(adv===1){const v=gros()?2:tbRnd(2);
       if(v===0){hero='BB';vil='BTN';L.push('BTN raise 2 BB');pay('SB',.5);fold('SB');L.push('BB (toi) call');pay('BTN',2);pay('BB',2);rangeN='defend'}
       else if(v===1){hero='SB';vil='BTN';L.push('BTN raise 2 BB');L.push('SB (toi) call');pay('BTN',2);pay('SB',2);pay('BB',1);fold('BB');rangeN='defend'}
       else{hero='SB';vil='BB';fold('BTN');L.push('SB (toi) limp');L.push('BB raise 3 BB');L.push('SB (toi) call');pay('SB',3);pay('BB',3);rangeN='limp'}
     }else{
       vil='BTN';hero=tbRnd(2)?'SB':'BB';
-      if(tbRnd(2)){potType='limpe';L.push('BTN limp');L.push('SB '+(hero==='SB'?'(toi) ':'')+'complète');L.push('BB '+(hero==='BB'?'(toi) ':'')+'check');TB_POS.forEach(p=>pay(p,1));rangeN=hero==='SB'?'limp':'toutes'}
+      if(!gros()){potType='limpe';L.push('BTN limp');L.push('SB '+(hero==='SB'?'(toi) ':'')+'complète');L.push('BB '+(hero==='BB'?'(toi) ':'')+'check');TB_POS.forEach(p=>pay(p,1));rangeN=hero==='SB'?'limp':'toutes'}
       else{L.push('BTN raise 2 BB');L.push('SB '+(hero==='SB'?'(toi) ':'')+'call');L.push('BB '+(hero==='BB'?'(toi) ':'')+'call');TB_POS.forEach(p=>pay(p,2));rangeN='defend'}
       if(hero==='BB'){flop.push('SB check');P.SB.act='Check'}
     }
   }
   pot=TB_POS.reduce((a,p)=>a+P[p].inv,0);
+  /* réalisme (son ask) : derrière, au moins ~2,5 pots ; les gros pots (6 BB et +) se jouent surtout à 15-25 BB */
+  TB_POS.forEach(p=>{if(pot>=6)P[p].stack=Math.max(P[p].stack,tbR1(15+tbRnd(21)/2));P[p].stack=Math.max(P[p].stack,P[p].inv+Math.ceil(pot*2.5))});
   // stacks : contre 1 joueur au donk, on fixe nettement sous ou au-dessus de 2 PSB
   if(kind==='donk'&&adv===1){
-    const short=tbRnd(2)===0, psb=short?0.6+tbRnd(14)/10:2.1+tbRnd(40)/10;
+    const short=tbRnd(2)===0, psb=short?1.3+tbRnd(7)/10:2.1+tbRnd(30)/10; /* court mais réaliste : 1,3 à 1,9 pot derrière */
     const eff=Math.max(1,tbR1(psb*pot));P[hero].stack=eff+P[hero].inv;P[vil].stack=eff+P[vil].inv+tbR1(tbRnd(12));if(tbRnd(2))[P[hero].stack,P[vil].stack]=[P[vil].stack,P[hero].stack];
   }
   TB_POS.forEach(p=>{P[p].stack=Math.max(P[p].stack,P[p].inv+3)});
@@ -234,7 +238,7 @@ function tbScenario(kind){
   const moi=P[hero].stack-P[hero].inv,effB=st.length>2&&moi>st[0]?(st[0]+st[1]+1)/2:st[0];
   return{kind,P,hero,vil,L,flop,pot,mise,potType,adv:live.length,profil,hole,board,effB,psb:Math.round(effB/pot*10)/10};
 }
-function tbVars(d){const m=tbMain(d.hole,d.board);return Object.assign(m,{misePct:d.misePct||0,turnNom:m.turnR?TB_NOMR[m.turnR]:'',adv:d.adv,pot:d.potType,profil:d.profil,psb:d.psb,mise:d.mise||0,stackMise:d.mise?Math.round(d.effB/d.mise*10)/10:99})}
+function tbVars(d){const m=tbMain(d.hole,d.board);return Object.assign(m,{miseBB:d.misePct?d.mise:0,potAvant:d.misePct?d.pot:0,misePct:d.misePct||0,turnNom:m.turnR?TB_NOMR[m.turnR]:'',adv:d.adv,pot:d.potType,profil:d.profil,psb:d.psb,mise:d.mise||0,stackMise:d.mise?Math.round(d.effB/d.mise*10)/10:99})}
 const tbRegles=sp=>sp.reglesDe?Object.assign({},sp,{exclure:(TBR.spots.find(x=>x.id===sp.reglesDe)||sp).exclure,regles:(TBR.spots.find(x=>x.id===sp.reglesDe)||sp).regles}):sp;
 // spots où je me trompe le plus = tirés plus souvent (taux lissé : (ok+1)/(n+2), poids de 0,5 à 3)
 const tbTaux=id=>{const x=TB.st[id]||{ok:0,ko:0};return(x.ok+1)/(x.ok+x.ko+2)};
@@ -365,7 +369,8 @@ function tbTurn(d,type,o){
   d.turn=[];d.mise=0;d.misePct=0;
   if(type==='vs_barrel'||type==='vs_stab'){
     if(ordre.indexOf(d.hero)<ordre.indexOf(d.vil)){d.turn.push(tbJoue(d,d.hero)+' check');d.P[d.hero].act='Check'}
-    const t=tbRnd(100),pct=t<15?33:t<50?50:t<75?66:t<90?75:100,m=Math.max(1,tbR1(d.pot*pct/100));
+    /* sizings JAMAIS collés aux seuils de ses règles (33/66/75/100 %) : au moins 4 points d'écart (son ask 2026-12-14 11:40, « 66 % pile = piège de tête ») */
+    let m=1,pct=50;for(let k=0;k<40;k++){const t=tbRnd(100),c=t<12?25:t<25?45:t<45?50:t<60?58:t<78?86:t<90?92:t<96?115:130;m=Math.max(1,tbR1(d.pot*c/100));pct=Math.round(m/d.pot*100);if(![33,66,75,100].some(x=>Math.abs(pct-x)<8))break}/* marge 8 points (son signalement 14/12 19:12 : 80 % vs seuil 75 % = trop serré) */
     d.mise=m;d.misePct=pct;
     if(d.P[d.vil].stack-d.P[d.vil].inv<m+2)d.P[d.vil].stack=d.P[d.vil].inv+m+2+tbRnd(10);
     if(d.P[d.hero].stack-d.P[d.hero].inv<m+1)d.P[d.hero].stack=d.P[d.hero].inv+m+1+tbRnd(10);
@@ -383,7 +388,7 @@ function tbTurnDirect(sp){
   const fl=TBR.spots.find(s=>s.id===sp.avant);
   for(let k=0;k<25;k++){let d,bet=0;
     if(sp.turn==='barrel'){d=tbScenario(tbPick(['cbet_ip','cbet_ip','cbet_3w']));if(fl){const j=tbJuge(tbRegles(fl),tbVars(d));if(j.exclu||j.action==='check')continue;bet=tbMaMise(d,j.action)}}
-    else if(sp.turn==='stab'){d=tbScenario(tbPick(['cbet_ip','donk']))}
+    else if(sp.turn==='stab'){/* son rappel 15/12 12:06 : après check-check au flop je peux stab QUEL QUE SOIT celui qui avait l'initiative préflop (moi, ou vilain, que je sois OOP ou IP) */d=tbScenario(tbPick(['cbet_ip','donk','vs_cbet']));if(d.kind==='vs_cbet'&&!tbIP(d))continue}
     else if(sp.turn==='vs_stab'){d=tbScenario(tbPick(['cbet_ip','donk']));if(d.adv!==1)continue;if(d.kind==='cbet_ip')d.vil=TB_POS.find(p=>p!==d.hero&&d.P[p].st!=='fold')}
     else{d=tbScenario('vs_cbet');if(fl){const j=tbJuge(tbRegles(fl),tbVars(d));if(j.exclu||j.action!=='call')continue}}
     return tbTurn(d,sp.turn,{bet})}
@@ -391,8 +396,9 @@ function tbTurnDirect(sp){
 }
 // après ma réponse au flop : quel spot turn suit (si la Turn est cochée aussi) ?
 function tbTurnNext(d,a){const cur=TBR.spots.find(s=>s.id===d.spot);if(!cur||(cur.rue||'Flop')!=='Flop')return null;
-  const ts=d.spot==='1A'?(a==='check'?['stab','vs_stab']:a==='tapis'?[]:['barrel']):d.spot==='2A'?(a==='call'?['vs_barrel']:[]):[];
-  const ids=tbIds(),c=TBR.spots.filter(s=>ts.includes(s.turn)&&s.avant===d.spot&&ids.includes(s.id));if(!c.length)return null;
+  const ts=d.spot==='1A'?(a==='check'?['stab','vs_stab']:a==='tapis'?[]:['barrel']):d.spot==='2A'?(a==='call'?['vs_barrel']:[]):d.spot==='1B'?(a==='check'?['stab']:[]):[];
+  /* 1B (vilain avait l'initiative) : si je check et que ça checke derrière, je peux stab la turn (son rappel 15/12) */
+  const ids=tbIds(),c=TBR.spots.filter(s=>ts.includes(s.turn)&&(s.avant===d.spot||(d.spot==='1B'&&s.turn==='stab'))&&ids.includes(s.id));if(!c.length)return null;
   if(d.turnPick&&c.some(s=>s.id===d.turnPick))return TBR.spots.find(s=>s.id===d.turnPick);
   d.turnPick=tbPickW(c.map(s=>s.id));return TBR.spots.find(s=>s.id===d.turnPick)}
 function tbVersTurn(d,a,sp){
@@ -445,7 +451,7 @@ function rTable(){
     return`<button class="tab2${c}" data-tb="ans" data-id="${esc(a.id)}"${ans?' disabled':''}>${esc(a.label)}${a.note?`<small>${esc(a.note)}</small>`:''}</button>`}).join('')}</div>`;
   let fb='';
   if(ans){const v=tbVars(d),ok=bonnes.includes(ans);
-    fb=`<div class="tfb ${ok?'ok':'ko'}${tbPli?' pli':''}${tbFbAnim?' anim':''}" id="tfb"><div class="tfh" data-tb="pli">${ok?'✓ Bonne réponse'+(bonnes.length>1?' ('+esc(gLab)+')':''):'✗ Bonne réponse : '+esc(gLab)}<span class="tpli" aria-hidden="true"></span></div>
+    fb=`<div class="tfb ${ok?'ok':'ko'}${ok&&d.j.limite?' lim':''}${tbPli?' pli':''}${tbFbAnim?' anim':''}" id="tfb"><div class="tfh" data-tb="pli">${ok&&d.j.limite?'≈ Cas limite : '+esc(gLab)+', les deux se défendent':ok?'✓ Bonne réponse'+(bonnes.length>1?' ('+esc(gLab)+')':''):'✗ Bonne réponse : '+esc(gLab)}<span class="tpli" aria-hidden="true"></span></div>
     <div class="tfbody">
     ${tbVue(spot,d,v)}
     ${tbEqHtml(d)}
@@ -473,7 +479,7 @@ function tbTop(){const go=()=>window.scrollTo({top:0,left:0,behavior:'instant'})
 /* table à la taille de l'écran : tout (filtres, table, actions) tient sans faire défiler */
 // hauteur d'écran stable (100svh = barre d'adresse affichée) : la table ne bouge plus quand on fait défiler
 let tbH=0,tbW=0;function tbVh(){if(!tbH||innerWidth!==tbW){const e=document.createElement('div');e.style.cssText='position:fixed;top:0;height:100svh;width:0;visibility:hidden';document.body.appendChild(e);tbH=e.offsetHeight||innerHeight;e.remove();tbW=innerWidth}return tbH}
-function tbFit(){const t=document.querySelector('.ttab');if(!t)return;t.style.width='';
+function tbFit(){const t=document.querySelector('.ttab:not(.rgtpt)');if(!t||!document.querySelector('.tacts'))return;t.style.width='';
   const tp=document.querySelector('.tp'),fb=document.getElementById('tfb'),acts=document.querySelector('.tacts');
   const bottom=acts.getBoundingClientRect().bottom+scrollY, top=tp.getBoundingClientRect().top+scrollY;
   const others=bottom-top-t.offsetHeight, hdr=document.querySelector('header').offsetHeight;
@@ -500,7 +506,7 @@ document.addEventListener('click',ev=>{
     if(on.has(b.dataset.id)){if(on.size>1)on.delete(b.dataset.id)}else on.add(b.dataset.id);
     TB.f=on.size===all.length?[]:[...on];if(TB.d&&!on.has(TB.d.spot))tbNew();tbSave()}
   else if(a==='ans'){if(TB.ans)return;TB.ans=b.dataset.id;const s=TB.d.sansStat?{ok:0,ko:0}:TB.st[TB.d.spot]||(TB.st[TB.d.spot]={ok:0,ko:0});const ok=tbBonnes(TBR.spots.find(x=>x.id===TB.d.spot),TB.d).includes(TB.ans);ok?s.ok++:s.ko++;if(!TB.d.sansStat){(TB.rh=TB.rh||[]).push((TBR.spots.find(x=>x.id===TB.d.spot)||{}).rue||'Flop');if(TB.rh.length>60)TB.rh.splice(0,TB.rh.length-60);tbJour((TBR.spots.find(x=>x.id===TB.d.spot)||{}).rue||'Flop',ok);tbJourSp(TB.d.spot,TB.d.j.regle,ok)}if(!TB.d.sansStat&&TB.d.j.regle!=null){const rk=TB.rk||(TB.rk={}),m=rk[TB.d.spot]||(rk[TB.d.spot]={}),x=m[TB.d.j.regle]||(m[TB.d.j.regle]={ok:0,ko:0});ok?x.ok++:x.ko++}tbSave();
-    if(ok&&TB.auto){tbWin=true;render();clearTimeout(tbT);tbT=setTimeout(tbNext,650);return} // bonne réponse : animation puis main suivante
+    if(ok&&TB.auto&&!(TB.d&&TB.d.j&&TB.d.j.limite)){tbWin=true;render();clearTimeout(tbT);tbT=setTimeout(tbNext,650);return} // bonne réponse : animation puis main suivante
     if(!ok)tbFile(TB.d.debut||TB.d);tbPli=!ok;tbFbAnim=true;render();return} // mauvaise réponse : panneau plié par défaut (son choix) ; la correction s'ouvre en panneau par-dessus le bas de l'écran : la page ne défile jamais
   else if(a==='next'){tbNext();return}
   else if(a==='rejouer'){clearTimeout(tbT);tbWin=false;if(TB.d.debut){const keep=TB.d.debut;TB.d=JSON.parse(JSON.stringify(keep));TB.d.debut=keep}TB.ans=null;tbPli=false;tbRepOpen=false;tbMsg='';tbAnim=true;tbSave();render();tbTop();return}
@@ -547,13 +553,13 @@ function rTableStats(){
   if(!TBR){if(!tbLoaded)tbLoad().then(()=>{if(TBR&&view==='stats')render()});return''}
   TBA=tbAgg();const ST=TBA.st;
   const L=TBR.spots.map(s=>{const x=ST[s.id]||{ok:0,ko:0},n=x.ok+x.ko;return{s,n,p:n?Math.round(x.ok/n*100):null}}).filter(x=>x.n);
-  if(!L.length)return`<div class="card"><h2>Table</h2><p class="muted" style="margin:6px 0 0">Aucune main sur cette période.</p>${tbCourbe('t',TB.jr,'mains')}</div>`;
+  if(!L.length)return`<div class="card"><h2>Post-flop</h2><p class="muted" style="margin:6px 0 0">Aucune main sur cette période.</p>${tbCourbe('t',TB.jr,'mains')}</div>`;
   const n=L.reduce((a,x)=>a+x.n,0),ok=L.reduce((a,x)=>a+(ST[x.s.id].ok),0);
   const weak=L.filter(x=>x.p<90);
-  return`<div class="card"><h2>Table</h2><div class="grid" style="margin-top:12px">
+  return`<div class="card"><h2>Post-flop</h2>${window.SGC?'':`<div class="grid" style="margin-top:12px">
   <div><div class="big">${Math.round(ok/n*100)}%</div><span class="muted">réussite</span></div>
   <div><div class="big">${n}</div><span class="muted">mains jouées</span></div>
-  <div><div class="big" style="color:${weak.length?'var(--ko)':'var(--ok)'}">${weak.length}</div><span class="muted">spot${weak.length>1?'s':''} à travailler</span></div></div>${tbCourbe('t',TB.jr,'mains')}
+  <div><div class="big" style="color:${weak.length?'var(--ko)':'var(--ok)'}">${weak.length}</div><span class="muted">spot${weak.length>1?'s':''} à travailler</span></div></div>`}${tbCourbe('t',TB.jr,'mains')}
   <h2 style="margin-top:16px">Par spot</h2><p class="muted" style="margin:2px 0 4px">Dans l'ordre du cours. <b style="color:var(--ko)">En rouge</b> : à travailler (sous l'objectif de 90 %). Touche un spot pour voir le détail.</p>
   ${L.map(x=>{const w=x.p<90;return`<details class="tdet" data-sp="${esc(x.s.id)}"${tbDetOpen.has(x.s.id)?' open':''}><summary><div class="thb"><span class="nm2"${w?' style="color:var(--ko);font-weight:700"':''}>${esc(tbNomLong(x.s))}</span><div class="bar"><i style="width:${x.p}%${w?';background:var(--ko)':''}"></i></div><span class="tpc">${x.p} % <small>(${ST[x.s.id].ok}/${x.n})</small></span></div></summary>${tbDetail(x.s)}</details>`}).join('')}
   ${weak.length?`<button class="b main xl" style="width:100%;margin-top:12px" data-tb="travail">Travailler ${weak.length>1?'ces spots':'ce spot'} à la table</button>`:''}</div>`;
@@ -572,10 +578,10 @@ rStats=function(){ // version simplifiée (son choix) : l'essentiel + thèmes à
   <div><div class="big">${tot}</div><span class="muted">réponses</span></div>
   <div><div class="big">${streak}${streak?'<span style="font-size:15px"> 🔥</span>':''}</div><span class="muted">jour${streak>1?'s':''} d’affilée</span></div></div>${tbCourbe('q',tbQuizJours(),'questions')}
   ${ths.length?`<h2 style="margin-top:16px">Par thème</h2><p class="muted" style="margin:2px 0 4px">Dans l'ordre du cours. <b style="color:var(--ko)">En rouge</b> : à travailler (sous l'objectif de 90 %).</p>${ths.map(x=>`<div class="thb"><span class="nm2"${x.p<90?' style="color:var(--ko);font-weight:700"':''}>${esc(x.t||'Sans thème')}</span><div class="bar"><i style="width:${x.p}%${x.p<90?';background:var(--ko)':''}"></i></div><span class="tpc">${x.p} % <small>(${x.ok}/${x.n})</small></span></div>`).join('')}`:''}</div>
-  ${location.hash==='#synchro'?rSync():SY.token&&SY.err?`<div class="card" style="border-color:var(--ko)"><p class="muted" style="margin:0">⚠ Synchro en pause : ${esc(SY.err)}. Ouvre l’adresse du site suivie de <b>#synchro</b> pour la régler.</p></div>`:''}`;
+  ${(()=>{if(typeof SY==='undefined'||!SY.token)return'';let p={};try{p=JSON.parse(localStorage.getItem('quizpoker.pub'))||{}}catch(e){}return p.err?`<div class="card" style="border-color:var(--ko)"><p class="muted" style="margin:0">⚠ Publication publique en échec : ${esc(p.err)}</p></div>`:''})()}${location.hash==='#synchro'?rSync():SY.token&&SY.err?`<div class="card" style="border-color:var(--ko)"><p class="muted" style="margin:0">⚠ Synchro en pause : ${esc(SY.err)}. Ouvre l’adresse du site suivie de <b>#synchro</b> pour la régler.</p></div>`:''}`;
 };
 /* Ordre du menu (demande de Gaetan) : Table, Série, Stats, Cours */
-(function(){const n=document.querySelector('nav');if(!n)return;['table','today','stats','list'].forEach(t=>{const b=n.querySelector(`button[data-tab="${t}"]`);if(b)n.appendChild(b)})})();
+(function(){const n=document.querySelector('nav');if(!n)return;['[data-rgnav]','[data-tab="table"]:not([data-rgnav])','[data-tab="today"]','[data-tab="stats"]','[data-tab="list"]'].forEach(q=>{const b=n.querySelector('button'+q);if(b)n.appendChild(b)})})();
 /* ===== Courbes d'évolution par rue (Flop / Turn / River), table et quiz ===== */
 const TB_RUES=['Flop','Turn','River'];
 const tbRueQ=q=>{const m=/^\s*(flop|turn|river)\b/i.exec(q.q||'')||/^(flop|turn|river)$/i.exec(q.tag||'');return m?m[1][0].toUpperCase()+m[1].slice(1).toLowerCase():null};
@@ -618,7 +624,10 @@ try{if(typeof S!=='undefined'&&!S.th0&&S.hist&&S.hist.length){const o={};S.quest
 
 /* brouillon du signalement : survit aux ré-affichages (synchro, etc.) */
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='tbnote')tbNote=e.target.value});
-if(typeof render==='function'&&!render._tb){const r0=render;render=function(){const a=document.activeElement,f=a&&a.id==='tbnote',pos=f?a.selectionStart:0;const r=r0.apply(this,arguments);if(f){const t=document.getElementById('tbnote');if(t&&document.activeElement!==t){t.focus();try{t.setSelectionRange(pos,pos)}catch(e){}}}return r};render._tb=1}
+/* anti-saut au démarrage : pendant 8 s, un ré-affichage automatique (synchro, contenu public) sans aucun changement ni action de sa part est ignoré */
+const tbBoot=Date.now();let tbAct=0,tbSig=null;['pointerdown','keydown','popstate','hashchange'].forEach(t=>addEventListener(t,()=>tbAct++,true));
+const tbSigNow=()=>{try{return[view,S.updatedAt,S.pubAt,(S.questions||[]).length,(S.courses||[]).length,!!TBR,tbAct,location.hash,TB.ans,TB.d&&TB.d.spot].join('|')}catch(e){return Math.random()}};
+if(typeof render==='function'&&!render._tb){const r0=render;render=function(){const sg=tbSigNow();if(!render._force&&Date.now()-tbBoot<8000&&sg===tbSig)return;tbSig=sg;const a=document.activeElement,f=a&&a.id==='tbnote',pos=f?a.selectionStart:0;const r=r0.apply(this,arguments);if(f){const t=document.getElementById('tbnote');if(t&&document.activeElement!==t){t.focus();try{t.setSelectionRange(pos,pos)}catch(e){}}}return r};render._tb=1}
 /* ===== Équité (sa demande 2026-12-13) : cote à payer + mon équité contre 2 ranges repères (simulation) ===== */
 const TB_RV='23456789TJQKA';
 function tbRank7(cs){ // cs = ['Kd',...] 5 à 7 cartes → nombre comparable (plus grand = meilleur)
@@ -663,8 +672,8 @@ const TB_PUBTAG=/^(pr[ée]-?flop|flop|turn|river|r[èe]gles communes)$/i;
 const tbPubRepo=()=>SY.repo?SY.repo.split('/')[0]+'/quizpoker-public':'';
 async function tbGhP(path,o={}){const r=await fetch(`https://api.github.com/repos/${tbPubRepo()}/contents/${path}`,{method:o.method||'GET',cache:'no-store',body:o.body,
   headers:Object.assign({Authorization:'Bearer '+SY.token,Accept:'application/vnd.github+json'},o.body?{'Content-Type':'application/json'}:{})});
-  if(r.status===404)return null;if(!r.ok)throw new Error('public '+r.status);return r.json()}
-async function tbPutP(path,u8,msg){const j=await tbGhP(path);const r=await tbGhP(path,{method:'PUT',body:JSON.stringify(Object.assign({message:msg,content:b64(u8)},j&&j.sha?{sha:j.sha}:{}))});if(!r)throw new Error('dépôt public introuvable');return r}
+  if(r.status===404)return null;if(!r.ok)throw new Error(r.status===403?'la clé GitHub n’a pas le droit d’écrire dans quizpoker-public (403)':r.status===401?'clé refusée (401)':'erreur GitHub '+r.status);return r.json()}
+async function tbPutP(path,u8,msg){const j=await tbGhP(path);const r=await tbGhP(path,{method:'PUT',body:JSON.stringify(Object.assign({message:msg,content:b64(u8)},j&&j.sha?{sha:j.sha}:{}))});if(!r)throw new Error('dépôt quizpoker-public introuvable pour la clé (404) : ajoute-le à la clé');return r}
 const tbHash=async u8=>[...new Uint8Array(await crypto.subtle.digest('SHA-1',u8))].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,12);
 let tbPubBusy=false,tbPubT=null;
 async function tbPublier(){if(!SY.token||!SY.repo||tbPubBusy)return;tbPubBusy=true;const PK='quizpoker.pub';let st={};try{st=JSON.parse(localStorage.getItem(PK))||{}}catch(e){}
@@ -685,4 +694,1905 @@ if(typeof pushData==='function'&&!pushData._tb){const p0=pushData;pushData=async
 if(typeof SY!=='undefined'&&SY.token)setTimeout(tbPublier,8000);
 /* DÉMARRAGE : toujours en DERNIER (toutes les constantes ci-dessus doivent exister avant le premier affichage) */
 try{tbPushReps()}catch(e){}
-try{if(view==='table'||view==='stats')render()}catch(e){console.error(e)}
+try{if(view==='table'||view==='stats'){render._force=1;render()}}catch(e){console.error(e)}finally{render._force=0}
+
+/* ===== RANGES PRÉFLOP (flashcards) =====
+   Données privées : ranges/grilles.json dans le dépôt de synchro (jamais publiées, pas dans ce fichier).
+   Visible seulement sur un appareil synchronisé. Progression : localStorage quizpoker.ranges. */
+let RG=null,RGerr='',RGmode=(()=>{try{return localStorage.getItem('quizpoker.tbmode')||'table'}catch(e){return'table'}})(),RGcur=null,RGshow=false,RGlast=null,RGload=false;
+function rgR(){render._force=1;try{render()}finally{render._force=0}}
+const RGK='quizpoker.ranges5',RK13='AKQJT98765432';
+let RGP={};try{RGP=JSON.parse(localStorage.getItem(RGK))||{}}catch(e){}
+let RGF={s:[],b:[]};try{RGF=JSON.parse(localStorage.getItem(RGK+'.f'))||{s:[],b:[]}}catch(e){}
+const RGCOL={R:'#c23f37',O:'#e08238',G:'#519c57',Y:'#ecc94b',I:'#9aa2ae',N:'#14214a',P:'#7f5ad0',X:'#6b4426',D:'#b8983a',B:'#6b4426',Z:'#8a3a22',K:'#e88ab8'};
+const RGSP={btn:['3-way','BTN'],sbbb:['3-way','SB vs BB (BTN fold)'],sblimp:['3-way','SB vs BTN limp'],bbbtn:['3-way','BB vs BTN limp (SB fold)'],bbsb:['3-way','BB vs SB limp (BTN fold)'],husb:['HU','SB'],hubb:['HU','BB vs SB limp']};
+const RGA={btn:{R:'Open/call',O:'Open/fold',G:'Shove'},sbbb:{O:'Open/fold',Y:'Limp/fold',G:'Shove',R:'Open/call',I:'Limp/call iso',N:'Limp/call vs shove'},
+ sblimp:{Y:'Call',G:'Shove',P:'Iso tierstack',X:'Iso/call'},bbbtn:{G:'Shove',P:'Iso tierstack',X:'Iso/call'},bbsb:{D:'Iso/fold',G:'Shove',P:'Iso tierstack',B:'Iso/call'},
+ husb:{O:'Open/fold',Y:'Limp/fold',G:'Shove',R:'Open/call',I:'Limp/call iso',Z:'Open/broke',N:'Limp/call vs shove',K:'Limp/broke'},hubb:{P:'Iso tierstack',D:'Iso/fold',G:'Shove',B:'Iso/call'}};
+const RGFOLD={btn:'Fold',sbbb:'Fold',sblimp:'Fold',bbbtn:'Check',bbsb:'Check',husb:'Fold',hubb:'Check'};
+const RGIV=[60e3,10*60e3,864e5,3*864e5,7*864e5,16*864e5,35*864e5,70*864e5];
+const rgHand=(r,c)=>r==c?RK13[r]+RK13[r]:RK13[Math.min(r,c)]+RK13[Math.max(r,c)]+(c>r?'s':'o');
+function rgRuns(cells){const out=[],bt=[];let i=0;while(i<cells.length){if(!cells[i][2]){i++;continue}let j=i;while(j+1<cells.length&&cells[j+1][2])j++;
+ const a=rgHand(cells[i][0],cells[i][1]),b=rgHand(cells[j][0],cells[j][1]);out.push(i==0&&j>i?b+'+':i==j?a:a+'-'+b);bt.push(cells[j][0]+','+cells[j][1]);i=j+1}return[out,bt]}
+function rgAnalyse(g,L){const lines=[],bot=new Set(),add=([o,b])=>{b.forEach(x=>bot.add(x));return o};
+ const p=add(rgRuns([...Array(13)].map((_,k)=>[k,k,g[k][k]==L])));if(p.length)lines.push(['Paires',p.join(', ')]);
+ for(let h=0;h<12;h++){const s=[],o=[];for(let x=h+1;x<13;x++){s.push([h,x,g[h][x]==L]);o.push([x,h,g[x][h]==L])}
+  const rs=add(rgRuns(s)),ro=add(rgRuns(o)),parts=[];if(rs.length)parts.push(rs.join(', '));if(ro.length)parts.push(ro.join(', '));if(parts.length)lines.push([RK13[h]+'x',parts.join(' · ')])}
+ return{lines,bot}}
+function rgCells(h,t){if(h<0)return[...Array(13)].map((_,k)=>[k,k]);const a=[[h,h]];for(let x=h+1;x<13;x++)a.push(t=='s'?[h,x]:[x,h]);return a}
+function rgFam(g,L,h,t){const cs=rgCells(h,t),bot=new Set(),parts=[],runs=[];let i=0;
+ while(i<cs.length){if(g[cs[i][0]][cs[i][1]]!=L){i++;continue}let j=i;while(j+1<cs.length&&g[cs[j+1][0]][cs[j+1][1]]==L)j++;
+  const a=rgHand(...cs[i]),b=rgHand(...cs[j]);parts.push(i==j?`<b>${a}</b>`:`${a} → <b>${b}</b>`);bot.add(cs[j][0]+','+cs[j][1]);runs.push(cs.slice(i,j+1).map(x=>x[0]+','+x[1]));i=j+1}
+ const all=parts.length==1&&g[cs[0][0]][cs[0][1]]==L&&g[cs[cs.length-1][0]][cs[cs.length-1][1]]==L;
+ const onlyP=h>=0&&runs.length==1&&runs[0].length==1&&runs[0][0]==h+','+h;
+ return{any:parts.length>0,triv:all||onlyP,txt:parts.join(', '),bot,runs,cells:new Set(runs.flat())}}
+const rgFamName=(h,t)=>h<0?'paires':t=='b'?RK13[h]:RK13[h]+t;
+function rgFamB(g,L,h,t){if(t!=='b'){const f=rgFam(g,L,h,t);f.rl=f.runs.map(r=>({l:t,r}));return f}
+ const a=rgFam(g,L,h,'s'),b=rgFam(g,L,h,'o');const tx=[];if(a.any)tx.push('<span class="muted">s</span> '+a.txt);if(b.any)tx.push('<span class="muted">o</span> '+b.txt);
+ return{any:a.any||b.any,triv:(a.triv||!a.any)&&(b.triv||!b.any),txt:tx.join(' · '),bot:new Set([...a.bot,...b.bot]),runs:a.runs.concat(b.runs),rl:a.runs.map(r=>({l:'s',r})).concat(b.runs.map(r=>({l:'o',r}))),cells:new Set([...a.cells,...b.cells])}}
+let RGC=[];
+async function rgLoad(){if(RGload)return;RGload=true;
+ const c=(()=>{try{return JSON.parse(localStorage.getItem(RGK+'.g'))}catch(e){return null}})();
+ if(SY&&SY.token&&SY.repo){try{const r=await fetch(`https://api.github.com/repos/${SY.repo}/contents/ranges/grilles.json`,{cache:'no-store',headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github.raw'}});
+  if(r.ok){RG=await r.json();try{localStorage.setItem(RGK+'.g',JSON.stringify(RG))}catch(e){}}}catch(e){}}
+ if(!RG){try{const r=await fetch(PUB_BASE+'ranges/grilles.json',{cache:'no-store'});if(r.ok){RG=await r.json();try{localStorage.setItem(RGK+'.g',JSON.stringify(RG))}catch(e){}}}catch(e){}}
+ if(!RG&&c)RG=c;if(!RG)RGerr='Ranges indisponibles pour le moment (pas de connexion ?).';
+ RGC=[];if(RG)for(const id in RG){const base=id.replace(/\d+$/,''),g=RG[id];if(!RGA[base])continue;for(const L in RGA[base])for(let h=-1;h<12;h++)for(const t of h<0?['p']:['s','o']){const f=rgFamB(g,L,h,t);if(f.any&&!f.triv)RGC.push({k:id+':'+L+':'+h+t,id,base,bb:id.slice(base.length),L,h,t,name:RGA[base][L]})}}
+ RGcur=rgPick();if(view==='table')rgR()}
+const rgIn=c=>(!RGF.s.length||RGF.s.includes(c.base))&&(!RGF.b.length||RGF.b.includes(c.bb));
+function rgPick(){const now=Date.now(),A=RGC.filter(rgIn),L=A.filter(c=>c.k!==RGlast||A.length==1);
+ const due=L.filter(c=>RGP[c.k]&&RGP[c.k].d<=now).sort((a,b)=>RGP[a.k].d-RGP[b.k].d);if(due.length)return due[0];
+ const nw=L.filter(c=>!RGP[c.k]);return nw.length?nw[Math.floor(Math.random()*nw.length)]:null}
+function rgWhen(t){const m=Math.round((t-Date.now())/6e4);return m<60?`dans ${Math.max(1,m)} min`:m<1440?`dans ${Math.round(m/60)} h`:`dans ${Math.round(m/1440)} j`}
+function rRanges(){
+ if(!RG){rgLoad();return`<div class="card"><p class="muted" style="margin:0">${RGerr||'Chargement des ranges…'}</p></div>`}
+ const now=Date.now(),A=RGC.filter(rgIn);let due=0,nw=0,ok=0;A.forEach(c=>{const p=RGP[c.k];if(!p)nw++;else if(p.d<=now)due++;else if(p.b>=3)ok++});
+ const bbs=[...new Set(RGC.map(c=>c.bb))].sort((a,b)=>b-a),nf=RGF.s.length+RGF.b.length;
+ const fil=`<details class="rgf"${RGF.open?' open':''}><summary data-rg="fo">Spots et tapis : ${nf?(RGF.s.length?RGF.s.length+' spot'+(RGF.s.length>1?'s':''):'tous spots')+', '+(RGF.b.length?RGF.b.map(b=>b+' BB').join(', '):'tous tapis'):'tout'}</summary>
+  <div class="rgch">${Object.keys(RGSP).map(s=>`<button class="rgc${RGF.s.includes(s)?' on':''}" data-rg="fs" data-id="${s}">${RGSP[s][0]} · ${RGSP[s][1]}</button>`).join('')}</div>
+  <div class="rgch">${bbs.map(b=>`<button class="rgc${RGF.b.includes(b)?' on':''}" data-rg="fb" data-id="${b}">${b} BB</button>`).join('')}</div></details>`;
+ const cnt=`<div class="rgcnt"><span><b>${due}</b> à revoir</span><span><b>${nw}</b> nouvelles</span><span><b>${ok}</b> acquises</span><span><b>${A.length}</b> cartes</span></div>`;
+ const c=RGcur;
+ if(!c){const nx=A.filter(c=>RGP[c.k]).sort((a,b)=>RGP[a.k].d-RGP[b.k].d)[0];
+  return cnt+fil+`<div class="card rgcard" style="text-align:center"><h2>Rien à revoir pour l'instant</h2><p class="muted">${nx?'Prochaine carte '+rgWhen(RGP[nx.k].d)+'.':''}</p><button class="rgbig" data-rg="adv">Réviser quand même</button></div>`}
+ const [f,s]=RGSP[c.base];
+ let h=`<div class="card rgcard"><span class="rgtag">${f}</span><div class="rgspot">${s}</div><div class="rgbb">${c.bb} BB</div><div class="rgask"><i class="rgsw" style="background:${RGCOL[c.L]}"></i><b>${c.name}</b> <span class="rgfam">${rgFamName(c.h,c.t)}</span> : ${c.h<0?'de ?? à ??':c.t=='b'?'toutes les mains '+RK13[c.h]+' (s et o)':'lesquelles'} ?</div>`;
+ const g0=RG[c.id],F0=rgFamB(g0,c.L,c.h,c.t),lines0=c.t=='b'?[['s',rgCells(c.h,'s')],['o',rgCells(c.h,'o')]]:[[c.t,rgCells(c.h,c.t)]];if(!RGin||RGin.k!==c.k)RGin={k:c.k,sel:null,ok:[],res:null,bad:''};
+ const hk=k=>{const[a,b]=k.split(',').map(Number);return rgHand(a,b)};
+ if(!RGshow){const nb=F0.rl.length,done=RGin.ok.map(o=>o.r.length>1?hk(o.r[0])+' → '+hk(o.r[o.r.length-1]):hk(o.r[0]));
+  return cnt+fil+h+`<p class="rgin">${nb>1?`<b>${nb} plages</b> à trouver. `:''}Touche la 1re main d'une plage, puis la dernière (deux fois la même si une seule main).${done.length?`<br>Trouvé : <b>${done.join(', ')}</b>`:''}${RGin.sel?`<br>De <b>${hk(RGin.sel.split('|')[1])}</b> à … ?`:''}</p>
+  ${lines0.map(([l,cs])=>`${lines0.length>1?`<div class="rgkl">${l=='s'?'Suited':'Offsuit'}</div>`:''}<div class="rgkp">${cs.map(([r,x])=>{const k=r+','+x,id=l+'|'+k;return`<button data-rg="pick" data-id="${id}" class="${RGin.sel==id?'sel':''}${RGin.ok.some(o=>o.l==l&&o.r.includes(k))?' got':''}">${rgHand(r,x)}</button>`}).join('')}</div>`).join('')}
+  <button class="rgbig rgno" data-rg="flip">Je ne sais pas</button></div>`}
+ const g=RG[c.id],F=rgFamB(g,c.L,c.h,c.t),bot=F.bot,inF=F.cells;let cells='';
+ for(let r=0;r<13;r++)for(let x=0;x<13;x++){const l=g[r][x],fo=l=='W',on=inF.has(r+','+x);
+  cells+=`<div class="rgx${fo?' f':''}${on?' on':''}${l==c.L&&bot.has(r+','+x)?' bt':''}"${fo?'':` style="background:${RGCOL[l]};color:${'NBZP'.includes(l)?'#fff':'#13202c'}"`}>${rgHand(r,x)}</div>`}
+ const used=g.join('');
+ const leg=Object.entries(RGA[c.base]).filter(([l])=>used.includes(l)).map(([l,n])=>`<span><i class="rgsw" style="background:${RGCOL[l]}"></i>${n}</span>`).join('')+(used.includes('W')?`<span><i class="rgsw" style="background:#fff"></i>${RGFOLD[c.base]}</span>`:'');
+ return cnt+fil+h+`<div class="rggrid">${cells}</div><div class="rgleg">${leg}</div><div class="rgtxt">${c.name} ${rgFamName(c.h,c.t)} : ${F.txt}</div>
+  <p class="muted" style="font-size:12px;margin:6px 0 0">En couleur : la plage demandée. Cadre = bottom.</p>
+  <div class="rgres ${RGin&&RGin.res=='ok'?'ok':'ko'}">${RGin&&RGin.res=='ok'?'✓ Juste !':RGin&&RGin.bad?'✗ Tu as mis : <b>'+RGin.bad+'</b>':'✗ À revoir'}</div>
+  <button class="rgbig" data-rg="nxt">Carte suivante</button></div>`}
+function rgRec(q){const k=RGcur.k,p=RGP[k]||{b:0,n:0,ok:0},now=Date.now();p.n++;
+ if(q==0){p.b=0;p.d=now+RGIV[0]}else{p.ok++;p.b=Math.min(RGIV.length-1,p.b+1+(p.n==1?1:0));p.d=now+RGIV[p.b]}
+ p.t=now;RGP[k]=p;RGlast=k;try{localStorage.setItem(RGK,JSON.stringify(RGP))}catch(e){}}
+let RGin=null;
+function rgGrade(q){const k=RGcur.k,p=RGP[k]||{b:0,n:0,ok:0},now=Date.now();p.n++;
+ if(q==0){p.b=0;p.d=now+RGIV[0]}else if(q==1){p.b=Math.max(1,p.b);p.d=now+RGIV[p.b]}else{p.ok++;p.b=Math.min(RGIV.length-1,p.b+1+(p.n==1?1:0));p.d=now+RGIV[p.b]}
+ p.t=now;RGP[k]=p;RGlast=k;try{localStorage.setItem(RGK,JSON.stringify(RGP))}catch(e){}RGshow=false;RGcur=rgPick()}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if(!b||view!=='table')return;const a=b.dataset.rg,id=b.dataset.id;
+ if(a==='mode'){RGmode=id;try{localStorage.setItem('quizpoker.tbmode',id)}catch(e){}rgR();return}
+ if(a==='fo'){ev.preventDefault();RGF.open=!RGF.open}
+ else if(a==='fs'||a==='fb'){const t=a==='fs'?'s':'b',arr=RGF[t];arr.includes(id)?arr.splice(arr.indexOf(id),1):arr.push(id);if(!RGcur||!rgIn(RGcur)||!RGshow){RGshow=false;RGcur=rgPick()}}
+ else if(a==='flip'){RGshow=true;if(RGin)RGin.res='ko';rgRec(0)}
+ else if(a==='nxt'){RGshow=false;RGin=null;RGcur=rgPick();scrollTo(0,0)}
+ else if(a==='pick'&&RGin&&!RGshow){const c=RGcur,F=rgFamB(RG[c.id],c.L,c.h,c.t),[l2,k2]=id.split('|');
+  if(!RGin.sel)RGin.sel=id;else{let[l1,k1]=RGin.sel.split('|');RGin.sel=null;const pair=c.h>=0&&k1==c.h+','+c.h;if(pair)l1=l2;
+   const cs=rgCells(c.h,l2=='p'?'p':l2),ix=k=>cs.findIndex(([r,x])=>r+','+x==k);let a1=ix(k1),b1=ix(k2);if(a1>b1)[a1,b1]=[b1,a1];
+   const hh=i=>rgHand(...cs[i]),m=l1==l2&&a1>=0?F.rl.find(o=>o.l==l2&&!RGin.ok.includes(o)&&ix(o.r[0])==a1&&ix(o.r[o.r.length-1])==b1):null;
+   if(m){RGin.ok.push(m);if(RGin.ok.length==F.rl.length){RGin.res='ok';RGshow=true;rgRec(2)}}
+   else{RGin.res='ko';RGin.bad=a1<0?'?':a1==b1?hh(a1):hh(a1)+' → '+hh(b1);RGshow=true;rgRec(0)}}}
+ else if(a==='g'){rgGrade(+id);scrollTo(0,0)}
+ else if(a==='adv'){const A=RGC.filter(rgIn);RGcur=A.slice().sort((x,y)=>(RGP[x.k]?.d||0)-(RGP[y.k]?.d||0)).find(c=>c.k!==RGlast)||A[0];RGshow=false}
+ try{localStorage.setItem(RGK+'.f',JSON.stringify(RGF))}catch(e){}rgR()});
+(function(){const st=document.createElement('style');st.textContent=`
+.rgsw2{display:flex;gap:6px;margin:0 0 10px}.rgsw2 button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}
+.rgsw2 button.on{background:var(--gold);border-color:var(--gold);color:#fff}
+.rgcnt{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:0 0 8px}.rgcnt b{color:var(--ink);font-size:15px}
+.rgf{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px}.rgf summary{cursor:pointer;font-weight:600;font-size:14px}
+.rgch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rgc{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:99px;padding:6px 11px;font-weight:600;font-size:13px;min-height:34px;cursor:pointer}.rgc.on{background:var(--gold);border-color:var(--gold);color:#fff}
+.rgtag{display:inline-block;font-size:12px;font-weight:700;color:var(--gold);border:1px solid var(--gold);border-radius:6px;padding:1px 7px}
+.rgtag.hu{background:#0f2a43;border-color:#0f2a43;color:#fff;font-size:13px;padding:2px 9px;letter-spacing:.02em}.rgcard.hu{box-shadow:inset 4px 0 0 #0f2a43}
+.rgspot{font-size:21px;font-weight:800;line-height:1.15;margin:8px 0 2px}.rgbb{font-size:36px;font-weight:800;line-height:1.05;color:var(--gold)}
+.rgask{margin-top:12px;font-size:17px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rgsw{width:16px;height:16px;border-radius:4px;display:inline-block;border:1px solid #0003;flex:none}
+.rgbig{width:100%;margin-top:14px;border:0;border-radius:12px;background:var(--gold);color:#fff;font-weight:700;font-size:16px;min-height:50px;cursor:pointer}
+.rggrid{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:2px;margin-top:12px}
+.rgx{aspect-ratio:1;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:clamp(8px,2.4vw,11px);font-weight:700;letter-spacing:-.03em;opacity:.4}
+.rgx:not(.on):not(.f){filter:grayscale(.55);opacity:.5}.rgx.on{opacity:1}.rgx.bt{box-shadow:inset 0 0 0 2px #0f2a43,inset 0 0 0 3.5px #fff}.rgx.f{background:#e4e8ed;color:#5b6b7c}.rgx.f.on{background:#fff;color:#13202c;box-shadow:inset 0 0 0 1.5px #5b6b7c}
+.rgleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:12px;color:var(--muted)}.rgleg span{display:flex;align-items:center;gap:5px}.rgleg .rgsw{width:12px;height:12px}
+.rgtxt{margin-top:10px;font-size:17px;line-height:1.5}.rgfam{font-weight:800;background:var(--soft);border-radius:6px;padding:1px 8px}
+.rggr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}.rggr button{border:0;border-radius:12px;min-height:52px;font-weight:700;font-size:15px;color:#fff;cursor:pointer}
+.rggr small{display:block;font-weight:400;font-size:12px;opacity:.85}.rggr .r{background:#c23f37}.rggr .h{background:#d98a2b}.rggr .s{background:#2f8f5b}`;document.head.appendChild(st)})();
+(function(){const r0=rTable;const ok=()=>SY&&SY.token&&SY.repo||RG||(()=>{try{return!!localStorage.getItem(RGK+'.g')}catch(e){return false}})();
+ rTable=function(){if(RGmode==='ranges'){rgNav();return rRangesHand()}rgNav();return r0()}})();
+
+var RGt0=0,RGev=null,RGmen=null;
+/* MAÎTRISE PAR LIGNE (sa demande 2026-12-13) : une erreur = toute la ligne non maîtrisée.
+   Les réponses sur cette ligne dans les 30 min qui suivent l'erreur (il vient de voir la correction) comptent peu ;
+   la ligne revient plus tard (prochaine séance / jours suivants) pour une vraie vérification. RGM.ln[clé] = {b,d,err,n} */
+const RGTAINT=30*60e3;
+function rgLineKey(d){return d.id+'|'+(d.r==d.c?'p':d.c>d.r?'s'+d.r:'o'+d.c)}
+function rgLn(d){RGM.ln=RGM.ln||{};const k=rgLineKey(d);return RGM.ln[k]||(RGM.ln[k]={b:0,d:0,err:0,n:0})}
+function rgTainted(d){const l=rgLn(d);return l.err&&Date.now()-l.err<RGTAINT}
+function rgLineErr(d){const l=rgLn(d),now=Date.now();l.err=now;l.b=0;l.n++;l.d=now+4*3600e3}
+function rgLineOk(d,q){const l=rgLn(d),now=Date.now();l.n++;if(rgTainted(d))return;if(q>=1){l.b=Math.min(RGIV.length-1,l.b+1);l.d=now+RGIV[Math.max(2,l.b)]}else if(q<.75){rgLineErr(d)}}
+function rgQ(q){return RGd&&rgTainted(RGd)?Math.min(q,.5):q}
+/* ===== RANGES : mode « donne une main » =====
+   Spot + tapis + main, toujours les mêmes boutons. Mains surtout aux frontières. Un spot à la fois jusqu'à 90 % (30 dernières), puis mélange.
+   Progression : localStorage quizpoker.rgm */
+const RGBC={fold:'#ffffff',call:'#ecc94b',shove:'#519c57',of:'#e08238',oc:'#c23f37',ob:'#8a3a22',lf:'#f5e08e',lci:'#9aa2ae',lcs:'#14214a',lb:'#e88ab8',if:'#b8983a',ic:'#6b4426',it:'#7f5ad0',i4:'#a8743e'};
+const RGU=[['fold','Fold / Check'],['call','Call'],['shove','Shove'],['of','Open/fold'],['oc','Open/call'],['ob','Open/broke'],['lf','Limp/fold'],['lci','Limp/call iso'],['lcs','Limp/call vs shove'],['lb','Limp/broke'],['if','Iso/fold'],['ic','Iso/call'],['it','Iso tierstack']];
+const RGUM={btn:{R:'oc',O:'of',G:'shove'},sbbb:{O:'of',Y:'lf',G:'shove',R:'oc',I:'lci',N:'lcs'},sblimp:{Y:'call',G:'shove',P:'it',X:'ic'},bbbtn:{G:'shove',P:'it',X:'ic'},
+ bbsb:{D:'if',G:'shove',P:'it',B:'ic'},husb:{O:'of',Y:'lf',G:'shove',R:'oc',I:'lci',Z:'ob',N:'lcs',K:'lb'},hubb:{P:'it',D:'if',G:'shove',B:'ic'}};
+const rgU=(base,l)=>l=='W'?'fold':RGUM[base][l];
+const RGMK='quizpoker.rgm';let RGM={it:{},h:{}};try{RGM=JSON.parse(localStorage.getItem(RGMK))||RGM}catch(e){}
+let RGsub=(()=>{try{return localStorage.getItem(RGMK+'.sub')||'main'}catch(e){return'main'}})(),RGd=null,RGans=null,RGq=[],RGauto=(()=>{try{return localStorage.getItem(RGMK+'.auto')!=='0'}catch(e){return true}})();
+function rgIds(){return Object.keys(RG||{}).filter(id=>RGA[id.replace(/\d+$/,'')])}
+function rgAcc(id){const h=RGM.h[id]||[];return{n:h.length,p:h.length?Math.round(h.reduce((a,b)=>a+b,0)/h.length*100):0}}
+function rgCurSpot(){return rgIds().filter(id=>{const b=id.replace(/\d+$/,'');return(!RGF.s.length||RGF.s.includes(b))&&(!RGF.b.length||RGF.b.includes(id.slice(b.length)))}).find(id=>{const a=rgAcc(id);return a.n<20||a.p<90})}
+function rgPool(){const ids=rgIds().filter(id=>{const b=id.replace(/\d+$/,'');return(!RGF.s.length||RGF.s.includes(b))&&(!RGF.b.length||RGF.b.includes(id.slice(b.length)))});
+ if(RGauto){const c=rgCurSpot();if(c)return[c]}return ids}
+function rgFront(g,r,c){const l=g[r][c];return[[r-1,c],[r+1,c],[r,c-1],[r,c+1]].some(([a,b])=>a>=0&&b>=0&&a<13&&b<13&&g[a][b]!==l)}
+/* Blocs (son choix 2026-12-13) : en mélange, 2-3 mains sur une même range, ~10 s'il se trompe, puis une autre range
+   (on fait tourner toutes les ranges cochées ; préférence aux ranges en retard ou fragiles). */
+let RGB=null,RGlastQ=null;
+function rgBloc(pool){const now=Date.now();
+ if(RGB&&pool.includes(RGB.id)){if(RGlastQ!=null){RGB.n++;if(RGlastQ<.75){RGB.err++;RGB.len=5}}/* sa règle 2026-12-13 : 2 mains si tout est bon, 5 max sur ce spot+tapis dès une erreur */RGlastQ=null;if(RGB.n<RGB.len)return RGB.id}
+ RGlastQ=null;const prev=RGB&&RGB.id,hist=RGB?RGB.hist:[],bs=id=>id.replace(/\d+$/,'');
+ // parcours : le 1er bloc préflop porte sur le spot le plus faible (% le plus bas sur ses 30 dernières mains, + mains à revoir)
+ if(PC&&PC.step==='pre'&&!PC.faible){const sc=pool.map(id=>{const a=rgAcc(id),due=Object.entries(RGM.it).filter(([k,v])=>v.d<=now&&k.startsWith(id+'|')).length;return[id,(a.n>=5?100-a.p:25)+Math.min(30,2*due)+Math.random()]}).sort((x,y)=>y[1]-x[1]);
+  const id=sc[0][0];PC.faible=id;try{pcSave()}catch(e){}RGB={id,n:0,len:2,err:0,hist:hist.concat(id).slice(-6)};return id}
+ // rotation par SPOT (BTN, SB vs BB, HU SB…) et pas seulement par tapis : jamais 2 blocs de suite sur le même spot, et on évite les 2 derniers spots
+ const hb=hist.map(bs),nB=new Set(pool.map(bs)).size;let cand=pool.filter(id=>!hb.slice(-Math.min(2,nB-1)).includes(bs(id)));if(!cand.length)cand=pool.filter(id=>id!==prev);if(!cand.length)cand=pool;
+ const perB={};cand.forEach(id=>{perB[bs(id)]=(perB[bs(id)]||0)+1});
+ const w=cand.map(id=>{const a=rgAcc(id),due=Object.entries(RGM.it).filter(([k,v])=>v.d<=now&&k.startsWith(id+'|')).length;return(1+Math.min(.5,due/12)+(a.n<10?2.5:a.p<90?(90-a.p)/90+.3:0))/perB[bs(id)]});
+ let z=Math.random()*w.reduce((a,b)=>a+b,0),id=cand[0];for(let i=0;i<cand.length;i++){z-=w[i];if(z<=0){id=cand[i];break}}
+ RGB={id,n:0,len:2,err:0,hist:hist.concat(id).slice(-6)};return id}
+function rgDeal(){RGt0=Date.now();RGmen=null;let pool=rgPool();if(!pool.length)return null;const now=Date.now();if(pool.length>1)pool=[rgBloc(pool)];
+ // 1) mains ratées revenues dans la séance
+ const qi=RGq.findIndex(x=>x.w<=0&&pool.includes(x.id));RGq.forEach(x=>x.w--);if(qi>=0){const x=RGq.splice(qi,1)[0];return{id:x.id,r:x.r,c:x.c}}
+ // 1b) lignes à revérifier (erreur passée, plus « fraîche ») : une main frontière de la ligne
+ RGM.ln=RGM.ln||{};const dl=Object.entries(RGM.ln).filter(([k,l])=>l.d&&l.d<=now&&now-l.err>=RGTAINT&&pool.includes(k.split('|')[0]));
+ if(dl.length&&Math.random()<.3){const[k]=dl.sort((a,b)=>a[1].d-b[1].d)[0],[id,lk]=k.split('|'),g=RG[id],t=lk[0],h=+lk.slice(1),cs=t=='p'?rgCells(-1,'p'):rgCells(h,t);
+  const fr=cs.filter(([r,c],i)=>i>0&&g[cs[i-1][0]][cs[i-1][1]]!==g[r][c]||i<cs.length-1&&g[cs[i+1][0]][cs[i+1][1]]!==g[r][c]);const pk=(fr.length?fr:cs)[Math.floor(Math.random()*(fr.length||cs.length))];
+  RGM.ln[k].d=now+3600e3;return{id,r:pk[0],c:pk[1]}}
+ // 2) mains dues (révision espacée)
+ const due=Object.entries(RGM.it).filter(([k,v])=>v.d<=now&&pool.includes(k.split('|')[0])&&k!==(RGd&&RGd.k));
+ if(due.length&&Math.random()<.3){due.sort((a,b)=>a[1].d-b[1].d);const[k]=due[0],[id,rc]=k.split('|'),[r,c]=rc.split(',').map(Number);return{id,r,c}}
+ // 3) tirage pondéré : frontières x6
+ const id=pool[Math.floor(Math.random()*pool.length)],g=RG[id],w=[];let t=0;
+ for(let r=0;r<13;r++)for(let c=0;c<13;c++){const k=id+'|'+r+','+c,it=RGM.it[k];let x=rgFront(g,r,c)?6:(g[r][c]=='W'?.35:1);if(it&&it.d>now)x*=.15;if(RGd&&RGd.id==id&&RGd.r==r&&RGd.c==c)x=0;w.push([r,c,x]);t+=x}
+ let z=Math.random()*t;for(const[r,c,x]of w){z-=x;if(z<=0)return{id,r,c}}return{id,r:w[0][0],c:w[0][1]}}
+function rgForce(){ // range mentale pas sûre : on enchaîne sur les frontières des AUTRES actions de la même ligne
+ const d=RGd,g=RG[d.id],cs=d.r==d.c?rgCells(-1,'p'):d.c>d.r?rgCells(d.r,'s'):rgCells(d.c,'o'),L=cs.map(([r,c])=>g[r][c]),me=g[d.r][d.c],out=[];
+ cs.forEach(([r,c],k)=>{if(r==d.r&&c==d.c)return;if((k>0&&L[k-1]!==L[k])||(k<L.length-1&&L[k+1]!==L[k]))out.push([r,c,L[k]===me?1:0])});
+ out.sort((a,b)=>a[2]-b[2]||Math.random()-.5);RGq=RGq.filter(x=>x.id!==d.id||x.w>0);out.slice(0,3).forEach(([r,c],i)=>RGq.push({id:d.id,r,c,w:i}))}
+function rgRecord(q){RGlastQ=q;const d=RGd,k=d.id+'|'+d.r+','+d.c,it=RGM.it[k]||{b:0,n:0,ok:0},now=Date.now();it.n++;
+ if(q>=1){it.ok++;it.b=Math.min(RGIV.length-1,it.b+1);it.d=now+RGIV[it.b]}else if(q>=.75){it.ok++;it.b=Math.max(1,it.b);it.d=now+RGIV[it.b]}else{it.b=0;it.d=now+RGIV[1];RGq.push({id:d.id,r:d.r,c:d.c,w:3+Math.floor(Math.random()*3)})}
+ RGM.it[k]=it;const h=RGM.h[d.id]=RGM.h[d.id]||[];h.push(q);if(h.length>30)h.shift();try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}}
+function rRangesHand(){
+ if(!RG){rgLoad();return`<div class="card"><p class="muted" style="margin:0">${RGerr||'Chargement des ranges…'}</p></div>`}
+ if(!RGd){RGd=rgDeal();RGans=null}
+ const ids=rgIds(),cur=RGauto?rgCurSpot():null;
+ const stat=`<details class="rgf"${RGF.open?' open':''}><summary data-rg="fo">${RGauto?(cur?`Progressif : ${RGSP[cur.replace(/\d+$/,'')][1]} ${cur.match(/\d+$/)[0]} BB (${rgAcc(cur).p} % sur ${rgAcc(cur).n})`:'Progressif : tout est à 90 %, mélange'):'Mélange'} · réglages</summary>
+  <div class="rgch"><button class="rgc${RGauto?' on':''}" data-rg="auto" data-id="1">Progressif (un spot jusqu'à 90 %)</button><button class="rgc${RGauto?'':' on'}" data-rg="auto" data-id="0">Mélange</button></div>
+  <div class="rgch">${Object.keys(RGSP).map(s=>`<button class="rgc${RGF.s.includes(s)?' on':''}" data-rg="fs" data-id="${s}">${RGSP[s][0]} · ${RGSP[s][1]}</button>`).join('')}</div>
+  <div class="rgch">${[...new Set(ids.map(id=>id.match(/\d+$/)[0]))].sort((a,b)=>b-a).map(b=>`<button class="rgc${RGF.b.includes(b)?' on':''}" data-rg="fb" data-id="${b}">${b} BB</button>`).join('')}</div>
+  <table class="rgst">${ids.map(id=>{const a=rgAcc(id),b=id.replace(/\d+$/,'');return`<tr${id==cur?' class="cur"':''}><td>${RGSP[b][0]} · ${RGSP[b][1]} · ${id.match(/\d+$/)[0]} BB</td><td>${a.n?a.p+' %':'–'}</td><td class="muted">${a.n}</td></tr>`}).join('')}</table></details>`;
+ const d=RGd;if(!d)return stat+`<div class="card"><p>Aucun spot avec ces filtres.</p></div>`;
+ const base=d.id.replace(/\d+$/,''),[f,s]=RGSP[base],g=RG[d.id],hd=rgHand(d.r,d.c),good=rgU(base,g[d.r][d.c]);
+ const suit=hd.length==2?['♠','♥']:hd[2]=='s'?['♠','♠']:['♠','♥'];
+ const cards=`<div class="rghand"><span class="pc ${suit[0]=='♥'?'rd':''}">${hd[0]}<i>${suit[0]}</i></span><span class="pc ${suit[1]=='♥'?'rd':''}">${hd[1]}<i>${suit[1]}</i></span><b>${hd}</b></div>`;
+ let h=stat+`<div class="card rgcard${f=='HU'?' hu':''}"><span class="rgtag${f=='HU'?' hu':''}">${f=='HU'?'Heads-up':f}</span><div class="rgspot">${s}</div><div class="rgbb">${d.id.match(/\d+$/)[0]} BB</div>${cards}
+  <div class="rgbtn">${RGU.map(([u,l])=>{const col=RGBC[u];return`<button data-rg="ans" data-id="${u}" class="${RGans?(u==good?'good':u==RGans?'bad':'dim'):''}"${RGans&&u!=good&&u!=RGans?' hidden':''} style="background:${col};color:${['lcs','ob','ic','it','oc'].includes(u)?'#fff':'#13202c'}"${RGans?' disabled':''}>${u=='fold'?RGFOLD[base]:l}${RGans&&u==good?' ✓':RGans&&u==RGans?' ✗':''}</button>`}).join('')}</div>`;
+ if(RGans){const ok=RGans==good,lab=(RGU.find(x=>x[0]==good)||[0,good])[1];
+  const fam=d.r==d.c?{h:-1,t:'p'}:d.c>d.r?{h:d.r,t:'s'}:{h:d.c,t:'o'},L=g[d.r][d.c],FF=rgFam(g,L,fam.h,fam.t),me0=d.r+','+d.c,inF=new Set(FF.runs.find(r=>r.includes(me0))||[me0]);
+  let cells='';for(let r=0;r<13;r++)for(let x=0;x<13;x++){const l=g[r][x],fo=l=='W',on=inF.has(r+','+x),me=r==d.r&&x==d.c,fr=false;
+   const k=r+','+x,M=RGmen,ln=M&&M.cells.includes(k)&&!me,mc=!ln?'':!M.done?' ln'+(M.err.has(k)?' x':''):(M.trop.includes(k)?' xt':M.oubli.includes(k)?' xo':'');
+   cells+=`<div class="rgx${fo?' f':''}${on?' on':''}${me?' me':''}${fr?' fr':''}${mc}"${ln&&!M.done?` data-rgmc="${k}"`:''}${fo?'':` style="background:${RGCOL[l]};color:${'NBZP'.includes(l)?'#fff':'#13202c'}"`}>${rgHand(r,x)}</div>`}
+  const used=g.join('');const leg=Object.entries(RGA[base]).filter(([l])=>used.includes(l)).map(([l,n])=>`<span><i class="rgsw" style="background:${RGCOL[l]}"></i>${n}</span>`).join('')+(used.includes('W')?`<span><i class="rgsw" style="background:#fff"></i>${RGFOLD[base]}</span>`:'');
+  const rn=FF.runs.find(r=>r.includes(me0))||[me0],hh=k=>{const[a,b]=k.split(',').map(Number);return rgHand(a,b)},band=rn.length>1?`${hh(rn[0])} → <b>${hh(rn[rn.length-1])}</b>`:`<b>${hh(rn[0])}</b>`;
+  h+=`<div class="rgres ${ok?'ok':'ko'}">${ok?'✓ Bonne réponse : ':'✗ Bonne réponse : '}<b>${lab}</b>${ok&&RGev&&RGev.tainted?'<div class="rgband muted">Ligne ratée il y a peu : cette réponse compte peu, la ligne reviendra plus tard.</div>':''}<div class="rgband">${L=='W'?RGFOLD[base]:RGA[base][L]} ${rgFamName(fam.h,fam.t)} : ${band}</div></div>
+   ${rgAfter(ok)}
+   <div class="rggrid">${cells}</div><div class="rgleg">${leg}</div><p class="muted" style="font-size:12px;margin:6px 0 0">Ta main est entourée ; en couleur, la plage de mains où elle se trouve.</p>`}
+ return h+`</div>`}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rg]');if(!b||view!=='table')return;const a=b.dataset.rg,id=b.dataset.id;
+ if(a==='sub'){RGsub=id;try{localStorage.setItem(RGMK+'.sub',id)}catch(e){}rgR()}
+ else if(a==='ans'&&RGd&&!RGans){RGans=id;const g=RG[RGd.id],gd=rgU(RGd.id.replace(/\d+$/,''),g[RGd.r][RGd.c]);RGev={t:Date.now(),id:RGd.id,hd:rgHand(RGd.r,RGd.c),a:id,g:gd,dt:RGt0?Date.now()-RGt0:null};RGev.tainted=rgTainted(RGd);RGev.ligne=rgLineKey(RGd);if(id!=gd){rgRecord(0);rgLineErr(RGd);rgLog()}rgR()}
+ else if(a==='self'&&RGd&&RGans&&!RGmen){if(RGev)RGev.self=+id;if(+id==2){const q=rgQ(1);rgRecord(q);rgLineOk(RGd,q);if(RGev)RGev.q=q;rgLog();RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}
+  else if(+id==1){/* « pas sûr » = bon mais pas sûr d'avoir bon un autre jour : pas de cases à toucher, la main et sa ligne reviennent demain */
+   const q=rgQ(.75),d=RGd,now=Date.now();rgRecord(q);const it=RGM.it[d.id+'|'+d.r+','+d.c];if(it)it.d=now+RGIV[2];const l=rgLn(d);l.n++;if(!rgTainted(d)){l.b=Math.min(l.b,2);l.d=now+RGIV[2]}
+   try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}if(RGev)RGev.q=q;rgLog();RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}else{rgMenStart(+id);rgR()}}
+ else if(a==='menok'&&RGmen&&!RGmen.done){rgMenEnd();rgR()}
+ else if(a==='mennext'&&RGmen){RGmen=null;RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}
+ else if(a==='next'){RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}
+ else if(a==='auto'){RGauto=id==='1';try{localStorage.setItem(RGMK+'.auto',id)}catch(e){}if(!RGans){RGd=rgDeal()}rgR()}
+ else if((a==='fs'||a==='fb')&&RGsub==='main'&&!RGans){setTimeout(()=>{RGd=rgDeal();rgR()},0)}});
+(function(){const st=document.createElement('style');st.textContent=`
+.rgkl{font-size:12px;font-weight:700;color:var(--muted);margin:8px 0 4px}.rgin{font-size:14px;margin:12px 0 8px;line-height:1.5}.rgkp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.rgkp button{min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}.rgkp button.sel{background:var(--gold);color:#fff;border-color:var(--gold)}.rgkp button.got{background:#2f8f5b;color:#fff;border-color:#2f8f5b}.rgno{background:var(--soft)!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+.rgsub{display:flex;gap:6px;margin:0 0 10px}.rgsub button{flex:1;min-height:36px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:600;font-size:13px;cursor:pointer}.rgsub button.on{background:var(--soft);border-color:var(--gold);color:var(--gold)}
+.rghand{display:flex;align-items:center;gap:8px;margin:12px 0 4px}.rghand .pc{width:44px;height:60px;border-radius:7px;background:#fff;color:#13202c;border:1px solid #c9d2dc;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:22px;line-height:1}
+.rghand .pc i{font-style:normal;font-size:16px}.rghand .pc.rd{color:#c23f37}.rghand b{font-size:22px;margin-left:6px}
+.rgbtn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}.rgbtn button{min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:700;font-size:13px;cursor:pointer;padding:4px}
+.rgbtn button{border:1px solid #0002!important}.rgbtn button.good{box-shadow:0 0 0 3px #2f8f5b;border-color:#fff!important}.rgbtn button.bad{box-shadow:0 0 0 3px #e0573f;border-color:#fff!important}.rgbtn button.dim{opacity:.35}
+.rgres{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:15px}.rgres.ok{background:#2f8f5b22;color:var(--ink)}.rgres.ko{background:#c23f3722}.rgband{font-size:14px;margin-top:4px}
+.rgx.me.me.me{box-shadow:inset 0 0 0 3px #e0573f,0 0 0 2px #e0573f;opacity:1;z-index:1}.rgx.fr{text-decoration:underline;text-decoration-thickness:2px}
+.rgst{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.rgst td{padding:3px 4px;border-bottom:1px solid var(--line)}.rgst td+td{text-align:right}.rgst tr.cur td{color:var(--gold);font-weight:700}`;document.head.appendChild(st)})();
+
+
+
+/* Onglet « Préflop » dans la barre du haut (ajouté par ce fichier : pas besoin de redéployer index.html).
+   Il ouvre la vue Table en mode ranges ; le bouton Table ouvre la table post-flop. */
+function rgNav(){requestAnimationFrame(()=>{const nav=document.querySelector('nav');if(!nav)return;let b=nav.querySelector('[data-rgnav]');
+ if(!b){const t=nav.querySelector('[data-tab="table"]');if(!t)return;b=document.createElement('button');b.dataset.tab='table';b.dataset.rgnav='1';
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/></svg>Préflop';t.before(b)}
+ const t=nav.querySelector('[data-tab="table"]:not([data-rgnav])'),on=view==='table';
+ t.classList.toggle('on',on&&RGmode!=='ranges');b.classList.toggle('on',on&&RGmode==='ranges');
+ if(on&&RGmode==='ranges'){b.setAttribute('aria-current','page');t.removeAttribute('aria-current')}else if(on){t.setAttribute('aria-current','page');b.removeAttribute('aria-current')}else b.removeAttribute('aria-current')})}
+document.addEventListener('click',ev=>{const b=ev.target.closest('nav [data-tab="table"]');if(!b)return;const m=b.dataset.rgnav?'ranges':'table';if(m!==RGmode){RGmode=m;try{localStorage.setItem('quizpoker.tbmode',m)}catch(e){}if(view==='table')setTimeout(()=>{rgR();scrollTo(0,0)},0)}},true);
+rgNav();
+/* le rendu de démarrage a eu lieu avant ce bloc : on ré-affiche si on est sur la vue table (onglet Préflop restauré) */
+try{if(view==='table')rgR()}catch(e){}
+
+/* ===== RANGES : range mentale + journal complet (sa demande 2026-12-13) =====
+   Bonne réponse mais range « Hésité/Raté » : il colorie au doigt sa range mentale sur la ligne de la main ; écart = mains en trop + mains oubliées.
+   Journal de TOUTES les données (main, réponse, bonne action, temps, auto-éval, range mentale, écart) : localStorage quizpoker.rglog,
+   sauvegardé dans le dépôt de synchro : ranges/journal/<appareil>.json (avec la progression RGM). */
+const RGLOGK='quizpoker.rglog';let RGLOG=[];try{RGLOG=JSON.parse(localStorage.getItem(RGLOGK))||[]}catch(e){}
+const RGDEV=(()=>{try{let d=localStorage.getItem('quizpoker.dev');if(!d){d=Math.random().toString(36).slice(2,8);localStorage.setItem('quizpoker.dev',d)}return d}catch(e){return'x'}})();
+function rgLog(){if(!RGev)return;RGLOG.push(RGev);RGev=null;try{localStorage.setItem(RGLOGK,JSON.stringify(RGLOG))}catch(e){}rgSyncLater()}
+let rgSyT=null,rgSyBusy=false;
+function rgSyncLater(){clearTimeout(rgSyT);rgSyT=setTimeout(rgSync,20000)}
+async function rgSync(){if(rgSyBusy||typeof SY==='undefined'||!SY.token||!SY.repo||typeof ghPut!=='function')return;rgSyBusy=true;
+ try{const body={dev:RGDEV,maj:Date.now(),ua:navigator.userAgent.slice(0,80),progression:RGM,journal:RGLOG,parcours:typeof PCH!=='undefined'?PCH:[],ville:window.MVS||null};
+  await ghPut('ranges/journal/'+RGDEV+'.json',new TextEncoder().encode(JSON.stringify(body)),'Préflop : journal')}catch(e){}rgSyBusy=false}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&rgSyT){clearTimeout(rgSyT);rgSyT=null;rgSync()}});
+function rgLineOf(d){return d.r==d.c?rgCells(-1,'p'):d.c>d.r?rgCells(d.r,'s'):rgCells(d.c,'o')}
+function rgTruth(d,cs){const g=RG[d.id],L=g[d.r][d.c],i0=cs.indexOf(d.r+','+d.c);let a=i0,b=i0;const lt=k=>{const[r,c]=cs[k].split(',').map(Number);return g[r][c]};while(a>0&&lt(a-1)==L)a--;while(b<cs.length-1&&lt(b+1)==L)b++;return new Set(cs.slice(a,b+1))}
+// on montre la BONNE bande ; il touche seulement les cases où il s'était trompé (pas de coloriage de l'erreur)
+function rgMenStart(self){const d=RGd,cells=rgLineOf(d).map(([r,c])=>r+','+c);RGmen={self,cells,truth:rgTruth(d,cells),err:new Set(),done:false}}
+function rgMenEnd(){const d=RGd,truth=RGmen.truth,err=RGmen.err,sel=new Set(RGmen.cells.filter(k=>truth.has(k)!=err.has(k)));RGmen.sel=sel;const trop=[...sel].filter(k=>!truth.has(k)),oubli=[...truth].filter(k=>!sel.has(k)),ec=trop.length+oubli.length;
+ Object.assign(RGmen,{done:true,truth,trop,oubli,ec});
+ const q=rgQ(Math.max(0,.75-.1*ec));rgRecord(q);if(ec>0||RGmen.self==0)rgLineErr(d);else rgLineOk(d,q);
+ // priorité proportionnelle à l'écart : chaque case fausse rapproche la prochaine révision
+ const it=RGM.it[d.id+'|'+d.r+','+d.c];if(it&&ec>0){it.b=Math.max(0,it.b-ec);it.d=Date.now()+Math.round(RGIV[1]/(1+ec));RGq=RGq.filter(x=>!(x.id==d.id&&x.r==d.r&&x.c==d.c));RGq.push({id:d.id,r:d.r,c:d.c,w:Math.max(1,8-ec)});try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}}
+ if(ec>0||RGmen.self==0)rgForce();
+ const hk=k=>{const[r,c]=k.split(',').map(Number);return rgHand(r,c)};
+ if(RGev)Object.assign(RGev,{mental:[...sel].map(hk),vraie:[...truth].map(hk),trop:trop.map(hk),oubli:oubli.map(hk),ecart:ec,q});rgLog()}
+function rgAfter(ok){
+ if(!ok)return'<button class="rgbig" data-rg="next">Main suivante</button>';
+ if(!RGmen)return ok?`<p class="rgin" style="margin-bottom:6px"><b>Et ta range mentale de cette ligne, elle était bonne ?</b></p><div class="rggr"><button class="r" data-rg="self" data-id="0">Raté<small>j'ai eu de la chance</small></button><button class="h" data-rg="self" data-id="1">Hésité<small>pas sûr</small></button><button class="s" data-rg="self" data-id="2">Range sue<small>nickel</small></button></div>`:'<button class="rgbig" data-rg="next">Main suivante</button>';
+ const d=RGd,g=RG[d.id],base=d.id.replace(/\d+$/,''),L=g[d.r][d.c],m=RGmen;
+ if(!m.done)return`<p class="rgin" style="margin-bottom:6px"><b>Touche sur le tableau les cases où tu t'étais trompé</b> (cases encadrées = ta ligne). Elles se grisent ; retouche pour annuler. Aucune erreur ? Valide directement.</p>
+  <button class="rgbig" data-rg="menok">Valider ${m.err.size?`(${m.err.size} erreur${m.err.size>1?'s':''})`:'(aucune erreur)'}</button>`;
+ const hk=k=>{const[r,c]=k.split(',').map(Number);return rgHand(r,c)};
+ const verdict=m.ec==0?'✓ Range mentale juste':`✗ ${m.ec} case${m.ec>1?'s':''} d'écart`;
+ return`<div class="rgres ${m.ec==0?'ok':'ko'}">${verdict}${m.trop.length?`<div class="rgband">En trop : <b>${m.trop.map(hk).join(', ')}</b></div>`:''}${m.oubli.length?`<div class="rgband">Oubliées : <b>${m.oubli.map(hk).join(', ')}</b></div>`:''}</div>
+  <button class="rgbig" data-rg="mennext">Main suivante</button>`}
+(function(){document.addEventListener('click',ev=>{const c=ev.target.closest('[data-rgmc]');if(!c||!RGmen||RGmen.done)return;const k=c.dataset.rgmc;
+  if(RGmen.err.has(k)){RGmen.err.delete(k);c.classList.remove('x')}else{RGmen.err.add(k);c.classList.add('x')}
+  const bt=document.querySelector('[data-rg=menok]'),n=RGmen.err.size;if(bt)bt.textContent=`Valider ${n?`(${n} erreur${n>1?'s':''})`:'(aucune erreur)'}`});
+ const st=document.createElement('style');st.textContent=`.rgx.ln{box-shadow:inset 0 0 0 1.5px #0f2a43;cursor:pointer}
+ .rgx.ln.x.x{background:#8a949e!important;color:#fff!important;filter:none;opacity:1;text-decoration:line-through}
+ .rgx.xt.xt.xt,.rgx.xo.xo.xo{box-shadow:inset 0 0 0 2.5px #e0573f;opacity:1;filter:none}`;document.head.appendChild(st)})();
+
+/* Main préflop en cours gardée au rechargement (son ask 2026-12-13 : recharger pour changer de main = triche) */
+const RGCK='quizpoker.rgcur';
+function rgCurSave(){try{const M=RGmen&&Object.assign({},RGmen,{truth:RGmen.truth?[...RGmen.truth]:null,err:RGmen.err?[...RGmen.err]:null,sel:RGmen.sel?[...RGmen.sel]:null});
+ localStorage.setItem(RGCK,JSON.stringify({d:RGd,ans:RGans,ev:RGev,t0:RGt0,B:RGB,q:RGq,men:M}))}catch(e){}}
+try{const c=JSON.parse(localStorage.getItem(RGCK));if(c&&c.d&&c.d.id){RGd=c.d;RGans=c.ans;RGev=c.ev;RGt0=c.t0||Date.now();RGB=c.B||null;RGq=c.q||[];
+ if(c.men){const M=c.men;['truth','err','sel'].forEach(k=>{if(M[k])M[k]=new Set(M[k])});RGmen=M}}}catch(e){}
+{const r0=rgR;rgR=function(){const x=r0.apply(this,arguments);rgCurSave();return x}}
+addEventListener('pagehide',rgCurSave);addEventListener('resize',()=>{try{flRender()}catch(e){}});document.addEventListener('visibilitychange',()=>{if(document.hidden)rgCurSave()});
+
+/* ===== MINI PARCOURS (son idée 2026-12-13, pour réduire la charge mentale) =====
+   Non paramétrable : 1 question du quiz → 8 mains préflop (2 par range, +2 par erreur, max 12)
+   → 6 décisions de table Flop + Turn (+1 par erreur, max 8). Lancé par le bouton de l'onglet Série
+   ou par l'adresse #parcours (clic sur la notification). État : localStorage quizpoker.pc ; historique quizpoker.pch. */
+var PC=null;const PCK='quizpoker.pc',PCHK='quizpoker.pch';let PCH=[];try{PC=JSON.parse(localStorage.getItem(PCK));PCH=JSON.parse(localStorage.getItem(PCHK))||[]}catch(e){}
+/* son retour 15/12 11:28 (session en cours remise à 0) : avant, une session commencée il y a plus de 3 h était jetée au chargement. Maintenant elle reste toute la journée (jetée seulement si commencée un autre jour ET il y a plus de 8 h) */
+if(PC&&(PC.step==='fin'||(new Date(PC.t).toDateString()!==new Date().toDateString()&&Date.now()-PC.t>8*3600e3)))PC=null;
+/* 2 fenêtres de l'app ouvertes (ex. ouverte depuis une notification) : on garde la même session partout, une vieille fenêtre n'écrase plus la session en cours */
+addEventListener('storage',e=>{if(e.key!==PCK)return;try{PC=e.newValue?JSON.parse(e.newValue):null;pcBar()}catch(x){}});
+const pcOn=s=>PC&&PC.step===(s||PC.step)&&PC.step!=='fin';
+function pcSave(){try{PC?localStorage.setItem(PCK,JSON.stringify(PC)):localStorage.removeItem(PCK);localStorage.setItem(PCHK,JSON.stringify(PCH.slice(-500)))}catch(e){}}
+function pcNav(sel){setTimeout(()=>{const b=document.querySelector('nav '+sel);if(b)b.click();scrollTo(0,0)},0)}
+function pcStart(){if(pcOn())return;PC={step:'quiz',t:Date.now(),q:{n:0,ok:0},pre:{n:0,ok:0,max:8},tb:{n:0,ok:0,max:6}};pcSave();
+ let ids=[];try{off=new Set();ask=false;ids=pool().length?pick(1):[]}catch(e){}
+ if(ids.length){start(ids);pcSave();pcNav('[data-tab="today"]');setTimeout(()=>{if(pcOn('quiz')&&view==='today')rgR()},60)}else pcStep('pre')}
+function pcStep(s){if(!PC)return;PC.step=s;pcSave();
+ if(s==='pre'){RGB=null;RGq=[];RGd=rgDeal();RGans=null;pcNav('[data-rgnav]')}
+ else if(s==='table'){pcNav('[data-tab="table"]:not([data-rgnav])');let k=0;const go=()=>{if(!pcOn('table'))return;if(!TBR){if(k++<40)setTimeout(go,250);return}
+  if(!PC.tbPrev){PC.tbPrev={rues:TB.rues,rue:TB.rue,f:TB.f}};const dispo=tbRuesDispo();TB.rues=['Flop','Turn'].filter(x=>dispo.includes(x));if(!TB.rues.length)TB.rues=[dispo[0]];TB.rue=TB.rues[0];TB.f=[];TB.file=[];tbNew();tbSave();pcSave();if(view==='table')render()};setTimeout(go,30)}}
+function pcRestore(){if(PC&&PC.tbPrev){Object.assign(TB,PC.tbPrev);PC.tbPrev=null;try{tbNew();tbSave()}catch(e){}}}
+function pcEnd(){if(!PC)return;pcRestore();PC.step='fin';PCH.push({t:PC.t,fin:Date.now(),q:PC.q,pre:{n:PC.pre.n,ok:PC.pre.ok},tb:{n:PC.tb.n,ok:PC.tb.ok}});const r=PC;PC=null;pcSave();try{rgSyncLater()}catch(e){}pcFin(r)}
+function pcStop(){pcRestore();PC=null;pcSave();document.getElementById('pcbar')?.remove();try{rgR()}catch(e){}}
+// branchements (chaînés : les autres blocs peuvent aussi envelopper ces fonctions)
+{const f0=finish;finish=function(){f0.apply(this,arguments);if(pcOn('quiz')){const r=Object.values(sess.res);PC.q={n:r.length,ok:r.filter(Boolean).length};sess=null;try{saveSess()}catch(e){}pcStep('pre')}}}
+{const p0=rgPool;rgPool=function(){return pcOn('pre')?rgIds():p0()}}
+{const r0=rgRecord;rgRecord=function(q){r0.apply(this,arguments);if(pcOn('pre')){PC.pre.n++;if(q>=.75)PC.pre.ok++;else PC.pre.max=Math.min(12,PC.pre.max+2);pcSave();pcBar()}}}
+{const d0=rgDeal;rgDeal=function(){if(pcOn('pre')&&PC.pre.n>=PC.pre.max){pcStep('table');RGB=null}return d0.apply(this,arguments)}}
+{const j0=tbJour;tbJour=function(rue,ok){j0.apply(this,arguments);if(pcOn('table')){PC.tb.n++;if(ok)PC.tb.ok++;else PC.tb.max=Math.min(8,PC.tb.max+1);pcSave();pcBar()}}}
+{const n0=tbNext;tbNext=function(){if(pcOn('table')&&PC.tb.n>=PC.tb.max){clearTimeout(tbT);tbWin=false;pcEnd();return}return n0.apply(this,arguments)}}
+const PCOBJ=10;function pcJour(){const d0=new Date();d0.setHours(0,0,0,0);return PCH.filter(p=>p.fin>=+d0).length}
+function pcReste(){const last=PCH.length?PCH[PCH.length-1].fin:0;return last+3600e3-Date.now()}
+const pcHm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+function pcInfo(){const n=pcJour(),r=pcReste();return`<div class="pcinfo"><span class="${n>=PCOBJ?'ok':''}">Aujourd'hui <b>${n}/${PCOBJ}</b>${n>=PCOBJ?' ✓':''}</span><span>${r>0?`Prochain à <b>${pcHm(Date.now()+r)}</b> (${Math.ceil(r/60e3)} min)`:'<b>C\'est l\'heure !</b>'}</span></div>`}
+/* Stats des parcours (son ask 2026-12-13) : carte en haut de l'onglet Stats, % de bonnes réponses par catégorie et par jour + nb de parcours / objectif. */
+const PCC=[['pre','Préflop','var(--gold)'],['tb','Post-flop','#e0577f']];
+function pcJours(nj){const out=[];for(let i=nj-1;i>=0;i--){const a=new Date();a.setHours(0,0,0,0);a.setDate(a.getDate()-i);const b=+a+864e5,L=PCH.filter(p=>p.fin>=+a&&p.fin<b),o={d:a,n:L.length};
+  PCC.forEach(([k])=>{const n=L.reduce((s,p)=>s+(p[k]?p[k].n:0),0),ok=L.reduce((s,p)=>s+(p[k]?p[k].ok:0),0);o[k]=n?Math.round(ok/n*100):null;o[k+'n']=n});out.push(o)}return out}
+function pcStats(){const J=pcJours(14),W=320,H=162,l=26,r=8,t=8,b=34,iw=W-l-r,ih=H-t-b,x=i=>l+iw*(i+.5)/J.length,y=v=>t+ih*(1-v/100),mx=Math.max(PCOBJ,...J.map(j=>j.n));
+ let g='';[0,50,90,100].forEach(v=>{g+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" style="stroke:${v==90?'#2f8f5b':'var(--line)'}" stroke-width="1"${v==90?' stroke-dasharray="4 3"':''}/><text x="${l-4}" y="${y(v)+3}" font-size="8" text-anchor="end" style="fill:var(--muted)">${v}</text>`});
+ {const i0=J.findIndex(j=>j.n);if(i0>=0){const pts=J.slice(i0).map((j,i)=>[x(i+i0),y(Math.min(100,j.n*100/PCOBJ))]);
+  g+=`<path d="${pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('')}" fill="none" style="stroke:var(--muted)" stroke-width="1.6" stroke-dasharray="1 0" opacity=".8"/>`}}
+ PCC.forEach(([k,,c])=>{const pts=J.map((j,i)=>j[k]==null?null:[x(i),y(j[k])]);let d='',m=true;pts.forEach(p=>{if(!p){m=true;return}d+=(m?'M':'L')+p[0].toFixed(1)+' '+p[1].toFixed(1);m=false});
+  g+=`<path d="${d}" fill="none" style="stroke:${c}" stroke-width="2.2" stroke-linejoin="round"/>`});
+ /* chiffres en bout de courbe retirés (son ask 18:35 : déjà dans la légende, gênent la lecture) */
+ J.forEach((j,i)=>{if(i%2==(J.length-1)%2)g+=`<text x="${x(i)}" y="${H-20}" font-size="8" text-anchor="middle" style="fill:var(--muted)">${j.d.getDate()}/${j.d.getMonth()+1}</text>`});
+ J.forEach((j,i)=>{if(j.n)g+=`<text x="${x(i)}" y="${H-6}" font-size="9" font-weight="700" text-anchor="middle" style="fill:${j.n>=PCOBJ?'#2f8f5b':'var(--muted)'}">${j.n}</text>`});g+=`<text x="${l-4}" y="${H-6}" font-size="8" text-anchor="end" style="fill:var(--muted)">nb</text>`;
+ const td=J[J.length-1],fmt=v=>v==null?'–':v+' %',red=v=>v!=null&&v<90?' style="color:#c23f37"':'';
+ const rows=J.filter(j=>j.n).reverse().map(j=>`<tr><td>${j.d.getDate()}/${j.d.getMonth()+1}</td><td${j.n<PCOBJ?' style="color:#c23f37"':''}>${j.n}/${PCOBJ}</td>${PCC.map(([k])=>`<td${red(j[k])}>${fmt(j[k])} <span class="muted">(${j[k+'n']})</span></td>`).join('')}</tr>`).join('');
+ return`<div class="card" id="pcstats"><div style="display:flex;justify-content:space-between;align-items:baseline"><h3 style="margin:0">Travail</h3><span class="muted" style="font-size:13px">Aujourd'hui <b style="color:${td.n>=PCOBJ?'#2f8f5b':'var(--ink)'}">${td.n}/${PCOBJ}</b></span></div>
+ <div class="pcleg">${PCC.map(([k,n,c])=>`<span><i style="background:${c}"></i>${n} ${fmt(td[k])}</span>`).join('')}<span><i style="background:var(--muted)"></i>Sessions de travail (1 = 10 %, ${PCOBJ} = 100 %)</span></div>
+ <div class="pcsc"><svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block;touch-action:pan-y" data-pcj='${JSON.stringify(J.map((j,i)=>({x:+x(i).toFixed(1),d:j.d.getDate()+'/'+(j.d.getMonth()+1),n:j.n,pre:j.pre,tb:j.tb})))}' data-w="${W}" data-t="${t}" data-b="${H-b}">${g}<line class="pcsl" y1="${t}" y2="${H-b}" x1="-9" x2="-9"/></svg><div class="pctip"></div></div>
+ ${rows?`<details><summary class="muted" style="font-size:13px;cursor:pointer">Détail par jour</summary><table class="pctab"><tr><th>Jour</th><th>Sessions</th>${PCC.map(([,n])=>`<th>${n}</th>`).join('')}</tr>${rows}</table></details>`:'<p class="muted" style="font-size:13px;margin:6px 0 0">Aucune session encore : lance-en une depuis l\'onglet Travailler.</p>'}</div>`}
+/* lecture au doigt (son ask 14/12 16:31 : plus de gros points ; glisser pour lire chaque jour) : trait vertical + étiquette avec les 3 valeurs */
+(function(){const show=(sv,cx)=>{let J;try{J=JSON.parse(sv.dataset.pcj)}catch(e){return}const r=sv.getBoundingClientRect(),W=+sv.dataset.w,xv=(cx-r.left)/r.width*W;let bi=0;J.forEach((j,i)=>{if(Math.abs(j.x-xv)<Math.abs(J[bi].x-xv))bi=i});const j=J[bi],ln=sv.querySelector('.pcsl');ln.setAttribute('x1',j.x);ln.setAttribute('x2',j.x);
+  const tp=sv.parentNode.querySelector('.pctip'),f=v=>v==null?'–':v+' %';tp.innerHTML=`<b>${j.d}</b><span><i style="background:var(--gold)"></i>Préflop ${f(j.pre)}</span><span><i style="background:#e0577f"></i>Post-flop ${f(j.tb)}</span><span><i style="background:var(--muted)"></i>Sessions ${j.n}/${PCOBJ}</span>`;tp.style.display='flex';
+  const px=j.x/W*r.width;tp.style.left=Math.max(0,Math.min(r.width-tp.offsetWidth,px-tp.offsetWidth/2))+'px'};
+ const hide=sv=>{const ln=sv.querySelector('.pcsl');if(ln){ln.setAttribute('x1',-9);ln.setAttribute('x2',-9)}const tp=sv.parentNode.querySelector('.pctip');if(tp)tp.style.display='none'};
+ let act=null;document.addEventListener('pointerdown',e=>{const sv=e.target.closest&&e.target.closest('#pcstats svg[data-pcj]');if(!sv)return;act=sv;show(sv,e.clientX)});
+ document.addEventListener('pointermove',e=>{if(act)show(act,e.clientX)});
+ document.addEventListener('pointerup',()=>{act=null});document.addEventListener('pointercancel',()=>{act=null});
+ document.addEventListener('pointerdown',e=>{if(!(e.target.closest&&e.target.closest('#pcstats .pcsc')))document.querySelectorAll('#pcstats svg[data-pcj]').forEach(hide)},true);
+ document.addEventListener('touchmove',e=>{if(act&&e.cancelable)e.preventDefault()},{passive:false});
+ const st=document.createElement('style');st.textContent='#pcstats .pcsc{position:relative}#pcstats .pcsl{stroke:var(--ink);stroke-width:1;opacity:.5}#pcstats .pctip{display:none;position:absolute;top:-6px;flex-direction:column;gap:1px;padding:5px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.25);font-size:11px;pointer-events:none;white-space:nowrap}#pcstats .pctip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}';document.head.appendChild(st)})();
+function pcStatsMount(){const app=document.getElementById('app');if(!app||view!=='stats'){return}if(document.getElementById('pcstats'))return;const w=document.createElement('div');w.innerHTML=pcStats();app.prepend(w.firstChild)}
+const pcMs=ms=>{const t=Math.max(0,Math.ceil(ms/1e3)),m=Math.floor(t/60),x=t%60;return m+':'+String(x).padStart(2,'0')};
+function pcBtn(){const r=pcReste();return r>0?`<button class="pcgo wait" data-pc="go" disabled>⏳ <span class="pccd">${pcMs(r)}</span><small>Travail fini, la prochaine session se débloque à ${pcHm(Date.now()+r)}</small></button><button class="pclk" data-pc="force">lancer quand même</button>`
+ :'<button class="pcgo" data-pc="go">▶ Travailler<small>1 question · préflop · table · ~10 min</small></button>'}
+function pcBar(){const app=document.getElementById('app');if(!app)return;try{flRender()}catch(e){}let b=document.getElementById('pcbar');
+ if(!pcOn()){if(b)b.remove();document.getElementById('pcres')?.remove();if(view==='today'&&(!sess||sess.over)&&!document.getElementById('pcgo')){const g=document.createElement('div');g.id='pcgo';g.className='card';
+   const on=localStorage.getItem('quizpoker.push');g.innerHTML=pcInfo()+pcBtn()+(typeof pushPossible==='function'&&pushPossible()?`<button class="pclk" data-pc="${on?'pushoff':'push'}">${on?'🔔 Rappel à la fin du compteur · couper':'🔔 Me prévenir quand le compteur est fini'}</button>`:'');app.prepend(g)}
+  // plus de série lancée à la main (son choix 2026-12-13) : l'onglet Série ne montre que le parcours
+  if(view==='today'&&(!sess||sess.over))[...app.children].forEach(c=>{if(c.id!=='pcgo'&&c.id!=='mvgo'&&c.id!=='mvnx2'&&c.style.display!=='none')c.style.display='none'});return}
+ document.getElementById('pcgo')?.remove();
+ const st=(k,lab,x,tot)=>`<span class="${PC.step===k?'on':x>=tot?'ok':''}">${lab} ${x}/${tot}</span>`;
+ const h=`<b data-pc="resume" style="cursor:pointer">Travail ▸</b>${st('quiz','Quiz',PC.q.n,1)}${st('pre','Préflop',PC.pre.n,PC.pre.max)}${st('table','Post-flop',PC.tb.n,PC.tb.max)}<button data-pc="stop" aria-label="Arrêter">✕</button>`;
+ if(!b){b=document.createElement('div');b.id='pcbar';app.prepend(b)}else if(app.firstChild!==b)app.prepend(b);if(b.innerHTML!==h)b.innerHTML=h;
+ // onglet Série pendant un parcours : pas de série manuelle, seulement « Reprendre le parcours »
+ if(view==='today'&&(!sess||sess.over)){if(!document.getElementById('pcres')){const g=document.createElement('div');g.id='pcres';g.className='card';
+   g.innerHTML=`<button class="pcgo" data-pc="resume">▶ Reprendre le travail<small>${PC.step==='table'?'Table '+PC.tb.n+'/'+PC.tb.max:PC.step==='pre'?'Préflop '+PC.pre.n+'/'+PC.pre.max:'Quiz'}</small></button>`;b.after(g)}
+  [...app.children].forEach(c=>{if(c.id!=='pcbar'&&c.id!=='pcres'&&c.style.display!=='none')c.style.display='none'})}else document.getElementById('pcres')?.remove()}
+function pcResume(){if(!pcOn())return;if(PC.step==='quiz'){if(sess&&!sess.over){view='today';rgR()}else pcStep('pre')}else if(PC.step==='pre')pcNav('[data-rgnav]');else pcNav('[data-tab="table"]:not([data-rgnav])')}
+function pcFin(r){const m=Math.max(1,Math.round((Date.now()-r.t)/60e3)),o=document.createElement('div');o.id='pcfin';
+ const nt=typeof Notification!=='undefined'&&Notification.permission==='granted'&&localStorage.getItem('quizpoker.push');
+ o.innerHTML=`<div class="card"><h3 style="margin:0 0 6px">✓ Travail terminé</h3><p style="margin:0 0 6px">${m} min · Quiz ${r.q.ok}/${r.q.n} · Préflop ${r.pre.ok}/${r.pre.n} · Table ${r.tb.ok}/${r.tb.n}</p>
+ <p style="margin:0 0 10px"><b>${pcJour()}/${PCOBJ}</b> aujourd'hui${pcJour()>=PCOBJ?' ✓ objectif atteint':''} · compteur relancé : prochain à <b>${pcHm(Date.now()+3600e3)}</b></p>
+ ${nt?'<p class="muted" style="margin:0 0 10px">Je te préviens quand le compteur est fini.</p>':typeof pushPossible==='function'&&pushPossible()?'<button class="rgbig" data-pc="push" style="margin-bottom:8px">🔔 Me prévenir à la fin du compteur</button>':''}<button class="rgbig" data-pc="close">OK</button></div>`;document.body.appendChild(o)}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-pc]');if(!b)return;const a=b.dataset.pc;
+ if(a==='go'||a==='force')pcStart();else if(a==='resume')pcResume();else if(a==='stop'){/* ✕ : 2e appui pour confirmer (un appui par erreur effaçait toute la session) */if(b.dataset.sure){pcStop()}else{b.dataset.sure=1;b.textContent='Arrêter ?';b.classList.add('pcsure');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='✕';b.classList.remove('pcsure')}},3000)}}else if(a==='close'){document.getElementById('pcfin')?.remove();try{render()}catch(e){}}
+ else if(a==='push'&&typeof pushOn==='function'){b.textContent='…';pushOn().then(ok=>{b.textContent=ok?'🔔 Rappels activés (fin du compteur, puis chaque heure)':'Notifications refusées ou indisponibles sur ce navigateur'})}
+ else if(a==='pushoff'){b.textContent='…';pushOff().then(()=>{b.textContent='🔕 Rappels coupés'})}});
+new MutationObserver(()=>{pcBar();pcStatsMount();try{typeof mvGoCard==='function'&&mvGoCard()}catch(e){}}).observe(document.getElementById('app'),{childList:true});
+{const st=document.createElement('style');st.textContent=`#pcbar{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;font-size:12px;padding:6px 10px;margin:0 0 8px;border-radius:10px;background:#0f2a43;color:#cfe3ee;overflow:hidden}
+#pcbar span{white-space:nowrap;opacity:.7}#pcbar span.on{opacity:1;color:#fff;font-weight:800}#pcbar span.ok{opacity:.9;color:#8fd6a8}#pcbar b{color:#fff;margin-right:2px}
+#pcbar button{margin-left:auto;background:none;border:0;color:#cfe3ee;font-size:15px;padding:0 2px;cursor:pointer}#pcbar button.pcsure{background:#c23f37;color:#fff;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:700}
+.pcgo{width:100%;border:0;border-radius:12px;background:#00819c;color:#fff;font-weight:800;font-size:17px;padding:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}.pcgo.wait{background:#c9d1da;color:#56657a;cursor:default}.pcgo.wait .pccd{font-variant-numeric:tabular-nums}.pcgo small{font-weight:500;font-size:12px;opacity:.85}.pcinfo{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin:0 0 10px;color:var(--muted)}.pcinfo b{color:var(--ink)}.pcinfo .ok b{color:#2f8f5b}.pclk{display:block;margin:8px auto 0;background:none;border:0;color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline}
+#pcstats .pcleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin:6px 0 4px;color:var(--muted)}#pcstats .pcleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.pctab{width:100%;font-size:12px;border-collapse:collapse;margin-top:6px}.pctab td,.pctab th{padding:3px 4px;text-align:left;border-bottom:1px solid var(--line)}
+#pcfin{position:fixed;inset:0;background:rgba(15,42,67,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:20px}#pcfin .card{max-width:360px;width:100%}`;document.head.appendChild(st)}
+function pcHash(){if(/parcours/.test(location.hash+location.search)){try{history.replaceState(null,'',location.pathname)}catch(e){}setTimeout(pcStart,400)}}
+window.addEventListener('hashchange',pcHash);pcHash();setTimeout(pcBar,0);setInterval(()=>{const g=document.getElementById('pcgo');if(!g)return;const c=g.querySelector('.pccd'),r=pcReste();if(c&&r>0){c.textContent=pcMs(r);return}if(c||Date.now()%30000<1000){const k=g.querySelector('.pclk[data-pc^=push]');g.innerHTML=pcInfo()+pcBtn()+(k?k.outerHTML:'')}},1000);
+
+/* Rappels (notifications) : abonnement web push de cet appareil, rangé dans notif/abonnements/<appareil>.json du dépôt privé.
+   L'envoi est fait chaque heure par .github/workflows/rappels.yml (notif/envoyer.js). Le clic ouvre /#parcours. */
+const PCVAPID='BHo5NPw2rv2d-jwr9N5cofpy1X1mHwyfgy_wa4Rob_blNPlcW_z7cEsHrDmrNxyuaxZAASQJ7iGsthlBi0n3cBY';
+function pcB64(s){s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+const pushPossible=()=>'serviceWorker' in navigator&&'PushManager' in window&&typeof SY!=='undefined'&&SY.token&&SY.repo;
+async function pushEcrire(off){const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+ if(!sub&&!off)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pcB64(PCVAPID)});
+ await ghPut('notif/abonnements/'+RGDEV+'.json',new TextEncoder().encode(JSON.stringify({dev:RGDEV,maj:Date.now(),ua:navigator.userAgent.slice(0,80),off:!!off,sub:sub?sub.toJSON():null},null,1)),off?'Rappels coupés':'Rappels : abonnement')}
+async function pushOn(){try{if(!pushPossible())return false;if(await Notification.requestPermission()!=='granted')return false;
+ await pushEcrire(false);localStorage.setItem('quizpoker.push','1');return true}catch(e){console.warn('rappels',e);return false}}
+async function pushOff(){try{await pushEcrire(true)}catch(e){}localStorage.removeItem('quizpoker.push')}
+try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.parcours)pcStart()})}catch(e){}
+
+/* Flammes (son idée 2026-12-13, pour gamifier le mode libre) : série de bonnes réponses consécutives,
+   une pour le Préflop, une pour la Table, affichées sur leur onglet. Pas comptées pendant le parcours.
+   Préflop : victoire = bonne action et pas « Raté » (erreur ou « Raté » = remise à 0). localStorage quizpoker.flammes */
+const FLK='quizpoker.flammes';let FL={pre:{c:0,best:0},tb:{c:0,best:0}};try{FL=Object.assign(FL,JSON.parse(localStorage.getItem(FLK))||{})}catch(e){}
+function flAdd(k,win){const f=FL[k];const up=win;f.c=win?f.c+1:0;if(f.c>f.best)f.best=f.c;try{localStorage.setItem(FLK,JSON.stringify(FL))}catch(e){}flRender(k,up)}
+function flRender(k0,pop){document.querySelectorAll('nav .fl,.rgcard>.fl,.ttab>.fl').forEach(e=>e.remove());
+ // une seule flamme, au même endroit dans les 2 jeux : à droite de la 1re ligne (réglages préflop / rues de la table)
+ const k=RGmode==='ranges'?'pre':'tb',row=document.querySelector('#app .trues'),c=FL[k].c;
+ const bst=FL[k].best||0,show=view==='table'&&row&&(c>0||bst>0)&&!(PC&&PC.step&&PC.step!=='fin');document.body.classList.toggle('flon',!!show);
+ let e=document.getElementById('flfix');if(!show){if(e)e.remove();return}
+ if(!e){e=document.createElement('div');e.id='flfix';e.className='fl';e.innerHTML=`<svg viewBox="0 0 32 40" aria-hidden="true"><defs>
+  <linearGradient id="flo" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3d00"/><stop offset=".55" stop-color="#ff8a00"/><stop offset="1" stop-color="#ffc400"/></linearGradient>
+  <linearGradient id="fli" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffd54a"/><stop offset="1" stop-color="#fff6c2"/></linearGradient></defs>
+  <path class="flo" d="M16 1c2 6 9 9.5 11.5 16.5C30 25 25 39 16 39S2 31 4.5 23c1.4-4.4 4.3-6.6 5.2-10.6 2.4 2 3 4.6 3 6.8C15.4 14.6 17.4 8.6 16 1z" fill="url(#flo)"/>
+  <path class="fli" d="M16 15c1.4 3.4 6.5 6.2 6.5 12C22.5 33 19.4 38 16 38s-7-3.4-7-8.6c0-3.4 1.9-5.5 3-7.6.9 1.4 1.4 2.6 1.4 4.1C15.3 22.7 16.5 19.7 16 15z" fill="url(#fli)"/>
+  <text x="16" y="34" text-anchor="middle"></text></svg>`;document.body.appendChild(e)}
+ // record (son idée 2026-12-13 : défi = battre son record), sous la flamme ; flamme éteinte si série à 0
+ let rc=e.querySelector('.flrec');if(!rc){rc=document.createElement('b');rc.className='flrec';e.appendChild(rc)}
+ rc.textContent=c>0&&c>=bst?'Record !':'Rec. '+bst;rc.classList.toggle('nv',c>0&&c>=bst);e.classList.toggle('off0',c===0);
+ const t=e.querySelector('text');t.textContent=c;t.setAttribute('font-size',c>99?8.5:c>9?10.5:12);
+ const r=row.getBoundingClientRect();e.style.top=(r.top+scrollY+2)+'px';
+ e.classList.toggle('hot',c>=5);e.title='Série en cours : '+c+' · record '+FL[k].best;
+ if(pop&&k===k0){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}}
+{const r0=rgRecord;rgRecord=function(q){const x=r0.apply(this,arguments);if(!(PC&&PC.step&&PC.step!=='fin')){const e=RGev;flAdd('pre',!!(e&&e.a===e.g&&e.self!==0&&q>0))}return x}} // victoire = bonne action ET pas « Raté » (son règle 2026-12-13)
+// Table : une MAIN entière = 1 victoire (son choix 2026-12-13), quel que soit le nombre de rues jouées ; une erreur sur n'importe quelle rue = remise à 0
+FL.h=FL.h||{n:0,fail:0};
+{const j0=tbJour;tbJour=function(rue,ok){const x=j0.apply(this,arguments);if(!(PC&&PC.step&&PC.step!=='fin')){if(ok)FL.h.n++;else{FL.h.fail=1;flAdd('tb',false)}try{localStorage.setItem(FLK,JSON.stringify(FL))}catch(e){}}return x}}
+{const n0=tbNew;tbNew=function(){if(FL.h.n&&!FL.h.fail&&!(PC&&PC.step&&PC.step!=='fin'))flAdd('tb',true);FL.h={n:0,fail:0};try{localStorage.setItem(FLK,JSON.stringify(FL))}catch(e){}return n0.apply(this,arguments)}}
+{const st=document.createElement('style');st.textContent=`.fl{position:absolute;right:14px;z-index:5;width:26px;height:32px;pointer-events:none}
+.fl .flrec{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:0;line-height:1;font-size:9px;font-weight:700;white-space:nowrap;color:var(--muted);letter-spacing:-.02em}
+.fl .flrec.nv{color:#ff8a00}.fl.off0 svg{opacity:.4;filter:grayscale(1);animation:none}.fl.off0 svg *{animation:none}
+.fl svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 2px 4px rgba(255,90,0,.35))}
+.fl .flo{transform-box:fill-box;transform-origin:50% 100%;animation:flo 1.15s ease-in-out infinite}
+.fl .fli{transform-box:fill-box;transform-origin:50% 100%;animation:fli .8s ease-in-out infinite alternate}
+.fl text{font:800 12px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;fill:#6b1f00}
+.fl.hot svg{animation:flglow 1.4s ease-in-out infinite}
+.fl.pop{animation:flpop .5s cubic-bezier(.3,1.6,.5,1)}
+body.flon #app .trues{padding-right:40px;margin-bottom:14px}body.flon #app .rgf{margin-right:40px}
+@keyframes flo{0%,100%{transform:scale(1,1) skewX(0)}30%{transform:scale(.97,1.06) skewX(-2deg)}65%{transform:scale(1.03,.97) skewX(2deg)}}
+@keyframes fli{0%{transform:scale(1,.92) translateY(1px)}100%{transform:scale(.94,1.08)}}
+@keyframes flglow{0%,100%{filter:drop-shadow(0 2px 4px rgba(255,90,0,.4))}50%{filter:drop-shadow(0 0 9px rgba(255,170,0,.95))}}
+@keyframes flpop{0%{transform:scale(.5)}100%{transform:scale(1)}}`;document.head.appendChild(st)}
+setTimeout(()=>flRender(),0);
+
+/* ===== SÉRIE MANUELLE SUPPRIMÉE (son choix 2026-12-13) : le quiz ne vit plus que dans le parcours =====
+   rToday ne rend plus que la carte question d'une série en cours (lancée par le parcours) ; plus d'écran « Nouvelle série »,
+   ni de « Lancer une série », ni d'écran de fin / « Refaire les ratées ». pcBar ajoute la carte parcours. */
+{const r0=rToday;rToday=function(){ask=false;
+  if(!sess||sess.over||!next()){if(sess&&!sess.over)finish();return''}
+  return r0()}
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');
+  if(b&&['ask','go','redo','noask','alltags'].includes(b.dataset.act)){e.stopImmediatePropagation();e.preventDefault()}},true)}
+/* ===== MA VILLE (son idée 2026-12-13) : il gagne des € en s'entraînant, la ville s'achète et se construit toute seule =====
+   Gains : parcours fini 150 000 € + loyers (0,06 % de la valeur de la ville), série de 10 bonnes réponses 50 000 €, objectif 10 parcours/jour 500 000 €.
+   Achats : plan fixe (mvPlan) payé dans l'ordre dès que l'argent suffit. État localStorage quizpoker.ville, copié dans le journal synchronisé.
+   La 3D (three.js + modèles Kenney CC0) est dans monde/monde.js du dépôt public, chargée seulement à l'ouverture de l'onglet Ville. */
+/* ===== MA VILLE : carte, prix et plan d'achats automatiques (sans 3D) ===== */
+const MV_N0=12,MV_O=3,MV_N=18,MV_T=8; // cœur 12 x 12 (plan d'origine, inchangé) + couronne de 3 terrains cachés sous les nuages
+const MV_BM0=['NNNNMMMMN~~~','NNMMMLLMM~~~','DDMFFLLFMB~~','DDFFFCCFFB~~','DDFPPCCCPBH~','KDPPCCCCPBH~','KKPPCCVCPBB~','KKKPPCCPPBB~','KKFFPPPPBB~~','~KBBBBBBB~~~','~~~~~~~~~~~~','~~~~~~~~~~~~'] /* volcan + plage du bas retirés (son ask 2026-12-14 10:54) */;
+const MV_BM=(()=>{const g=Array.from({length:MV_N},()=>new Array(MV_N).fill('~'));MV_BM0.forEach((r,j)=>[...r].forEach((c,i)=>g[j+MV_O][i+MV_O]=c));
+ const set=(L,c)=>L.forEach(([i,j])=>{if(g[j][i]==='~')g[j][i]=c});const R=(i0,i1,j0,j1)=>{const o=[];for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)o.push([i,j]);return o};
+ set(R(4,11,0,0),'G');set(R(2,12,1,2),'G');set(R(0,2,3,4),'G');set(R(0,2,5,10),'E');set(R(0,2,11,13),'J');set(R(2,3,12,13),'J');
+ set([[2,16],[7,16],[16,9],[15,15]],'A');set([[3,16],[4,16]],'J');
+ return g.map(r=>r.join(''))})();
+const MV_BIO={V:['Village',0],P:['Campagne',300000],F:['Forêt',400000],C:['Ville',1500000],B:['Plage',2000000],H:['Port',3000000],L:['Lac',2500000],M:['Montagnes',4000000],D:['Désert',3000000],K:['Canyon',5000000],N:['Sommets enneigés',20000000],A:['Île tropicale',80000000],I:['Île du volcan',250000000],
+ E:['Grandes dunes',15000000],J:['Jungle',25000000],G:['Glacier',40000000],'~':['Mer',0]};
+const mvBio=(i,j)=>i<0||j<0||i>=MV_N||j>=MV_N?'~':MV_BM[j][i];
+const mvCoeur=k=>{const [i,j]=k.split(',').map(Number);return i>=MV_O&&j>=MV_O&&i<MV_O+MV_N0&&j<MV_O+MV_N0};
+const mvRnd=(a,b,c=0)=>{const s=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return s-Math.floor(s)};
+// constructions : code -> [nom, prix en €]
+const MV_ITEM={t:['Tente',500],c:['Cabane',25000],f:['Ferme',150000],h:['Maison',350000],k:['Chalet',450000],v:['Villa',1200000],p:['Parasols',8000],o:['Appartements',1800000],
+ m:['Commerces',2000000],i:['Immeuble',5000000],u:['Usine',5000000],b:['Raffinerie',2500000],L:['Phare',1500000],x:['Oasis',900000],y:['Campement',60000],
+ S:['Gratte-ciel',25000000],O:['Observatoire',25000000],R:['Grande roue',15000000],Q:['Château',60000000],Z:['Stade',120000000],G:['Montgolfière',300000],
+ Y:['Yacht',5000000],e:['Maison sur pilotis',1200000],n:['Grand parc',25000000],a:['Cabane perchée',450000],J:['Aéroport',200000000],W:['Station de ski',35000000],X:['Pyramide',90000000],T:['Tour Horizon',500000000],U:['Resort du volcan',300000000],'1':['Tripot',0],'2':['Salle de poker',500000],'3':['Club de poker',2000000],'4':['Casino',8000000],'5':['Grand casino',25000000],'6':['Casino-hôtel',60000000],'7':['Resort casino',120000000],'8':['Palace',200000000],'9':['Casino Royal',350000000],'0':['Méga-resort',600000000]};
+// constructions par paysage et niveau (0 = vient d'être acheté … 4 = très développé)
+const MV_TY={C:[['t'],['c','h','h'],['h','h','o','m'],['o','i','m','i','h'],['S','S','i','S','m']],V:[['t'],['c','h','h'],['h','h','o','m'],['o','i','i','m'],['S','S','i','S']],
+ P:[['c'],['f','f','c','h'],['f','h','h'],['h','v','h','f'],['v','o','h']],F:[['t'],['c'],['c','k'],['k','k','v'],['k','v']],B:[['t'],['c','p'],['v','p'],['v','o','p'],['i','v','p']],
+ H:[['c'],['u'],['u','b'],['u','u','b'],['u','b','i']],L:[['t'],['c'],['k','c'],['v','k'],['v','v']],M:[['t'],['k'],['k'],['k','k'],['k','v']],N:[['t'],['k'],['k'],['k','k'],['k','v']],
+ D:[['y'],['y'],['y','x'],['x','o'],['o','x']],K:[['y'],['c'],['c','k'],['k','v'],['v','k']],A:[['t'],['c','p'],['v','p'],['v','v','p'],['v','i','p']],I:[['t'],['c'],['k'],['v'],['v']],
+ E:[['y'],['y','x'],['x','y','o'],['x','o','v'],['o','v','x']],J:[['t'],['c'],['c','k'],['k','v','c'],['v','k','v']],G:[['t'],['k'],['k','k'],['k','v'],['v','k']]};
+// monuments (terrain, lot, part du plan à partir de laquelle il arrive : 0..1)
+const MV_RARE=[['6,7',4,.30,'R'],['9,5',4,.22,'L'],['5,5',4,.55,'O'],['3,6',-1,.62,'Z'],['6,5',4,.80,'T'],['4,1',4,.58,'Q'],['5,7',-1,.70,'J'],['0,3',4,.66,'X'],['2,0',4,.75,'W'],['9,10',4,.97,'U']];
+function mvGen(BM,NB,cx,cy,RARE,far,bat){
+ const land=[];for(let j=0;j<NB;j++)for(let i=0;i<NB;i++){const b=BM[j][i];if(b!=='~'&&(!bat||!mvCoeur(i+','+j)))land.push([i,j,b])}
+ land.sort((a,b)=>{const d=x=>Math.hypot(x[0]-cx,x[1]-cy)+(far[x[2]]||0)+mvRnd(x[0],x[1])*.4;return d(a)-d(b)});
+ const NP=Math.ceil(land.length/2),TM=NP+20,acq={};land.forEach((x,k)=>acq[x[0]+','+x[1]]=k<3?k:Math.floor((k+3)/2));
+ const lotsAt=(t)=>{const W={};for(const [i,j,b] of land){const key=i+','+j,k=acq[key];if(t<k)continue;
+   const lvl=t===k?0:Math.min(t<NP*.8?3:4,1+Math.floor((t-k-1)/5)),nat='FMNDKLI'.includes(b);
+   const lots=new Array(9).fill('');const nb=Math.max(1,Math.round([1,5,7,9,9][lvl]*(nat?.6:1)));const ord=[0,1,2,3,5,6,7,8].sort((a,c)=>mvRnd(a,i,j)-mvRnd(c,i,j));ord.unshift(4);
+   for(let n=0;n<nb;n++){const L=MV_TY[b][lvl];lots[ord[n]]=L[Math.floor(mvRnd(ord[n],i*3,j*5)*L.length)]}
+   for(const [kk,l,tm,c] of RARE)if(kk===key&&t>=Math.round(tm*TM)){if(l<0){lots.fill('');lots[4]=c}else lots[l]=c}
+   W[key]={b,lots}}return W};
+ const plan=[];let prev={};
+ for(let t=0;t<=TM;t++){const W=lotsAt(t),step=[];
+  for(const key in W)if(!prev[key]){const [i,j]=key.split(',').map(Number),b=W[key].b;step.push({k:key,l:-1,c:'',prix:Math.round(MV_BIO[b][1]*(1+(bat?.06:.25)*Math.hypot(i-cx,j-cy))/10000)*10000,nom:'Terrain : '+MV_BIO[b][0]})}
+  const lotSteps=[];for(const key in W)for(let l=0;l<9;l++){const c=W[key].lots[l],o=prev[key]?prev[key].lots[l]:'';if(c&&c!==o)lotSteps.push({k:key,l,c,prix:MV_ITEM[c][1],nom:MV_ITEM[c][0]})}
+  // un monument qui prend tout le terrain vide les autres lots : pas d'achat pour un lot vidé
+  lotSteps.sort((a,b)=>a.prix-b.prix);step.push(...lotSteps);
+  if(!bat&&t>NP*.25&&t%2===0)step.push({k:'',l:-2,c:'Y',prix:MV_ITEM.Y[1],nom:'Yacht'});
+  if(!bat&&t>NP*.15&&t%3===1)step.push({k:'',l:-3,c:'G',prix:MV_ITEM.G[1],nom:'Montgolfière'});
+  plan.push(...step);prev=W}
+ return plan}
+var MV_NCORE=0;const MV_RARE2=[['1,7',4,.5,'X'],['7,1',4,.6,'W'],['1,12',4,.7,'O'],['16,9',4,.8,'Q'],['7,16',4,.9,'T']];
+function mvPlan(){const sh=k=>{if(!k)return k;const [i,j]=k.split(',').map(Number);return (i+MV_O)+','+(j+MV_O)};
+ const core=mvGen(MV_BM0,MV_N0,6,6,MV_RARE,{N:6,A:9,I:12},false).map(s=>Object.assign(s,{k:sh(s.k)}));
+ MV_NCORE=core.length;
+ return core.concat(mvGen(MV_BM,MV_N,8.5,8.5,MV_RARE2,{G:3,J:2,A:4},true))}
+// état de la ville après les n premiers achats du plan
+function mvEtat(plan,n){const own=new Set(),lots={};let yachts=0,ballons=0;
+ for(let q=0;q<n&&q<plan.length;q++){const s=plan[q];if(s.l===-1){own.add(s.k);lots[s.k]=new Array(9).fill('')}else if(s.l===-2)yachts++;else if(s.l===-3)ballons++;else if(lots[s.k]){if('ZJ'.includes(s.c))lots[s.k].fill('');lots[s.k][s.l]=s.c}}
+ return{own,lots,yachts,ballons}}
+
+const MVK='quizpoker.ville',MVGAIN={parcours:150000,loyer:.0006,serie:50000,objectif:500000};
+var MVS=(()=>{try{return JSON.parse(localStorage.getItem(MVK))}catch(e){return null}})()||{e:0,n:0,v:0,g:0,h:[],vu:0,s:0};
+/* remise à zéro demandée par Gaetan (2026-12-14 10:10) pour tester l'économie comme un nouveau joueur : seulement sur son appareil (celui qui a la synchro), une seule fois ; ancienne partie gardée dans quizpoker.ville.avant-reset */
+try{if(!localStorage.getItem('quizpoker.ville.rz1')&&localStorage.getItem('quizpoker.sync')){localStorage.setItem('quizpoker.ville.avant-reset',JSON.stringify(MVS));MVS={e:0,n:0,v:0,g:0,h:[],vu:0,s:0,retro:1,eco2:1};localStorage.setItem(MVK,JSON.stringify(MVS));localStorage.setItem('quizpoker.ville.rz1','1')}}catch(e){}
+/* Petits choix de style (son idée 2026-12-14) : même prix que l'original, donc l'argent et l'ordre ne changent pas ; modifiable à tout moment. */
+const MV_CHOIX={B:{q:'Style de ta plage',o:[['Villas',{}],['Maisons sur pilotis',{v:'e'}]],th:['v','e']},
+ C:{q:'Style du centre-ville',o:[['Tout en gratte-ciel',{}],['Ville verte : parcs entre les tours',{S:'n'}]],th:['S','n'],coin:1},
+ F:{q:'Style de ta forêt',o:[['Chalets',{}],['Cabanes perchées',{k:'a'}]],th:['k','a']}};
+function mvChoix(P){const ch=(window.MVS&&MVS.ch)||{};P.forEach(s=>{if(!s.k||s.l<0)return;const b=mvBio(...s.k.split(',').map(Number)),C=MV_CHOIX[b];if(!C||!ch[b])return;const m=C.o[ch[b]][1];if(m[s.c]&&(!C.coin||[0,2,6,8].includes(s.l))){s.c=m[s.c];s.nom=MV_ITEM[s.c][0]}});return P}
+let MVP=null;const mvP=()=>MVP||(MVP=mvChoix(mvPlan()));
+function mvSetChoix(b,i){MVS.ch=MVS.ch||{};MVS.ch[b]=i;MVS.chv=MVS.chv||{};MVS.chv[b]=1;mvSave();MVP=null;try{window.MV3D&&MV3D.refresh(true)}catch(e){}mvPanel()}
+function mvSave(){try{localStorage.setItem(MVK,JSON.stringify(MVS))}catch(e){}}
+const mvFmt=x=>{x=Math.round(x);return x>=1e9?(x/1e9).toLocaleString('fr-FR',{maximumFractionDigits:x>=1e11?0:1})+' Md€':x>=1e6?(x/1e6).toLocaleString('fr-FR',{maximumFractionDigits:x>=1e8?0:1})+' M€':x.toLocaleString('fr-FR')+' €'};
+function mvGain(x,why){x=Math.round(x);if(!(x>0))return[];MVS.e+=x;MVS.g+=x;const P=mvP(),a=[];
+ a.push(...mvAchete());
+ MVS.h.unshift({t:Date.now(),x,why,a:a.slice(0,30),na:a.length});MVS.h=MVS.h.slice(0,40);mvSave();mvToast(x,why,a);
+ try{window.MV3D&&MV3D.refresh()}catch(e){}try{mvPanel()}catch(e){}return a}
+function mvResume(a){if(!a.length)return'';const c={};a.forEach(n=>c[n]=(c[n]||0)+1);return Object.entries(c).map(([n,k])=>k>1?k+' × '+n:n).join(', ')}
+function mvToast(x,why,a){if(document.getElementById('pcfin'))return;const d=document.createElement('div');d.className='mvtoast';d.innerHTML=`<b>+${mvFmt(x)}</b> ${mvMot(why)}${a.length?`<span>🏗 ${mvResume(a).slice(0,90)}</span>`:''}`;document.body.appendChild(d);setTimeout(()=>d.classList.add('out'),3200);setTimeout(()=>d.remove(),3800)}
+// série de 10 bonnes réponses (préflop, table ; parcours compris)
+function mvRep(ok){if(ok){MVS.s=(MVS.s||0)+1;if(MVS.s%10===0)mvGain(MVGAIN.serie,'· série de '+MVS.s+' bonnes réponses');else mvSave()}else if(MVS.s){MVS.s=0;mvSave()}}
+{const r0=rgRecord;rgRecord=function(q){const x=r0.apply(this,arguments);try{const e=RGev;mvRep(!!(e&&e.a===e.g&&e.self!==0&&q>0))}catch(e){}return x}}
+{const j0=tbJour;tbJour=function(rue,ok){const x=j0.apply(this,arguments);try{mvRep(!!ok)}catch(e){}return x}}
+// parcours fini : salaire + loyers, bonus à l'objectif du jour
+let MVlast=null;
+{const e0=pcEnd;pcEnd=function(){const x=e0.apply(this,arguments);try{const loy=MVGAIN.loyer*MVS.v,auj=PCH.filter(p=>new Date(p.fin).toDateString()===new Date().toDateString()).length;
+  let tot=MVGAIN.parcours+loy,why='· parcours fini'+(loy>=1000?' (dont '+mvFmt(loy)+' de loyers)':'');if(auj===PCOBJ){tot+=MVGAIN.objectif;why+=' + bonus objectif du jour'}
+  const e1=MVS.e,a=mvGain(tot,why);MVlast={x:Math.max(0,MVS.e-e1)||tot,a,reel:MVS.e>e1};setTimeout(mvFinAff,0)}catch(e){console.warn(e)}return x}}
+/* MONTANT GAGNÉ SUR LA CARTE DE FIN (son ask 13:31) : pcFin s'ouvrait AVANT le calcul du gain → rien ne s'affichait. On l'ajoute après coup, avec pièces qui tombent et compteur animé */
+function mvFinAff(){try{const o=document.getElementById('pcfin');if(!o||!MVlast||o.querySelector('.mvfin'))return;const c=o.querySelector('.card')||o.firstElementChild||o,d=document.createElement('div');d.className='mvfin mvfanim';
+ const C='<svg viewBox="0 0 20 20" width="18" height="18"><circle cx="10" cy="10" r="9" fill="#f2b84b" stroke="#c98a12" stroke-width="1.5"/><text x="10" y="14" font-size="10" font-weight="800" text-anchor="middle" fill="#7a4d00">€</text></svg>';
+ d.innerHTML=`<small>Gagné</small><b>+${mvFmt(MVlast.x)}</b>${MVlast.a.length?`<span>Construit : ${mvResume(MVlast.a).slice(0,120)}</span>`:''}<button type="button" data-mvopen>Voir mon île</button>`;const ok=c.querySelector('button');if(ok)ok.before(d);else c.appendChild(d);
+ const b=d.querySelector('b'),fin=b.textContent,v=MVlast.x;b.dataset.an=1;MVlast=null;const t0=performance.now(),D=1300,stp=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);b.textContent='+'+mvFmt(Math.round(v*e));if(k<1)requestAnimationFrame(stp);else{b.textContent=fin;b.classList.add('mvpop')}};requestAnimationFrame(stp);
+ for(let i=0;i<16;i++){const s=document.createElement('i');s.className='mvcoin';s.innerHTML=C;s.style.left=(8+Math.random()*84)+'%';s.style.animationDelay=(Math.random()*.9)+'s';s.style.setProperty('--dx',(Math.random()*60-30)+'px');d.appendChild(s)}}catch(e){console.warn(e)}}
+{const f0=pcFin;pcFin=function(r){const x=f0.apply(this,arguments);try{const o=document.getElementById('pcfin');if(o&&MVlast){const c=o.querySelector('.card')||o.firstElementChild||o,d=document.createElement('div');d.className='mvfin';
+  d.innerHTML=`<b>+${mvFmt(MVlast.x)}</b> pour ton casino${MVlast.a.length?`<span>🏗 Construit : ${mvResume(MVlast.a).slice(0,120)}</span>`:''}<button type="button" data-mvopen>Voir mon casino</button>`;c.appendChild(d);MVlast=null}}catch(e){}return x}}
+// ----- onglet Ville : bouton dans le menu + écran plein -----
+function mvNav(){const nav=document.querySelector('nav');if(!nav||nav.querySelector('[data-mvnav]'))return;const st=nav.querySelector('[data-tab="stats"]');const b=document.createElement('button');b.type='button';b.dataset.mvnav='1';
+ b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20.5h17M5 20.5V10l4-2.5V20.5M9 20.5V5h6v15.5M15 20.5V9.5l4 2v9"/></svg>Ville';(st||nav.lastElementChild).before(b)}
+setInterval(mvNav,1000);mvNav();
+let MVload=null;
+function mvLoad3D(){if(window.MV3D)return Promise.resolve();if(MVload)return MVload;
+ MVload=fetch((window.MV_BASE||PUB_BASE)+'monde/monde.js',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('monde.js '+r.status);return r.text()}).then(tx=>new Promise((ok,ko)=>{const s=document.createElement('script');s.type='module';s.textContent=tx;document.head.appendChild(s);let n=0;const w=setInterval(()=>{if(window.MV3D){clearInterval(w);ok()}else if(++n>300){clearInterval(w);ko(new Error('3D non chargée'))}},100)}));
+ MVload.catch(()=>{MVload=null});return MVload}
+function mvOpen(){if(document.getElementById('mv'))return;const o=document.createElement('div');o.id='mv';
+ o.innerHTML=`<div class="mvtop"><button type="button" data-mv="close" aria-label="Fermer">✕</button><b>Mon casino<small class="mvval"></small></b><span class="mvsolde"></span></div>
+ <div class="mvmap" id="mvmap"><div class="mvload">Chargement…</div></div>
+ <div class="mvctl"><button type="button" data-mvt="cat" aria-label="Achats à venir et prix"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/></svg></button><button type="button" data-mvt="hist" aria-label="Historique"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button><button type="button" data-mvt="gagner" aria-label="Comment gagner"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v4c0 1.7 2.7 3 6 3s6-1.3 6-3V7"/><path d="M3 11v4c0 1.7 2.7 3 6 3 1 0 2-.1 2.8-.4"/><ellipse cx="16" cy="15" rx="5" ry="2.5"/><path d="M11 15v3.5c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5V15"/></svg></button></div>
+ <button type="button" class="mvnx" id="mvnx" data-mv="nx" aria-label="Prochain achat"></button><div class="mvsheet" id="mvbas"></div>`;document.body.appendChild(o);document.body.classList.add('mvon');MVtab='';mvAchete();
+ try{history.pushState({mv:1},'')}catch(e){}mvPanel();
+ mvLoad3D().then(()=>MV3D.mount(document.getElementById('mvmap'),(n,t)=>{const l=o.querySelector('.mvload');if(l)l.textContent='Chargement… '+n+' / '+t})).then(()=>{o.querySelector('.mvload')?.remove();mvPanel();setTimeout(()=>{MVS.vu=MVS.n;mvSave()},1500)})
+  .catch(e=>{const l=o.querySelector('.mvload');if(l)l.textContent='Impossible de charger la 3D (connexion ?).'})}
+function mvClose(fromPop){const o=document.getElementById('mv');if(!o)return;try{window.MV3D&&MV3D.stop()}catch(e){}o.remove();document.body.classList.remove('mvon');if(!fromPop)try{history.back()}catch(e){}}
+addEventListener('popstate',()=>{if(document.getElementById('mv'))mvClose(true)});
+function mvPanel(){const b=document.getElementById('mvbas'),nx=document.getElementById('mvnx');if(!b)return;const P=mvP(),s=P[MVS.n],sol=document.querySelector('#mv .mvsolde');if(sol)sol.textContent=mvFmt(MVS.e);const vv=document.querySelector('#mv .mvval');if(vv){{const P=mvP(),c=MV_NCORE;vv.textContent='Valeur '+mvFmt(MVS.v)+' · '+(MVS.n<c?Math.floor(MVS.n/c*100)+' % construit':'terres lointaines '+Math.floor((MVS.n-c)/(P.length-c)*100)+' %')}}
+ const pc=s?Math.min(100,MVS.e/s.prix*100):100,E=mvEtat(P,MVS.n),nT=P.filter(x=>x.l===-1).length;
+ const th=c=>window.MV3D&&c?`<img src="${MV3D.thumb(c)}" alt="">`:'';
+ nx.style.setProperty('--p',pc+'%');nx.classList.toggle('ouv',!!MVnxo);nx.innerHTML=s?`<span class="mvrg">${th(s.c||'')||'<i>🏗</i>'}</span><span class="mvnxt"><small>Prochain achat automatique</small><b>${s.nom}</b><em>${mvFmt(s.prix)}</em><u><s style="width:${pc}%"></s></u></span>`:'<span class="mvrg"><i>★</i></span><span class="mvnxt"><b>Ta ville est complète !</b></span>';
+ document.querySelectorAll('#mv .mvctl [data-mvt]').forEach(x=>x.classList.toggle('on',x.dataset.mvt===MVtab));
+ const T={cat:'Prix et achats',hist:'Historique',gagner:'Comment gagner'}[MVtab];
+ b.innerHTML=!MVtab?'':`<div class="mvsh"><b>${T}</b><button type="button" data-mvt="${MVtab}" aria-label="Fermer">✕</button></div><div class="mvsc">`+
+ (MVtab==='gagner'?`<div class="mvstat"><span><b>${E.own.size}</b> / ${nT} terrains</span><span><b>${mvFmt(MVS.v)}</b> de valeur</span><span><b>${MVS.n}</b> achats</span></div><p>Session de travail finie : <b>${mvFmt(MVGAIN.parcours)}</b> + loyers de ta ville (${mvFmt(MVGAIN.loyer*MVS.v)} en ce moment)<br>Série de 10 bonnes réponses d'affilée : <b>${mvFmt(MVGAIN.serie)}</b> (série en cours : ${MVS.s||0})<br>10 sessions de travail dans la journée : bonus <b>${mvFmt(MVGAIN.objectif)}</b><br>Les terrains et bâtiments s'achètent et se placent tout seuls, dans l'ordre, dès que tu as assez.</p>`:
+  MVtab==='cat'?`<div class="mvseg">${[['av','À venir'],['cat','Catalogue'],['sty','Styles']].map(([k,n])=>`<button type="button" data-mvsub="${k}" class="${MVsub===k?'on':''}">${n}</button>`).join('')}</div>`+(MVsub==='av'?`<p class="mvsub">Les achats se font tout seuls, dans cet ordre, dès que tu as l'argent.</p><div class="mvav">${mvAvenir(P,th)}</div>`:MVsub==='cat'?`<p class="mvsub">Encadré doré = déjà dans ta ville.</p><div id="mvshop"><div class="mvcat"></div></div>`:`<p class="mvsub">Change le style d'un quartier quand tu veux : même prix, rien n'est perdu.</p><div id="mvsty"></div>`):
+  (MVS.h.slice(0,20).map(h=>`<p class="mvh"><b>+${mvFmt(h.x)}</b> ${h.why}${h.na?`<br><small>🏗 ${mvResume(h.a)||h.na+' achats'}${h.na>h.a.length&&h.a.length?' …':''}</small>`:''}</p>`).join('')||'<p>Rien encore : va travailler !</p>'))+'</div>';
+ if(MVtab==='cat'){mvShop();mvMoreObs()}else MVavN=40;document.getElementById('mv')?.classList.toggle('mvopen',!!MVtab);
+ const ownB=new Set([...E.own].map(k=>mvBio(...k.split(',').map(Number)))),pend=Object.keys(MV_CHOIX).find(b=>ownB.has(b)&&!(MVS.chv||{})[b]);let cc=document.getElementById('mvchx');
+ if(pend&&window.MV3D){const C=MV_CHOIX[pend];if(!cc){cc=document.createElement('div');cc.id='mvchx';document.getElementById('mv').appendChild(cc)}
+  cc.innerHTML=`<b>Nouveau quartier : ${MV_BIO[pend][0]}</b><small>${C.q} ? Tu pourras changer plus tard (🛒).</small><div>${C.o.map((o,i)=>`<button type="button" data-mvch="${pend}:${i}"><img src="${MV3D.thumb(C.th[i])}" alt=""><span>${o[0]}</span></button>`).join('')}</div>`}else if(cc)cc.remove();
+ const sty=document.getElementById('mvsty');if(sty){const L=Object.keys(MV_CHOIX).filter(b=>ownB.has(b));sty.innerHTML=L.length?'<b class="mvst">Style des quartiers</b>'+L.map(b=>`<div class="mvsl"><span>${MV_BIO[b][0]}</span>${MV_CHOIX[b].o.map((o,i)=>`<button type="button" data-mvch="${b}:${i}" class="${((MVS.ch||{})[b]||0)===i?'on':''}">${o[0]}</button>`).join('')}</div>`).join(''):''}}
+var MVtab='',MVtot=0,MVnxo=0;
+var MVavN=40,MVsub='av';
+function mvAvenir(P,th){let h='',cum=0;const fin=Math.min(P.length,MVS.n+MVavN);for(let q=MVS.n;q<fin;q++){const x=P[q],ter=x.l===-1;cum+=x.prix;h+=`<div class="mvavl ${ter?'ter':''}${q===MVS.n?' nx':''}">${ter?'<i>🗺</i>':th(x.c)||'<i>·</i>'}<span>${ter?'<b>'+x.nom+'</b>':x.nom}</span><em>${mvFmt(x.prix)}</em></div>`}if(fin<P.length)h+=`<div class="mvmore" id="mvmore">… et encore ${(P.length-fin).toLocaleString('fr-FR')} achats après, jusqu'aux terres lointaines</div>`;return h||'<p>Tout est acheté !</p>'}
+function mvMoreObs(){const m=document.getElementById('mvmore'),sc=document.querySelector('#mv .mvsc');if(!m||!sc)return;const io=new IntersectionObserver(es=>{if(!es[0].isIntersecting)return;io.disconnect();MVavN+=40;const P=mvP(),av=document.querySelector('#mv .mvav');if(av){av.innerHTML=mvAvenir(P,c=>window.MV3D&&c?`<img src="${MV3D.thumb(c)}" alt="">`:'');mvMoreObs()}},{root:sc,rootMargin:'200px'});io.observe(m)}
+function mvAchete(){const P=mvP(),a=[];while(MVS.n<P.length&&MVS.e>=P[MVS.n].prix){const s=P[MVS.n];MVS.e-=s.prix;MVS.v+=s.prix;MVS.n++;a.push(s.nom)}if(a.length)mvSave();return a}
+function mvShop(){const d=document.querySelector('#mvshop .mvcat');if(!d)return;const P=mvP(),E=mvEtat(P,MVS.n),cnt={};Object.values(E.lots).forEach(L=>L.forEach(c=>{if(c)cnt[c]=(cnt[c]||0)+1}));cnt.Y=E.yachts;cnt.G=E.ballons;
+ d.innerHTML=Object.entries(MV_ITEM).sort((a,b)=>a[1][1]-b[1][1]).map(([c,[nm,p]])=>`<div class="mvit ${cnt[c]?'ok':''}">${window.MV3D?`<img src="${MV3D.thumb(c)}" alt="">`:''}<b>${nm}</b><span>${mvFmt(p)}</span><small>${cnt[c]?'× '+cnt[c]:'pas encore'}</small></div>`).join('')+
+ Object.entries(MV_BIO).filter(([k])=>k!=='~'&&k!=='V').map(([k,[nm,p]])=>`<div class="mvit ter ${[...E.own].some(x=>{const [i,j]=x.split(',');return mvBio(+i,+j)===k})?'ok':''}"><b>Terrain</b><b>${nm}</b><span>dès ${mvFmt(p)}</span></div>`).join('')}
+/* Rattrapage unique (son ask 2026-12-14) : crédite ce qu'il a fait AVANT la ville (parcours finis, séries préflop du journal, séries table estimées). */
+const MVLIVE=1797204600000;/* mise en ligne de la ville : ce qui suit est déjà payé normalement */
+function mvRetro(){if(MVS.retro)return;const L=[],a0=MVS.n;let tot=0;
+ const add=x=>{x=Math.round(x);MVS.e+=x;MVS.g+=x;tot+=x;mvAchete()};
+ const ps=(PCH||[]).filter(p=>p&&p.fin&&p.fin<MVLIVE).sort((a,b)=>a.fin-b.fin),jour={};
+ ps.forEach(p=>{add(MVGAIN.parcours+MVGAIN.loyer*MVS.v);const d=new Date(p.fin).toISOString().slice(0,10);jour[d]=(jour[d]||0)+1;if(jour[d]===PCOBJ)add(MVGAIN.objectif)});
+ if(ps.length)L.push(ps.length+' sessions');
+ let c=0,sp=0;(RGLOG||[]).filter(e=>e.t<MVLIVE).forEach(e=>{if(e.a===e.g&&e.self!==0&&!(e.q===0)){if(++c%10===0)sp++}else c=0});
+ let st=0;try{Object.entries(TB.jr||{}).filter(([k])=>k<'2026-12-14').forEach(([k,d])=>Object.values(d).forEach(x=>{if(x.n)st+=Math.floor(x.ok/10*(x.ok/x.n))}))}catch(e){}
+ for(let i=0;i<sp+st;i++)add(MVGAIN.serie);if(sp)L.push(sp+' séries préflop');if(st)L.push(st+' séries table');
+ MVS.retro=Date.now();
+ if(tot){MVS.h.unshift({t:Date.now(),x:tot,why:'· rattrapage de ton historique ('+L.join(', ')+')',a:[],na:MVS.n-a0});MVS.h=MVS.h.slice(0,40);MVS.vu=0}
+ mvSave();if(tot)mvToast(tot,'· rattrapage de ton historique',[]);try{window.MV3D&&MV3D.refresh()}catch(e){}try{mvPanel()}catch(e){}}
+setTimeout(()=>{try{mvRetro()}catch(e){console.warn('mvRetro',e)}},2500);
+document.addEventListener('click',e=>{if(e.target.closest('nav [data-mvnav]')){e.preventDefault();mvOpen();return}if(e.target.closest('[data-mvopen]')){document.getElementById('pcfin')?.remove();mvOpen();return}
+ const ch=e.target.closest('#mv [data-mvch]');if(ch){const [b,i]=ch.dataset.mvch.split(':');mvSetChoix(b,+i);return}
+ const sb=e.target.closest('#mv [data-mvsub]');if(sb){MVsub=sb.dataset.mvsub;MVavN=40;mvPanel();return}
+ const t=e.target.closest('#mv [data-mvt]');if(t){MVtab=MVtab===t.dataset.mvt?'':t.dataset.mvt;mvPanel();return}
+ const b=e.target.closest('#mv [data-mv]');if(!b)return;const a=b.dataset.mv;if(a==='close')mvClose();else if(a==='dn'&&window.MV3D)b.title=MV3D.jourNuit();else if(a==='nx'){MVnxo=!MVnxo;mvPanel()}});
+{const st=document.createElement('style');st.textContent=`#mv{position:fixed;inset:0;z-index:60;background:#0d1623;color:#eef4fb;display:flex;flex-direction:column}
+#mv .mvtop{position:absolute;left:0;right:0;top:0;z-index:4;display:flex;align-items:center;gap:10px;padding:6px 10px;background:linear-gradient(rgba(13,22,35,.85),rgba(13,22,35,0));pointer-events:none}#mv .mvtop>*{pointer-events:auto}#mv .mvtop b{flex:1;font-size:16px;text-shadow:0 1px 3px #000;line-height:1.15}#mv .mvval{display:block;font-size:11px;font-weight:600;color:#cfe0f0}#mv .mvtop button{width:36px;height:36px;border:0;border-radius:10px;background:rgba(13,22,35,.72);color:#fff;font-size:17px}
+#mv .mvsolde{font-weight:800;color:#f2b84b;font-size:18px;background:rgba(13,22,35,.72);border-radius:10px;padding:4px 10px}
+#mv .mvmap{position:absolute;inset:0;background:#87c6e8;overflow:hidden}#mv .mvmap canvas{display:block;width:100%;height:100%;touch-action:none}
+#mv .mvload{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;background:#0d1623;z-index:3}
+#mv .mvctl{position:absolute;right:8px;top:52px;display:flex;flex-direction:column;gap:6px;z-index:4}#mv .mvctl button{width:42px;height:42px;border:0;border-radius:12px;background:rgba(13,22,35,.75);color:#fff;font-size:18px;font-weight:800}#mv .mvctl button.on{background:#f2b84b;color:#0d1623}
+.mvlbl{position:absolute;left:0;top:0;background:rgba(13,22,35,.82);border-radius:9px;padding:2px 9px;font-size:12px;line-height:1.25;text-align:center;pointer-events:none;white-space:nowrap;z-index:1;color:#fff}.mvlbl b{display:block}.mvlbl span{color:#f2b84b;font-weight:700}.mvlbl.nx{box-shadow:0 0 0 2px #f2b84b}
+#mv .mvnx{position:absolute;left:8px;bottom:max(10px,env(safe-area-inset-bottom));z-index:4;display:flex;gap:8px;align-items:center;border:0;color:#fff;text-align:left;background:rgba(13,22,35,.8);border-radius:30px;padding:4px;max-width:calc(100% - 70px)}
+#mv .mvrg{flex:none;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#f2b84b var(--p),#24405e 0)}#mv .mvrg img,#mv .mvrg i{width:42px;height:42px;border-radius:50%;background:#16263a;display:grid;place-items:center;font-style:normal;font-size:18px;object-fit:cover}
+#mv .mvnxt{display:none;min-width:0;padding-right:12px}#mv .mvnx.ouv .mvnxt{display:block}#mv .mvnx.ouv{border-radius:14px;right:58px}
+#mv .mvnxt small{display:block;color:#9fb2c6;font-size:11px}#mv .mvnxt b{display:block;font-size:14px}#mv .mvnxt em{font-style:normal;font-size:12px;color:#f2b84b;font-weight:700}#mv .mvnxt u{display:block;height:5px;border-radius:3px;background:#24405e;margin-top:4px;overflow:hidden;width:160px}#mv .mvnxt s{display:block;height:100%;background:#f2b84b}
+#mv .mvav{display:flex;flex-direction:column;gap:3px;margin:6px 0 10px}#mv .mvavl{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:8px;background:#0f2a43}#mv .mvavl img,#mv .mvavl i{width:28px;height:28px;border-radius:6px;background:#24405e;display:grid;place-items:center;font-style:normal;font-size:14px}#mv .mvavl span{flex:1}#mv .mvavl em{font-style:normal;color:#f2b84b;font-weight:700}
+#mv .mvavl.ter{background:#3a2f12;box-shadow:inset 3px 0 0 #f2b84b}#mv .mvavl.nx{outline:2px solid #f2b84b}#mv .mvst{display:block;font-size:14px;margin-top:8px}#mv .mvseg{display:flex;gap:4px;background:#0f2a43;border-radius:10px;padding:3px;margin-bottom:4px}#mv .mvseg button{flex:1;border:0;border-radius:8px;padding:6px 0;background:none;color:#cfe0f0;font-size:12px;font-weight:700}#mv .mvseg button.on{background:#f2b84b;color:#0d1623}#mv .mvsty .mvst{display:none}
+#mv .mvmore{color:#9fb2c6;font-size:12px;text-align:center;padding:10px 4px}
+#mvchx{position:absolute;left:12px;right:12px;top:50%;transform:translateY(-50%);z-index:6;background:rgba(13,22,35,.95);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.4);text-align:center}#mvchx b{display:block;font-size:16px}#mvchx small{display:block;color:#9fb2c6;margin:4px 0 10px}
+#mvchx div{display:flex;gap:10px}#mvchx button{flex:1;border:2px solid #24405e;border-radius:12px;background:#16263a;color:#fff;padding:8px;font-weight:700;font-size:13px}#mvchx img{width:100%;aspect-ratio:1;border-radius:8px;background:#24405e;display:block;margin-bottom:6px}
+#mv .mvsl{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}#mv .mvsl span{width:100%;font-size:12px;color:#9fb2c6}#mv .mvsl button{flex:1;border:0;border-radius:9px;padding:7px 6px;background:#16263a;color:#cfe0f0;font-size:12px;font-weight:700}#mv .mvsl button.on{background:#f2b84b;color:#0d1623}
+#mv .mvsheet{position:absolute;left:0;right:0;bottom:0;z-index:5;max-height:62%;display:none;flex-direction:column;background:rgba(13,22,35,.96);border-radius:16px 16px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.35)}#mv.mvopen .mvsheet{display:flex}#mv.mvopen .mvnx{display:none}#mv .mvctl button svg{display:block;margin:auto}
+#mv .mvsh{display:flex;align-items:center;padding:10px 12px 6px}#mv .mvsh b{flex:1;font-size:15px}#mv .mvsh button{width:32px;height:32px;border:0;border-radius:9px;background:#16263a;color:#fff}
+#mv .mvsc{overflow:auto;padding:0 12px 14px;font-size:13px}#mv .mvsc p{margin:6px 0 0;line-height:1.45}#mv .mvsub{color:#9fb2c6;font-size:12px}#mv .mvh small{color:#9fb2c6}
+#mv .mvstat{display:flex;justify-content:space-between;gap:6px;margin:2px 0 6px;font-size:12px;color:#9fb2c6}#mv .mvstat b{color:#fff}
+#mv .mvcat{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin-top:8px}#mv .mvit{background:#0f2a43;border-radius:10px;padding:6px;text-align:center;font-size:12px;opacity:.6}#mv .mvit.ok{opacity:1;box-shadow:inset 0 0 0 2px #f2b84b}
+#mv .mvit img{width:100%;aspect-ratio:1;border-radius:8px;background:#24405e;display:block}#mv .mvit b{display:block;font-size:13px}#mv .mvit span{color:#f2b84b;font-weight:700;display:block}#mv .mvit small{color:#9fb2c6}
+body.mvon{overflow:hidden}
+.mvtoast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:70;background:#0f2a43;color:#fff;border-radius:14px;padding:8px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:92vw;transition:opacity .5s,transform .5s}.mvtoast b{color:#f2b84b}.mvtoast span{display:block;font-size:12px;color:#cfe0f0}.mvtoast.out{opacity:0;transform:translate(-50%,10px)}
+.mvfin{margin-top:12px;padding:10px;border-radius:12px;background:#0f2a43;color:#fff;font-size:14px;text-align:center}.mvfin b{color:#f2b84b;font-size:18px}.mvfin small{display:block;font-size:12px;opacity:.8}.mvfin.mvfanim>b{display:block;font-size:26px;margin:2px 0 4px}.mvfin.mvfanim{margin:0 0 12px}.mvfin.mvfanim button{display:block;margin:8px auto 0}.mvfin span{display:block;font-size:12.5px;color:#cfe0f0;margin-top:3px}.mvfin button{margin-top:8px;border:0;border-radius:10px;background:#f2b84b;color:#2b1b00;font-weight:800;padding:8px 14px}`;document.head.appendChild(st)}
+/* ===== MA VILLE — MODE LIBRE (son choix 2026-12-14 : « Achat libre, placement auto ») =====
+   Il achète ce qu'il veut. Échelle : chaque bâtiment se débloque quand il a acheté au moins 1 du précédent (par prix).
+   1 tap = achat + placement automatique ; 📍 = il touche l'emplacement (↻ = remplace, l'ancien est perdu).
+   Plus de place → il achète un terrain voisin (étiquettes sur la carte ou onglet Terrains).
+   État : MVS.own [clés], MVS.lots {clé:[9 codes]}, MVS.ya, MVS.ba, MVS.cnt {code: nb achetés}, MVS.rec, MVS.ver. L'ancien plan (mvPlan) ne sert qu'à convertir. */
+const MV_UNIQ='ROTQZJXWU',MV_GROS='ZJ4567890',MV_CTR=[MV_O+6,MV_O+6];
+const MV_OK=(()=>{const o={};for(const b in MV_TY)MV_TY[b].forEach(L=>L.forEach(c=>{(o[c]=o[c]||new Set()).add(b)}));
+ const add=(c,s)=>{o[c]=o[c]||new Set();[...s].forEach(b=>o[c].add(b))};add('e','BA');add('a','FJ');add('n','CVP');add('R','CV');add('O','MNG');add('T','CV');add('Q','PFM');add('Z','CPV');add('J','PCDE');add('X','DE');add('W','NG');add('U','I');add('L','BHA');
+ return o})();
+const MV_LAD=Object.keys(MV_ITEM).filter(c=>!/\d/.test(c)).sort((a,b)=>MV_ITEM[a][1]-MV_ITEM[b][1]||a.localeCompare(b));
+/* ===== OBJECTIF CASINO (son idée 2026-12-14) : habitants → clients → recette du casino, encaissée à chaque parcours fini ===== */
+const MV_HAB={t:[1,20],c:[2,40],y:[3,30],f:[4,60],h:[4,100],k:[4,150],a:[3,150],e:[4,300],v:[5,600],o:[30,120],i:[60,200],S:[300,400]}; // [habitants, mise par visite]
+const MV_ATT={p:1,m:3,x:2,L:3,u:2,b:2,n:5,R:15,O:10,Q:20,Z:30,J:50,W:20,X:25,T:40,U:40}; // % de clients en plus
+/* condition d'agrandissement = casino PLEIN + prix (son choix 2026-12-14 03:07) ; la 2e valeur (habitants) n'est plus utilisée */
+const MV_CAS={1:[10,0],2:[40,20],3:[120,80],4:[400,250],5:[1000,700],6:[2500,1800],7:[5000,4000],8:[9000,8000],9:[15000,13000],10:[25000,22000]}; // [places, habitants requis] — 10 niveaux (son ask 2026-12-14), code '0' = niveau 10
+function mvCC(n){return n===10?'0':''+n}
+const MV_VISIT=.3,MV_YVIS=[10,3000],MV_GATT=1;
+var MVrecP=0;
+function mvCasK(){return MV_CTR.join(',')}
+function mvCasN(){const L=MVS.lots[mvCasK()]||[];const c=L.find(x=>/\d/.test(x||''));return c?(c==='0'?10:+c):0}
+function mvCasInit(){if(MVS.casv)return;const k=mvCasK();if(!MVS.own.includes(k))MVS.own.push(k);const L=MVS.lots[k]||(MVS.lots[k]=new Array(9).fill(''));
+ if(!L.some(x=>/\d/.test(x||''))){if(L[4]){MVS.e+=MV_ITEM[L[4]]?MV_ITEM[L[4]][1]:0}L[4]='1'}MVS.casv=1;MVS.ver=(MVS.ver||0)+1;MVS.v=mvValeur();mvSave()}
+function mvStats(){let hab=0,mise=0,att=0;for(const k in MVS.lots)for(const c of MVS.lots[k]){if(!c)continue;const H=MV_HAB[c];if(H){hab+=H[0];mise+=H[0]*H[1]}if(MV_ATT[c])att+=MV_ATT[c]}
+ const ya=MVS.ya||0;att+=Math.min(20,MVS.ba||0)*MV_GATT;const base=hab*MV_VISIT+ya*MV_YVIS[0],pot=Math.round(base*(1+att/100)),moy=base?(mise*MV_VISIT+ya*MV_YVIS[0]*MV_YVIS[1])/base:0;
+ const n=mvCasN()||1,places=MV_CAS[n][0],clients=Math.min(places,pot),recette=Math.round(clients*moy);return{hab,att,pot,moy,places,clients,recette,plein:pot>places,n}}
+function mvCasUp(){const n=mvCasN(),m=n+1;if(!MV_CAS[m])return;const st=mvStats(),pr=MV_ITEM[mvCC(m)][1];
+ if(!st.plein){mvMsg('Ton casino doit être plein pour s\'agrandir : attire plus de clients.');return}if(MVS.e<pr){mvMsg('Il te faut '+mvFmt(pr)+'.');return}
+ const k=mvCasK(),L=MVS.lots[k];let rb=0;MVS.e-=pr;if(m>=4){L.forEach((c,l)=>{if(c&&!/\d/.test(c)){rb+=MV_ITEM[c][1]}});L.fill('')}else L.forEach((c,l)=>{if(/\d/.test(c||''))L[l]=''});L[4]=mvCC(m);MVS.e+=rb;
+ MVS.cnt[mvCC(m)]=1;mvRec(k,m>=4?-1:4);MVlastC=mvCC(m);mvApres(MV_ITEM[mvCC(m)][0]+' ouvert !'+(rb?' (bâtiments remboursés : '+mvFmt(rb)+')':''))}
+function mvLibreInit(){if(MVS.lib)return;let E={own:new Set(),lots:{},yachts:0,ballons:0},cnt={};
+ try{const P=mvP();E=mvEtat(P,MVS.n||0);for(let q=0;q<(MVS.n||0)&&q<P.length;q++){const s=P[q];if(s.l!==-1)cnt[s.c]=(cnt[s.c]||0)+1}}catch(e){}
+ MVS.own=[...E.own];MVS.lots=E.lots;MVS.ya=E.yachts;MVS.ba=E.ballons;MVS.cnt=cnt;MVS.rec=[];MVS.ver=1;MVS.lib=1;
+ if(!MVS.own.length){const k=MV_CTR.join(',');MVS.own=[k];MVS.lots[k]=new Array(9).fill('')}
+ const mx=Math.max(0,...Object.keys(cnt).map(c=>MV_ITEM[c]?MV_ITEM[c][1]:0));MVS.unl=MV_LAD.filter(c=>MV_ITEM[c][1]<=mx&&!MV_UNIQ.includes(c));
+ MVS.v=mvValeur();mvSave()}
+function mvValeur(){let v=0;for(const k of MVS.own)v+=mvPrixTer(k);for(const k in MVS.lots)MVS.lots[k].forEach(c=>{if(c)v+=MV_ITEM[c][1]});return v+(MVS.ya||0)*MV_ITEM.Y[1]+(MVS.ba||0)*MV_ITEM.G[1]}
+function mvE(){return{own:new Set(MVS.own),lots:MVS.lots,yachts:Math.min(30,MVS.ya||0),ballons:Math.min(20,MVS.ba||0)}}
+function mvPrixTer(k){const [i,j]=k.split(',').map(Number),b=mvBio(i,j),c=mvCoeur(k);return Math.round(MV_BIO[b][1]*(1+(c?.25:.06)*Math.hypot(i-(c?MV_CTR[0]:8.5),j-(c?MV_CTR[1]:8.5)))/10000)*10000}
+function mvAchetables(){const own=new Set(MVS.own),o=[];for(const k of own){const [i,j]=k.split(',').map(Number);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const kk=(i+a)+','+(j+b);if(own.has(kk)||o.some(x=>x.k===kk))continue;const bb=mvBio(i+a,j+b);if(bb==='~')continue;const prix=mvPrixTer(kk);o.push({k:kk,b:bb,nom:MV_BIO[bb][0],prix,ok:MVS.e>=prix})}}o.sort((a,b)=>a.prix-b.prix);if(!MVS.cadeau&&o.length){o[0].prix=0;o[0].ok=true;o[0].nom+=' (offert)'}return o}
+function mvBiomes(){return new Set(MVS.own.map(k=>mvBio(...k.split(',').map(Number))))}
+function mvPossible(c){if('YG'.includes(c))return true;const B=mvBiomes();return!!MV_OK[c]&&[...MV_OK[c]].some(b=>B.has(b))}
+function mvLad(){return MV_LAD.filter(c=>!'YG'.includes(c)&&mvPossible(c))}
+function mvPrev(c){const L=mvLad(),i=L.indexOf(c);return i>0?L[i-1]:null}
+function mvDebloque(c){MVS.unl=MVS.unl||[];if(MVS.unl.includes(c)||'YG'.includes(c))return true;if(!mvPossible(c))return false;const p=mvPrev(c);if(!p||(MVS.cnt[p]||0)>0){MVS.unl.push(c);return true}return false}
+function mvFait(c){return MV_UNIQ.includes(c)&&(MVS.cnt[c]||0)>0}
+function mvPlaces(c,avecOcc){const R=[],own=MVS.own.map(k=>({k,d:Math.hypot(...k.split(',').map((v,n)=>v-MV_CTR[n]))})).sort((a,b)=>a.d-b.d);
+ for(const {k} of own){const b=mvBio(...k.split(',').map(Number));if(!MV_OK[c]||!MV_OK[c].has(b))continue;const L=MVS.lots[k]||(MVS.lots[k]=new Array(9).fill(''));
+  const cas=L.some(x=>/\d/.test(x||''));if(MV_GROS.includes(c)){if(cas)continue;const vide=!L.some(Boolean);if(vide||avecOcc)R.push({k,l:-1,occ:!vide});continue}
+  if(L.some(x=>x&&MV_GROS.includes(x))){if(avecOcc&&!cas)R.push({k,l:4,occ:true,gros:1});continue}
+  for(const l of [4,1,3,5,7,0,2,6,8]){if(!L[l])R.push({k,l});else if(avecOcc&&!/\d/.test(L[l]))R.push({k,l,occ:true})}}return R}
+function mvRec(k,l){MVS.rec=(MVS.rec||[]).concat({k,l,t:Date.now()}).slice(-30)}
+function mvPoser(c,p){const L=MVS.lots[p.k]||(MVS.lots[p.k]=new Array(9).fill(''));let perdu=0;
+ if(MV_GROS.includes(c)||p.gros){L.forEach(x=>{if(x)perdu+=MV_ITEM[x][1]});L.fill('');if(MV_GROS.includes(c)){L[4]=c}else L[p.l]=c}else{if(L[p.l])perdu=MV_ITEM[L[p.l]][1];L[p.l]=c}
+ mvRec(p.k,MV_GROS.includes(c)?-1:p.l);return perdu}
+function mvAcheter(c,p){const pr=MV_ITEM[c][1];MVlastC=c;if(MVS.e<pr||!mvDebloque(c)||mvFait(c))return false;
+ if(c==='Y'||c==='G'){MVS.e-=pr;MVS.cnt[c]=(MVS.cnt[c]||0)+1;if(c==='Y')MVS.ya=(MVS.ya||0)+1;else MVS.ba=(MVS.ba||0)+1;mvApres(MV_ITEM[c][0]+' achetée');return true}
+ if(!p){p=mvPlaces(c,false)[0];if(!p){mvMsg(`Plus de place pour : ${MV_ITEM[c][0]}. Achète un terrain (${[...MV_OK[c]].map(b=>MV_BIO[b]?MV_BIO[b][0]:'').filter(Boolean).slice(0,3).join(', ')}…) ou utilise 📍 pour remplacer.`);MVbar=0;mvPanel();return false}}
+ MVS.e-=pr;MVS.cnt[c]=(MVS.cnt[c]||0)+1;const perdu=mvPoser(c,p);mvApres(MV_ITEM[c][0]+' construit'+(MV_ITEM[c][0].endsWith('e')&&!'TJQ'.includes(c)?'e':'')+(perdu?' (remplace '+mvFmt(perdu)+')':''));return true}
+function mvAcheterTer(k){const x=mvAchetables().find(a=>a.k===k);if(!x)return;if(MVS.e<x.prix){mvMsg('Il te faut '+mvFmt(x.prix)+' pour ce terrain ('+x.nom+').');return}
+ if(!x.prix)MVS.cadeau=1;MVS.e-=x.prix;MVS.own.push(k);MVS.lots[k]=new Array(9).fill('');mvRec(k,-1);mvApres('Terrain acheté : '+x.nom)}
+function mvApres(txt){MVS.v=mvValeur();MVS.ver=(MVS.ver||0)+1;mvSave();mvMsg(txt,1);try{window.MV3D&&MV3D.refresh(true)}catch(e){}mvPanel()}
+function mvMsg(t,ok){const m=document.getElementById('mv');if(!m)return;let d=m.querySelector('.mvmsg');if(!d){d=document.createElement('div');d.className='mvmsg';m.appendChild(d)}const im=ok&&MVlastC&&window.MV3D?`<img src="${MV3D.thumb(MVlastC)}" alt="">`:`<i>${ok?'✓':'⚠️'}</i>`;d.innerHTML=im+'<span></span>';d.querySelector('span').textContent=t;MVlastC='';d.className='mvmsg'+(ok?' ok':'');clearTimeout(mvMsg.t);mvMsg.t=setTimeout(()=>d.remove(),ok?1800:4200)}
+mvAchete=function(){return[]};
+mvGain=function(x,why){x=Math.round(x);if(!(x>0))return[];if(MVrecP&&/parcours fini/.test(why)){x+=MVrecP;why+=' + recette du casino '+mvFmt(MVrecP);MVrecP=0}MVS.e+=x;MVS.g+=x;MVS.h.unshift({t:Date.now(),x,why,a:[],na:0});MVS.h=MVS.h.slice(0,40);mvSave();mvToast(x,why,[]);try{mvPanel()}catch(e){}return[]};
+var MVpin=null;MVGAIN.loyer=0;
+{const e1=pcEnd;pcEnd=function(){try{mvLibreInit();mvCasInit();MVrecP=mvTirage()}catch(e){MVrecP=0}const rec=MVrecP;const x=e1.apply(this,arguments);try{if(MVlast&&rec&&!MVrecP&&!MVlast.reel)MVlast.x+=rec}catch(e){}MVrecP=0;return x}}
+function mvPin(c){MVbar=0;MVpop=null;const T=mvPlaces(c,true);if(!T.length){mvMsg('Aucun emplacement possible : achète un terrain adapté.');return}MVtab='';mvPanel();
+ MVpin=c;const m=document.getElementById('mv');let bn=m.querySelector('.mvpinb');if(!bn){bn=document.createElement('div');bn.className='mvpinb';m.appendChild(bn)}
+ bn.innerHTML=`Touche un emplacement pour <b>${MV_ITEM[c][0]}</b> (${mvFmt(MV_ITEM[c][1])}).<small>+ = libre · ↻ = remplace (l'ancien est perdu)</small><button type="button" data-mvpinx>Annuler</button>`;
+ MV3D.pick(T,p=>{bn.remove();MVpin=null;mvAcheter(c,p)})}
+function mvPinOff(){MVpin=null;document.querySelector('#mv .mvpinb')?.remove();try{MV3D.pickOff()}catch(e){}}
+mvPanel=function(){const b=document.getElementById('mvbas'),nx=document.getElementById('mvnx');if(!b)return;mvLibreInit();mvCasInit();const ST=mvStats();if(ST.recette>(MVS.rmax||0)){MVS.rmax=ST.recette}
+ const sol=document.querySelector('#mv .mvsolde');if(sol)sol.textContent=mvFmt(MVS.e);const vv=document.querySelector('#mv .mvval');if(vv)vv.innerHTML=MVI.hab+ST.hab.toLocaleString('fr-FR')+' · '+MVI.coin+mvFmt(ST.recette)+' / session'+(ST.plein?' <span class="mvplein">· plein</span>':'');
+ const th=c=>window.MV3D&&c?`<img src="${MV3D.thumb(c)}" alt="">`:'';
+ const cible=mvLad().find(c=>mvDebloque(c)&&!(MVS.cnt[c]>0)&&!mvFait(c)),pc=cible?Math.min(100,MVS.e/MV_ITEM[cible][1]*100):100;
+ nx.style.setProperty('--p',pc+'%');nx.classList.toggle('ouv',!!MVnxo);
+ nx.innerHTML=cible?`<span class="mvrg">${th(cible)||'<i>🏗</i>'}</span><span class="mvnxt"><small>Prochain déblocage : achète 1</small><b>${MV_ITEM[cible][0]}</b><em>${mvFmt(MV_ITEM[cible][1])}</em><u><s style="width:${pc}%"></s></u></span>`:'<span class="mvrg"><i>★</i></span><span class="mvnxt"><b>Tout est débloqué !</b></span>';
+ document.querySelectorAll('#mv .mvctl [data-mvt]').forEach(x=>x.classList.toggle('on',x.dataset.mvt===MVtab));
+ const T={cat:'Boutique',hist:'Historique',gagner:'Comment gagner'}[MVtab];if(MVtab==='cat'&&!['cas','bat','ter'].includes(MVsub))MVsub='cas';
+ let h='';if(MVtab==='cat'){h=`<div class="mvseg">${[['cas','Casino'],['bat','Bâtiments'],['ter','Terrains']].map(([k,n])=>`<button type="button" data-mvsub="${k}" class="${MVsub===k?'on':''}">${n}</button>`).join('')}</div>`;
+  if(MVsub==='cas'){const n=ST.n,m=n+1,nx2=MV_CAS[m],pr=nx2&&MV_ITEM[mvCC(m)][1],okH=nx2&&ST.plein,ok=okH&&MVS.e>=pr,pc=Math.min(100,ST.places?ST.clients/ST.places*100:0);
+   h+=`<div class="mvcas">${th(mvCC(n))}<div><small>Ton casino</small><b>${MV_ITEM[mvCC(n)][0]}</b><span>${ST.clients.toLocaleString('fr-FR')} clients / ${ST.places.toLocaleString('fr-FR')} places</span><u><s style="width:${pc}%"></s></u><em>Recette : ${mvFmt(ST.recette)} par session${MVS.rmax?' · record '+mvFmt(MVS.rmax):''}</em></div></div>
+   <p class="mvtip ${ST.plein?'ko':''}">${ST.plein?'Ton casino est plein : '+(ST.pot-ST.places).toLocaleString('fr-FR')+' clients refoulés. Agrandis-le !':ST.hab?'Il reste des places : construis des logements ou des attractions pour attirer plus de clients.':'Construis des logements : chaque habitant peut venir jouer.'}</p>
+   <p class="mvsub">${ST.hab.toLocaleString('fr-FR')} habitants · ${Math.round(MV_VISIT*100)} % viennent jouer${ST.att?' · attractions +'+ST.att+' %':''} · mise moyenne ${mvFmt(ST.moy)}</p>`+
+   (nx2?`<div class="mvcas nx">${th(mvCC(m))}<div><small>Prochain niveau</small><b>${MV_ITEM[mvCC(m)][0]}</b><span>${nx2[0].toLocaleString('fr-FR')} places · ${mvFmt(pr)}</span><em class="${okH?'':'ko'}">${okH?'✓':'🔒'} ${nx2[1].toLocaleString('fr-FR')} habitants requis</em>${m>=4?'<small>Prend tout le terrain central : ses bâtiments te sont remboursés.</small>':''}<button type="button" data-mvcas ${ok?'':'disabled'}>Agrandir</button></div></div>`:'<p class="mvtip">Ton Casino Royal est au maximum. Bravo !</p>')}
+  else if(MVsub==='bat')h+=`<p class="mvsub">Touche pour acheter : ça se place tout seul. 📍 = choisir l'endroit. Chaque bâtiment se débloque en achetant 1 du précédent.</p><div class="mvcat">${MV_LAD.map(c=>{const [nm,pr]=MV_ITEM[c],lk=!mvDebloque(c),fait=mvFait(c),ok=!lk&&!fait&&MVS.e>=pr,n=MVS.cnt[c]||0,poss=mvPossible(c),prev=poss&&mvPrev(c);
+   return `<div class="mvit ${ok?'ok':''} ${lk?'lk':''}">${lk?'<i class="mvlk">🔒</i>':th(c)}<b>${nm}</b><span>${mvFmt(pr)}</span><em class="mvinf">${MV_HAB[c]?'+'+MV_HAB[c][0]+' hab · mise '+mvFmt(MV_HAB[c][1]):MV_ATT[c]?'+'+MV_ATT[c]+' % de clients':c==='Y'?'+'+MV_YVIS[0]+' visiteurs riches':c==='G'?'+'+MV_GATT+' % de clients':''}</em><small>${lk?(poss?'Achète 1 '+MV_ITEM[prev][0]:'Terrain : '+[...MV_OK[c]].filter(b=>MV_BIO[b]).map(b=>MV_BIO[b][0]).slice(0,2).join(' / ')):fait?'✓ construit':n?'× '+n:MV_UNIQ.includes(c)?'unique':'&nbsp;'}</small>${!lk&&!fait?`<div class="mvact"><button type="button" data-mvbuy="${c}" ${ok?'':'disabled'}>Acheter</button>${'YG'.includes(c)?'':`<button type="button" data-mvpin="${c}" ${ok?'':'disabled'} aria-label="Choisir l'endroit">📍</button>`}</div>`:''}</div>`}).join('')}</div>`;
+  else{const A=mvAchetables();h+=`<p class="mvsub">Terrains voisins de ta ville. Tu peux aussi toucher leur panneau « À vendre » sur la carte.</p><div class="mvav">${A.map(x=>`<div class="mvavl ter${MVter===x.k?' nx':''}"><i>🗺</i><span><b>${x.nom}</b></span><em>${mvFmt(x.prix)}</em><button type="button" class="mvbt" data-mvbter="${x.k}" ${x.ok?'':'disabled'}>Acheter</button></div>`).join('')||'<p>Plus aucun terrain à acheter !</p>'}</div>`}}
+ else if(MVtab==='gagner')h=`<p>Session de travail finie : <b>${mvFmt(MVGAIN.parcours)}</b> + la recette de ton casino (<b>${mvFmt(ST.recette)}</b> en ce moment). Le casino n'ouvre que quand tu finis une session de travail.<br>Série de 10 bonnes réponses d'affilée : <b>${mvFmt(MVGAIN.serie)}</b> (série en cours : ${MVS.s||0})<br>10 sessions de travail dans la journée : bonus <b>${mvFmt(MVGAIN.objectif)}</b><br>Plus d'habitants (et plus riches) = plus de clients. Plus de places au casino = plus de clients servis.</p>`;
+ else if(MVtab==='hist')h=MVS.h.slice(0,20).map(x=>`<p class="mvh"><b>+${mvFmt(x.x)}</b> ${mvMot(x.why)}</p>`).join('')||'<p>Rien encore : va travailler !</p>';
+ b.innerHTML=MVtab?`<div class="mvsh"><b>${T}</b><button type="button" data-mvt="${MVtab}" aria-label="Fermer">✕</button></div><div class="mvsc">${h}</div>`:'';
+ document.getElementById('mv')?.classList.toggle('mvopen',!!MVtab);document.getElementById('mvchx')?.remove()};
+var MVter='';
+{const o0=mvOpen;mvOpen=function(){mvLibreInit();o0.apply(this,arguments);setTimeout(()=>{MVS.vut=Date.now();mvSave()},4000)}}
+document.addEventListener('click',e=>{if(!e.target.closest('#mv'))return;let q;
+ if(q=e.target.closest('[data-mvcas]')){mvCasUp();return}
+ if(q=e.target.closest('[data-mvpin]')){mvPin(q.dataset.mvpin);return}
+ if(q=e.target.closest('[data-mvbuy]')){mvAcheter(q.dataset.mvbuy);return}
+ if(q=e.target.closest('[data-mvpinx]')){mvPinOff();return}
+ if(q=e.target.closest('[data-mvbter]')){mvAcheterTer(q.dataset.mvbter);return}
+ if(q=e.target.closest('[data-mvter]')){MVter=q.dataset.mvter;MVtab='cat';MVsub='ter';mvPanel();return}},true);
+{const st=document.createElement('style');st.textContent=`.mvlbl{pointer-events:auto;border:0;font:inherit;cursor:pointer;font-size:10px!important;padding:1px 6px!important;border-radius:7px!important;background:rgba(13,22,35,.62)!important;line-height:1.3!important}.mvlbl b{display:inline!important;font-weight:600}.mvlbl span{margin-left:4px;font-size:10px}.mvlbl.nx{box-shadow:0 0 0 1.5px #f2b84b}
+#mv .mvit{opacity:1}#mv .mvit.lk{opacity:.45}#mv .mvit.ok{box-shadow:inset 0 0 0 2px #f2b84b}#mv .mvlk{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:8px;background:#24405e;font-style:normal;font-size:26px}
+#mv .mvact{display:flex;gap:4px;margin-top:5px}#mv .mvact button,#mv .mvbt{flex:1;border:0;border-radius:8px;padding:6px 0;background:#f2b84b;color:#0d1623;font-weight:800;font-size:12px}#mv .mvact button+button{flex:0 0 34px;background:#24405e;color:#fff}#mv .mvact button:disabled,#mv .mvbt:disabled{background:#24405e;color:#6f8399}
+#mv .mvbt{flex:0 0 74px;padding:6px 0}
+.mvpk{position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;border:2px solid #fff;background:#2e9d5b;color:#fff;font-size:20px;font-weight:800;z-index:3;box-shadow:0 2px 8px rgba(0,0,0,.4);line-height:1}.mvpk.occ{background:#d9822b;font-size:16px}
+#mv .mvpinb{position:absolute;left:10px;right:10px;top:52px;z-index:6;background:rgba(13,22,35,.92);border-radius:12px;padding:8px 10px;font-size:13px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-right:52px}#mv .mvpinb small{width:100%;color:#9fb2c6;order:2}#mv .mvpinb button{margin-left:auto;border:0;border-radius:8px;background:#24405e;color:#fff;padding:5px 10px;font-weight:700}
+#mv .mvplein{color:#ff8a7a;font-weight:800}#mv .mvinf{display:block;font-style:normal;font-size:11px;color:#8fd3a8;margin:1px 0}
+#mv .mvcas{display:flex;gap:10px;align-items:center;background:#0f2a43;border-radius:12px;padding:8px;margin:6px 0}#mv .mvcas.nx{background:#16263a;border:1px dashed #f2b84b}#mv .mvcas img{width:70px;height:70px;border-radius:10px;background:#24405e;flex:none}#mv .mvcas>div{flex:1;min-width:0}
+#mv .mvcas small{display:block;color:#9fb2c6;font-size:11px}#mv .mvcas b{display:block;font-size:15px}#mv .mvcas span{display:block;font-size:12px}#mv .mvcas u{display:block;height:6px;border-radius:3px;background:#24405e;margin:4px 0;overflow:hidden}#mv .mvcas s{display:block;height:100%;background:#f2b84b}#mv .mvcas em{display:block;font-style:normal;font-size:12px;color:#f2b84b;font-weight:700}#mv .mvcas em.ko{color:#ff8a7a}
+#mv .mvcas button{margin-top:6px;width:100%;border:0;border-radius:9px;padding:8px 0;background:#f2b84b;color:#0d1623;font-weight:800}#mv .mvcas button:disabled{background:#24405e;color:#6f8399}#mv .mvtip{background:#13361f;border-radius:10px;padding:7px 10px;font-size:12px}#mv .mvtip.ko{background:#4a1a16}
+#mv .mvmsg{position:absolute;left:12px;right:12px;bottom:80px;z-index:7;background:rgba(120,40,30,.95);color:#fff;border-radius:12px;padding:9px 12px;font-size:13px;text-align:center}#mv .mvmsg.ok{background:rgba(25,110,60,.95)}`;document.head.appendChild(st)}
+
+/* ===== MA VILLE — INTERFACE « CLASH OF CLANS » (son ask 2026-12-14 : la boutique ne doit plus cacher l'île) =====
+   Bouton rond en bas à gauche = barre de construction horizontale. Terrain : on touche son étiquette sur la carte → mini-fiche Acheter.
+   Casino : on touche son étiquette 🎰 → fiche du bâtiment avec Améliorer. Historique / Gagner restent dans les icônes à droite. */
+var MVbar=0,MVpop=null,MVlastC='';
+const MV_EMO={P:'🌾',F:'🌲',C:'🏙️',B:'🏖️',H:'⚓',L:'🏞️',M:'⛰️',N:'🏔️',D:'🏜️',K:'🪨',A:'🏝️',I:'🌋',E:'🐪',J:'🌴',G:'🧊',V:'🏘️'};
+const mvRiche=m=>m>=400?'€€€':m>=150?'€€':'€';
+function mvIcones(c){return MV_HAB[c]?`<i>👥${MV_HAB[c][0]}</i><i class="eu">${mvRiche(MV_HAB[c][1])}</i>`:MV_ATT[c]?`<i>🎰+${MV_ATT[c]}%</i>`:c==='Y'?`<i>👥${MV_YVIS[0]}</i><i class="eu">€€€€</i>`:c==='G'?`<i>🎰+${MV_GATT}%</i>`:''}
+function mvCasPeut(){const n=mvCasN()||1,m=n+1;if(!MV_CAS[m])return false;return mvStats().plein&&MVS.e>=MV_ITEM[mvCC(m)][1]}
+mvPanel=function(){const m=document.getElementById('mv'),b=document.getElementById('mvbas'),nx=document.getElementById('mvnx');if(!b||!m)return;mvLibreInit();mvCasInit();const ST=mvStats();if(ST.recette>(MVS.rmax||0))MVS.rmax=ST.recette;
+ const sol=m.querySelector('.mvsolde');if(sol)sol.textContent=mvFmt(MVS.e);const vv=m.querySelector('.mvval');if(vv)vv.innerHTML=MVI.hab+ST.hab.toLocaleString('fr-FR')+' · '+MVI.coin+mvFmt(ST.recette)+' / session'+(ST.plein?' <span class="mvplein">· plein</span>':'');
+ const th=c=>window.MV3D&&c?`<img src="${MV3D.thumb(c)}" alt="">`:'';
+ // bouton rond : prochain déblocage + ouvre la barre
+ const cible=mvLad().find(c=>mvDebloque(c)&&!(MVS.cnt[c]>0)&&!mvFait(c)),pc=cible?Math.min(100,MVS.e/MV_ITEM[cible][1]*100):100;
+ nx.style.setProperty('--p',pc+'%');nx.classList.remove('ouv');nx.classList.toggle('on',!!MVbar);nx.innerHTML=`<span class="mvrg">${MVbar?'<i>✕</i>':(th(cible)||'<i>🔨</i>')}</span>`;nx.setAttribute('aria-label',MVbar?'Fermer la construction':'Construire');
+ // barre horizontale
+ let st=m.querySelector('#mvstrip');if(MVbar){if(!st){st=document.createElement('div');st.id='mvstrip';m.appendChild(st)}const sl=st.scrollLeft;
+  st.innerHTML=mvStripHTML(th);
+  st.scrollLeft=sl;if(!st.dataset.init){st.dataset.init=1;const f=st.querySelector('.ok');if(f)st.scrollLeft=Math.max(0,f.offsetLeft-80)}}else if(st)st.remove();
+ // mini-fiche (terrain ou casino)
+ let pp=m.querySelector('#mvpop');if(MVpop){if(!pp){pp=document.createElement('div');pp.id='mvpop';m.appendChild(pp)}
+  if(MVpop.t==='ter'){const x=mvAchetables().find(a=>a.k===MVpop.k);if(!x){MVpop=null;pp.remove()}else pp.innerHTML=`<button type="button" class="mvx" data-mvpopx aria-label="Fermer">✕</button><b>${x.nom.replace(' (offert)','')}</b><div class="mvthl">${MV_LAD.filter(c=>MV_OK[c]&&MV_OK[c].has(x.b)).map(c=>th(c)).join('')}</div><button type="button" class="mvgo" data-mvbter="${x.k}" ${x.ok?'':'disabled'}>Acheter · ${x.prix?mvFmt(x.prix):'offert'}</button>`}
+  else{const n=ST.n,mm=n+1,n2=MV_CAS[mm],pr=n2&&MV_ITEM[mvCC(mm)][1],okH=n2&&ST.plein,ok=okH&&MVS.e>=pr,pcc=Math.min(100,ST.places?ST.clients/ST.places*100:0);
+   pp.innerHTML=`<button type="button" class="mvx" data-mvpopx aria-label="Fermer">✕</button><div class="mvcas">${th(mvCC(n))}<div><small>Niveau ${n} / 10</small><b>${MV_ITEM[mvCC(n)][0]}</b><span>${ST.clients.toLocaleString('fr-FR')} clients / ${ST.places.toLocaleString('fr-FR')} places</span><u><s style="width:${pcc}%"></s></u><em>${mvFmt(ST.recette)} par session${MVS.rmax?' · record '+mvFmt(MVS.rmax):''}</em></div></div>
+   <p class="mvtip ${ST.plein?'ko':''}">${ST.plein?(ST.pot-ST.places).toLocaleString('fr-FR')+' clients refoulés : améliore le casino':ST.hab?'Places libres : construis des logements':'Construis des logements pour avoir des clients'}</p>
+   ${n2?`<div class="mvup"><span><b>${MV_ITEM[mvCC(mm)][0]}</b> · ${n2[0].toLocaleString('fr-FR')} places</span><em class="${okH?'':'ko'}">${okH?'Casino plein ✓':'Pas encore plein : '+ST.clients.toLocaleString('fr-FR')+' / '+ST.places.toLocaleString('fr-FR')+' clients'}${mm>=4?' · prend tout le terrain (bâtiments remboursés)':''}</em><button type="button" class="mvgo" data-mvcas ${ok?'':'disabled'}>Améliorer · ${mvFmt(pr)}</button></div>`:'<p class="mvtip">Niveau maximum. Bravo !</p>'}`}}else if(pp)pp.remove();
+ // icônes de droite : historique / gagner (feuille)
+ document.querySelectorAll('#mv .mvctl [data-mvt]').forEach(x=>x.classList.toggle('on',x.dataset.mvt===MVtab));if(MVtab==='cat')MVtab='';
+ const T={hist:'Historique',gagner:'Comment gagner'}[MVtab];let h='';
+ if(MVtab==='gagner')h=`<p>Session de travail finie : <b>${mvFmt(MVGAIN.parcours)}</b> + la recette de ton casino (<b>${mvFmt(ST.recette)}</b> en ce moment). Le casino n'ouvre que quand tu finis une session de travail.<br>Série de 10 bonnes réponses d'affilée : <b>${mvFmt(MVGAIN.serie)}</b> (série en cours : ${MVS.s||0})<br>10 sessions de travail dans la journée : bonus <b>${mvFmt(MVGAIN.objectif)}</b><br><br><b>Sous les images</b> : ${MVI.hab}+N = habitants en plus · ${MVI.coin}+N % = recette du casino en plus.<br>Bouton rond en bas à gauche : construire. Touche un panneau « À vendre » pour acheter un terrain, et ton casino pour l'améliorer.<br>Plus d'habitants (et plus riches) = plus de clients ; plus de places au casino = plus de clients servis.</p>`;
+ else if(MVtab==='hist')h=MVS.h.slice(0,20).map(x=>`<p class="mvh"><b>+${mvFmt(x.x)}</b> ${mvMot(x.why)}</p>`).join('')||'<p>Rien encore : va travailler !</p>';
+ b.innerHTML=MVtab?`<div class="mvsh"><b>${T}</b><button type="button" data-mvt="${MVtab}" aria-label="Fermer">✕</button></div><div class="mvsc">${h}</div>`:'';
+ m.classList.toggle('mvopen',!!MVtab);m.classList.toggle('mvbaron',!!MVbar||!!MVpop);m.querySelector('#mvchx')?.remove()};
+document.addEventListener('click',e=>{if(!e.target.closest('#mv'))return;let q;
+ if(e.target.closest('#mvnx')){e.stopPropagation();MVbar=!MVbar;MVpop=null;MVtab='';mvPinOff();mvPanel();return}
+ if(q=e.target.closest('[data-mvter]')){e.stopPropagation();MVpop={t:'ter',k:q.dataset.mvter};MVbar=0;MVtab='';mvPanel();return}
+ if(e.target.closest('[data-mvcasopen]')){e.stopPropagation();MVpop={t:'cas'};MVbar=0;MVtab='';mvPanel();return}
+ if(e.target.closest('[data-mvpopx]')){e.stopPropagation();MVpop=null;mvPanel();return}
+ if(e.target.closest('[data-mvt]')){MVbar=0;MVpop=null}},true);
+{const st=document.createElement('style');st.textContent=`#mv .mvctl [data-mvt="cat"]{display:none}
+#mv .mvnx{padding:4px!important;border-radius:50%!important;right:auto!important}#mv .mvnx.on .mvrg{background:#f2b84b}#mv .mvrg i{font-size:20px}
+#mvstrip{position:absolute;left:66px;right:0;bottom:0;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:8px 8px max(10px,env(safe-area-inset-bottom)) 4px;background:linear-gradient(rgba(13,22,35,0),rgba(13,22,35,.9) 22%);scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+#mvstrip .mvsc2{position:relative;flex:0 0 92px;scroll-snap-align:start;background:#16263a;border-radius:12px;padding:5px;text-align:center;font-size:11px;color:#fff;border:2px solid transparent}#mvstrip .mvsc2.ok{border-color:#f2b84b}#mvstrip .mvsc2.lk{opacity:.45}
+#mvstrip img,#mvstrip .mvlk{width:100%;aspect-ratio:1.25;object-fit:cover;border-radius:8px;background:#24405e;display:grid;place-items:center;font-style:normal;font-size:20px}#mvstrip b{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+#mvstrip span{display:block;color:#f2b84b;font-weight:800}#mvstrip em{display:block;font-style:normal;font-size:9.5px;color:#8fd3a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mvstrip small{position:absolute;left:8px;top:7px;background:rgba(13,22,35,.8);border-radius:6px;padding:0 4px;font-size:10px}
+#mvstrip .mvpin2{position:absolute;right:6px;top:6px;width:26px;height:26px;border:0;border-radius:50%;background:rgba(13,22,35,.85);font-size:13px;padding:0}
+#mv .mvnx{z-index:6!important}
+#mvpop{position:absolute;left:10px;right:10px;bottom:max(12px,env(safe-area-inset-bottom));z-index:7;background:rgba(13,22,35,.96);border-radius:16px;padding:12px;box-shadow:0 -4px 20px rgba(0,0,0,.4);font-size:13px;margin-left:62px}
+#mvpop small{display:block;color:#9fb2c6;font-size:11px}#mvpop>b{display:block;font-size:16px}#mvpop p{margin:6px 0;color:#cfe0f0;font-size:12px}#mvpop .mvx{position:absolute;right:8px;top:8px;width:30px;height:30px;border:0;border-radius:9px;background:#24405e;color:#fff;z-index:1}
+#mvpop .mvgo{width:100%;border:0;border-radius:10px;padding:9px 0;background:#f2b84b;color:#0d1623;font-weight:800;font-size:14px;margin-top:4px}#mvpop .mvgo:disabled{background:#24405e;color:#6f8399}#mvpop .mvcas{margin:0 34px 0 0;background:none;padding:0}
+#mvpop .mvup{background:#16263a;border-radius:10px;padding:8px;margin-top:6px}#mvpop .mvup span{display:block}#mvpop .mvup em{display:block;font-style:normal;font-size:11px;color:#8fd3a8;margin:2px 0}#mvpop .mvup em.ko{color:#ff8a7a}
+.mvlbl.mvcl{background:rgba(110,22,40,.9)!important;box-shadow:0 0 0 1.5px #f2b84b;font-size:11px!important;padding:3px 8px!important}
+#mv .mvmsg{left:50%!important;right:auto!important;top:58px;bottom:auto!important;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:84%;padding:5px 14px 5px 5px!important;border-radius:30px!important;background:rgba(13,22,35,.92)!important;border:1.5px solid #ff8a7a;font-size:13px!important;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.35);animation:mvin .25s ease-out}
+#mv .mvmsg.ok{border-color:#f2b84b}#mv .mvmsg img{width:32px;height:32px;border-radius:50%;background:#24405e;flex:none}#mv .mvmsg i{width:32px;height:32px;border-radius:50%;background:#24405e;display:grid;place-items:center;font-style:normal;flex:none}
+@keyframes mvin{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+#mvstrip .im{position:relative}#mvstrip .im img{display:block}#mvstrip .lk .im img,#mvstrip .fait .im img{filter:grayscale(.85) brightness(.7)}#mvstrip .cad{position:absolute;right:4px;bottom:4px;font-style:normal;font-size:14px;background:rgba(13,22,35,.85);border-radius:50%;width:24px;height:24px;display:grid;place-items:center}
+#mvstrip .mvsc2.lk{opacity:1}#mvstrip .mvsc2.lk b,#mvstrip .mvsc2.lk span{opacity:.6}#mvstrip .mvsc2.cher span{color:#9fb2c6}
+#mvstrip em{display:flex!important;justify-content:center;align-items:center;gap:5px;font-size:11px!important;color:#cfe0f0!important;margin-top:1px}#mvstrip em i{font-style:normal}#mvstrip em i.eu{color:#f2b84b;font-weight:800}#mvstrip em.why{color:#ff9d8f!important}#mvstrip em.why img{width:20px!important;height:20px;aspect-ratio:1;border-radius:4px;display:inline-block}
+#mvpop .mvthl{display:flex;flex-wrap:wrap;gap:4px;margin:8px 34px 6px 0}#mvpop .mvthl img{width:40px;height:40px;border-radius:8px;background:#24405e}`;document.head.appendChild(st)}
+
+/* ===== MA VILLE — panneaux « À vendre » 3D, casino touché directement, écran non zoomable (son ask 2026-12-14) ===== */
+window.mvTap=function(t,k){if(!document.getElementById('mv'))return;MVpop=t==='cas'?{t:'cas'}:{t:'ter',k};MVbar=0;MVtab='';mvPanel()};
+var MVvp=null;function mvZoom(off){let m=document.querySelector('meta[name=viewport]');if(!m){m=document.createElement('meta');m.name='viewport';document.head.appendChild(m)}
+ if(off){if(MVvp===null)MVvp=m.content||'width=device-width,initial-scale=1';m.content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no'}else if(MVvp!==null){m.content=MVvp;MVvp=null}}
+{const o1=mvOpen;mvOpen=function(){mvZoom(1);return o1.apply(this,arguments)};const c1=mvClose;mvClose=function(){mvZoom(0);return c1.apply(this,arguments)}}
+{const st=document.createElement('style');st.textContent=`#mv{touch-action:none;-webkit-user-select:none;user-select:none}#mv canvas{touch-action:none}#mvstrip{touch-action:pan-x}#mv .mvsc,#mvpop{touch-action:pan-y}
+.mvcup{position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;border:0;padding:0;background:radial-gradient(circle at 35% 30%,#ffe9a8,#f2b84b 55%,#b9821c);color:#3a2300;font:900 15px/26px system-ui;box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 12px #f2b84b;pointer-events:auto;cursor:pointer;animation:mvcupb 1.4s ease-in-out infinite}
+@keyframes mvcupb{50%{margin-top:-5px}}`;document.head.appendChild(st)}
+/* ===== MON CASINO — boutique simplifiée (son ask 2026-12-14 02:46) : pas d'emoji, icônes SVG, bloqués = grisé + cadenas, campagne d'abord ===== */
+const MVI={hab:'<svg class="mvic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="4.6" r="3" fill="currentColor"/><path d="M2.2 15.2c0-3.6 2.6-6.1 5.8-6.1s5.8 2.5 5.8 6.1z" fill="currentColor"/></svg>',
+ coin:'<svg class="mvic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#f2b84b"/><circle cx="8" cy="8" r="5.2" fill="none" stroke="#b9821c" stroke-width="1.2"/><text x="8" y="11.2" text-anchor="middle" font-size="8.5" font-weight="900" fill="#6b4a10" font-family="system-ui,Arial">€</text></svg>',
+ lock:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10.5" rx="2.2" fill="currentColor"/><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>'};
+/* DÉBLOCAGES = NIVEAU DU CASINO (son ask 2026-12-14 02:49 : une seule règle simple et logique). Prix ≤ plafond du niveau. Déjà acheté = reste ouvert. */
+const MV_NIVP={1:150000,2:500000,3:2500000,4:5000000,5:25000000,6:60000000,7:120000000,8:200000000,9:300000000,10:Infinity};
+function mvNivReq(c){const pr=MV_ITEM[c][1];for(let n=1;n<=10;n++)if(pr<=MV_NIVP[n])return n;return 10}
+mvIcones=function(c){const H=MV_HAB[c]?MV_HAB[c][0]:c==='Y'?MV_YVIS[0]:0,A=MV_ATT[c]||(c==='G'?MV_GATT:0);return(H?`<i>${MVI.hab}+${H}</i>`:'')+(A?`<i>${MVI.coin}+${A} %</i>`:'')};
+mvLad=function(){return MV_LAD.filter(c=>mvPossible(c))};
+mvDebloque=function(c){if((MVS.cnt[c]||0)>0)return true;if(!mvPossible(c))return false;return(mvCasN()||1)>=mvNivReq(c)};
+function mvEffet(c){const H=MV_HAB[c]?MV_HAB[c][0]:c==='Y'?MV_YVIS[0]:0,A=MV_ATT[c]||(c==='G'?MV_GATT:0);
+ return H?`${MVI.hab}<b>+${H}</b> habitant${H>1?'s':''} sur l'île`+(c==='Y'?' (riches)':''):A?`${MVI.coin}<b>+${A} %</b> de recette au casino`:'Décoration'}
+function mvStripHTML(th){const L=mvLad().filter(c=>!mvFait(c));const ouv=L.filter(c=>mvDebloque(c)),lk=L.find(c=>!mvDebloque(c));const list=lk?ouv.concat(lk):ouv;
+ return list.map(c=>{const [nm,pr]=MV_ITEM[c],l=c===lk,ok=!l&&MVS.e>=pr,n=MVS.cnt[c]||0;
+  return `<div class="mvsc2 ${ok?'ok':''} ${l?'lk':''} ${!l&&!ok?'cher':''}" ${l?`data-mvlk="${c}"`:`data-mvask="${c}"`}><div class="im">${th(c)}${l?`<i class="cad">${MVI.lock}</i>`:''}</div><b>${nm}</b><span>${mvFmt(pr)}</span><em>${l?'':mvIcones(c)}</em>${n?`<small>×${n}</small>`:''}</div>`}).join('')}
+/* achat en 2 temps : la carte ouvre une petite fiche « Acheter ? » (pas d'achat au moindre toucher) */
+{const p0=mvPanel;mvPanel=function(){const B=MVpop&&MVpop.t==='buy'?MVpop:null;if(B)MVpop=null;p0.apply(this,arguments);if(!B)return;MVpop=B;const m=document.getElementById('mv');if(!m)return;
+ const c=B.c,[nm,pr]=MV_ITEM[c],ok=MVS.e>=pr;let pp=m.querySelector('#mvpop');if(!pp){pp=document.createElement('div');pp.id='mvpop';m.appendChild(pp)}
+ pp.innerHTML=`<div class="mvbuy"><img src="${window.MV3D?MV3D.thumb(c):''}" alt=""><div><b>${nm}</b><p>${mvEffet(c)}</p></div></div>
+ <div class="mvbtn"><button type="button" class="mvno" data-mvpopx>Non</button>${ok?`<button type="button" class="mvgo" data-mvbuy="${c}">Acheter · ${mvFmt(pr)}</button>`:mvBtnManque('Acheter',pr,'acheter '+nm.toLowerCase())}</div>
+ ${ok&&!'YG'.includes(c)?`<button type="button" class="mvou" data-mvpin="${c}">ou choisir l'endroit sur la carte</button>`:''}`;
+ m.classList.add('mvbaron')}}
+/* animation du gain après un achat */
+{const a0=mvAcheter;mvAcheter=function(c){const e0=MVS.e,r=a0.apply(this,arguments);if(MVS.e<e0){if(MVpop&&MVpop.t==='buy'){MVpop=null;mvPanel()}mvAnim(c)}return r}}
+function mvAnim(c){const m=document.getElementById('mv'),v=m&&m.querySelector('.mvval');if(!v)return;const H=MV_HAB[c]?MV_HAB[c][0]:c==='Y'?MV_YVIS[0]:0,A=MV_ATT[c]||(c==='G'?MV_GATT:0);if(!H&&!A)return;
+ const d=document.createElement('div');d.className='mvplus';d.innerHTML=H?`${MVI.hab}+${H}`:`${MVI.coin}+${A} %`;const r=v.getBoundingClientRect(),R=m.getBoundingClientRect();d.style.left=(r.left-R.left+(H?10:r.width*.55))+'px';d.style.top=(r.bottom-R.top+2)+'px';m.appendChild(d);
+ v.classList.remove('mvpulse');void v.offsetWidth;v.classList.add('mvpulse');setTimeout(()=>d.remove(),1700)}
+function mvNote(t){const m=document.getElementById('mv');if(!m)return;let d=m.querySelector('.mvnote');if(!d){d=document.createElement('div');d.className='mvnote';m.appendChild(d)}d.textContent=t;d.classList.remove('vu');void d.offsetWidth;d.classList.add('vu');clearTimeout(mvNote.t);mvNote.t=setTimeout(()=>d.remove(),2600)}
+document.addEventListener('click',e=>{if(!e.target.closest('#mv'))return;let q;
+ if(q=e.target.closest('[data-mvlk]')){e.stopPropagation();const c=q.dataset.mvlk,n=mvNivReq(c);mvNote('Améliore ton casino au niveau '+n+' ('+MV_ITEM[mvCC(n)][0]+') pour débloquer : '+MV_ITEM[c][0]+'.');return}
+ if(q=e.target.closest('[data-mvask]')){e.stopPropagation();MVpop={t:'buy',c:q.dataset.mvask};mvPanel();return}
+},true);
+function mvNomNav(){document.querySelectorAll('nav [data-mvnav]').forEach(b=>{const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);let t;while(t=w.nextNode())if(t.textContent.trim()==='Ville')t.textContent=t.textContent.replace('Ville','Casino')})}
+setInterval(mvNomNav,1500);mvNomNav();
+{const st=document.createElement('style');st.textContent=`.mvic{width:1.05em;height:1.05em;vertical-align:-.16em;margin-right:2px}
+#mvstrip em i{display:inline-flex;align-items:center;gap:1px;color:#e8f0f8}#mvstrip .cad{color:#e8f0f8;width:30px!important;height:30px!important;right:50%!important;bottom:50%!important;transform:translate(50%,50%);background:rgba(13,22,35,.7)!important}#mvstrip .cad svg{width:17px;height:17px}
+#mvstrip .lk .im img{filter:grayscale(1) brightness(.55)!important}
+#mv .mvnote{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);z-index:9;max-width:80%;padding:8px 14px;border-radius:14px;background:rgba(13,22,35,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);color:#fff;font-size:13px;font-weight:600;text-align:center;pointer-events:none;opacity:0}
+#mvpop .mvbuy{display:flex;gap:10px;align-items:center;margin-right:0}#mvpop .mvbuy img{width:64px;height:64px;border-radius:12px;background:#24405e;flex:none}#mvpop .mvbuy b{font-size:16px}#mvpop .mvbuy p{margin:3px 0 0}#mvpop .mvbuy p b{font-size:13px;color:#fff}
+#mvpop .mvbtn{display:flex;gap:8px;margin-top:10px}#mvpop .mvbtn .mvgo{flex:1;margin:0}#mvpop .mvno{flex:none;width:80px;border:0;border-radius:10px;background:#24405e;color:#fff;font-weight:700;font-size:14px}
+#mvpop .mvou{display:block;margin:8px auto 0;border:0;background:none;color:#9fb2c6;font-size:12px;text-decoration:underline}
+#mv .mvplus{position:absolute;z-index:9;color:#8fffb0;font-weight:900;font-size:16px;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.6);animation:mvplus 1.7s ease-out forwards}@keyframes mvplus{0%{opacity:0;transform:translateY(8px) scale(.8)}15%{opacity:1;transform:translateY(0) scale(1.15)}100%{opacity:0;transform:translateY(-26px) scale(1)}}
+#mv .mvval.mvpulse{animation:mvpulse .9s ease}@keyframes mvpulse{30%{color:#8fffb0}}
+#mv .mvnote.vu{animation:mvnote 2.6s ease forwards}@keyframes mvnote{0%{opacity:0;transform:translate(-50%,6px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}`;document.head.appendChild(st)}
+/* CASINO HORS DU MENU (son choix 2026-12-14) : grand bouton sous le parcours, onglet masqué */
+/* vignettes 3D gardées en mémoire du téléphone (son ask 15/12 00:11 : le bandeau doit apparaître tout de suite, comme le reste) */
+let MVTC={};try{MVTC=JSON.parse(localStorage.getItem('quizpoker.mvthumb'))||{}}catch(e){}
+function mvTh(c){let u='';try{if(window.MV3D)u=MV3D.thumb(c)}catch(e){}if(u&&MVTC[c]!==u){MVTC[c]=u;try{localStorage.setItem('quizpoker.mvthumb',JSON.stringify(MVTC))}catch(e){}}return u||MVTC[c]||''}
+function mvGoCard(){const g=document.getElementById('pcgo');let c=document.getElementById('mvgo');if(!g){if(c)c.remove();document.getElementById('mvnx2')?.remove();return}
+ if(!c){c=document.createElement('button');c.type='button';c.id='mvgo';c.className='card';c.dataset.mvopen='1';g.after(c)}else if(c.previousElementSibling!==g)g.after(c);c.style.display='';
+ let st={hab:0,recette:0,places:0,pot:0,moy:0},F={lo:0,hi:0,moy:0};try{mvLibreInit();st=mvStats();F=mvFourch(st)}catch(e){}const f=x=>x.toLocaleString('fr-FR'),n=mvCasN()||1;
+ const h=`<span class="mvgi">${(u=>u?`<img src="${u}" alt="">`:MVI.coin)(mvTh(mvCC(n)))}</span><span class="mvgt"><b>Mon casino · ${MV_ITEM[mvCC(n)][0]}</b><small>Valeur de l'île <b>${mvFmt(mvValeur())}</b>${typeof mvCasPeut==='function'&&mvCasPeut()?' · <b>agrandissement possible</b>':''}</small><small>≈ ${mvFmt(F.moy+MVGAIN.parcours)} par session</small>${mvBarre()}</span><span class="mvga">›</span>`;if(c.dataset.h!==h){c.innerHTML=h;c.dataset.h=h}
+ let x=document.getElementById('mvnx2');const hx=mvProchains();if(!hx){if(x)x.remove()}else{if(!x){x=document.createElement('div');x.id='mvnx2';x.dataset.mvopen='1'}if(x.previousElementSibling!==c)c.after(x);if(x.dataset.h!==hx){x.innerHTML=hx;x.dataset.h=hx}}}
+/* BARRE DE PROGRESSION de l'île (son ask 12:03) : valeur / valeur max (île de Luca, jeu fini), échelle en puissance 0,5 (0,35 trop rapide au début, son avis 12:49) :
+   lente au début, de plus en plus rapide, et un gratte-ciel pèse bien plus qu'une tente */
+/* PROCHAINES CONSTRUCTIONS sur la carte (son ask 15:09) : le bâtiment le plus cher que tu peux acheter + le suivant (pas encore les moyens) avec jauge ; si rien n'est abordable, le moins cher avec « il manque X ». Visuel 3D (vignettes), peu de texte */
+function mvProchains(){try{if(MVVIS)return'';const e=MVS.e,n=mvCasN()||1,TER='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 17l5-3 4 2 5-4 4 2v5H3z" fill="#7cc36a"/><path d="M3 17l5-3 4 2 5-4 4 2" fill="none" stroke="#3f8a3a" stroke-width="1.4"/><path d="M15 11V5l4 1.5L15 8" fill="#f2b84b" stroke="#c98a12" stroke-width="1"/></svg>';
+ const th=c=>{const u=mvTh(c);return u?`<img src="${u}" alt="">`:`<i class="mvpq">${MVI.coin}</i>`};
+ const L=mvLad().filter(c=>mvCatOf(c)==='hab'&&!mvFait(c)&&mvDebloque(c)&&mvPlaces(c,false).length).map(c=>({n:MV_ITEM[c][0],p:MV_ITEM[c][1],im:()=>th(c)}));
+ if(MV_CAS[n+1]){const c=mvCC(n+1);L.push({n:MV_ITEM[c][0],p:MV_ITEM[c][1],im:()=>th(c)})}
+ /* améliorations de bâtiments (son ask 2026-12-15 : « ça fait partie des constructions possibles ») : une par type (Cabane → Maison…) */
+ {const vu={};for(const k in MVS.lots){const T=MVS.lots[k]||[];for(let l=0;l<T.length;l++){let u=null;try{u=mvUpgOf(k,l)}catch(e){}if(!u||!u.ok||vu[u.c])continue;vu[u.c]=1;L.push({n:MV_ITEM[u.c][0]+' → '+MV_ITEM[u.n][0],p:u.prix,im:()=>th(u.n)})}}}
+ /* plus aucune place libre (son île pleine, 15:33) : le prochain terrain à acheter compte aussi */
+ const libre=mvLad().some(c=>mvCatOf(c)==='hab'&&mvDebloque(c)&&mvPlaces(c,false).length);if(!libre){const t=(mvAchetables()||[]).filter(x=>x.prix>0).sort((a,b)=>a.prix-b.prix)[0];if(t)L.push({n:'Nouveau terrain',p:t.prix,im:()=>`<i class="mvpq">${TER}</i>`})}
+ if(!L.length)return'';L.sort((a,b)=>a.p-b.p);const ok=L.filter(x=>x.p<=e),A=ok[ok.length-1],up=L.filter(x=>x.p>e),B=up[0],C=A?(B?null:ok[ok.length-2]):up[1];
+ const t=(x,cl,lab,bas)=>`<div class="mvpx ${cl}">${x.im()}<div class="mvpm"><b>${x.n}</b>${bas}</div></div>`;
+ const jg=x=>{const p=Math.min(100,e/x.p*100);return`<u><s style="width:${p.toFixed(1)}%"></s></u><em><span>il manque ${mvFmt(x.p-e)}</span><span>${mvFmt(x.p)}</span></em>`};
+ let h=`<div class="mvsol"><span>Constructions possibles</span><b>${MVI.coin}${mvFmt(e)}</b></div>`;if(A)h+=t(A,'ok','À ta portée',`<em><span>tu peux l'acheter</span><span class="pk">${mvFmt(A.p)}</span></em>`);if(B)h+=t(B,'nx','Prochain',jg(B));if(C)h+=C.p<=e?t(C,'ok','',`<em><span>tu peux l'acheter</span><span class="pk">${mvFmt(C.p)}</span></em>`):t(C,'nx','Ensuite',jg(C));
+ return h}catch(x){return''}}
+setTimeout(()=>{const f=()=>{try{if(document.getElementById('mvgo'))mvLoad3D().then(()=>MV3D.prep&&MV3D.prep()).catch(()=>{})}catch(e){}};window.requestIdleCallback?requestIdleCallback(f,{timeout:6000}):f()},3500);
+let MVMAX=0;function mvMax(){if(MVMAX)return MVMAX;try{const s0=MVS;if(!MVVIS){MVS=mvLuca();try{MVMAX=mvValeur()}finally{MVS=s0}}else MVMAX=mvValeur()}catch(e){MVMAX=8e10}return MVMAX}
+function mvPct(){const v=MVVIS?mvValeur():mvValeur();return Math.min(100,100*Math.pow(Math.max(0,v)/mvMax(),.5))}
+function mvBarre(){let p=0;try{p=MVVIS?0:mvPct()}catch(e){}const t=p<1?p.toFixed(2).replace('.',','):p<10?p.toFixed(1).replace('.',','):Math.floor(p);return `<span class="mvpb"><i style="width:${p.toFixed(2)}%"></i></span><small class="mvpt">Progression <b>${t} %</b></small>`}
+setInterval(mvGoCard,800);
+/* carte stable (son retour 15:21 : elle apparaît/disparaît) : remise aussitôt après chaque affichage de l'onglet, pas 800 ms plus tard */
+{const r0=render;render=function(){const x=r0.apply(this,arguments);try{mvGoCard()}catch(e){}return x}}
+
+{const st=document.createElement('style');st.textContent=`nav [data-mvnav]{display:none!important}
+#mvgo{display:flex!important;align-items:center;gap:12px;width:100%;text-align:left;border:0;cursor:pointer;font:inherit;color:inherit;padding:10px 12px;background:linear-gradient(135deg,#3a0f1c,#6e1628);color:#fff}
+#mvgo .mvgi{width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.12);display:grid;place-items:center;flex:none;overflow:hidden}#mvgo .mvgi img{width:100%;height:100%;object-fit:cover}#mvgo .mvgi .mvic{width:26px;height:26px}
+#mvgo .mvgt{flex:1;min-width:0}#mvgo b{display:block;font-size:15px;color:#f2b84b}#mvgo small b{display:inline;font-size:12px;color:#fff}#mvgo small{display:block;font-size:12px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mvgo .mvga{font-size:26px;color:#f2b84b}#mvgo .mvpb{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.18);margin:6px 0 2px;overflow:hidden}#mvgo .mvpb i{display:block;height:100%;min-width:3px;border-radius:3px;background:linear-gradient(90deg,#f2b84b,#ffd77a)}#mvgo .mvpt{opacity:.8;font-size:11px}#mvnx2{display:block;margin:-4px 2px 12px;padding:8px 12px 6px;border-radius:0 0 12px 12px;background:color-mix(in srgb,var(--card) 55%,transparent);border:1px solid var(--line);border-top:0;cursor:pointer}#mvnx2 .mvsol{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);padding-bottom:6px;border-bottom:1px solid var(--line)}#mvnx2 .mvsol b{display:flex;align-items:center;gap:5px;font-size:14px;color:#f2b84b}#mvnx2 .mvsol svg{width:16px;height:16px}#mvnx2 .mvpx{display:flex;align-items:center;gap:10px;padding:7px 0}#mvnx2 .mvpx+.mvpx{border-top:1px solid var(--line)}#mvnx2 img,#mvnx2 .mvpq{width:44px;height:44px;flex:none;display:grid;place-items:center}#mvnx2 .mvpq svg{width:28px;height:28px}#mvnx2 .mvpx.nx img{opacity:.8}#mvnx2 .mvpm{flex:1;min-width:0}#mvnx2 small{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}#mvnx2 b{display:block;font-size:13px;line-height:1.2;color:var(--ink)}#mvnx2 .ok b{color:var(--ok)}#mvnx2 em{display:flex;justify-content:space-between;font-style:normal;font-size:11px;color:var(--muted)}#mvnx2 em .pk{color:var(--ok);font-weight:700}#mvnx2 u{display:block;height:4px;border-radius:2px;background:var(--line);margin:4px 0 2px;overflow:hidden}#mvnx2 u s{display:block;height:100%;background:#f2b84b;text-decoration:none}#mvgo .mvgi{width:52px!important;height:52px!important}`;document.head.appendChild(st)}
+/* REMPLACEMENT CONFIRMÉ (son ask 2026-12-14 02:55 : il a remplacé une maison à 350 000 € par une tente sans le vouloir) */
+mvPin=function(c){MVbar=0;MVpop=null;const T=mvPlaces(c,true);if(!T.length){mvMsg('Aucun emplacement possible : achète un terrain adapté.');return}MVtab='';mvPanel();
+ MVpin=c;const m=document.getElementById('mv');let bn=m.querySelector('.mvpinb');if(!bn){bn=document.createElement('div');bn.className='mvpinb';m.appendChild(bn)}
+ bn.innerHTML=`Touche un emplacement pour <b>${MV_ITEM[c][0]}</b> (${mvFmt(MV_ITEM[c][1])}).<small>+ = libre · ↻ = remplace un bâtiment (on te demandera)</small><button type="button" data-mvpinx>Annuler</button>`;
+ MV3D.pick(T,p=>{bn.remove();MVpin=null;if(p.occ){MVpop={t:'rep',c,p};mvPanel()}else mvAcheter(c,p)})};
+function mvAncien(p){const L=MVS.lots[p.k]||[];return p.l===-1||p.gros?L.filter(Boolean):[L[p.l]].filter(Boolean)}
+{const p1=mvPanel;mvPanel=function(){const B=MVpop&&MVpop.t==='rep'?MVpop:null;if(B)MVpop=null;p1.apply(this,arguments);if(!B)return;MVpop=B;const m=document.getElementById('mv');if(!m)return;
+ const {c,p}=B,old=mvAncien(p),val=old.reduce((a,x)=>a+(MV_ITEM[x]?MV_ITEM[x][1]:0),0),th=x=>window.MV3D?`<img src="${MV3D.thumb(x)}" alt="">`:'',ok=MVS.e>=MV_ITEM[c][1];
+ let pp=m.querySelector('#mvpop');if(!pp){pp=document.createElement('div');pp.id='mvpop';m.appendChild(pp)}
+ pp.innerHTML=`<b>Remplacer ?</b><div class="mvrep"><div>${old.slice(0,3).map(th).join('')}<b>${old.map(x=>MV_ITEM[x][0]).slice(0,2).join(' + ')}${old.length>2?'…':''}</b><p>${old.map(x=>mvIcones(x)).join(' ')}</p><span class="ko">perdu : ${mvFmt(val)}</span></div><i>→</i><div>${th(c)}<b>${MV_ITEM[c][0]}</b><p>${mvIcones(c)}</p><span>coûte ${mvFmt(MV_ITEM[c][1])}</span></div></div>
+ <div class="mvbtn"><button type="button" class="mvno" data-mvpopx>Non</button><button type="button" class="mvgo" data-mvrepok ${ok?'':'disabled'}>Remplacer</button></div>`;m.classList.add('mvbaron')}}
+document.addEventListener('click',e=>{if(!e.target.closest('#mv'))return;if(e.target.closest('[data-mvrepok]')&&MVpop&&MVpop.t==='rep'){e.stopPropagation();const {c,p}=MVpop;MVpop=null;mvAcheter(c,p);mvPanel()}},true);
+{const st=document.createElement('style');st.textContent=`#mvpop .mvrep{display:flex;align-items:center;gap:6px;margin:8px 0 0}#mvpop .mvrep>div{flex:1;background:#16263a;border-radius:10px;padding:6px;text-align:center;min-width:0}#mvpop .mvrep>i{font-style:normal;font-size:20px;color:#f2b84b}
+#mvpop .mvrep img{width:44px;height:44px;border-radius:8px;background:#24405e;margin:0 1px}#mvpop .mvrep b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mvpop .mvrep p{margin:2px 0;font-size:11px}#mvpop .mvrep p i{font-style:normal;margin:0 2px}#mvpop .mvrep span{font-size:11px;color:#f2b84b;font-weight:700}#mvpop .mvrep span.ko{color:#ff8a7a}`;document.head.appendChild(st)}
+/* MENU : Parcours · Entraînement · Stats · Cours (son ask 2026-12-14 03:00). Préflop = 1re « rue » de l'Entraînement (bascule binaire préflop / table). L'onglet Préflop reste dans le DOM (masqué) pour le parcours et « Travailler ». */
+var TBlast=localStorage.getItem('quizpoker.tbmode')||'table';
+function navLbl(sel,txt){const b=document.querySelector('nav '+sel);if(!b)return;const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);let t,last=null;while(t=w.nextNode())if(t.textContent.trim())last=t;if(last&&last.textContent!==txt)last.textContent=txt}
+function navFix(){const n=document.querySelector('nav');if(!n)return;navLbl('[data-tab="today"]','Travailler');navLbl('[data-tab="table"]:not([data-rgnav])','Jeu libre');
+ const want=['[data-tab="today"]','[data-tab="table"]:not([data-rgnav])','[data-tab="stats"]','[data-tab="list"]'];const cur=[...n.querySelectorAll('button')].filter(b=>getComputedStyle(b).display!=='none');
+ if(want.some((q,i)=>cur[i]!==n.querySelector('button'+q)))want.forEach(q=>{const b=n.querySelector('button'+q);if(b)n.appendChild(b)});
+ const t=n.querySelector('[data-tab="table"]:not([data-rgnav])');if(t&&typeof view!=='undefined'){t.classList.toggle('on',view==='table');if(view==='table')t.setAttribute('aria-current','page')}}
+setInterval(navFix,700);navFix();
+// le premier affichage a lieu avant ce bloc : on réaffiche pour que la puce Préflop soit là dès le chargement
+if(typeof view!=='undefined'&&view==='table')setTimeout(()=>{try{rgR()}catch(e){}},0);
+{const g0=rgNav;rgNav=function(){g0.apply(this,arguments);requestAnimationFrame(()=>requestAnimationFrame(navFix))}}
+// clic à la main sur l'onglet Entraînement : on revient au dernier mode choisi (préflop ou table), pas toujours la table
+document.addEventListener('click',ev=>{const b=ev.target.closest('nav [data-tab="table"]');if(!b)return;if(b.dataset.rgnav){TBlast='ranges';return}if(ev.isTrusted&&TBlast==='ranges'){RGmode='ranges';try{localStorage.setItem('quizpoker.tbmode','ranges')}catch(e){}}else TBlast='table'},true);
+function tbBascule(m,rue){TBlast=m;RGmode=m;try{localStorage.setItem('quizpoker.tbmode',m)}catch(e){}if(m==='table'&&rue){try{if(!tbRuesOn().includes(rue)){TB.rues=[rue];TB.rue=rue;tbNew();tbSave()}}catch(e){}}rgR();scrollTo(0,0)}
+/* PRÉFLOP | POSTFLOP (son ask 2026-12-14 09:51) : les 3 rues réunies en « Postflop » (toutes les rues jouées), les puces de spots servent de filtres et sont repliées derrière un bouton « Filtres » */
+const TBFK='quizpoker.tbfil';let TBfil=false;try{TBfil=localStorage.getItem(TBFK)==='1'}catch(e){}
+function tbPostRues(){try{if(PC&&PC.step&&PC.step!=='fin')return;const all=tbRuesDispo();if(all.length&&(TB.rues||[]).join()!==all.join()){TB.rues=all.slice();tbSave()}}catch(e){}}
+const TBI_FIL='<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true" style="vertical-align:-1px;margin-right:3px"><path d="M2 3h12l-4.6 5.4V13l-2.8 1.2V8.4z" fill="currentColor"/></svg>';
+{const r1=rTable;rTable=function(){if(RGmode!=='ranges')tbPostRues();let h=r1.apply(this,arguments);if(typeof h!=='string')return h;
+ const top=`<button class="true${RGmode==='ranges'?' on':''}" data-pf="Préflop">Préflop</button><button class="true${RGmode==='ranges'?'':' on'}" data-pf="Postflop">Postflop</button>`;
+ if(RGmode==='ranges')return `<div class="trues tbpf">${top}</div>`+rgFilHtml(h);
+ h=h.replace(/<button class="true[^"]*" data-tb="rue"[^>]*>[^<]*<\/button>/g,'').replace('<div class="trues">','<div class="trues">'+top);
+ h=h.replace(/<div class="tfil">([\s\S]*?)<\/div>/,(m,inner)=>{const n=(inner.match(/data-tb="f"/g)||[]).length,k=(inner.match(/class="tchipf on/g)||[]).length,cur=(inner.match(/<button class="tchipf[^"]* cur"[\s\S]*?<\/button>/)||[''])[0];
+  const lab=k>=n||!k?'Tous les spots':k+' / '+n+' spots';
+  return TBfil?`<div class="tfil"><button class="tchipf tfbtn on" data-tbfil>${TBI_FIL}Fermer</button>${inner}</div>`:`<div class="tfil"><button class="tchipf tfbtn" data-tbfil>${TBI_FIL}${lab}</button>${cur}</div>`});
+ return h}}
+/* filtres préflop au même format que le postflop (son ask 2026-12-14 10:00) : bouton entonnoir replié, puces identiques, détail par spot replié */
+function rgFilHtml(h){return h.replace(/<details class="rgf"[^>]*><summary data-rg="fo">([\s\S]*?)<\/summary>([\s\S]*?)(<table class="rgst">[\s\S]*?<\/table>)<\/details>/,(m,sum,chips,tab)=>{
+ const info=sum.replace(/ · réglages$/,'').replace(/^Progressif : /,'').replace(/ \((\d+) % sur (\d+)\)/,' · $1 %'),lab=(RGF.s.length?RGF.s.length+' spot'+(RGF.s.length>1?'s':''):'Tous les spots')+(RGF.b.length?' · '+RGF.b.map(b=>b+' BB').join(', '):'');
+ if(!RGF.open)return`<div class="tfil rgfil"><button class="tchipf tfbtn" data-rg="fo">${TBI_FIL}${lab}</button><span class="rginfo">${RGauto?'Progressif · ':''}${info}</span></div>`;
+ chips=chips.replace(/<div class="rgch">/g,'<div class="tfil rgrow">').replace(/class="rgc( on)?"/g,(x,o)=>`class="tchipf${o?' on':''}"`).replace(/>Progressif \(un spot jusqu'à 90 %\)</,'>Progressif<')
+  .replace(/>(3-way|HU) · ([^<]*)</g,'><b>$1</b> $2<').replace(/>(\d+) BB</g,'><b>$1</b> BB<');
+ chips=chips.replace('<div class="tfil rgrow">',`<div class="tfil rgrow"><button class="tchipf tfbtn on" data-rg="fo">${TBI_FIL}Fermer</button>`);
+ return`<div class="rgfil">${chips}<details class="rgdet"><summary>Détail par spot</summary>${tab}</details></div>`})}
+document.addEventListener('click',ev=>{const f=ev.target.closest('[data-tbfil]');if(f){ev.stopPropagation();ev.preventDefault();TBfil=!TBfil;try{localStorage.setItem(TBFK,TBfil?'1':'0')}catch(e){}rgR();return}
+ const b=ev.target.closest('[data-pf]');if(!b)return;ev.stopPropagation();ev.preventDefault();const r=b.dataset.pf;if(r==='Préflop'){if(RGmode!=='ranges')tbBascule('ranges')}else if(RGmode==='ranges')tbBascule('table')},true);
+{const st=document.createElement('style');st.textContent=`nav [data-rgnav]{display:none!important}#app .trues.tbpf{margin-bottom:8px}
+#app .tfbtn{color:var(--ink);font-weight:600}#app .tfbtn.on{background:var(--card);border-color:var(--gold);color:var(--gold)}
+#app .rgf{padding:6px 10px;border-radius:10px}#app .rgf summary{font-size:12.5px}
+#app .rgch{gap:5px;margin-top:6px}#app .rgc{font-size:11.5px;font-weight:600;padding:3px 8px;min-height:0;border-radius:99px}
+body.flon #app .rgf{margin-right:0}
+#app .rgfil{margin:0 0 8px}#app .rgrow{margin:0 -4px 2px}#app .rginfo{font-size:11.5px;line-height:22px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#app .rgdet{margin:4px 0 0}#app .rgdet summary{font-size:11.5px;color:var(--muted);cursor:pointer}#app .rgdet .rgst{font-size:12px}#app .tfil.rgfil{margin-bottom:8px}body.flon #app .trues.tbpf{padding-right:40px}`;document.head.appendChild(st)}
+/* ===== SERVICES (son choix 2026-12-14 03:01) : les habitants viennent des logements, mais chaque service limite la population SÉPARÉMENT.
+   Nourriture (ferme, serres) · Énergie (éolienne, raffinerie, centrale) · Emplois (commerces, usine). 10 fermes ne remplacent pas l'énergie.
+   Richesse (mise) = type de logement. +% = attractions seulement. Ville existante protégée : MVS.svc0 (réseau de départ) couvre ses habitants actuels. ===== */
+MV_ITEM.w=['Éolienne',80000];MV_ITEM.g=['Serres',3000000];MV_ITEM.q=['Centrale',40000000];
+MV_LAD.push('w','g','q');MV_LAD.sort((a,b)=>MV_ITEM[a][1]-MV_ITEM[b][1]||a.localeCompare(b));
+{const add=(c,s)=>{MV_OK[c]=MV_OK[c]||new Set();[...s].forEach(b=>MV_OK[c].add(b))};add('w','VPFCBHLMDKEGN');add('f','VP');add('g','VPCDE');add('q','CPDKEV');add('m','VC');add('u','PC')}
+delete MV_HAB.f;delete MV_ATT.m;delete MV_ATT.u;delete MV_ATT.b;
+const MV_SVC={n:{nom:'Nourriture',it:{f:80,g:1500}},e:{nom:'Électricité',it:{w:60,b:1500,q:6000}},j:{nom:'Emplois',it:{m:300,u:1500}}},MV_SFREE={n:30,e:30,j:150};
+const MV_SVCOF={};for(const s in MV_SVC)for(const c in MV_SVC[s].it)MV_SVCOF[c]=[s,MV_SVC[s].it[c]];
+Object.assign(MVI,{n:'<svg class="mvic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 15V5" stroke="#e8c15a" stroke-width="1.6" fill="none"/><path d="M8 6C6 5 5.4 3.4 5.6 1.6 7.4 2 8.4 3.6 8 6zm0 3.5c-2-1-2.6-2.6-2.4-4.4 1.8.4 2.8 2 2.4 4.4zm0 0c2-1 2.6-2.6 2.4-4.4C8.6 5.5 7.6 7.1 8 9.5zM8 6c2-1 2.6-2.6 2.4-4.4C8.6 2 7.6 3.6 8 6z" fill="#e8c15a"/></svg>',
+ e:'<svg class="mvic" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 1 3 9h4l-1 6 6.5-8h-4z" fill="#ffd84a"/></svg>',
+ j:'<svg class="mvic" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="5" width="13" height="9" rx="1.6" fill="#8fc4ff"/><path d="M5.5 5V3.4c0-.6.4-1 1-1h3c.6 0 1 .4 1 1V5" fill="none" stroke="#8fc4ff" stroke-width="1.5"/></svg>'});
+function mvCnt(){const o={};for(const k in MVS.lots)for(const c of MVS.lots[k])if(c)o[c]=(o[c]||0)+1;return o}
+function mvCaps(cnt,s0){const o={};for(const s in MV_SVC){let cap=MV_SFREE[s]+s0;for(const c in MV_SVC[s].it)cap+=(cnt[c]||0)*MV_SVC[s].it[c];o[s]=cap}return o}
+mvStats=function(){let hab=0,mise=0,att=0;const cnt=mvCnt();for(const c in cnt){const H=MV_HAB[c];if(H){hab+=H[0]*cnt[c];mise+=H[0]*H[1]*cnt[c]}if(MV_ATT[c])att+=MV_ATT[c]*cnt[c]}
+ if(!MVS.svcv){const c0=mvCaps(cnt,0);MVS.svc0=Math.max(0,hab-Math.min(...Object.values(c0)));MVS.svcv=1;try{mvSave()}catch(e){}}
+ const sv=mvCaps(cnt,MVS.svc0||0);let eff=hab,bloq=null;for(const s in sv)if(sv[s]<eff){eff=sv[s];bloq=s}
+ const mo=hab?mise/hab:0,ya=MVS.ya||0;att+=Math.min(20,MVS.ba||0)*MV_GATT;const base=eff*MV_VISIT+ya*MV_YVIS[0],pot=Math.round(base*(1+att/100)),moy=base?(eff*mo*MV_VISIT+ya*MV_YVIS[0]*MV_YVIS[1])/base:0;
+ const n=mvCasN()||1,places=MV_CAS[n][0],clients=Math.min(places,pot),recette=Math.round(clients*moy);return{hab:eff,brut:hab,sv,bloq,att,pot,moy,places,clients,recette,plein:pot>places,n}};
+{const i0=mvIcones;mvIcones=function(c){const S=MV_SVCOF[c];return S?`<i>${MVI[S[0]]}${S[1].toLocaleString('fr-FR')} hab.</i>`:i0(c)}}
+{const e0=mvEffet;mvEffet=function(c){const S=MV_SVCOF[c];return S?`${MVI[S[0]]}${MV_SVC[S[0]].nom} pour <b>${S[1].toLocaleString('fr-FR')}</b> habitants`:e0(c)}}
+mvAnim=function(c){const m=document.getElementById('mv'),v=m&&m.querySelector('.mvval');if(!v)return;const S=MV_SVCOF[c],H=MV_HAB[c]?MV_HAB[c][0]:c==='Y'?MV_YVIS[0]:0,A=MV_ATT[c]||(c==='G'?MV_GATT:0);if(!H&&!A&&!S)return;
+ const d=document.createElement('div');d.className='mvplus';d.innerHTML=S?`${MVI[S[0]]}${MV_SVC[S[0]].nom} +${S[1]}`:H?`${MVI.hab}+${H}`:`${MVI.coin}+${A} %`;const r=v.getBoundingClientRect(),R=m.getBoundingClientRect();d.style.left=(r.left-R.left+(A&&!H?r.width*.55:10))+'px';d.style.top=(r.bottom-R.top+2)+'px';m.appendChild(d);
+ v.classList.remove('mvpulse');void v.offsetWidth;v.classList.add('mvpulse');setTimeout(()=>d.remove(),1700)};
+function mvSvcHTML(ST){return`<div class="mvsv">${Object.keys(MV_SVC).map(s=>{const cap=ST.sv[s],ko=cap<ST.brut,pc=Math.min(100,ST.brut?cap/ST.brut*100:100);return`<div class="${ko?'ko':''}"><span>${MVI[s]}${MV_SVC[s].nom}</span><u><s style="width:${pc}%"></s></u><em>${ko?'manque '+(ST.brut-cap).toLocaleString('fr-FR'):'ok'}</em></div>`}).join('')}</div>`}
+{const p2=mvPanel;mvPanel=function(){p2.apply(this,arguments);const m=document.getElementById('mv');if(!m)return;const ST=mvStats(),vv=m.querySelector('.mvval');
+ if(vv)vv.innerHTML=MVI.hab+ST.hab.toLocaleString('fr-FR')+(ST.bloq?` <em class="mvbloq" data-mvcasopen role="button">${MVI[ST.bloq]}bloqué</em>`:'')+' · '+MVI.coin+mvFmt(ST.recette)+' / parcours'+(ST.plein?' <span class="mvplein">· plein</span>':'');
+ const pp=m.querySelector('#mvpop');if(pp&&MVpop&&MVpop.t==='cas'&&!pp.querySelector('.mvsv')){const tip=pp.querySelector('.mvtip');const h=mvSvcHTML(ST);if(tip){tip.insertAdjacentHTML('afterend',h);if(ST.bloq){const it=Object.keys(MV_SVC[ST.bloq].it).filter(c=>mvDebloque(c)).map(c=>MV_ITEM[c][0]);tip.className='mvtip ko';tip.textContent=`Population bloquée à ${ST.hab.toLocaleString('fr-FR')} sur ${ST.brut.toLocaleString('fr-FR')} : il manque ${MV_SVC[ST.bloq].nom.toLowerCase()}${it.length?' (construis : '+it.join(', ')+')':''}.`}}else pp.insertAdjacentHTML('beforeend',h)}}}
+{const st=document.createElement('style');st.textContent=`#mvpop .mvsv{background:#16263a;border-radius:10px;padding:6px 8px;margin-top:6px;display:grid;gap:4px}#mvpop .mvsv>div{display:grid;grid-template-columns:96px 1fr 84px;align-items:center;gap:6px;font-size:11.5px}
+#mvpop .mvsv u{display:block;height:6px;border-radius:3px;background:#24405e;overflow:hidden;text-decoration:none}#mvpop .mvsv s{display:block;height:100%;background:#4fc38a}#mvpop .mvsv .ko s{background:#ff8a7a}#mvpop .mvsv em{font-style:normal;white-space:nowrap;text-align:right;color:#8fd3a8}#mvpop .mvsv .ko em{color:#ff8a7a;font-weight:700}
+#mv .mvbloq{display:inline-block;border-radius:8px;background:rgba(255,90,70,.9);color:#fff;font:normal 700 10.5px system-ui;padding:0 6px;margin-left:3px;cursor:pointer;text-shadow:none}#mv .mvbloq .mvic{margin-right:1px}`;document.head.appendChild(st)}
+/* ===== GLISSER ENTRE LES ONGLETS DU MENU (son ask 2026-12-14 11:40) : glisser à gauche = onglet suivant, à droite = précédent.
+   Ignoré sur une zone qui défile en largeur, un champ de saisie, la grille préflop, quand un cours PDF, l'île ou une fenêtre est ouverte. */
+(function(){let x0=0,y0=0,t0=0,ok=false;
+ const scrollX=el=>{for(let e=el;e&&e!==document.body;e=e.parentElement){if(e.scrollWidth>e.clientWidth+4){const o=getComputedStyle(e).overflowX;if(o==='auto'||o==='scroll')return true}}return false};
+ document.addEventListener('touchstart',e=>{ok=false;if(e.touches.length!==1)return;const t=e.target,app=document.getElementById('app');if(!app||!(app.contains(t)||t===document.body||t===document.documentElement||(t.contains&&t.contains(app))))return; /* aussi sous le contenu, en bas de l'écran (son retour 15/12 00:17) */
+  if(document.body.classList.contains('mvon'))return;const v=document.getElementById('viewer');if(v&&v.innerHTML.trim())return;
+  if(t.closest('input,textarea,select,canvas,[contenteditable],[data-rgmc],.rggrid,.rgg,svg.chart,#pcstats svg')||scrollX(t))return;
+  x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now();ok=true},{passive:true});
+ document.addEventListener('touchend',e=>{if(!ok)return;ok=false;const c=e.changedTouches[0],dx=c.clientX-x0,dy=c.clientY-y0;if(Date.now()-t0>700||Math.abs(dx)<70||Math.abs(dx)<2*Math.abs(dy))return;
+  if(x0<24||x0>innerWidth-24)return; /* bords : geste retour du téléphone */
+  const B=[...document.querySelectorAll('nav [data-tab]')].filter(b=>b.offsetParent!==null),i=B.findIndex(b=>b.classList.contains('on'));if(i<0)return;const j=i+(dx<0?1:-1);if(j<0||j>=B.length)return;
+  const app=document.getElementById('app');B[j].click();if(app&&app.animate)app.animate([{transform:`translateX(${dx<0?28:-28}px)`,opacity:.4},{transform:'none',opacity:1}],{duration:180,easing:'ease-out'})},{passive:true});})();
+/* ===== PRÉFLOP : DÉCOUVERTE DES RANGES PEU TRAVAILLÉES (son ask 2026-12-14 11:25 : « ça tourne autour de mes erreurs, des ranges sont encore à 0 ») =====
+   1 bloc sur 2 (hors 1er bloc « plus faible » du parcours) va à la range la MOINS jouée (total de mains), en évitant le spot du bloc précédent.
+   Les erreurs gardent leur place (blocs de 5, lignes revues) mais moins souvent (30 % au lieu de 50 / 40 %). */
+/* filtres préflop respectés AUSSI pendant le parcours (son ask 11:27) : le parcours tire dans les spots/tapis cochés (tous si rien n'est coché) */
+{const pp=rgPool;rgPool=function(){if(!pcOn('pre'))return pp.apply(this,arguments);const f=rgIds().filter(id=>{const b=id.replace(/\d+$/,'');return(!RGF.s.length||RGF.s.includes(b))&&(!RGF.b.length||RGF.b.includes(id.slice(b.length)))});return f.length?f:rgIds()}}
+let RGdisc=0;
+function rgNbMains(){const o={};for(const x of (RGLOG||[]))o[x.id]=(o[x.id]||0)+1;for(const id in (RGM.h||{}))o[id]=Math.max(o[id]||0,RGM.h[id].length);return o}
+{const b0=rgBloc;rgBloc=function(pool){const avant=RGB,f0=typeof PC!=='undefined'&&PC&&PC.faible,id=b0.apply(this,arguments);if(!RGB||RGB===avant||RGB.n!==0||pool.length<2)return id;
+ if(typeof PC!=='undefined'&&PC&&!f0&&PC.faible)return id;
+ RGdisc=(RGdisc+1)%2;if(RGdisc!==1)return id;const nb=rgNbMains(),bs=x=>x.replace(/\d+$/,''),prevB=avant?bs(avant.id):null;
+ let c=pool.filter(x=>bs(x)!==prevB);if(!c.length)c=pool;const m=Math.min(...c.map(x=>nb[x]||0));const L=c.filter(x=>(nb[x]||0)===m),nid=L[Math.floor(Math.random()*L.length)];
+ if(nid&&nid!==id){RGB.id=nid;RGB.hist[RGB.hist.length-1]=nid}return RGB.id}}
+/* ===== PRÉFLOP : RANGES CIBLÉES ♥ (son ask 2026-12-14 18:11) =====
+   Il marque un spot + un tapis précis comme point faible (cœur sur la donne, ou Filtres > Ranges ciblées : format → spot → tapis).
+   Une range ciblée passe en priorité (parcours ET jeu libre) quand elle n'a pas été travaillée assez récemment :
+   quota 6 mains dans la journée ; écart entre 2 jours de travail = 1 j (0-2 jours travaillés sur les 7 derniers, ou < 80 % récemment), 2 j (3-4), 3 j (5+).
+   Les filtres cochés sont respectés. Mode « Mélange » supprimé (il ne s'en servait pas) : toujours Progressif. */
+RGauto=true;try{localStorage.setItem(RGMK+'.auto','1')}catch(e){}
+const RGCQ=6,RGI_COEUR=(on)=>`<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 14.2S1.6 10.2 1.6 5.6A3.4 3.4 0 0 1 8 4a3.4 3.4 0 0 1 6.4 1.6C14.4 10.2 8 14.2 8 14.2z" fill="${on?'#e0577f':'none'}" stroke="${on?'#e0577f':'currentColor'}" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+let RGcui={f:null,s:null};
+const rgJourK=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function rgCibs(){RGM.cib=RGM.cib||{};return Object.keys(RGM.cib).filter(id=>RG&&RG[id])}
+function rgCibEtat(id){const now=Date.now(),auj=rgJourK(now),par={};for(const x of (RGLOG||[]))if(x.id===id){const k=rgJourK(x.t);par[k]=(par[k]||0)+1}
+ const today=par[auj]||0;let dern=null,k7=0;for(let i=1;i<=30;i++){const k=rgJourK(now-i*864e5);if((par[k]||0)>=RGCQ){if(dern===null)dern=i;if(i<=7)k7++}}
+ const a=rgAcc(id),sur=a.n>=25&&a.p>=90,ecart=!sur||k7<=2?1:k7<=4?2:3,due=today<RGCQ&&(today>0||dern===null||dern>=ecart);return{today,dern,ecart,due}}
+function rgCibDue(){const f=rgIds().filter(id=>{const b=id.replace(/\d+$/,'');return(!RGF.s.length||RGF.s.includes(b))&&(!RGF.b.length||RGF.b.includes(id.slice(b.length)))});
+ return rgCibs().filter(id=>f.includes(id)).map(id=>[id,rgCibEtat(id)]).filter(x=>x[1].due).sort((x,y)=>(y[1].today>0)-(x[1].today>0)||(y[1].dern===null?99:y[1].dern)-(x[1].dern===null?99:x[1].dern)).map(x=>x[0])}
+{const p0=rgPool;rgPool=function(){const due=rgCibDue();if(due.length){if(RGB&&RGB.id!==due[0])RGB=null;return[due[0]]}return p0.apply(this,arguments)}}
+/* range ciblée : entraînement LARGE (son ask 18:34 : 100 % sur 4 mains = peut-être de la chance) : 1 main sur 2 tirée dans TOUTE la grille (hors mains vues dans les 25 dernières donnes de ce spot), pas seulement aux frontières */
+{const d0=rgDeal;rgDeal=function(){const x=d0.apply(this,arguments);try{if(!x||!(RGM.cib&&RGM.cib[x.id])||!rgCibDue().includes(x.id)||RGq.some(q=>q.id===x.id&&q.r===x.r&&q.c===x.c)||Math.random()<.5)return x;
+ const vu=new Set((RGLOG||[]).filter(e=>e.id===x.id).slice(-25).map(e=>e.hd)),g=RG[x.id],c=[];for(let r=0;r<13;r++)for(let k=0;k<13;k++){if(vu.has(rgHand(r,k)))continue;const w=g[r][k]==='W'?(rgFront(g,r,k)?1:.25):1;c.push([r,k,w])}
+ let z=Math.random()*c.reduce((a,b)=>a+b[2],0);for(const[r,k,w]of c){z-=w;if(z<=0)return{id:x.id,r,c:k}}}catch(e){}return x}}
+const rgNomId=id=>{const b=id.replace(/\d+$/,'');return`<b>${RGSP[b][0]}</b> ${RGSP[b][1]} · <b>${id.match(/\d+$/)[0]}</b> BB`};
+function rgCibHtml(){const L=rgCibs(),F=[...new Set(Object.values(RGSP).map(v=>v[0]))];
+ let h=`<div class="rgcib"><div class="rgcibt">${RGI_COEUR(1)}Ranges ciblées</div>`;
+ h+=L.length?`<div class="tfil rgrow">${L.map(id=>{const e=rgCibEtat(id);return`<button class="tchipf on rgcibc" data-rgcib="${id}">${rgNomId(id)}<span class="rgcibs">${e.due?'à faire':e.today>=RGCQ?'fait aujourd\'hui':'ok'}</span><i>×</i></button>`}).join('')}</div>`:`<div class="rgcibv">Aucune. Ajoute une range qui te pose problème :</div>`;
+ h+=`<div class="tfil rgrow"><span class="rgcibn">1</span>${F.map(f=>`<button class="tchipf${RGcui.f===f?' on':''}" data-rgcf="${f}">${f==='HU'?'Heads-up':f}</button>`).join('')}</div>`;
+ if(RGcui.f)h+=`<div class="tfil rgrow"><span class="rgcibn">2</span>${Object.keys(RGSP).filter(s=>RGSP[s][0]===RGcui.f).map(s=>`<button class="tchipf${RGcui.s===s?' on':''}" data-rgcs="${s}">${RGSP[s][1]}</button>`).join('')}</div>`;
+ if(RGcui.s)h+=`<div class="tfil rgrow"><span class="rgcibn">3</span>${rgIds().filter(id=>id.replace(/\d+$/,'')===RGcui.s).sort((a,b)=>b.match(/\d+$/)[0]-a.match(/\d+$/)[0]).map(id=>`<button class="tchipf${RGM.cib[id]?' on':''}" data-rgcib="${id}">${RGM.cib[id]?RGI_COEUR(1):''}<b>${id.match(/\d+$/)[0]}</b> BB</button>`).join('')}</div>`;
+ return h+'</div>'}
+{const f0=rgFilHtml;rgFilHtml=function(h){let r=f0.apply(this,arguments);r=r.replace(/<div class="tfil rgrow">(?:(?!<div)[\s\S])*?data-rg="auto"[\s\S]*?<\/div>/,m=>{const fb=(m.match(/<button class="tchipf tfbtn on" data-rg="fo">[\s\S]*?<\/button>/)||[''])[0];return fb?`<div class="tfil rgrow">${fb}</div>`:''});
+ if(RGF.open)return r;const L=rgCibs(),du=rgCibDue()[0];
+ r=r.replace(/(<div class="tfil rgfil">)(<button class="tchipf tfbtn" data-rg="fo">)/,`$1<button class="tchipf tfbtn rgcibb${RGcui.open?' on':''}" data-rgco>${RGI_COEUR(L.length>0)}${L.length||''}</button>$2`).replace(/>Tous les spots</,'>Spots<');
+ if(du){const e=rgCibEtat(du);r=r.replace(/<span class="rginfo">[\s\S]*?<\/span>/,`<span class="rginfo">Ciblée : ${rgNomId(du).replace(/<\/?b>/g,'')} · ${e.today}/${RGCQ}</span>`)}
+ if(RGcui.open){const sp=RGcui.s||'husb',deps=rgIds().filter(id=>id.replace(/\d+$/,'')===sp).map(id=>id.match(/\d+$/)[0]).sort((a,b)=>b-a),dp=deps.includes(RGcui.b)?RGcui.b:deps[0],cur=sp+dp,on=!!RGM.cib[cur];
+  const grp=f=>`<optgroup label="${f==='HU'?'Heads-up':f}">${Object.keys(RGSP).filter(s=>RGSP[s][0]===f).map(s=>`<option value="${s}"${s===sp?' selected':''}>${f==='HU'?'HU':'3-way'} · ${RGSP[s][1]}</option>`).join('')}</optgroup>`;
+  const T=RGcui.tab==='spots';const ids=rgIds(),dps=[...new Set(ids.map(id=>id.match(/\d+$/)[0]))].sort((a,b)=>b-a);
+  let P=`<div class="rgpan"><div class="rgpanh"><span class="rgtabs"><button class="${T?'':'on'}" data-rgtab="cib">Priorités</button><button class="${T?'on':''}" data-rgtab="spots">Spots joués</button></span><button class="rgok" data-rgco>OK</button></div>`+(T?`<div class="rgcibv">Coche les spots et tapis à jouer (rien de coché = tout).</div><div class="tfil rgrow">${Object.keys(RGSP).map(s=>`<button class="tchipf${RGF.s.includes(s)?' on':''}" data-rg="fs" data-id="${s}"><b>${RGSP[s][0]==='HU'?'HU':'3-way'}</b> ${RGSP[s][1]}</button>`).join('')}</div><div class="tfil rgrow">${dps.map(d=>`<button class="tchipf${RGF.b.includes(d)?' on':''}" data-rg="fb" data-id="${d}"><b>${d}</b> BB</button>`).join('')}</div></div>`:`<div class="rgcibv">Ces ranges passent en premier tant qu'elles ne sont pas assez travaillées.</div>
+<div class="rgcibp"><select data-rgsel="s">${grp('3-way')+grp('HU')}</select><select data-rgsel="b">${deps.map(d=>`<option value="${d}"${d===dp?' selected':''}>${d} BB</option>`).join('')}</select><button class="tchipf${on?' on':''}" data-rgcib="${cur}">${on?'Retirer':'Ajouter'}</button></div>
+${L.length?`<div class="rgcibl">${L.map(id=>{const e=rgCibEtat(id);return`<button class="tchipf on rgcibc" data-rgcib="${id}">${rgNomId(id)}<span class="rgcibs">${e.due?(e.today?e.today+'/'+RGCQ:'à faire'):'fait'}</span><i>×</i></button>`}).join('')}</div>`:''}
+</div>`);const i0=r.indexOf('<div class="tfil rgfil">'),i1=i0<0?-1:r.indexOf('</div>',i0);r=i1<0?P+r:r.slice(0,i1+6)+P+r.slice(i1+6)}
+ return r}}
+/* barre compacte (son ask 19:05 : le filtre ne doit pas faire descendre le jeu) : ♥ et entonnoir remontés sur la ligne Préflop | Postflop, plus de ligne d'info */
+{const t0=rTable;rTable=function(){let h=t0.apply(this,arguments);if(RGmode!=='ranges'||typeof h!=='string'||RGF.open)return h;
+ const m=h.match(/<div class="tfil rgfil">([\s\S]*?)<\/div>/);if(!m)return h;h=h.replace(m[0],'');
+ const nB=new Set(rgIds().map(id=>id.match(/\d+$/)[0])).size,nf=(RGF.s.length&&RGF.s.length<Object.keys(RGSP).length)||(RGF.b.length&&RGF.b.length<nB),L=rgCibs().length;
+ const btn=`<span class="rgtopb"><button class="rgcibb${RGcui.open?' on':''}${L||nf?' plein':''}" data-rgco aria-label="Ranges à travailler">${RGI_COEUR(L>0)}</button></span>`;
+ return h.replace(/(<div class="trues tbpf">[\s\S]*?)(<\/div>)/,`$1${btn}$2`)}}
+document.addEventListener('click',ev=>{const c=ev.target.closest('[data-rgco]');if(!c)return;ev.stopPropagation();ev.preventDefault();RGcui.open=!RGcui.open;if(RGcui.open&&RGF.open){RGF.open=false}rgR()},true);
+RGF.open=false;document.addEventListener('click',ev=>{const t=ev.target.closest('[data-rgtab]');if(!t)return;ev.stopPropagation();ev.preventDefault();RGcui.tab=t.dataset.rgtab;rgR()},true);
+document.addEventListener('change',ev=>{const c=ev.target.closest('[data-rgsel]');if(!c)return;if(c.dataset.rgsel==='s'){RGcui.s=c.value;RGcui.b=null}else RGcui.b=c.value;rgR()},true);
+/* plus de cœur ni d'étiquette sur la carte (son ask 15/12 00:06 : ça gêne et ça trahit la range) */
+document.addEventListener('click',ev=>{const c=ev.target.closest('[data-rgcib],[data-rgcf],[data-rgcs]');if(!c)return;ev.stopPropagation();ev.preventDefault();
+ if(c.dataset.rgcf){RGcui.f=RGcui.f===c.dataset.rgcf?null:c.dataset.rgcf;RGcui.s=null}
+ else if(c.dataset.rgcs)RGcui.s=RGcui.s===c.dataset.rgcs?null:c.dataset.rgcs;
+ else{const id=c.dataset.rgcib;RGM.cib=RGM.cib||{};if(RGM.cib[id])delete RGM.cib[id];else RGM.cib[id]=Date.now();try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}try{rgSyncLater()}catch(e){}}
+ rgR()},true);
+{const st=document.createElement('style');st.textContent=`#app .rgcib{margin:8px 0 2px;padding-top:8px;border-top:1px solid var(--line,rgba(127,127,127,.25))}#app .rgcibt{font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;margin-bottom:4px}
+#app .rgcibv{font-size:11.5px;color:var(--muted);margin:0 0 4px}#app .rgcibn{font-size:10.5px;font-weight:700;color:var(--muted);width:14px;text-align:center;line-height:24px}
+#app .rgcibc i{font-style:normal;margin-left:6px;opacity:.6}#app .rgcibs{font-size:10px;font-weight:500;margin-left:6px;opacity:.75}
+#app .rgcibk{display:inline-flex;align-items:center;gap:2px;color:#e0577f;font-weight:700}#app .rgcibk svg,#app .tchipf svg{width:11px;height:11px;vertical-align:-1px;margin-right:2px}
+#app .rgbb{display:flex;align-items:center;justify-content:center;gap:6px}#app .rgcoeur{background:none;border:0;padding:2px;min-height:0;color:var(--muted);cursor:pointer;line-height:0}
+#app .rgcibb{flex:none;display:inline-flex;align-items:center;gap:3px}#app .rgcibb svg{width:13px;height:13px;margin:0}#app .rgfil .tfbtn{flex:none;white-space:nowrap}#app .tfil.rgfil{flex-wrap:nowrap;align-items:center}
+#app .rgcibp{display:flex;gap:6px;align-items:center;margin:0 0 6px}#app .rgcibp select{flex:1;min-width:0;font:inherit;font-size:12px;padding:4px 6px;border-radius:99px;border:1px solid var(--line,rgba(127,127,127,.35));background:var(--card);color:var(--ink)}#app .rgcibp select[data-rgsel="b"]{flex:0 0 74px}#app .rgcibp .tchipf{flex:none;display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+#app .rgcibl{display:flex;gap:5px;overflow-x:auto;white-space:nowrap;margin:0 0 8px;padding-bottom:2px;scrollbar-width:none}#app .rgcibl::-webkit-scrollbar{display:none}#app .rgcibl .tchipf{flex:none}
+#app .trues.tbpf{display:flex;align-items:center}#app .rgtopb{margin-left:auto;display:flex;gap:6px}#app .rgtopb .tchipf{margin:0;display:inline-flex;align-items:center;gap:3px;padding:4px 9px}#app .rgfob svg{margin:0!important}#app .rgcibp{margin-top:2px}
+#app .rgtopb .rgcibb{background:none;border:0;padding:4px 6px;min-height:0;color:var(--muted);line-height:0;cursor:pointer}#app .rgtopb .rgcibb svg{width:18px;height:18px}
+#app .rgpan{background:var(--card);border:1px solid var(--line,rgba(127,127,127,.25));border-radius:12px;padding:10px 12px;margin:0 0 10px}#app .rgpanh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:13px}
+#app .rgok{background:var(--accent,#00819c);color:#fff;border:0;border-radius:99px;padding:4px 16px;font-weight:700;min-height:0;font-size:12.5px}#app .rgpan .rgcibl{flex-wrap:wrap;white-space:normal;overflow:visible}
+#app .rgpanf{margin-top:6px}#app .rglien{background:none;border:0;padding:0;min-height:0;color:var(--muted);font-size:11.5px;text-decoration:underline;cursor:pointer}
+#app .rgtabs{display:flex;gap:4px}#app .rgtabs button{background:none;border:0;border-bottom:2px solid transparent;padding:2px 6px;min-height:0;font-size:13px;font-weight:600;color:var(--muted);border-radius:0}#app .rgtabs button.on{color:var(--ink);border-bottom-color:var(--accent,#00819c)}
+#app .rgcibtag{font-size:10.5px;font-weight:700;color:#e0577f;border:1px solid #e0577f;border-radius:99px;padding:1px 7px}`;document.head.appendChild(st)}
+/* ===== FÊTE DE L'OBJECTIF DU JOUR (son ask 2026-12-15) : à la 10e session de travail de la journée, la carte de fin montre clairement le bonus : bandeau doré, trophée, 10 points qui se remplissent, compteur du bonus, confettis ===== */
+function pcObjFete(bonus){try{const o=document.getElementById('pcfin');if(!o||o.querySelector('.pcobj'))return;const c=o.querySelector('.card')||o;c.classList.add('pcobjc');
+ const T='<svg viewBox="0 0 64 64" width="58" height="58"><defs><linearGradient id="pcog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#d99a1e"/></linearGradient></defs><path d="M18 8h28v14a14 14 0 0 1-28 0z" fill="url(#pcog)" stroke="#a8700c" stroke-width="2"/><path d="M18 12H9v4a9 9 0 0 0 10 9M46 12h9v4a9 9 0 0 1-10 9" fill="none" stroke="#d99a1e" stroke-width="3.5" stroke-linecap="round"/><rect x="29" y="35" width="6" height="10" fill="#d99a1e"/><rect x="20" y="45" width="24" height="7" rx="2" fill="url(#pcog)" stroke="#a8700c" stroke-width="2"/><path d="M32 14l2.4 4.8 5.3.8-3.8 3.7.9 5.3-4.8-2.5-4.8 2.5.9-5.3-3.8-3.7 5.3-.8z" fill="#fff6d6"/></svg>';
+ const d=document.createElement('div');d.className='pcobj';
+ d.innerHTML=`<div class="pcoray"></div><div class="pcotr">${T}</div><div class="pcot">Objectif du jour atteint</div><div class="pcodots">${Array.from({length:PCOBJ},(_,i)=>`<i style="animation-delay:${.25+i*.12}s"></i>`).join('')}</div><div class="pcos">${PCOBJ} sessions de travail aujourd'hui</div>${bonus?`<div class="pcob"><small>Bonus</small><b>+${mvFmt(bonus)}</b></div>`:''}`;
+ c.prepend(d);const b=d.querySelector('.pcob b');if(b){const t0=performance.now()+1500,D=1200,fin=b.textContent;b.textContent='+'+mvFmt(0);const stp=t=>{const k=Math.max(0,Math.min(1,(t-t0)/D)),e=1-Math.pow(1-k,3);b.textContent='+'+mvFmt(Math.round(bonus*e));if(k<1)requestAnimationFrame(stp);else{b.textContent=fin;b.classList.add('mvpop')}};requestAnimationFrame(stp)}
+ const f=document.createElement('div');f.className='pcconf';const K=['#f2b84b','#00a2c0','#e0577f','#6ac46a','#ffffff','#f47230'];
+ for(let i=0;i<70;i++){const s=document.createElement('i');s.style.left=Math.random()*100+'%';s.style.background=K[i%K.length];s.style.animationDelay=(Math.random()*1.2)+'s';s.style.animationDuration=(2.2+Math.random()*1.6)+'s';s.style.setProperty('--dx',(Math.random()*160-80)+'px');s.style.setProperty('--r',(Math.random()*900-450)+'deg');if(i%3==0)s.style.borderRadius='50%';f.appendChild(s)}
+ o.appendChild(f);setTimeout(()=>f.remove(),5200);try{navigator.vibrate&&navigator.vibrate([60,60,60,60,160])}catch(e){}}catch(e){console.warn(e)}}
+{const e9=pcEnd;pcEnd=function(){let obj=0,bon=0;try{if(PC){obj=pcJour()===PCOBJ-1;bon=obj?MVGAIN.objectif:0}}catch(e){}const x=e9.apply(this,arguments);if(obj)setTimeout(()=>pcObjFete(bon),80);return x}}
+{const st=document.createElement('style');st.textContent=`.pcobjc{position:relative;overflow:hidden}
+.pcobj{position:relative;margin:-4px -4px 12px;padding:14px 10px 12px;border-radius:12px;text-align:center;color:#2b1b00;background:linear-gradient(160deg,#fff3c4,#f2c35a 60%,#e0a332);box-shadow:0 0 0 2px #e9b440 inset,0 6px 22px rgba(242,184,75,.45);overflow:hidden;animation:pcoin .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pcoin{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
+.pcoray{position:absolute;left:50%;top:40px;width:260px;height:260px;margin:-130px 0 0 -130px;background:repeating-conic-gradient(rgba(255,255,255,.55) 0 10deg,transparent 10deg 24deg);border-radius:50%;-webkit-mask:radial-gradient(circle,#000 20%,transparent 70%);mask:radial-gradient(circle,#000 20%,transparent 70%);animation:pcorot 9s linear infinite;pointer-events:none}
+@keyframes pcorot{to{transform:rotate(360deg)}}
+.pcotr{position:relative;display:inline-block;animation:pcotrk .9s .15s cubic-bezier(.2,1.6,.4,1) both;filter:drop-shadow(0 3px 4px rgba(120,70,0,.35))}
+@keyframes pcotrk{0%{transform:translateY(-30px) scale(.3) rotate(-20deg);opacity:0}100%{transform:none;opacity:1}}
+.pcot{position:relative;font-weight:900;font-size:19px;letter-spacing:.2px;margin-top:2px}
+.pcodots{position:relative;display:flex;gap:5px;justify-content:center;margin:8px 0 4px}.pcodots i{width:14px;height:14px;border-radius:50%;background:rgba(120,70,0,.18);animation:pcodot .3s ease both}
+@keyframes pcodot{0%{transform:scale(.4);background:rgba(120,70,0,.18)}70%{transform:scale(1.3)}100%{transform:none;background:#2f8f5b;box-shadow:0 0 0 2px #fff}}
+.pcos{position:relative;font-size:12.5px;font-weight:600;opacity:.85}
+.pcob{position:relative;margin:8px auto 0;display:inline-block;padding:5px 16px;border-radius:999px;background:#0f2a43;color:#fff}.pcob small{font-size:11px;opacity:.8;margin-right:6px;text-transform:uppercase;letter-spacing:.5px}.pcob b{color:#f2b84b;font-size:20px;display:inline-block}
+.pcconf{position:fixed;inset:0;pointer-events:none;z-index:99999;overflow:hidden}.pcconf i{position:absolute;top:-16px;width:8px;height:12px;border-radius:2px;opacity:0;animation:pcconfk 3s ease-in forwards}
+@keyframes pcconfk{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:.9;transform:translate(var(--dx),105vh) rotate(var(--r))}}`;document.head.appendChild(st)}
+/* ===== CE QUI CHANGE APRÈS UN ACHAT (son ask 2026-12-15 : « sinon on a l'impression qu'on n'a rien fait ») : après une construction / amélioration, les compteurs du haut (habitants, mise moyenne, recette) défilent de l'ancienne à la nouvelle valeur, brillent, avec un « +X » qui monte, et une pastille « +X par jour » ===== */
+let MVevo=null;
+function mvEvoVal(){const ST=mvStats(),F=mvFourch(ST);return{e:MVS.e,hab:ST.hab||0,mise:Math.round(ST.moy||0),rec:(F.moy||0)+MVGAIN.parcours,jour:mvJour(F.moy||0)}}
+function mvEvoAnim(a,b){const hd=document.querySelector('#mv #mvhud');if(!hd)return;const fmt={hab:f0,mise:mvK,rec:x=>'≈'+mvK(x)},lab={hab:x=>'+'+f0(x),mise:x=>'+'+mvK(x),rec:x=>'+'+mvK(x)};
+ for(const k of ['hab','mise','rec']){if(!(b[k]>a[k]))continue;const ch=hd.querySelector(`[data-mvinfo="${k}"]`),em=ch&&ch.querySelector('em');if(!ch)continue;
+  ch.classList.remove('mvup');void ch.offsetWidth;ch.classList.add('mvup');
+  if(em){const t0=performance.now(),D=900,fin=em.textContent;const stp=t=>{const q=Math.min(1,(t-t0)/D),e=1-Math.pow(1-q,3);em.textContent=fmt[k](Math.round(a[k]+(b[k]-a[k])*e));if(q<1)requestAnimationFrame(stp);else em.textContent=fin};requestAnimationFrame(stp)}
+  const f=document.createElement('i');f.className='mvupf';f.textContent=lab[k](b[k]-a[k]);ch.appendChild(f);setTimeout(()=>f.remove(),1800)}
+ if(b.jour>a.jour){const m=document.getElementById('mv');let p=m.querySelector('.mvupj');if(p)p.remove();p=document.createElement('div');p.className='mvupj';p.innerHTML=`${MVI.coin}<b>+${mvFmt(b.jour-a.jour)}</b> par jour`;m.appendChild(p);setTimeout(()=>p.remove(),3000)}
+ try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}}
+{const pE=mvPanel;mvPanel=function(){const x=pE.apply(this,arguments);setTimeout(()=>{try{if(MVVIS||!document.querySelector('#mv #mvhud')){MVevo=null;return}const v=mvEvoVal(),a=MVevo;MVevo=v;
+ if(a&&v.e<a.e&&(v.hab>a.hab||v.mise>a.mise||v.rec>a.rec))mvEvoAnim(a,v)}catch(e){}},0);return x}}
+{const st=document.createElement('style');st.textContent=`#mvhud .mvj{overflow:visible}#mvhud .mvj.mvup{animation:mvupk 1.1s ease}@keyframes mvupk{0%{transform:scale(1)}25%{transform:scale(1.18);background:rgba(242,184,75,.95);color:#2b1b00}100%{transform:scale(1)}}
+.mvupf{position:absolute;left:50%;top:100%;transform:translateX(-50%);font:800 12px system-ui;font-style:normal;color:#4fe08f;text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap;pointer-events:none;animation:mvupfk 1.8s ease-out forwards}
+@keyframes mvupfk{0%{opacity:0;transform:translate(-50%,6px)}20%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-26px)}}
+.mvupj{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 130px);transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:rgba(13,22,35,.88);color:#fff;font:600 13px system-ui;box-shadow:0 0 0 1.5px #f2b84b,0 4px 14px rgba(0,0,0,.35);pointer-events:none;animation:mvupjk 3s ease forwards}.mvupj b{color:#f2b84b;font-size:15px}.mvupj svg{width:16px;height:16px}
+@keyframes mvupjk{0%{opacity:0;transform:translate(-50%,-8px) scale(.8)}12%{opacity:1;transform:translate(-50%,0) scale(1.08)}20%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0}}`;document.head.appendChild(st)}
+/* ===== PRÉFLOP : JEU « DESCENTE » (son ask 2026-12-15, ex « Ça change ? ») : JEU À PART (bouton à côté de Préflop | Postflop), jamais mélangé au jeu normal ni aux sessions de travail.
+   Une main, un spot : il répond à un tapis de départ (20 BB la moitié du temps, sinon plus bas), puis à CHAQUE tapis en dessous jusqu'au minimum du spot.
+   Pourquoi : plus de la moitié de ses erreurs = la bonne réponse d'un tapis voisin (confusion entre tableaux proches). Spots et mains choisis surtout là où il confond.
+   Correction : une ligne par tapis, puis onglets par tapis (le plus gros affiché d'abord) ; à partir du 2e, seules les mains qui changent en arrivant à ce tapis sont en couleur. ===== */
+let RGduoOn=false;try{RGduoOn=localStorage.getItem('quizpoker.rgduo')==='1'}catch(e){}
+function rgDuoSet(v){RGduoOn=v;try{localStorage.setItem('quizpoker.rgduo',v?'1':'0')}catch(e){}}
+function rgRC(hd){const a=RK13.indexOf(hd[0]),b=RK13.indexOf(hd[1]);if(hd.length==2)return[a,a];return hd[2]=='s'?[a,b]:[b,a]}
+const rgDepth=id=>+id.match(/\d+$/)[0];
+function rgDepths(b){return rgIds().filter(x=>x.replace(/\d+$/,'')===b).map(rgDepth).sort((x,y)=>y-x)}
+function rgVois(id){const b=id.replace(/\d+$/,''),ds=rgDepths(b),i=ds.indexOf(rgDepth(id));return[ds[i-1],ds[i+1]].filter(x=>x!=null).map(x=>b+x)}
+function rgActL(id,L){const b=id.replace(/\d+$/,'');return L=='W'?RGFOLD[b]:RGA[b][L]}
+// confusions : erreur dont la réponse = l'action d'un tapis voisin (les 2 voisins comptent si les deux collent) → par spot et par main
+function rgDuoConf(){const S={},C={};for(const e of RGLOG){if(e.a===e.g||!RG[e.id])continue;const[r,c]=rgRC(e.hd),b=e.id.replace(/\d+$/,'');
+ const nbs=e.duo?rgVois(e.id):rgVois(e.id).filter(v=>rgU(b,RG[v][r][c])===e.a);if(!nbs.length)continue;S[b]=(S[b]||0)+(e.duo?.5:1);(C[b]=C[b]||{})[r+','+c]=1}return{S,C}}
+function rgDescMk(){const ids=rgIds().filter(id=>{const b=id.replace(/\d+$/,'');return!RGF.s.length||RGF.s.includes(b)}),bases=[...new Set(ids.map(id=>id.replace(/\d+$/,'')))].filter(b=>rgDepths(b).length>1);if(!bases.length)return null;
+ const{S,C}=rgDuoConf(),prevB=RGd&&RGd.duo?RGd.id.replace(/\d+$/,''):'',w=bases.map(b=>(1+3*(S[b]||0))*(b===prevB?.4:1));
+ let z=Math.random()*w.reduce((a,x)=>a+x,0),b=bases[0];for(let i=0;i<bases.length;i++){z-=w[i];if(z<=0){b=bases[i];break}}
+ const ds=rgDepths(b),hi=ds.filter(d=>d<=20&&d!==ds[ds.length-1]),top=hi[0],low=hi.slice(1);const st=ds[0];/* son choix 11:59 : toujours le plus gros tapis du spot, pour une vision complète de la main */
+ const ch=ds.filter(d=>d<=st).map(d=>b+d),G=ch.map(id=>RG[id]),cw=[];let t=0;
+ for(let r=0;r<13;r++)for(let c=0;c<13;c++){if(G.every(g=>g[r][c]===G[0][r][c]))continue;let x=1;if(C[b]&&C[b][r+','+c])x*=4;if(ch.some(id=>{const it=RGM.it[id+'|'+r+','+c];return it&&it.n>it.ok}))x*=2;if(RGd&&RGd.r===r&&RGd.c===c)x*=.1;cw.push([r,c,x]);t+=x}
+ if(!cw.length)return null;z=Math.random()*t;let pk=cw[0];for(const q of cw){z-=q[2];if(z<=0){pk=q;break}}return{id:ch[0],r:pk[0],c:pk[1],duo:{ch,ans:[],v:0}}}
+function rgDuoFix(D,d){if(!D.ch){D.ch=[d.id,D.b];D.ans=[D.a1,D.a2].filter(Boolean);D.v=0}return D}
+{const d0=rgDeal;rgDeal=function(){const x=d0.apply(this,arguments);try{if(!x||!RG||!RGduoOn||RGmode!=='ranges'||(typeof pcOn==='function'&&pcOn('pre')))return x;return rgDescMk()||x}catch(err){console.warn(err)}return x}}
+function rgDuoHtml(){const d=RGd,D=rgDuoFix(d.duo,d),ch=D.ch,base=d.id.replace(/\d+$/,''),[f,s]=RGSP[base],hd=rgHand(d.r,d.c),n=D.ans.length,fin=n>=ch.length;
+ const good=ch.map(id=>rgU(base,RG[id][d.r][d.c])),lab=u=>u=='fold'?RGFOLD[base]:(RGU.find(x=>x[0]==u)||[0,u])[1];
+ const suit=hd.length==2?['♠','♥']:hd[2]=='s'?['♠','♠']:['♠','♥'];
+ const cards=`<div class="rghand"><span class="pc ${suit[0]=='♥'?'rd':''}">${hd[0]}<i>${suit[0]}</i></span><span class="pc ${suit[1]=='♥'?'rd':''}">${hd[1]}<i>${suit[1]}</i></span><b>${hd}</b></div>`;
+ const chips=ch.map((id,i)=>`<span class="${i===n&&!fin?'cur':fin?(D.ans[i]==good[i]?'rok':'rko'):i<n?'done':''}">${rgDepth(id)}</span>`).join('<span class="rgduoa">›</span>');
+ let h=`<div class="card rgcard${f=='HU'?' hu':''}"><span class="rgtag${f=='HU'?' hu':''}">${f=='HU'?'Heads-up':f}</span><div class="rgspot">${s}</div><div class="rgduob">${chips}<small>BB</small></div>${cards}`;
+ if(!fin){h+=`<p class="rgduoq">${n?'Et à':'Ton action à'} <b>${rgDepth(ch[n])} BB</b> ?</p><div class="rgbtn">${RGU.map(([u,l])=>`<button data-rgduo="ans" data-id="${u}" style="background:${RGBC[u]};color:${['lcs','ob','ic','it','oc'].includes(u)?'#fff':'#13202c'}">${lab(u)}</button>`).join('')}</div>`;return h+`</div>`}
+ const rows=ch.map((id,i)=>{const ok=D.ans[i]==good[i];return`<div class="rgduor"><b>${rgDepth(id)} BB</b><span class="rgdm ${ok?'ok':'ko'}">${lab(D.ans[i])}</span>${ok?'':`<span class="rgdg">${lab(good[i])}</span>`}</div>`}).join('');
+ const nok=D.ans.filter((a,i)=>a==good[i]).length;
+ // ce qui change sur la ligne de la main, tapis par tapis
+ const fam=d.r==d.c?{h:-1,t:'p'}:d.c>d.r?{h:d.r,t:'s'}:{h:d.c,t:'o'},cs=rgCells(fam.h,fam.t);let tr='';
+ for(let k=1;k<ch.length;k++){const A=RG[ch[k-1]],B=RG[ch[k]],runs=[];let i=0;
+  while(i<cs.length){const[r,c]=cs[i];if(A[r][c]===B[r][c]){i++;continue}let j=i;while(j+1<cs.length&&A[cs[j+1][0]][cs[j+1][1]]===A[r][c]&&B[cs[j+1][0]][cs[j+1][1]]===B[r][c])j++;
+   const a=rgHand(...cs[i]),b2=rgHand(...cs[j]);runs.push(`<li><b>${i==j?a:a+' → '+b2}</b> : ${rgActL(ch[k-1],A[r][c])} <span class="rgduoa">→</span> ${rgActL(ch[k],B[r][c])}</li>`);i=j+1}
+  tr+=`<div class="rgduoh">${rgDepth(ch[k-1])} → ${rgDepth(ch[k])} BB</div>${runs.length?`<ul>${runs.join('')}</ul>`:`<p class="muted" style="margin:0 0 6px;font-size:13px">Rien ne change sur cette ligne.</p>`}`}
+ const v=Math.min(D.v||0,ch.length-1),G=RG[ch[v]],P=v?RG[ch[v-1]]:null;let nch=0,cells='';
+ for(let r=0;r<13;r++)for(let x=0;x<13;x++){const l=G[r][x],fo=l=='W',chg=P&&P[r][x]!==l,me=r==d.r&&x==d.c;if(chg)nch++;
+  cells+=`<div class="rgx on${fo?' f':''}${me?' me':''}"${fo?'':` style="background:${RGCOL[l]};color:${'NBZP'.includes(l)?'#fff':'#13202c'}"`}>${rgHand(r,x)}</div>`}
+ const used=G.join('');const leg=Object.entries(RGA[base]).filter(([l])=>used.includes(l)).map(([l,nm])=>`<span><i class="rgsw" style="background:${RGCOL[l]}"></i>${nm}</span>`).join('')+(used.includes('W')?`<span><i class="rgsw" style="background:#fff"></i>${RGFOLD[base]}</span>`:'');
+ h+=`<div class="rgduores">${rows}<div class="rgduoc"><b>${nok} / ${ch.length}</b> tapis justes</div></div>
+  <button class="rgbig" data-rgduo="next">Main suivante</button>
+  <div class="rgduol"><div class="rgduoh" style="margin-bottom:6px">Ligne ${rgFamName(fam.h,fam.t)}, quand le tapis baisse</div>${tr}</div>
+  <div class="rgduotabs">${ch.map((id,i)=>`<button data-rgduo="v" data-id="${i}" class="${i==v?'on':''}">${rgDepth(id)} BB</button>`).join('')}</div>
+  <div class="rggrid">${cells}</div><div class="rgleg">${leg}</div><p class="muted" style="font-size:12px;margin:6px 0 0">Ta main est entourée. Touche un tapis pour voir sa range.</p>`;
+ return h+`</div>`}
+{const r0=rRangesHand;rRangesHand=function(){const h=r0.apply(this,arguments);try{if(RGd&&RGd.duo&&RG){rgDuoFix(RGd.duo,RGd);if(RGd.duo.ch.every(id=>RG[id])){const i=h.indexOf('<div class="card rgcard');if(i>=0)return h.slice(0,i)+rgDuoHtml()}}}catch(e){console.warn(e)}return h}}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rgduo]');if(!b||!RGd||!RGd.duo)return;const a=b.dataset.rgduo,id=b.dataset.id,D=rgDuoFix(RGd.duo,RGd),base=RGd.id.replace(/\d+$/,'');
+ if(a==='ans'){if(D.ans.length>=D.ch.length)return;D.ans.push(id);if(D.ans.length<D.ch.length){rgR();return}const keep=RGd;
+  D.ch.forEach((sid,i)=>{const ans=D.ans[i],g=rgU(base,RG[sid][keep.r][keep.c]),ok=ans===g;RGd={id:sid,r:keep.r,c:keep.c};
+   RGev={t:Date.now(),id:sid,hd:rgHand(keep.r,keep.c),a:ans,g,dt:null,duo:1,self:ok?2:0};try{rgRecord(ok?1:0);if(ok)rgLineOk(RGd,1);else rgLineErr(RGd)}catch(e){console.warn(e)}rgLog()});
+  RGd=keep;D.v=0;try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}rgR()}
+ else if(a==='v'){D.v=+id;rgR()}
+ else if(a==='next'){RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}});
+{const r1=rTable;rTable=function(){let h=r1.apply(this,arguments);if(typeof h!=='string')return h;try{if(PC&&PC.step&&PC.step!=='fin')return h}catch(e){}
+ const on=RGduoOn&&RGmode==='ranges';h=h.replace(/(<button class="true)( on)?(" data-pf="Préflop">)/,(m,a,o,c)=>a+(RGmode==='ranges'&&!on?' on':'')+c)
+  .replace('data-pf="Postflop">Postflop</button>',`data-pf="Postflop">Postflop</button><button class="true${on?' on':''}" data-rgduom>Descente</button>`);return h}}
+document.addEventListener('click',ev=>{const m=ev.target.closest('[data-rgduom]'),f=ev.target.closest('[data-pf]');if(!m&&!f)return;
+ if(m){ev.stopPropagation();ev.preventDefault();if(RGduoOn&&RGmode==='ranges')return;rgDuoSet(true);RGmode='ranges';TBlast='ranges';try{localStorage.setItem('quizpoker.tbmode','ranges')}catch(e){}RGd=rgDeal();RGans=null;rgR();scrollTo(0,0);return}
+ if(RGduoOn){rgDuoSet(false);if(RGd&&RGd.duo){RGd=rgDeal();RGans=null}setTimeout(rgR,0)}},true);
+{const st=document.createElement('style');st.textContent=`.rgduob{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;margin:6px 0 2px;font-weight:800;font-size:15px}.rgduob span{padding:3px 8px;border-radius:8px;opacity:.45}.rgduob span.done{opacity:.85}.rgduob span.cur{opacity:1;background:var(--accent,#00819c);color:#fff}.rgduob .rgduoa{opacity:.4;padding:0}.rgduob i{font-style:normal}.rgduob i.ok{color:var(--ok,#2f8f5b)}.rgduob i.ko{color:var(--ko,#c23f37)}.rgduob small{opacity:.5;font-size:12px;margin-left:2px}
+.rgduoq{text-align:center;margin:8px 0 4px;font-size:14px}
+.rgduores{margin:10px 0 8px;border:1px solid var(--line);border-radius:10px;overflow:hidden}.rgduor{display:flex;gap:10px;align-items:baseline;padding:6px 10px;font-size:14px}.rgduor b{min-width:48px}.rgduor.ok span{color:var(--ok,#2f8f5b);font-weight:700}.rgduor.ko span{color:var(--ko,#c23f37);font-weight:700}.rgduor small{font-weight:500;color:var(--muted)}.rgduor+.rgduor{border-top:1px solid var(--line)}
+.rgduoc{padding:7px 10px;border-top:1px solid var(--line);background:color-mix(in srgb,#f2b84b 14%,transparent);font-size:14px}.rgduoa{color:var(--muted)}
+.rgduol{margin:12px 0 4px}.rgduoh{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:6px 0 2px}.rgduol ul{margin:0 0 4px;padding-left:18px;font-size:14px}.rgduol li{margin:2px 0}
+.rgduotabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.rgduotabs button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-weight:700;font-size:13px}.rgduotabs button.on{background:var(--ink);color:var(--bg,#fff)}
+.rgduor .rgdm{font-weight:700}.rgduor .rgdm.ok{color:var(--ok,#2f8f5b)}.rgduor .rgdm.ko{color:var(--ko,#c23f37);text-decoration:line-through;text-decoration-thickness:2px}.rgduor .rgdg{color:var(--ok,#2f8f5b);font-weight:700}.rgduob span.rok{opacity:1;color:var(--ok,#2f8f5b)}.rgduob span.rko{opacity:1;color:var(--ko,#c23f37)}.rgx.chg.chg{box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 3.5px #0f2a43;z-index:1}.rgduoc .rgx{display:inline-block}`;document.head.appendChild(st)}
+/* ===== PRÉFLOP À LA TABLE (son ask 2026-12-15 11:47) : même moteur de donnes que le jeu de ranges (spots, frontières, erreurs, révisions, filtres, ♥),
+   mais présenté comme le post-flop : une table, ses cartes, les blindes et les limps devant les joueurs. Il enchaîne : bonne réponse = petit son + coche, donne suivante tout de suite ;
+   erreur = la range s'affiche dessous comme dans le jeu de ranges. Facile = seulement les actions de la range du spot ; Difficile = les 13 boutons.
+   Noms (son idée) : l'ancien jeu s'appelle « Ranges », celui-ci « Préflop » (harmonisé avec « Postflop »). ===== */
+let RGtpOn=false,RGtpNiv=0,RGtpLock=0;try{RGtpOn=localStorage.getItem('quizpoker.rgtp')==='1';RGtpNiv=+(localStorage.getItem('quizpoker.rgtpniv')||0)}catch(e){}
+function rgTpSet(v){RGtpOn=v;try{localStorage.setItem('quizpoker.rgtp',v?'1':'0')}catch(e){}}
+let RGsnd=null;function rgDing(){/* son doux (son retour 11:57 : l'ancien bip pas agréable) : petite note « pluck » feutrée + quinte légère */try{const C=RGsnd=RGsnd||new (window.AudioContext||window.webkitAudioContext)(),t=C.currentTime,lp=C.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;lp.connect(C.destination);[[783.99,0,.09],[1174.66,.055,.06]].forEach(([f,d,v])=>{const o=C.createOscillator(),g=C.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(v,t+d+.006);g.gain.exponentialRampToValueAtTime(.0005,t+d+.22);o.connect(g).connect(lp);o.start(t+d);o.stop(t+d+.25)})}catch(e){}}
+const RGTP_SC={btn:{h:'BTN',f:[],l:[]},sbbb:{h:'SB',f:['BTN'],l:[]},sblimp:{h:'SB',f:[],l:['BTN']},bbbtn:{h:'BB',f:['SB'],l:['BTN']},bbsb:{h:'BB',f:['BTN'],l:['SB']},husb:{h:'SB',f:[],l:[],hu:1},hubb:{h:'BB',f:[],l:['SB'],hu:1}};
+function rgTpTable(d){const base=d.id.replace(/\d+$/,''),S=RGTP_SC[base],D=rgDepth(d.id),hd=rgHand(d.r,d.c),su=['s','h','d','c'],k=(d.r*7+d.c)%4;
+ const c1=hd[0]+su[k],c2=hd[1]+(hd.length==2||hd[2]=='o'?su[(k+1+(d.r+d.c)%3)%4]:su[k]);
+ const P=S.hu?['SB','BB']:TB_POS,bet={SB:.5,BB:1,BTN:0};S.l.forEach(p=>bet[p]=1);const pot=P.reduce((t,p)=>t+bet[p],0);
+ const seat=(p,where)=>{const me=p===S.h,fo=S.f.includes(p),lp=S.l.includes(p),b=bet[p];
+  const cards=me?`<div class="tcs hero">${tbCard(c1,'big')}${tbCard(c2,'big')}</div>`:fo?'':`<div class="tcs">${tbBack()}${tbBack()}</div>`;
+  const tag=lp?`<span class="tact bt">Limp</span>`:fo?`<span class="tact fd">Couché</span>`:'';
+  return`<div class="tseat ${where}${fo?' out':''}${me?' me':''}">${cards}<div class="tpl"><span class="tav">${p}</span>${(p==='BTN'||(S.hu&&p==='SB'))?'<span class="tdl">D</span>':''}<span class="tinf"><b>${me?'Toi':'Vilain'}</b><small>${tbFmt(D-b)} BB</small></span></div><div class="tactrow">${tag}${!me&&b?`<div class="tbet"><span class="tchip"></span>${tbFmt(b)} BB</div>`:''}</div></div>`};
+ let seats;if(S.hu){const o=P.find(p=>p!==S.h);seats=seat(o,'st')+seat(S.h,'sb0')}else{const i=TB_POS.indexOf(S.h);seats=seat(TB_POS[(i+1)%3],'sl')+seat(TB_POS[(i+2)%3],'sr')+seat(S.h,'sb0')}
+ const myb=bet[S.h]?`<div class="tbet sb0"><span class="tchip"></span>${tbFmt(bet[S.h])} BB</div>`:'';
+ return`<div class="ttab rgtpt"><div class="trail"><div class="tfelt"><div class="tpot">${S.hu?'Heads-up':'3-way'} · Pot <b>${tbFmt(pot)} BB</b><span class="teff">Eff. ${D} BB</span></div></div></div>${seats}${myb}</div>`}
+function rgTpHtml(orig){const d=RGd,base=d.id.replace(/\d+$/,''),g=RG[d.id],good=rgU(base,g[d.r][d.c]),used=new Set(g.join('').split('').map(L=>rgU(base,L)));
+ const lab=u=>u=='fold'?RGFOLD[base]:(RGU.find(x=>x[0]==u)||[0,u])[1],L=RGtpNiv?RGU:RGU.filter(([u])=>used.has(u)),A=RGans;
+ let h=`<div class="card rgcard rgtpc${RGSP[base][0]=='HU'?' hu':''}"><div class="rgtph"><span class="rgspot">${RGSP[base][1]}</span><button class="rgtpniv" data-rgtp="niv">${RGtpNiv?'Difficile':'Facile'}</button></div>${rgTpTable(d)}
+  <div class="rgbtn">${L.map(([u])=>`<button data-rgtp="ans" data-id="${u}" class="${A?(u==good?'good':u==A?'bad':'dim'):''}"${A&&u!=good&&u!=A?' hidden':''}${A?' disabled':''} style="background:${RGBC[u]};color:${['lcs','ob','ic','it','oc'].includes(u)?'#fff':'#13202c'}">${lab(u)}${A&&u==good?' ✓':A&&u==A?' ✗':''}</button>`).join('')}</div>`;
+ if(A){const i=orig.indexOf('<div class="rgres');if(i>=0){let t=orig.slice(i);t=t.replace(/<\/div>\s*$/,'');h+=t}}
+ return h+`</div>`}
+{const r0=rRangesHand;rRangesHand=function(){const h=r0.apply(this,arguments);try{if(RGtpOn&&!RGduoOn&&RGd&&!RGd.duo&&RG&&!(typeof pcOn==='function'&&pcOn('pre'))){const i=h.indexOf('<div class="card rgcard');if(i>=0)return h.slice(0,i)+rgTpHtml(h.slice(i))}}catch(e){console.warn(e)}return h}}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rgtp]');if(!b||!RGd)return;const a=b.dataset.rgtp;
+ if(a==='niv'){RGtpNiv=RGtpNiv?0:1;try{localStorage.setItem('quizpoker.rgtpniv',RGtpNiv)}catch(e){}rgR();return}
+ if(a!=='ans'||RGans||Date.now()<RGtpLock)return;const id=b.dataset.id,d=RGd,base=d.id.replace(/\d+$/,''),gd=rgU(base,RG[d.id][d.r][d.c]);
+ RGev={t:Date.now(),id:d.id,hd:rgHand(d.r,d.c),a:id,g:gd,dt:RGt0?Date.now()-RGt0:null,tp:1};RGev.tainted=rgTainted(d);RGev.ligne=rgLineKey(d);
+ if(id!==gd){RGans=id;rgRecord(0);rgLineErr(d);rgLog();rgR();return}
+ RGev.self=2;const q=rgQ(1);RGev.q=q;rgRecord(q);rgLineOk(d,q);rgLog();try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}
+ rgDing();RGtpLock=Date.now()+700;const t=document.querySelector('.rgtpt');if(t){t.classList.add('okg');const w=document.createElement('div');w.className='twin';w.innerHTML=`<span class="twc">✓</span><b>${(id=='fold'?RGFOLD[base]:(RGU.find(x=>x[0]==id)||[0,id])[1])}</b>`;t.appendChild(w)}b.classList.add('good');
+ setTimeout(()=>{RGd=rgDeal();RGans=null;rgR()},550)});
+// menu : Ranges (ancien Préflop) | Préflop (table) | Postflop | Descente
+{const r1=rTable;rTable=function(){let h=r1.apply(this,arguments);if(typeof h!=='string')return h;try{if(PC&&PC.step&&PC.step!=='fin')return h}catch(e){}
+ const on=RGtpOn&&!RGduoOn&&RGmode==='ranges';
+ /* ordre (son ask 12:02) : Préflop | Postflop | Ranges | Descente */let rb='';h=h.replace(/<button class="true( on)?" data-pf="Préflop">Préflop<\/button>/,(m,o)=>{rb=`<button class="true${o&&!on?' on':''}" data-pf="Préflop">Ranges</button>`;return`<button class="true${on?' on':''}" data-rgtpm>Préflop</button>`});if(rb)h=h.replace(/(data-pf="Postflop">Postflop<\/button>)/,'$1'+rb);return h}}
+document.addEventListener('click',ev=>{const m=ev.target.closest('[data-rgtpm]');if(m){ev.stopPropagation();ev.preventDefault();if(RGtpOn&&!RGduoOn&&RGmode==='ranges')return;
+  if(RGduoOn){rgDuoSet(false);if(RGd&&RGd.duo){RGd=null}}rgTpSet(true);RGmode='ranges';TBlast='ranges';try{localStorage.setItem('quizpoker.tbmode','ranges')}catch(e){}if(!RGd||RGmen||RGans||RGd.duo){RGd=rgDeal();RGans=null;RGmen=null}rgR();scrollTo(0,0);return}
+ if(ev.target.closest('[data-pf],[data-rgduom]')&&RGtpOn){rgTpSet(false);if(RGans&&RGd&&!RGd.duo){RGd=rgDeal();RGans=null}setTimeout(rgR,0)}},true);
+{const st=document.createElement('style');st.textContent=`.tseat.st{left:50%;top:0;transform:translateX(-50%)}
+.rgtpc{padding-top:10px}.rgtph{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}.rgtph .rgspot{font-size:15px;font-weight:800}
+.rgtpniv{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:3px 12px;font:inherit;font-size:12px;font-weight:700}
+.rgtpt .tfelt{justify-content:center;padding-bottom:0}.rgtpt .tbet.sb0{left:22%;bottom:14%}
+.rgtpok{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.4);width:64px;height:64px;border-radius:50%;background:#2f8f5b;color:#fff;font-size:38px;font-weight:900;display:grid;place-items:center;opacity:0;pointer-events:none;z-index:9}
+.rgtpt.okg .trail{box-shadow:0 0 0 3px var(--ok),0 0 18px rgba(46,139,87,.45)}@keyframes rgtpokk{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}40%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+#app .trues.tbpf .true{padding-left:10px;padding-right:10px}`;document.head.appendChild(st)}
+/* ===== MAINS À PROBLÈME (son ok 2026-12-15 11:55) : une main ratée sur PLUSIEURS tapis d'un même spot (dans n'importe quel jeu : Ranges, Préflop, Descente)
+   = main à problème du spot. ~15 % des donnes normales de ce spot la reposent au tapis tiré (jamais 2 fois de suite la même, pas sur une main ratée qui revient). ===== */
+function rgProb(b){const now=Date.now(),M={};for(const e of RGLOG){if(e.a===e.g&&e.self!==0)continue;if(now-e.t>30*864e5)continue;const bb=e.id.replace(/\d+$/,'');if(bb!==b)continue;(M[e.hd]=M[e.hd]||new Set()).add(e.id)}
+ return Object.entries(M).filter(([h,s])=>s.size>=2).map(([h,s])=>[h,s.size])}
+let RGprobLast='';
+{const d0=rgDeal;rgDeal=function(){const x=d0.apply(this,arguments);try{if(!x||x.duo||!RG||Math.random()>=.15)return x;if(RGq.some(q=>q.id===x.id&&q.r===x.r&&q.c===x.c))return x;
+ const b=x.id.replace(/\d+$/,''),P=rgProb(b).filter(([h])=>!(RGd&&rgHand(RGd.r,RGd.c)===h));if(!P.length)return x;let t=P.reduce((a,p)=>a+p[1],0),z=Math.random()*t,h=P[0][0];for(const[hh,w]of P){z-=w;if(z<=0){h=hh;break}}
+ RGprobLast=h;const[r,c]=rgRC(h);return{id:x.id,r,c}}catch(e){console.warn(e)}return x}}
+/* ===== MENU MODERNE (son ask 2026-12-15 12:01 : icônes « old school ») : icônes au trait fin arrondi, onglet actif = pastille dorée derrière l'icône (plus de soulignement), libellé plus net ===== */
+(function(){const I={today:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" class="nvf"/>',
+ table:'<rect x="3.5" y="5" width="10" height="14" rx="2.2" transform="rotate(-10 8.5 12)"/><rect x="10.5" y="5" width="10" height="14" rx="2.2" transform="rotate(8 15.5 12)" class="nvb"/><path d="M15.6 10.2l1.4 2.1-1.4 2.1-1.4-2.1z" class="nvf"/>',
+ stats:'<rect x="4" y="12" width="3.6" height="8" rx="1.3"/><rect x="10.2" y="7" width="3.6" height="13" rx="1.3"/><rect x="16.4" y="3.5" width="3.6" height="16.5" rx="1.3"/>',
+ list:'<path d="M12 6.5C10.2 5 7.6 4.5 4 4.8v13.4c3.6-.3 6.2.2 8 1.8 1.8-1.6 4.4-2.1 8-1.8V4.8c-3.6-.3-6.2.2-8 1.7z"/><path d="M12 6.5V20"/>'};
+ function go(){const nav=document.querySelector('header nav');if(!nav)return false;nav.querySelectorAll('button').forEach(b=>{if(b.dataset.rgnav||b.dataset.mvnav||b.querySelector('.nvi'))return;const k=b.dataset.tab;if(!I[k])return;
+  const sv=b.querySelector('svg');const sp=document.createElement('span');sp.className='nvi';sp.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;if(sv)sv.replaceWith(sp);else b.prepend(sp)});return true}
+ if(!go())addEventListener('DOMContentLoaded',go);setTimeout(go,500);
+ const st=document.createElement('style');st.textContent=`header nav button{border-bottom:0!important;opacity:.72!important;gap:3px!important;font-weight:600;letter-spacing:.01em;transition:opacity .15s}
+header nav button .nvi{display:grid;place-items:center;width:44px;height:26px;border-radius:999px;transition:background .2s}
+header nav button .nvi svg{width:19px!important;height:19px!important;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+header nav button .nvi .nvf{fill:currentColor;stroke:none}header nav button .nvi .nvb{fill:var(--felt,#0f2a43)}
+header nav button.on{opacity:1!important;font-weight:700}header nav button.on .nvi{background:color-mix(in srgb,var(--gold,#1aa0bf) 22%,transparent)}header nav button.on .nvi svg{stroke:var(--gold,#f2b84b)}header nav button.on .nvi .nvf{fill:var(--gold,#f2b84b)}
+@media (min-width:600px){header nav button .nvi{width:30px;height:26px}}`;document.head.appendChild(st)})();
+/* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
+   Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
+   Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
+const MV_UPG={t:'c',c:'h',h:'v',y:'k',o:'i',i:'S',f:'g',w:'b',m:'u'};
+function mvBioK(k){return mvBio(...k.split(',').map(Number))}
+function mvUpgOf(k,l){const c=(MVS.lots[k]||[])[l],n=c&&MV_UPG[c];if(!n||!MV_OK[n]||!MV_OK[n].has(mvBioK(k)))return null;return{c,n,prix:Math.max(0,MV_ITEM[n][1]-MV_ITEM[c][1]),ok:mvDebloque(n)}}
+function mvUpg(k,l){const u=mvUpgOf(k,l);if(!u||!u.ok||MVS.e<u.prix)return;MVS.e-=u.prix;MVS.lots[k][l]=u.n;MVS.cnt[u.n]=(MVS.cnt[u.n]||0)+1;mvRec(k,l);MVlastC=u.n;MVpop=null;
+ const H0=MV_HAB[u.c]?MV_HAB[u.c][0]:0,H1=MV_HAB[u.n]?MV_HAB[u.n][0]:0;mvApres(MV_ITEM[u.c][0]+' → '+MV_ITEM[u.n][0]);if(H1>H0)mvAnimTxt(`${MVI.hab}+${H1-H0}`);else mvAnim(u.n)}
+function mvAnimTxt(h){const m=document.getElementById('mv'),v=m&&m.querySelector('.mvval');if(!v)return;const d=document.createElement('div');d.className='mvplus';d.innerHTML=h;const r=v.getBoundingClientRect(),R=m.getBoundingClientRect();d.style.left=(r.left-R.left+10)+'px';d.style.top=(r.bottom-R.top+2)+'px';m.appendChild(d);setTimeout(()=>d.remove(),1700)}
+window.mvTap=function(t,k){if(!document.getElementById('mv'))return;MVpop=t==='cas'?{t:'cas'}:t==='lot'&&k?{t:'lot',k:k.k,l:k.l}:{t:'ter',k};MVbar=0;MVtab='';mvPanel()};
+/* vente : 60 % de la valeur ; interdite si un service perdu ferait baisser la population (ses habitants en ont besoin) */
+function mvVente(k,l){const L=MVS.lots[k]||[],c=L[l];if(!c||/\d/.test(c))return{ok:false,why:'casino'};const prix=Math.round(MV_ITEM[c][1]*.6);
+ if(MV_SVCOF[c]){const h0=mvStats().hab;L[l]='';const h1=mvStats().hab;L[l]=c;if(h1<h0)return{ok:false,why:MV_SVCOF[c][0],prix}}return{ok:true,prix}}
+function mvVendre(k,l){const v=mvVente(k,l);if(!v.ok)return;const L=MVS.lots[k],c=L[l];L[l]='';MVS.e+=v.prix;MVpop=null;MVlastC=c;mvApres(MV_ITEM[c][0]+' vendu(e) : +'+mvFmt(v.prix))}
+const MVI_A='<svg class="mvic" viewBox="0 0 16 16" aria-hidden="true"><g fill="none" stroke="#ff7fb8" stroke-width="1.5"><circle cx="8" cy="6.8" r="5"/><path d="M8 1.8v10M3 6.8h10M4.5 3.3l7 7M11.5 3.3l-7 7" stroke-width=".9"/><path d="M5 15l3-8 3 8" stroke-linejoin="round"/></g></svg>';
+const MVI_C='<svg class="mvic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#d23c58"/><circle cx="8" cy="8" r="4.3" fill="none" stroke="#fff" stroke-width="1.3" stroke-dasharray="2.2 1.6"/><circle cx="8" cy="8" r="2.4" fill="#fff"/><path d="M8 1v2.2M8 12.8V15M1 8h2.2M12.8 8H15" stroke="#fff" stroke-width="1.6"/></svg>';
+function mvInfo(k,ST){const f=x=>x.toLocaleString('fr-FR');
+ if(k==='hab')return`<b>${MVI.hab}Habitants : ${f(ST.hab)} / ${f(ST.brut)}</b><p>Tes logements peuvent loger ${f(ST.brut)} personnes (tente +1, maison +4, immeuble +60…). Mais chaque service limite la population séparément :</p>${mvSvcHTML(ST)}<p>${ST.bloq?`Il manque <b>${MV_SVC[ST.bloq].nom.toLowerCase()}</b> : construis ${Object.keys(MV_SVC[ST.bloq].it).filter(c=>mvDebloque(c)).map(c=>MV_ITEM[c][0]).join(' ou ')}.`:'Pour monter : construis des logements, puis les services quand une barre devient rouge.'}</p>`;
+ if(k==='cli'){const F=mvFourch(ST);return`<b>${MVI_C}Clients : ${f(F.lo)} à ${f(F.hi)} / ${f(ST.places)} places</b><p>À chaque session de travail finie, environ ${Math.round(MV_VISIT*100)} % des habitants viennent jouer (+${MV_YVIS[0]} par yacht), plus ton attrait. Le nombre varie un peu d'une session à l'autre (±15 %).</p><p>${ST.plein?'Ton casino est souvent <b>plein</b> : des clients repartent.':'Il reste des places : construis des logements ou des attractions.'}</p><button type="button" class="mvgo" data-mvcasopen>Voir le casino</button>`}
+ if(k==='att')return`<b>${MVI_A}Attrait : +${ST.att} %</b><p>Les attractions (parasols, phare, grande roue, parc, stade…) et les montgolfières attirent des touristes : chaque point = 1 % de clients en plus.</p>`;
+ const F=mvFourch(ST);return`<b>${MVI.coin}Recette : ${mvFmt(F.rlo)} à ${mvFmt(F.rhi)} par session</b><p>Recette = clients × mise moyenne (${mvFmt(Math.round(ST.moy))}), avec un peu de chance (±10 %) et un <b>bonus de régularité</b> : +1,5 % par session déjà faite dans la journée (max +15 %). Les logements riches (villa, gratte-ciel, yachts) misent plus que les tentes.</p><p>Tout ce que gagne le casino compte dans son <b>chiffre d'affaires</b> : sur 7 jours, c'est lui qui permet de l'agrandir.</p><p>Elle est encaissée à chaque session de travail finie, en plus des ${mvFmt(MVGAIN.parcours)} de base.</p>`}
+{const p3=mvPanel;mvPanel=function(){const B=MVpop&&(MVpop.t==='lot'||MVpop.t==='info')?MVpop:null;if(B)MVpop=null;p3.apply(this,arguments);const m=document.getElementById('mv');if(!m)return;const ST=mvStats(),f=x=>x.toLocaleString('fr-FR');
+ const vv=m.querySelector('.mvval');if(vv){const ph=Math.min(100,ST.brut?ST.hab/ST.brut*100:0),pc=Math.min(100,ST.places?ST.clients/ST.places*100:0);
+  vv.innerHTML=`<span class="mvj${ST.bloq?' ko':''}" data-mvinfo="hab">${MVI.hab}${f(ST.hab)}<small>/${f(ST.brut)}</small><u><s style="width:${ph}%"></s></u></span><span class="mvj${ST.plein?' pl':''}" data-mvinfo="cli">${MVI_C}${f(ST.clients)}<small>/${f(ST.places)}</small><u><s style="width:${pc}%"></s></u></span><span class="mvj" data-mvinfo="att">${MVI_A}+${ST.att} %</span><span class="mvj" data-mvinfo="rec">${MVI.coin}${mvFmt(ST.recette)}</span>`}
+ if(!B)return;MVpop=B;let pp=m.querySelector('#mvpop');if(!pp){pp=document.createElement('div');pp.id='mvpop';m.appendChild(pp)}const X='<button type="button" class="mvx" data-mvpopx aria-label="Fermer">✕</button>';
+ if(B.t==='info'){pp.innerHTML=X+`<div class="mvinfo">${mvInfo(B.k,ST)}</div>`}
+ else{const c=(MVS.lots[B.k]||[])[B.l];if(!c||!MV_ITEM[c]){MVpop=null;pp.remove();return}const u=mvUpgOf(B.k,B.l),v=mvVente(B.k,B.l),th=x=>window.MV3D?`<img src="${MV3D.thumb(x)}" alt="">`:'';
+  pp.innerHTML=X+`<div class="mvmini">${th(c)}<div><b>${MV_ITEM[c][0]}</b><p>${mvIcones(c)||'Décoration'} <span class="mvval2">· ${mvFmt(MV_ITEM[c][1])}</span></p></div></div>`+
+  (u&&u.ok?`<div class="mvup2">→ ${th(u.n)}<span><b>${MV_ITEM[u.n][0]}</b> ${mvIcones(u.n)}</span></div>`:'')+
+  `<div class="mvbtn">${v.ok?`<button type="button" class="mvno" data-mvsell>Vendre · ${mvFmt(v.prix)}</button>`:`<button type="button" class="mvno" data-mvsellko="${v.why}">Vendre</button>`}`+
+  (u?(u.ok?(MVS.e>=u.prix?`<button type="button" class="mvgo" data-mvupg>Améliorer · ${mvFmt(u.prix)}</button>`:mvBtnManque('Améliorer',u.prix,'améliorer en '+MV_ITEM[u.n][0])):`<button type="button" class="mvgo" data-mvupglk="${mvNivReq(u.n)}" data-q="${MV_ITEM[u.n][0]}" style="opacity:.5">${MVI.lock} Améliorer · ${mvFmt(u.prix)}</button>`):'')+`</div>`}
+ m.classList.add('mvbaron')}}
+document.addEventListener('click',e=>{if(!e.target.closest('#mv'))return;let q;
+ if(q=e.target.closest('[data-mvinfo]')){e.stopPropagation();MVpop={t:'info',k:q.dataset.mvinfo};MVbar=0;MVtab='';mvPanel();return}
+ if(e.target.closest('[data-mvupg]')&&MVpop&&MVpop.t==='lot'){e.stopPropagation();mvUpg(MVpop.k,MVpop.l);return}
+ if(e.target.closest('[data-mvsell]')&&MVpop&&MVpop.t==='lot'){e.stopPropagation();mvVendre(MVpop.k,MVpop.l);return}
+ if(q=e.target.closest('[data-mvsellko]')){e.stopPropagation();const w=q.dataset.mvsellko;mvNote(MV_SVC[w]?'Impossible : tes habitants en ont besoin ('+MV_SVC[w].nom.toLowerCase()+').':'Impossible de vendre.');return}
+ if(q=e.target.closest('[data-mvupglk]')){e.stopPropagation();const n=+q.dataset.mvupglk;mvNote('Pour améliorer en '+(q.dataset.q||'ce bâtiment')+', il faut un casino niveau '+n+' ('+MV_ITEM[mvCC(n)][0]+').',typeof MVGO_CAS!=='undefined'?MVGO_CAS:undefined);return}},true);
+{const st=document.createElement('style');st.textContent=`#mv .mvval{display:flex!important;flex-wrap:wrap;gap:4px;margin-top:4px;font-size:11px}
+#mv .mvj{display:inline-flex;align-items:center;gap:2px;background:rgba(13,22,35,.72);border-radius:9px;padding:2px 7px 4px;position:relative;cursor:pointer;font-weight:700;text-shadow:none;line-height:1.2}#mv .mvj small{opacity:.65;font-weight:600}
+#mv .mvj u{position:absolute;left:7px;right:7px;bottom:2px;height:2px;border-radius:1px;background:rgba(255,255,255,.18);overflow:hidden;text-decoration:none}#mv .mvj s{display:block;height:100%;background:#4fc38a}#mv .mvj.ko s{background:#ff7a6a}#mv .mvj.ko{box-shadow:inset 0 0 0 1.5px #ff7a6a}#mv .mvj.pl s{background:#f2b84b}#mv .mvj.pl{box-shadow:inset 0 0 0 1.5px #f2b84b}
+#mvpop .mvinfo>b{display:block;font-size:15px;margin-right:36px}#mvpop .mvinfo p{font-size:12.5px;line-height:1.4}#mvpop .mvval2{color:#f2b84b!important;font-weight:700}
+#mvpop .mvupg{display:flex;gap:10px;align-items:center;background:#16263a;border-radius:12px;padding:6px;margin-top:8px}#mvpop .mvupg img{width:48px;height:48px;border-radius:10px;background:#24405e}#mvpop .mvupg.lk img{filter:grayscale(1) brightness(.6)}#mvpop .mvupg b{display:block}#mvpop .mvupg p{margin:2px 0 0;font-size:12px}
+#mvpop .mvbuy{margin-right:36px}#mvpop .mvmini{display:flex;gap:8px;align-items:center;margin-right:36px}#mvpop .mvmini img{width:44px;height:44px;border-radius:10px;background:#24405e;flex:none}#mvpop .mvmini b{font-size:14px}#mvpop .mvmini p{margin:1px 0 0;font-size:12px;display:flex;gap:4px;align-items:center;flex-wrap:wrap}#mvpop .mvmini p i{font-style:normal}
+#mvpop .mvup2{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:#9fb2c6}#mvpop .mvup2 img{width:30px;height:30px;border-radius:8px;background:#24405e}#mvpop .mvup2 span{color:#e8f0f8}#mvpop .mvup2 i{font-style:normal;margin-left:3px}
+#mvpop .mvbtn .mvno{width:auto;padding:0 12px;font-size:13px}#mvpop .mvbtn .mvgo svg{width:13px;height:13px;vertical-align:-2px}#mvpop{padding:10px 12px}#mvpop .mvlk2 svg{width:13px;height:13px;vertical-align:-2px;margin-right:4px;color:#ff8a7a}`;document.head.appendChild(st)}
+/* gain d'une journée (son ask 13:33 : ×10 faux) : 10 sessions × bonus régularité moyen (1 + 1,5 % × 0..9 → 10,675) + objectif du jour (5 sessions) */
+function mvJour(m){const x=Math.round(m*15.675);return typeof mvNice==="function"?mvNice(x):x}
+/* ===== CASINO RÉALISTE (son ask 2026-12-14 03:16, réglé 03:22) : affluence ±15 % par session ; chance de la soirée ×0,9 à ×1,1
+   + BONUS RÉGULARITÉ +1,5 % par session déjà faite aujourd'hui (max +15 %). Agrandissement = chiffre d'affaires des 7 DERNIERS JOURS ≥ seuil, + le prix. ===== */
+const MV_VAR=.06,MV_LUCK=.04;
+function mvSeuilCA(n){return MV_CAS[n]?MV_CAS[n][0]*120*35:Infinity}
+function mvReg(){try{return Math.min(10,pcJour())*.015}catch(e){return 0}}
+function mvCA7(){const t0=Date.now()-7*864e5;MVS.cah=(MVS.cah||[]).filter(x=>x.t>=t0);return MVS.cah.reduce((a,x)=>a+x.r,0)}
+function mvFourch(ST){const lo=Math.min(ST.places,Math.round(ST.pot*(1-MV_VAR))),hi=Math.min(ST.places,Math.round(ST.pot*(1+MV_VAR))),b=1+mvReg();return{lo,hi,b,rlo:Math.round(lo*ST.moy*(1-MV_LUCK)*b),rhi:Math.round(hi*ST.moy*(1+MV_LUCK)*b),moy:Math.round((lo+hi)/2*ST.moy*b)}}
+function mvTirage(){const ST=mvStats(),d=Math.round(ST.pot*(1-MV_VAR+Math.random()*2*MV_VAR)),c=Math.min(ST.places,d),b=1+mvReg(),r=Math.round(c*ST.moy*(1-MV_LUCK+Math.random()*2*MV_LUCK)*b);
+ mvCA7();MVS.cah.push({t:Date.now(),r});MVS.ca=(MVS.ca||0)+r;MVS.last={c,r,d,b,t:Date.now()};return r}
+mvCasPeut=function(){const n=mvCasN()||1,m=n+1;if(!MV_CAS[m])return false;return mvCA7()>=mvSeuilCA(n)&&MVS.e>=MV_ITEM[mvCC(m)][1]};
+mvCasUp=function(){const n=mvCasN()||1,m=n+1;if(!MV_CAS[m])return;const pr=MV_ITEM[mvCC(m)][1],s=mvSeuilCA(n),ca=mvCA7();
+ if(ca<s){mvNote('Il faut '+mvFmt(s)+' de chiffre d\'affaires sur 7 jours (tu en es à '+mvFmt(ca)+').');return}if(MVS.e<pr){mvNote('Il te manque '+mvFmt(pr-MVS.e)+'.');return}
+ const k=mvCasK(),L=MVS.lots[k];let rb=0;MVS.e-=pr;if(m>=4){L.forEach(c=>{if(c&&!/\d/.test(c))rb+=MV_ITEM[c][1]});L.fill('')}else L.forEach((c,l)=>{if(/\d/.test(c||''))L[l]=''});L[4]=mvCC(m);MVS.e+=rb;
+ MVS.cnt[mvCC(m)]=1;mvRec(k,m>=4?-1:4);MVlastC=mvCC(m);MVpop=null;mvApres(MV_ITEM[mvCC(m)][0]+' ouvert !'+(rb?' (bâtiments remboursés : '+mvFmt(rb)+')':''))};
+{const p4=mvPanel;mvPanel=function(){const B=MVpop&&MVpop.t==='cas'?MVpop:null;if(B)MVpop=null;p4.apply(this,arguments);const m=document.getElementById('mv');if(!m)return;const ST=mvStats(),F=mvFourch(ST),f=x=>x.toLocaleString('fr-FR');
+ const ch=m.querySelector('.mvval [data-mvinfo="cli"]');if(ch)ch.innerHTML=`${MVI_C}${F.lo===F.hi?f(F.lo):f(F.lo)+'–'+f(F.hi)}<small>/${f(ST.places)}</small><u><s style="width:${Math.min(100,ST.places?(F.lo+F.hi)/2/ST.places*100:0)}%"></s></u>`;
+ const rc=m.querySelector('.mvval [data-mvinfo="rec"]');if(rc)rc.innerHTML=`${MVI.coin}≈ ${mvFmt(F.moy)}`;
+ if(!B)return;MVpop=B;let pp=m.querySelector('#mvpop');if(!pp){pp=document.createElement('div');pp.id='mvpop';m.appendChild(pp)}const n=ST.n,mm=n+1,nx=MV_CAS[mm],th=x=>window.MV3D?`<img src="${MV3D.thumb(x)}" alt="">`:'',s=mvSeuilCA(n),ca=mvCA7(),pr=nx?MV_ITEM[mvCC(mm)][1]:0,okC=ca>=s,ok=okC&&MVS.e>=pr,L=MVS.last;
+ pp.innerHTML=`<button type="button" class="mvx" data-mvpopx aria-label="Fermer">✕</button><div class="mvmini">${th(mvCC(n))}<div><small>Niveau ${n} / 10</small><b>${MV_ITEM[mvCC(n)][0]}</b></div></div>
+ <div class="mvcard"><p>Recette par session : <b>${mvFmt(MVGAIN.parcours+F.rlo)} à ${mvFmt(MVGAIN.parcours+F.rhi)}</b></p><p>Par jour : <b>≈ ${mvFmt(mvJour(F.moy))}</b></p><p class="mvdim">10 sessions avec les bonus (régularité et objectif du jour). En plus, en jeu libre : <b>+${mvFmt(MVGAIN.serie)}</b> par série de 10 bonnes réponses.</p>${L?`<p class="mvdim">Dernière session : ${mvFmt(L.r)}</p>`:''}${ST.plein?`<p class="mvdim">Ton casino est plein : agrandis-le pour gagner plus.</p>`:''}</div>`+
+ (nx?`<div class="mvupg">${th(mvCC(mm))}<div style="flex:1"><small>Agrandir en</small><b>${MV_ITEM[mvCC(mm)][0]}</b><div class="mvcag"><u><s style="width:${Math.min(100,MVS.e/pr*100)}%"></s></u><span>Ton argent : ${mvFmt(MVS.e)} / ${mvFmt(pr)}${MVS.e>=pr?' ✓':''}</span></div></div></div>
+ ${!okC?`<button type="button" class="mvgo" disabled>Encore ${mvFmt(s-ca)} sur 7 jours</button>`:ok?`<button type="button" class="mvgo" data-mvcas>Agrandir · ${mvFmt(pr)}</button>`:mvBtnManque('Agrandir',pr,'agrandir le casino')}`:'<p class="mvtip">Niveau maximum. Bravo !</p>');m.classList.add('mvbaron')}}
+{const st=document.createElement('style');st.textContent=`#mvpop .mvcard{background:#16263a;border-radius:10px;padding:6px 9px;margin-top:8px}#mvpop .mvcard p{margin:2px 0;font-size:12.5px}#mvpop .mvdim{color:#9fb2c6!important;font-size:11.5px!important}#mvpop .mvdim b{color:#8fffb0}#mvpop .mvmini small{display:block;color:#9fb2c6;font-size:11px}
+#mvpop .mvcag{margin-top:4px}#mvpop .mvcag u{display:block;height:6px;border-radius:3px;background:#24405e;overflow:hidden;text-decoration:none}#mvpop .mvcag s{display:block;height:100%;background:#f2b84b}#mvpop .mvcag span{display:block;font-size:11px;color:#cfe0f0;margin-top:2px}`;document.head.appendChild(st)}
+/* reprise unique : recette du casino des 7 derniers jours (historique) */
+if(!MVS.cav2){const t0=Date.now()-7*864e5;MVS.cah=MVS.cah||[];for(const x of MVS.h||[]){const m=/recette du casino ([\d\s  ]+)/.exec(x.why||'');if(m&&x.t>=t0)MVS.cah.push({t:x.t,r:+m[1].replace(/\D/g,'')})}MVS.cav2=1;try{mvSave()}catch(e){}}
+/* LISIBILITÉ (son ask 2026-12-14 03:24) : argent étiqueté, valeur de l'île sous le titre (= le score de l'île), richesse des habitants dans les fiches */
+{const p5=mvPanel;mvPanel=function(){p5.apply(this,arguments);const m=document.getElementById('mv');if(!m)return;const so=m.querySelector('.mvsolde');if(so)so.innerHTML=`<small>Argent</small>${mvFmt(MVS.e)}`;
+ const t=m.querySelector('.mvtop b');if(t&&t.firstChild&&t.firstChild.nodeType===3){t.firstChild.textContent='Mon casino ';let w=t.querySelector('.mvile');if(!w){w=document.createElement('em');w.className='mvile';t.insertBefore(w,t.querySelector('.mvval'))}w.textContent='Île : '+mvFmt(mvValeur())}}}
+function mvRichesse(ST){const m=Math.round(ST.moy||0);return m>=400?'très riches':m>=200?'riches':m>=90?'aisés':'modestes'}
+{const i1=mvInfo;mvInfo=function(k,ST){let h=i1(k,ST);if(k==='hab'||k==='rec')h+=`<p class="mvrich">Richesse des habitants : <b>${mvRichesse(ST)}</b> (mise moyenne ${mvFmt(Math.round(ST.moy||0))} par client). Tente 20 €, maison 100 €, villa 600 €, gratte-ciel 400 €, yacht 3 000 €.</p>`;return h}}
+{const st=document.createElement('style');st.textContent=`#mv .mvsolde{display:flex;flex-direction:column;align-items:flex-end;line-height:1.05;padding:3px 10px!important}#mv .mvsolde small{font-size:9.5px;font-weight:600;color:#cfe0f0;letter-spacing:.3px}
+#mv .mvile{display:inline-block;font-style:normal;font-size:11px;font-weight:700;color:#f2b84b;margin-left:4px;vertical-align:2px}#mvpop .mvrich{color:#cfe0f0}`;document.head.appendChild(st)}
+/* ===== SIMPLIFICATION (son ask 2026-12-14 03:31) =====
+   1) Valeur de l'île = seulement ce qui est construit (pas les terrains).
+   2) Plus de services à jauges : 4 ÉTAPES simples. Pour dépasser N habitants, il faut AU MOINS 1 bâtiment précis. Une éolienne est offerte au départ.
+   3) Tous les bâtiments logiques sont constructibles partout (campagne comprise) ; seuls les spéciaux gardent leur terrain (eau, montagne, désert, volcan).
+   4) Messages « il faut d'abord… » avec un bouton pour y aller. 5) Jauges du haut sur une ligne. ===== */
+mvValeur=function(){let v=0;for(const k in MVS.lots)MVS.lots[k].forEach(c=>{if(c&&MV_ITEM[c])v+=MV_ITEM[c][1]});return v+(MVS.ya||0)*MV_ITEM.Y[1]+(MVS.ba||0)*MV_ITEM.G[1]};
+MV_ITEM.z=['Panneaux solaires',600000];MV_LAD.push('z');{const i=MV_LAD.indexOf('g');if(i>=0)MV_LAD.splice(i,1)}MV_LAD.sort((a,b)=>MV_ITEM[a][1]-MV_ITEM[b][1]||a.localeCompare(b));
+MV_HAB.f=[4,60];MV_ATT.m=3;MV_ATT.b=2;delete MV_UPG.f;
+{const LAND='VPFCBHLMDKNAIEJG',SP={e:'BAHL',L:'BHA',W:'NGM',X:'DE',x:'DE',U:'I',a:'FJ',O:'MNG',p:'BAHL'};for(const c of MV_LAD){if('YG'.includes(c))continue;MV_OK[c]=new Set(SP[c]||LAND)}}
+mvLad=function(){return MV_LAD.slice()};
+mvDebloque=function(c){if((MVS.cnt[c]||0)>0)return true;return(mvCasN()||1)>=mvNivReq(c)};
+const MV_ETAP=[[100,'f','de nourriture : il faut une ferme'],[300,'z','d\'électricité : il faut des panneaux solaires'],[1500,'u','d\'emplois : il faut une usine'],[6000,'q','de plus d\'électricité : il faut une centrale']];
+function mvEtape(brut,cnt){for(const [n,c,t] of MV_ETAP){if(brut<=n)break;if((cnt[c]||0)>0||(MVS.etok||[]).includes(c))continue;return{n,c,t}}return null}
+mvStats=function(){let hab=0,mise=0,att=0;const cnt=mvCnt();for(const c in cnt){const H=MV_HAB[c];if(H){hab+=H[0]*cnt[c];mise+=H[0]*H[1]*cnt[c]}if(MV_ATT[c])att+=MV_ATT[c]*cnt[c]}
+ if(!MVS.etv){MVS.etok=MV_ETAP.filter(([n,c])=>hab>n&&!(cnt[c]>0)).map(x=>x[1]);MVS.etv=1;try{mvSave()}catch(e){}}
+ const et=mvEtape(hab,cnt),eff=et?Math.min(hab,et.n):hab,mo=hab?mise/hab:0,ya=MVS.ya||0;att+=Math.min(20,MVS.ba||0)*MV_GATT;
+ const base=eff*MV_VISIT+ya*MV_YVIS[0],pot=Math.round(base*(1+att/100)),moy=base?(eff*mo*MV_VISIT+ya*MV_YVIS[0]*MV_YVIS[1])/base:0;
+ const n=mvCasN()||1,places=MV_CAS[n][0],clients=Math.min(places,pot),recette=Math.round(clients*moy);return{hab:eff,brut:hab,et,bloq:et&&et.c,att,pot,moy,places,clients,recette,plein:pot>places,n}};
+// éolienne offerte au départ (une seule fois)
+function mvEolGift(){if(MVS.eolv||!MVS.own.length)return;try{if(!Object.values(MVS.lots).some(L=>L.includes('w'))){const p=mvPlaces('w',false)[0];if(!p)return;mvPoser('w',p);MVS.cnt.w=(MVS.cnt.w||0)+1;MVS.ver=(MVS.ver||0)+1;MVS.v=mvValeur()}}catch(e){return}MVS.eolv=1;mvSave();try{window.MV3D&&MV3D.refresh(true)}catch(e){}}
+mvIcones=function(c){const H=MV_HAB[c]?MV_HAB[c][0]:c==='Y'?MV_YVIS[0]:0,A=MV_ATT[c]||(c==='G'?MV_GATT:0),E=MV_ETAP.find(x=>x[1]===c);return(H?`<i>${MVI.hab}+${H}</i>`:'')+(A?`<i>${MVI_A}+${A} %</i>`:'')+(E&&!H?`<i>${f0(E[0])}+ hab.</i>`:'')+(c==='w'?'<i>électricité</i>':'')};
+function f0(x){return x.toLocaleString('fr-FR')}
+mvEffet=function(c){const H=MV_HAB[c]?MV_HAB[c][0]:c==='Y'?MV_YVIS[0]:0,A=MV_ATT[c]||(c==='G'?MV_GATT:0),E=MV_ETAP.find(x=>x[1]===c);
+ return[H?`${MVI.hab}<b>+${H}</b> habitant${H>1?'s':''} sur l'île${c==='Y'?' (riches)':''}`:'',A?`${MVI_A}<b>+${A} %</b> de clients au casino`:'',E?`Nécessaire pour dépasser <b>${f0(E[0])}</b> habitants`:'',c==='w'?'Électricité du village':''].filter(Boolean).join('<br>')||'Décoration'};
+mvVente=function(k,l){const L=MVS.lots[k]||[],c=L[l];if(!c||/\d/.test(c))return{ok:false,why:'casino'};const prix=Math.round(MV_ITEM[c][1]*.6);const E=MV_ETAP.find(x=>x[1]===c);
+ if(E){const cnt=mvCnt();if((cnt[c]||0)<=1&&!(MVS.etok||[]).includes(c)&&mvStats().brut>E[0])return{ok:false,why:'etape',prix}}return{ok:true,prix}};
+mvAnim=function(c){const H=MV_HAB[c]?MV_HAB[c][0]:c==='Y'?MV_YVIS[0]:0,A=MV_ATT[c]||(c==='G'?MV_GATT:0);if(H)mvAnimTxt(`${MVI.hab}+${H}`);else if(A)mvAnimTxt(`${MVI_A}+${A} %`)};
+// notes avec bouton « Voir »
+var MVgo=null;mvNote=function(t,go){const m=document.getElementById('mv');if(!m)return;let d=m.querySelector('.mvnote');if(!d){d=document.createElement('div');d.className='mvnote';m.appendChild(d)}MVgo=go||null;
+ d.innerHTML='<span></span>'+(go?`<button type="button" data-mvgo>${go.l}</button>`:'');d.querySelector('span').textContent=t;d.classList.toggle('btn',!!go);d.classList.remove('vu');void d.offsetWidth;d.classList.add('vu');clearTimeout(mvNote.t);mvNote.t=setTimeout(()=>d.remove(),go?4500:2600)};
+const MVGO_CAS={l:'Voir le casino',fn:()=>{MVpop={t:'cas'};MVbar=0;mvPanel()}},mvGoBuy=c=>({l:'Voir',fn:()=>{MVpop={t:'buy',c};MVbar=0;mvPanel()}});
+document.addEventListener('click',e=>{if(!e.target.closest('#mv'))return;let q;
+ if(e.target.closest('[data-mvgo]')){e.stopPropagation();document.querySelector('#mv .mvnote')?.remove();if(MVgo)MVgo.fn();return}
+ if(q=e.target.closest('[data-mvlk]')){const c=q.dataset.mvlk,n=mvNivReq(c);mvNote(MV_ITEM[c][0]+' : bâtiment de luxe. Il faut un casino niveau '+n+' ('+MV_ITEM[mvCC(n)][0]+') pour attirer une clientèle assez riche.',MVGO_CAS);return}
+ if(q=e.target.closest('[data-mvupglk]')){const n=+q.dataset.mvupglk;mvNote('Casino niveau '+n+' ('+MV_ITEM[mvCC(n)][0]+') nécessaire.',MVGO_CAS);return}
+ if(q=e.target.closest('[data-mvsellko]')){mvNote(q.dataset.mvsellko==='etape'?'Impossible : ta ville en a besoin pour garder ses habitants.':'Impossible de vendre.');return}},true);
+// infos : habitants (étapes au lieu des jauges de services)
+{const i2=mvInfo;mvInfo=function(k,ST){if(k!=='hab')return i2(k,ST);const et=ST.et;return`<b>${MVI.hab}Habitants : ${f0(ST.hab)}${ST.brut>ST.hab?' / '+f0(ST.brut):''}</b><p>Les logements donnent des habitants (tente +1, maison +4, immeuble +60…).</p>`+
+ (et?`<p class="mvko">Ta ville est bloquée à <b>${f0(et.n)}</b> habitants : elle manque ${et.t}.</p><button type="button" class="mvgo" data-mvgobuy="${et.c}">Voir : ${MV_ITEM[et.c][0]}</button>`:`<p>Étapes : ${MV_ETAP.map(([n,c])=>`${f0(n)} hab. → ${MV_ITEM[c][0].toLowerCase()}${(mvCnt()[c]||0)>0||(MVS.etok||[]).includes(c)?' ✓':''}`).join(' · ')}</p>`)+
+ `<p class="mvrich">Richesse des habitants : <b>${mvRichesse(ST)}</b> (mise moyenne ${mvFmt(Math.round(ST.moy||0))} par client).</p>`}}
+document.addEventListener('click',e=>{const q=e.target.closest('#mv [data-mvgobuy]');if(!q)return;e.stopPropagation();MVpop={t:'buy',c:q.dataset.mvgobuy};MVbar=0;mvPanel()},true);
+// jauges du haut : une seule ligne, sous le titre
+function mvK(x){x=Math.round(x||0);return x<1000?x+' €':x<1e6?(x/1e3).toFixed(x<1e4?1:0).replace('.',',')+' k€':(x/1e6).toFixed(x<1e7?1:0).replace('.',',')+' M€'}
+{const p6=mvPanel;mvPanel=function(){p6.apply(this,arguments);const m=document.getElementById('mv');if(!m)return;mvEolGift();const ST=mvStats(),F=mvFourch(ST);let hd=m.querySelector('#mvhud');if(!hd){hd=document.createElement('div');hd.id='mvhud';m.appendChild(hd)}
+ const ph=ST.et?100:Math.min(100,ST.hab/Math.max(1,(MV_ETAP.find(x=>ST.brut<=x[0])||[ST.brut*1.5])[0])*100),pc=Math.min(100,ST.places?(F.lo+F.hi)/2/ST.places*100:0);
+ const h=`<span class="mvj${ST.et?' ko':''}" data-mvinfo="hab">${MVI.hab}<em>${f0(ST.hab)}</em><u><s style="width:${ph}%"></s></u></span><span class="mvj${ST.plein?' pl':''}" data-mvinfo="cli">${MVI_C}<em>${F.lo===F.hi?f0(F.lo):f0(F.lo)+'–'+f0(F.hi)}<small>/${f0(ST.places)}</small></em><u><s style="width:${pc}%"></s></u></span><span class="mvj" data-mvinfo="att">${MVI_A}<em>+${ST.att} %</em></span><span class="mvj" data-mvinfo="rec">${MVI.coin}<em>≈${mvK(F.moy+MVGAIN.parcours)}</em></span>`;
+ if(hd.dataset.h!==h){hd.innerHTML=h;hd.dataset.h=h}}}
+Object.assign(window,{});
+{const st=document.createElement('style');st.textContent=`#mv .mvval{display:none!important}
+#mvhud{position:absolute;top:calc(env(safe-area-inset-top) + 52px);left:10px;right:58px;z-index:4;display:flex;gap:5px;flex-wrap:nowrap}
+#mvhud .mvj{flex:1 1 0;min-width:0;justify-content:center;display:flex;align-items:center;gap:3px;background:rgba(13,22,35,.78);border-radius:11px;padding:4px 6px 6px;position:relative;cursor:pointer;color:#fff;font:700 12px system-ui;white-space:nowrap}
+#mvhud .mvj em{font-style:normal;overflow:hidden;text-overflow:ellipsis}#mvhud .mvj small{opacity:.6;font-weight:600;font-size:10.5px}#mvhud .mvic{width:14px;height:14px;flex:none;margin:0}
+#mvhud .mvj u{position:absolute;left:8px;right:8px;bottom:2px;height:2px;border-radius:1px;background:rgba(255,255,255,.18);overflow:hidden;text-decoration:none}#mvhud .mvj s{display:block;height:100%;background:#4fc38a}
+#mvhud .mvj.ko{box-shadow:inset 0 0 0 1.5px #ff7a6a}#mvhud .mvj.ko s{background:#ff7a6a}#mvhud .mvj.pl{box-shadow:inset 0 0 0 1.5px #f2b84b}#mvhud .mvj.pl s{background:#f2b84b}
+#mv .mvnote.btn{pointer-events:auto;display:flex;align-items:center;gap:8px;background:rgba(13,22,35,.82)}#mv .mvnote button{border:0;border-radius:9px;background:#f2b84b;color:#0d1623;font:800 12px system-ui;padding:5px 10px;white-space:nowrap}#mv .mvnote.btn.vu{animation:mvnote2 4.5s ease forwards}@keyframes mvnote2{0%{opacity:0}6%,88%{opacity:1}100%{opacity:0}}
+#mvpop .mvko{color:#ff9d8f!important}`;document.head.appendChild(st)}
+/* terrains achetables : seulement les 4 voisins collés (haut, bas, gauche, droite), pas en diagonale (son ask 2026-12-14 03:32) */
+mvAchetables=function(){const own=new Set(MVS.own),o=[];for(const k of own){const [i,j]=k.split(',').map(Number);for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const kk=(i+a)+','+(j+b);if(own.has(kk)||o.some(x=>x.k===kk))continue;if(i+a<0||j+b<0||i+a>=MV_N||j+b>=MV_N)continue;const bb=mvBio(i+a,j+b);if(bb==='~')continue;const prix=mvPrixTer(kk);o.push({k:kk,b:bb,nom:MV_BIO[bb][0],prix,ok:MVS.e>=prix})}}o.sort((a,b)=>a.prix-b.prix);if(!MVS.cadeau&&o.length){o[0].prix=0;o[0].ok=true;o[0].nom+=' (offert)'}return o};
+/* ===== BOUTIQUE PAR CATÉGORIES + ATTRACTIONS POKER (son ask 2026-12-14 03:35) : 3 icônes intégrées à gauche de la barre ; plus de barre de progression sur le bouton ===== */
+Object.assign(MV_ITEM,{r:['Jardin fleuri',150000],l:['Fontaine',400000],s:['Statue du joueur',1200000],j:['Jeton géant',3000000],d:['As de pique géant',8000000]});
+Object.assign(MV_ATT,{r:1,l:2,s:4,j:6,d:10});
+{const LAND='VPFCBHLMDKNAIEJG';for(const c of 'rlsjd'){MV_LAD.push(c);MV_OK[c]=new Set(LAND)}MV_LAD.sort((a,b)=>MV_ITEM[a][1]-MV_ITEM[b][1]||a.localeCompare(b))}
+const MV_CATS=[['hab','Logements','tcyhkaveoiS','<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></svg>'],
+ ['att','Attractions','prlxsLjndRZOQWXTUJYG','<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="currentColor"/></svg>'],
+ ['inf','Équipements','fwzmubqg','<svg viewBox="0 0 24 24"><path d="M13.5 2 5 13.5h6L10 22l8.5-11.5h-6z" fill="currentColor"/></svg>']];
+var MVcat=localStorage.getItem('quizpoker.mvcat')||'hab';
+function mvCatOf(c){const x=MV_CATS.find(k=>k[2].includes(c));return x?x[0]:'att'}
+mvStripHTML=function(th){const L=mvLad().filter(c=>!mvFait(c)&&mvCatOf(c)===MVcat);const ouv=L.filter(c=>mvDebloque(c)),lk=L.find(c=>!mvDebloque(c)),list=L;
+ const tabs=`<div class="mvcats">${MV_CATS.map(([k,n,,ic])=>`<button type="button" class="${k===MVcat?'on':''}" data-mvcat="${k}" aria-label="${n}" title="${n}">${ic}</button>`).join('')}</div>`;
+ return tabs+list.map(c=>{const [nm,pr]=MV_ITEM[c],l=!mvDebloque(c),ok=!l&&MVS.e>=pr,n=mvCnt()[c]||0;
+  return `<div class="mvsc2 ${ok?'ok':''} ${l?'lk':''} ${!l&&!ok?'cher':''}" ${l?`data-mvlk="${c}"`:`data-mvask="${c}"`}><div class="im">${th(c)}${l?`<i class="cad">${MVI.lock}</i>`:''}</div><b>${nm}</b><span>${mvFmt(pr)}</span><em>${l?'':mvIcones(c)}</em>${n?`<small>×${n}</small>`:''}</div>`}).join('')};
+document.addEventListener('click',e=>{const q=e.target.closest('#mv [data-mvcat]');if(!q)return;e.stopPropagation();MVcat=q.dataset.mvcat;try{localStorage.setItem('quizpoker.mvcat',MVcat)}catch(x){}const st=document.getElementById('mvstrip');if(st)st.scrollLeft=0;mvPanel()},true);
+{const p7=mvPanel;mvPanel=function(){p7.apply(this,arguments);const sx=document.getElementById('mvstrip');if(sx&&!sx.dataset.z){sx.dataset.z=1;sx.scrollLeft=0}const nx=document.getElementById('mvnx');if(nx){nx.style.setProperty('--p','0%');const cb=mvLad().find(c=>mvDebloque(c)&&!(MVS.cnt[c]>0)&&!mvFait(c)&&mvCatOf(c)!=='x'),h=MVbar?'<span class="mvrg" data-me="1"><i class="mvxx">✕</i></span>':cb&&window.MV3D?`<span class="mvrg" data-me="1"><img src="${MV3D.thumb(cb)}" alt=""></span>`:'<span class="mvrg" data-me="1"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 21h18M5 21V10l7-5 7 5v11" fill="none" stroke="#0d1623" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 21v-5h4v5" fill="none" stroke="#0d1623" stroke-width="2.2"/><path d="M16 3v4" stroke="#0d1623" stroke-width="2.2" stroke-linecap="round"/></svg></span>';if(nx.dataset.h!==h||!nx.querySelector('[data-me]')){nx.innerHTML=h;nx.dataset.h=h}}}}
+{const st=document.createElement('style');st.textContent=`#mv .mvrg{background:#f2b84b!important}#mv .mvrg i{color:#0d1623;font-style:normal;font-weight:800}#mv .mvrg i.mvxx{background:transparent!important;font-size:24px;color:#0d1623}
+#mvstrip{scroll-padding-left:46px}#mvstrip .mvcats{scroll-snap-align:none;position:sticky;left:-4px;z-index:2;flex:0 0 38px;display:flex;flex-direction:column;justify-content:center;gap:5px;padding-right:2px;background:linear-gradient(90deg,rgba(13,22,35,.95) 80%,rgba(13,22,35,0))}
+#mvstrip .mvcats button{width:34px;height:34px;border:0;border-radius:50%;background:#24405e;color:#9fb2c6;display:grid;place-items:center;padding:0}#mvstrip .mvcats button svg{width:18px;height:18px}#mvstrip .mvcats button.on{background:#f2b84b;color:#0d1623}`;document.head.appendChild(st)}
+/* ===== LUXE + DÉPLACER/PIVOTER + LIMITES (son ask 2026-12-14 03:40) ===== */
+Object.assign(MV_ITEM,{D:['Restaurant gastronomique',2000000],M:['Manoir',3000000],F:['Club de plage',6000000],P:['Résidence de luxe',12000000],E:['Golf',15000000],H:['Hôtel de luxe',20000000],I:['Héliport',30000000],B:['Marina',40000000]});
+Object.assign(MV_HAB,{M:[6,1500],P:[80,900],H:[50,1200]});
+Object.assign(MV_ATT,{D:4,F:5,E:8,H:5,I:10,B:12});
+{const LAND='VPFCBHLMDKNAIEJG';for(const c of 'DMFPEHIB'){if(!MV_LAD.includes(c))MV_LAD.push(c);MV_OK[c]=new Set('FB'.includes(c)?'BAHL':LAND)}MV_LAD.sort((a,b)=>MV_ITEM[a][1]-MV_ITEM[b][1]||a.localeCompare(b))}
+MV_CATS[0][2]+='MP';MV_CATS[1][2]+='DFEHIB';
+MV_UPG.v='M';
+/* limites : au-delà, ça n'apporte plus rien */
+const MV_MAX={f:12,w:6,z:6,g:6,u:8,b:6,q:3,m:12,E:1,I:1,B:2,s:3,j:3,d:2,l:6};
+{const f0=mvFait;mvFait=function(c){return f0(c)||(MV_MAX[c]!=null&&(mvCnt()[c]||0)>=MV_MAX[c])}}
+{const s0=mvStripHTML;mvStripHTML=function(th){let h=s0(th);const cnt=mvCnt();for(const c in MV_MAX){if((cnt[c]||0)>=MV_MAX[c]&&mvCatOf(c)===MVcat)h+=`<div class="mvsc2 max"><div class="im">${th(c)}</div><b>${MV_ITEM[c][0]}</b>${MV_MAX[c]===1?'<span>Construit</span><em></em>':`<span>Maximum</span><em>${cnt[c]} / ${MV_MAX[c]}</em>`}</div>`}return h}}
+/* pivoter / déplacer un bâtiment acheté */
+function mvRotK(k,l){return k+'|'+l}
+function mvPivoter(k,l){const L=MVS.lots[k]||[];if(L.some(x=>x&&MV_GROS.includes(x)))l=L.findIndex(x=>x&&MV_GROS.includes(x));MVS.rot=MVS.rot||{};const r=mvRotK(k,l);MVS.rot[r]=((MVS.rot[r]||0)+1)%4;MVS.ver=(MVS.ver||0)+1;mvSave();try{MV3D.refresh(true)}catch(e){}mvPanel()}
+function mvDeplacer(k,l){const L=MVS.lots[k]||[],c=L[l];if(!c||/\d/.test(c))return;const T=mvPlaces(c,false).filter(p=>!(p.k===k&&(p.l===l||p.l<0)));if(!T.length){mvMsg('Aucun emplacement libre. Achète un terrain.');return}
+ MVpop=null;MVbar=0;MVtab='';mvPanel();const m=document.getElementById('mv');let bn=m.querySelector('.mvpinb');if(!bn){bn=document.createElement('div');bn.className='mvpinb';m.appendChild(bn)}
+ bn.innerHTML=`Touche le nouvel emplacement de <b>${MV_ITEM[c][0]}</b>.<button type="button" data-mvpinx>Annuler</button>`;
+ MV3D.pick(T,p=>{bn.remove();const L2=MVS.lots[p.k]||(MVS.lots[p.k]=new Array(9).fill(''));MVS.rot=MVS.rot||{};const r0=MVS.rot[mvRotK(k,l)]||0;delete MVS.rot[mvRotK(k,l)];
+  if(MV_GROS.includes(c)){L.fill('');L2.fill('');L2[4]=c;MVS.rot[mvRotK(p.k,4)]=r0;mvRec(p.k,-1)}else{L[l]='';L2[p.l]=c;MVS.rot[mvRotK(p.k,p.l)]=r0;mvRec(p.k,p.l)}MVlastC=c;mvApres(MV_ITEM[c][0]+' déplacé(e)')})}
+{const v0=mvVendre;mvVendre=function(k,l){if(MVS.rot)delete MVS.rot[mvRotK(k,l)];return v0(k,l)}}
+{const IR='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ ID='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ const p8=mvPanel;mvPanel=function(){const B=MVpop&&MVpop.t==='lot'?{k:MVpop.k,l:MVpop.l}:null;p8.apply(this,arguments);if(!B)return;const pp=document.querySelector('#mv #mvpop');if(!pp||pp.querySelector('.mvmv'))return;const bt=pp.querySelector('.mvbtn');if(!bt)return;
+  const d=document.createElement('div');d.className='mvbtn mvmv';d.innerHTML=`<button type="button" class="mvno" data-mvrot>${IR} Pivoter</button><button type="button" class="mvno" data-mvdep>${ID} Déplacer</button>`;bt.before(d)}}
+document.addEventListener('click',e=>{if(!e.target.closest('#mv'))return;
+ if(e.target.closest('[data-mvrot]')&&MVpop&&MVpop.t==='lot'){e.stopPropagation();mvPivoter(MVpop.k,MVpop.l);return}
+ if(e.target.closest('[data-mvdep]')&&MVpop&&MVpop.t==='lot'){e.stopPropagation();mvDeplacer(MVpop.k,MVpop.l);return}},true);
+{const st=document.createElement('style');st.textContent=`#mvstrip .mvsc2.ok{border-color:transparent}#mvstrip .mvsc2.max{opacity:.45}#mvstrip .mvsc2.max span{color:#9fb2c6}
+#mvpop .mvmv{margin-top:8px}#mvpop .mvmv button{display:inline-flex;align-items:center;justify-content:center;gap:6px}#mvpop .mvmv svg{flex:none}`;document.head.appendChild(st)}
+/* ===== MISE MOYENNE + ATTRAIT + HÔTELS (son ask 2026-12-14 03:48) : icône jeton pour la mise, hôtels = clients directs très rentables, l'attrait fait aussi miser plus ===== */
+const MVI_M='<svg class="mvic" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="12" rx="6" ry="2.4" fill="#2f9e6a"/><rect x="2" y="9.6" width="12" height="2.4" fill="#2f9e6a"/><ellipse cx="8" cy="9.6" rx="6" ry="2.4" fill="#4fc38a"/><rect x="2" y="6.4" width="12" height="3.2" fill="#2f9e6a"/><ellipse cx="8" cy="6.4" rx="6" ry="2.4" fill="#6fdca6"/><rect x="2" y="3.6" width="12" height="2.8" fill="#2f9e6a"/><ellipse cx="8" cy="3.6" rx="6" ry="2.4" fill="#8ef0be" stroke="#2f9e6a" stroke-width=".6"/></svg>';
+const MV_HOT={H:[60,1500]};delete MV_HAB.H;
+mvStats=(function(s0){return function(){const ST=s0.apply(this,arguments),cnt=mvCnt();let hc=0,hm=0;for(const c in MV_HOT){const n=cnt[c]||0;hc+=MV_HOT[c][0]*n;hm+=MV_HOT[c][0]*MV_HOT[c][1]*n}
+ const base=ST.att>-100?ST.pot/(1+ST.att/100):ST.pot,b2=base+hc,moy0=b2?(base*ST.moy+hm)/b2:0,moy=moy0*(1+ST.att/100),pot=Math.round(b2),clients=Math.min(ST.places,pot);
+ return Object.assign(ST,{pot,moy,moy0,clients,recette:Math.round(clients*moy),plein:pot>ST.places,hotel:hc})}})(mvStats);
+mvIcones=(function(i0){return function(c){const H=MV_HAB[c],T=MV_HOT[c];let h=i0(c);if(H||T)h+=`<i>${MVI_M}${mvK((H||T)[1])}</i>`;return h}})(mvIcones);
+mvInfo=(function(i0){return function(k,ST){const f=x=>x.toLocaleString('fr-FR');
+ if(k==='mise')return`<b>${MVI_M}Mise moyenne : ${mvFmt(Math.round(ST.moy))}</b><p>Ce que dépense en moyenne chaque joueur de ton île au casino. Chaque logement a sa mise : tente 20 €, maison 100 €, villa 600 €, manoir 1 500 €. Hôtels : 1 500 €.</p><p>Elle monte avec l'attrait (+${ST.att} %) et le niveau du casino.</p>`;
+ if(k==='att')return`<b>${MVI_A}Attrait : +${ST.att} %</b><p>Les attractions rendent ton île agréable : tout le monde dépense plus au casino. <b>+${ST.att} % de mise moyenne.</b></p>`;
+ if(k==='rec'){const F=mvFourch(ST);return`<b>${MVI.coin}≈ ${mvFmt(F.moy+MVGAIN.parcours)} par session</b><p>Recette de ton casino à chaque session de travail finie : ${mvFmt(MVGAIN.parcours+F.rlo)} à ${mvFmt(MVGAIN.parcours+F.rhi)}, + ${Math.round((F.b-1)*100)} % de bonus régularité aujourd'hui (+1,5 % par session, max +15 %).</p><p>Pour gagner plus : plus d'habitants, des logements plus riches, de l'attrait, des hôtels.${ST.plein?' <b>Ton casino est plein : agrandis-le.</b>':''}</p>`}
+ let h=i0(k,ST).replace(/<p class="mvrich">[\s\S]*?<\/p>/g,'');
+ if(k==='rec')h=h.replace(/mise moyenne \([^)]*\)/,'mise moyenne ('+mvFmt(Math.round(ST.moy))+')');return h}})(mvInfo);
+{const p9=mvPanel;mvPanel=function(){p9.apply(this,arguments);const hd=document.querySelector('#mv #mvhud');if(hd){const cl=hd.querySelector('[data-mvinfo="cli"]');if(cl)cl.remove()}if(!hd||hd.querySelector('[data-mvinfo="mise"]'))return;const ST=mvStats(),a=hd.querySelector('[data-mvinfo="att"]');if(!a)return;
+ const s=document.createElement('span');s.className='mvj';s.dataset.mvinfo='mise';s.innerHTML=`${MVI_M}<em>${mvK(Math.round(ST.moy))}</em>`;a.before(s);hd.dataset.h=''}}
+mvEffet=(function(e0){return function(c){let h=e0(c);const H=MV_HAB[c],T=MV_HOT[c],A=MV_ATT[c];
+ if(A)h=h.replace(/<b>\+(\d+) %<\/b> de clients au casino/,(m,a)=>`<b>+${a} %</b> de mise moyenne`);
+ if(T)h=`Des touristes riches viennent jouer<br>`+h;
+ if(H||T)h=h.replace(/^Décoration$/,'')+(h&&h!=='Décoration'?'<br>':'')+`${MVI_M}Mise <b>${mvFmt((H||T)[1])}</b> / client`;return h}})(mvEffet);
+{const st=document.createElement('style');st.textContent=`#mvhud{gap:4px!important}#mvhud .mvj{flex:1 1 auto!important;padding:4px 5px 6px!important;font-size:11.5px!important}#mvhud .mvic{width:13px!important;height:13px!important}`;document.head.appendChild(st)}
+/* ===== ÉQUIPEMENTS OBLIGATOIRES + PLUS DE CHOIX (son ask 2026-12-14 03:55) : logements = habitants, attractions = attrait, éclair = bâtiments obligatoires (1 seul) pour passer un cap d'habitants ===== */
+Object.assign(MV_ITEM,{'β':['Bancs et lampadaires',20000],'α':['Aire de jeux',80000],'δ':['Square',120000],'γ':['Kiosque à musique',250000],'θ':['Maisonnette',120000],'ι':['Petit immeuble',800000],
+ A:['Marché',300000],C:['École',1000000],'ζ':['Caserne de pompiers',3000000],N:['Hôpital',8000000],V:['Mairie',12000000],'η':['Gare',60000000]});
+Object.assign(MV_HAB,{'θ':[3,60],'ι':[16,90]});Object.assign(MV_ATT,{'β':1,'α':1,'δ':1,'γ':2});
+delete MV_HAB.f;delete MV_ATT.m;delete MV_ATT.b;delete MV_UPG.w;delete MV_UPG.m;delete MV_UPG.f;
+MV_ETAP.splice(0,MV_ETAP.length,[20,'w','d\'électricité : il faut une éolienne'],[60,'f','de nourriture : il faut une ferme'],[150,'A','de commerces : il faut un marché'],[300,'z','d\'électricité : il faut des panneaux solaires'],[500,'C','d\'une école'],[800,'m','de magasins : il faut des commerces'],[1200,'ζ','de pompiers : il faut une caserne'],[1500,'u','d\'emplois : il faut une usine'],[2500,'N','d\'un hôpital'],[4000,'V','d\'une mairie'],[6000,'q','de plus d\'électricité : il faut une centrale'],[10000,'η','de transports : il faut une gare']);
+{const LAND='VPFCBHLMDKNAIEJG';for(const c of 'βαδγθιACζNVη'){if(!MV_LAD.includes(c))MV_LAD.push(c);MV_OK[c]=new Set(LAND)}MV_LAD.sort((a,b)=>MV_ITEM[a][1]-MV_ITEM[b][1]||a.localeCompare(b))}
+MV_CATS[0][2]+='θι';MV_CATS[1][2]='βpαδrγlsLjndRZOQWXTUJYGDFEHIB'.split('').filter(c=>MV_ITEM[c]).join('');MV_CATS[2][2]=MV_ETAP.map(x=>x[1]).join('');
+MV_CATS[1][3]='<svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v14M5 10h14M7 5l10 10M17 5 7 15" stroke="currentColor" stroke-width="1.4"/><path d="M8 21l4-11 4 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+for(const [,c] of MV_ETAP)MV_MAX[c]=1;
+{const c0=mvCatOf;mvCatOf=function(c){return 'gb'.includes(c)?'x':c0(c)}}
+Object.assign(MV_NIVP,{1:2000000,2:5000000,3:12000000,4:25000000,5:50000000,6:100000000,7:200000000,8:350000000,9:600000000});
+/* ville existante : les nouvelles étapes déjà dépassées sont offertes */
+if(!MVS.etv2){try{let h=0;const cnt=mvCnt();for(const c in cnt)if(MV_HAB[c])h+=MV_HAB[c][0]*cnt[c];MVS.etok=[...new Set((MVS.etok||[]).concat(MV_ETAP.filter(([n,c])=>h>n&&!(cnt[c]>0)).map(x=>x[1])))];MVS.etv2=1;mvSave()}catch(e){}}
+mvIcones=(function(i0){return function(c){return i0(c).replace('<i>électricité</i>','')}})(mvIcones);
+mvEffet=(function(e0){return function(c){return e0(c).replace(/(<br>)?Électricité du village/,'')||'Décoration'}})(mvEffet);
+/* casino : montrer seulement les bâtiments que le prochain niveau débloque */
+{const pA=mvPanel;mvPanel=function(){pA.apply(this,arguments);if(!MVpop||MVpop.t!=='cas')return;const pp=document.querySelector('#mv #mvpop');if(!pp||pp.querySelector('.mvdeb'))return;const n=(mvCasN()||1)+1;if(n>10)return;
+ const L=MV_LAD.filter(c=>!/\d/.test(c)&&mvCatOf(c)!=='x'&&mvNivReq(c)===n&&!(MVS.cnt[c]>0));if(!L.length)return;const d=document.createElement('div');d.className='mvdeb';
+ d.innerHTML=`<small>Le niveau ${n} débloque</small><div>${L.map(c=>`<span>${window.MV3D?`<img src="${MV3D.thumb(c)}" alt="">`:''}<b>${MV_ITEM[c][0]}</b></span>`).join('')}</div>`;pp.appendChild(d)}}
+{const st=document.createElement('style');st.textContent=`#mvpop .mvdeb{margin-top:8px}#mvpop .mvdeb small{display:block;font-size:11px;opacity:.7;margin-bottom:4px}#mvpop .mvdeb div{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}#mvpop .mvdeb span{flex:0 0 64px;text-align:center;font-size:10px;line-height:1.15}#mvpop .mvdeb img{width:52px;height:52px;border-radius:9px;background:#24405e;display:block;margin:0 auto 2px}`;document.head.appendChild(st)}
+/* ===== RÉGLAGES (son ask 2026-12-14 04:00) : terrains moins chers au début, toute la boutique visible (cadenas), le casino agrandi fait aussi miser plus ===== */
+mvPrixTer=function(k){const [i,j]=k.split(',').map(Number),ck=(typeof mvCasK==='function'&&mvCasK())||MV_CTR.join(','),[ci,cj]=ck.split(',').map(Number),d=Math.max(1,Math.abs(i-ci)+Math.abs(j-cj)),b=mvBio(i,j),sp='NAI'.includes(b)?3:'MKD'.includes(b)?1.4:1;return mvNice(100000*Math.pow(1.6,d-1)*sp)};
+const MV_CASMISE=.05;
+mvStats=(function(s0){return function(){const ST=s0.apply(this,arguments),b=1+MV_CASMISE*((ST.n||1)-1);ST.moy*=b;ST.recette=Math.round(ST.clients*ST.moy);return ST}})(mvStats);
+{const pB=mvPanel;mvPanel=function(){pB.apply(this,arguments);if(!MVpop||MVpop.t!=='cas')return;const pp=document.querySelector('#mv #mvpop');if(!pp)return;const n=(mvCasN()||1)+1;if(n>10)return;
+ const d=pp.querySelector('.mvdeb')||(()=>{const x=document.createElement('div');x.className='mvdeb';pp.appendChild(x);return x})();if(d.dataset.v)return;d.dataset.v=1;
+ const L=MV_LAD.filter(c=>!/\d/.test(c)&&mvCatOf(c)!=='x'&&mvNivReq(c)===n&&!(MVS.cnt[c]>0)),pl=MV_CAS[n][0]-MV_CAS[n-1][0];
+ d.innerHTML=`<small>Au niveau ${n} (${MV_ITEM[mvCC(n)][0]})</small><p class="mvgn"><span>${MVI.coin}Au moins <b>${mvFmt(mvJour(Math.floor(MV_CAS[n][0]/2)*mvPassM(n)))}</b> / jour</span><span>${MVI_M}<b>+${Math.round(MV_CASMISE*100)} %</b> de mise</span></p>`+(L.length?`<small>Débloque</small><div>${L.map(c=>`<span>${window.MV3D?`<img src="${MV3D.thumb(c)}" alt="">`:''}<b>${MV_ITEM[c][0]}</b></span>`).join('')}</div>`:'')}}
+{const st=document.createElement('style');st.textContent=`#mvpop .mvgn{display:flex;gap:12px;margin:0 0 6px;font-size:12.5px}#mvpop .mvgn span{display:flex;align-items:center;gap:4px;white-space:nowrap;flex:none}#mvpop .mvgn b{display:inline}#mvpop .mvgn .mvic{width:15px;height:15px}`;document.head.appendChild(st)}
+/* ===== ÉQUIPEMENTS À NIVEAUX (son ask 2026-12-14 04:03, logique Clash of Clans) : 1 bâtiment par type, modeste au début, à améliorer ; chaque palier d'habitants demande un équipement à un niveau ===== */
+const MV_EQ={w:['Énergie',[['Éolienne',20000,'w'],['Panneaux solaires',600000,'z'],['Centrale',15000000,'q']]],
+ f:['Alimentation',[['Ferme',30000,'f'],['Serres',800000,'g']]],
+ A:['Commerce',[['Marché',80000,'A'],['Commerces',1500000,'m'],['Centre commercial',20000000,'μ']]],
+ C:['Éducation',[['École',200000,'C'],['Lycée',3000000,'λ'],['Université',30000000,'ν']]],
+ 'ζ':['Pompiers',[['Petite caserne',300000,'ζ'],['Caserne',4000000,'ξ'],['Grande caserne',40000000,'ο']]],
+ N:['Santé',[['Cabinet médical',500000,'π'],['Hôpital',8000000,'ϰ'],['Grand hôpital',60000000,'ρ']]],
+ u:['Emplois',[['Usine',1500000,'u']]],
+ V:['Mairie',[['Mairie',3000000,'V'],['Hôtel de ville',50000000,'σ']]],
+ 'η':['Transports',[['Gare',8000000,'η']]]};
+const MV_EQREV={};for(const b in MV_EQ)MV_EQ[b][1].forEach(([n,p,m],i)=>{MV_EQREV[m]=[b,i+1]});MV_EQREV.N=['N',2];MV_EQREV.b=null;
+const MV_EQOLD={};for(const m in MV_EQREV)if(MV_ITEM[m])MV_EQOLD[m]=MV_ITEM[m][1];
+for(const b in MV_EQ)MV_EQ[b][1].forEach(([n,p,m],i)=>{if(i>0||m!==b)MV_ITEM[m]=[n,p]});
+function mvEqVis(c){const E=MV_EQ[c];if(!E)return c;const l=Math.max(1,Math.min(E[1].length,(MVS.eq||{})[c]||1));return E[1][l-1][2]}
+function mvEqNiv(c){MVS.eq=MVS.eq||{};if(!MVS.eq[c]&&MV_EQ[c]&&Object.values(MVS.lots||{}).some(L=>L.includes(c))){MVS.eq[c]=1;mvEqSync()}return MVS.eq[c]||0}
+function mvEqSync(){MVS.eq=MVS.eq||{};for(const b in MV_EQ){const L=MV_EQ[b][1],l=Math.max(1,Math.min(L.length,MVS.eq[b]||1));let cum=0;for(let i=0;i<l;i++)cum+=L[i][1];MV_ITEM[b]=[MVS.eq[b]?L[l-1][0]:L[0][0],MVS.eq[b]?cum:L[0][1]]}MV_LAD.sort((a,b)=>MV_ITEM[a][1]-MV_ITEM[b][1]||a.localeCompare(b))}
+Object.assign(MV_ITEM,{c:['Cabane',10000],y:['Campement',30000],'θ':['Maisonnette',60000]});
+MV_ETAP.splice(0,MV_ETAP.length,...[[20,'w',1],[60,'f',1],[150,'A',1],[300,'C',1],[500,'ζ',1],[800,'w',2],[1200,'N',1],[1500,'u',1],[2000,'f',2],[2500,'A',2],[3500,'C',2],[4500,'ζ',2],[6000,'V',1],[8000,'N',2],[10000,'w',3],[13000,'η',1],[16000,'A',3],[20000,'C',3],[25000,'ζ',3],[30000,'N',3],[40000,'V',2]].map(([n,c,l])=>[n,c,MV_EQ[c][1][l-1][0]+' (niveau '+l+')',l]));
+for(const m of ['z','q','g','m','b','μ','λ','ν','ξ','ο','π','ϰ','ρ','σ']){const i=MV_LAD.indexOf(m);if(i>=0)MV_LAD.splice(i,1)}
+MV_CATS[2][2]=Object.keys(MV_EQ).join('');for(const b in MV_EQ){MV_MAX[b]=1;if(!MV_LAD.includes(b))MV_LAD.push(b);MV_OK[b]=MV_OK[b]||new Set('VPFCBHLMDKNAIEJG')}
+{const c1=mvCatOf;mvCatOf=function(c){return MV_EQREV[c]&&!MV_EQ[c]||c==='b'?'x':c1(c)}}
+/* migration : un seul exemplaire par équipement (le plus évolué), les autres remboursés à 100 % */
+function mvEqMig(){if(MVS.eqv||!MVS.own||!MVS.own.length||!Object.keys(MVS.lots||{}).length)return;try{MVS.eq={};let rb=0,nb=0;const best={};for(const k in MVS.lots){const L=MVS.lots[k];L.forEach((x,l)=>{const r=x&&MV_EQREV[x];if(!r)return;const [b,lv]=r;const pr=MV_EQOLD[x]||MV_ITEM[x][1];if(!best[b]||lv>best[b].lv){if(best[b]){rb+=best[b].pr;nb++;MVS.lots[best[b].k][best[b].l]=''}best[b]={k,l,lv,pr}}else{rb+=pr;nb++;L[l]=''}})}
+ for(const b in best){MVS.lots[best[b].k][best[b].l]=b;MVS.eq[b]=best[b].lv}let h=0;const cnt=mvCnt();for(const c in cnt)if(MV_HAB[c])h+=MV_HAB[c][0]*cnt[c];MVS.etok2=h;MVS.e+=rb;MVS.eqmsg=nb?nb+' équipements en double remboursés : +'+mvFmt(rb):'';MVS.eqv=1;MVS.ver=(MVS.ver||0)+1;mvEqSync();mvSave()}catch(e){console.error(e)}}
+{const li=mvLibreInit;mvLibreInit=function(){const r=li.apply(this,arguments);mvEqMig();return r}}
+mvEqSync();
+function mvEtape(brut,cnt){for(const [n,c,t,l] of MV_ETAP){if(brut<=n)break;if(n<(MVS.etok2||0))continue;if(mvEqNiv(c)>=l)continue;return{n,c,t,l}}return null}
+mvUpgOf=(function(u0){return function(k,l){const c=(MVS.lots[k]||[])[l];if(!MV_EQ[c])return u0(k,l);const lv=Math.max(1,mvEqNiv(c)),nx=MV_EQ[c][1][lv];if(!nx)return null;return{c,n:nx[2],prix:nx[1],ok:mvDebloque(nx[2]),eq:lv+1}}})(mvUpgOf);
+mvUpg=(function(g0){return function(k,l){const c=(MVS.lots[k]||[])[l];if(!MV_EQ[c])return g0(k,l);const u=mvUpgOf(k,l);if(!u||!u.ok||MVS.e<u.prix)return;MVS.e-=u.prix;MVS.eq[c]=u.eq;MVS.cnt[u.n]=(MVS.cnt[u.n]||0)+1;mvEqSync();mvRec(k,l);MVlastC=c;MVpop=null;mvApres(MV_ITEM[c][0]+' : niveau '+u.eq)}})(mvUpg);
+mvAcheter=(function(a0){return function(c,p){const r=a0(c,p);if(r&&MV_EQ[c]){MVS.eq=MVS.eq||{};MVS.eq[c]=1;mvEqSync();mvSave()}return r}})(mvAcheter);
+mvVendre=(function(v0){return function(k,l){const c=(MVS.lots[k]||[])[l];v0(k,l);if(MV_EQ[c]&&!(MVS.lots[k]||[])[l]){MVS.eq[c]=0;mvEqSync();mvSave();try{MV3D.refresh(true)}catch(e){}mvPanel()}}})(mvVendre);
+mvVente=(function(v0){return function(k,l){const c=(MVS.lots[k]||[])[l],r=v0(k,l);if(MV_EQ[c]){const h=mvStats().brut;if(MV_ETAP.some(([n,cc,t,lv])=>cc===c&&h>n&&n>=(MVS.etok2||0)))return{ok:false,why:'etape',prix:r.prix};return Object.assign(r,{ok:r.why==='etape'?true:r.ok})}return r}})(mvVente);
+mvIcones=(function(i0){return function(c){if(MV_EQ[c]){const lv=mvEqNiv(c),L=MV_EQ[c][1],nx=MV_ETAP.find(x=>x[1]===c&&x[3]>Math.max(lv,0));return(nx?`<i>${MVI.hab}${f0(nx[0])}+</i>`:'')}return i0(c)}})(mvIcones);
+mvEffet=(function(e0){return function(c){if(MV_EQ[c]){const nx=MV_ETAP.find(x=>x[1]===c&&x[3]===1);return`${MV_EQ[c][0]} · niveau 1 sur ${MV_EQ[c][1].length}`+(nx?`<br>${MVI.hab}Nécessaire pour dépasser <b>${f0(nx[0])}</b> habitants`:'')}return e0(c)}})(mvEffet);
+mvInfo=(function(i0){return function(k,ST){if(k!=='hab')return i0(k,ST);const et=ST.et,f=x=>x.toLocaleString('fr-FR'),nx=MV_ETAP.filter(x=>x[0]>=Math.max(ST.brut,MVS.etok2||0)&&mvEqNiv(x[1])<x[3]).slice(0,3);
+ return`<b>${MVI.hab}Habitants : ${f(ST.hab)}${ST.brut>ST.hab?' / '+f(ST.brut):''}</b><p>Les logements donnent des habitants. Pour grandir, ton île a besoin d'équipements (éclair) au bon niveau.</p>`+
+ (et?`<p class="mvko">Bloqué à <b>${f(et.n)}</b> habitants : <b>${MV_EQ[et.c][0].toLowerCase()==='mairie'?'la mairie':MV_EQ[et.c][1][0][0]}</b> doit être au <b>niveau ${et.l}</b> (${MV_EQ[et.c][1][et.l-1][0]}).</p><button type="button" class="mvgo" ${mvEqNiv(et.c)?`data-mvgoeq="${et.c}"`:`data-mvgobuy="${et.c}"`}>Voir</button>`:
+ (nx.length?`<p>Prochains paliers : ${nx.map(([n,c,t,l])=>`${f(n)} hab. → ${MV_EQ[c][1][l-1][0].toLowerCase()}`).join(' · ')}</p>`:''))}})(mvInfo);
+document.addEventListener('click',e=>{const q=e.target.closest('#mv [data-mvgoeq]');if(!q)return;e.stopPropagation();const c=q.dataset.mvgoeq;for(const k in MVS.lots){const l=MVS.lots[k].indexOf(c);if(l>=0){mvTap('lot',{k,l});return}}},true);
+{const pE=mvPanel;mvPanel=function(){pE.apply(this,arguments);if(MVS.eqmsg){const t=MVS.eqmsg;MVS.eqmsg='';mvSave();setTimeout(()=>mvNote(t),600)}const pp=document.querySelector('#mv #mvpop');if(pp&&MVpop&&MVpop.t==='lot'){const c=(MVS.lots[MVpop.k]||[])[MVpop.l];if(MV_EQ[c]&&!pp.querySelector('.mveqn')){const b=pp.querySelector('.mvmini b');if(b)b.insertAdjacentHTML('afterend',`<small class="mveqn">${MV_EQ[c][0]} · niveau ${mvEqNiv(c)} / ${MV_EQ[c][1].length}</small>`);const up=pp.querySelector('.mvup2 span');const u=mvUpgOf(MVpop.k,MVpop.l);if(up&&u&&u.eq){const nx=MV_ETAP.find(x=>x[1]===c&&x[3]===u.eq);up.innerHTML=`<b>Niveau ${u.eq} : ${MV_ITEM[u.n][0]}</b>${nx?` ${MVI.hab}${f0(nx[0])}+ habitants`:''}`}}}}}
+{const st=document.createElement('style');st.textContent=`#mvpop .mveqn{display:block;font-size:11px;color:#9fb2c6}`;document.head.appendChild(st)}
+/* ===== ANIMATION DE L'ARGENT GAGNÉ en fin de travail (son ask 2026-12-14 04:05) ===== */
+{const fA=pcFin;pcFin=function(){const x=fA.apply(this,arguments);try{const b=document.querySelector('#pcfin .mvfin b');if(b&&!b.dataset.an){b.dataset.an=1;const fin=b.textContent,v=+(fin.replace(/[^\d]/g,''))||0,box=b.parentNode;box.classList.add('mvfanim');
+ const t0=performance.now(),D=1300,stp=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);b.textContent='+'+mvFmt(Math.round(v*e/1000)*1000||Math.round(v*e));if(k<1)requestAnimationFrame(stp);else{b.textContent=fin;b.classList.add('mvpop')}};requestAnimationFrame(stp);
+ const C='<svg viewBox="0 0 20 20" width="18" height="18"><circle cx="10" cy="10" r="9" fill="#f2b84b" stroke="#c98a12" stroke-width="1.5"/><text x="10" y="14" font-size="10" font-weight="800" text-anchor="middle" fill="#7a4d00">€</text></svg>';
+ for(let i=0;i<14;i++){const s=document.createElement('i');s.className='mvcoin';s.innerHTML=C;s.style.left=(10+Math.random()*80)+'%';s.style.animationDelay=(Math.random()*.9)+'s';s.style.setProperty('--dx',(Math.random()*60-30)+'px');box.appendChild(s)}}}catch(e){}return x}}
+{const st=document.createElement('style');st.textContent=`.mvfin.mvfanim{position:relative;overflow:hidden}.mvfin b.mvpop{display:inline-block;animation:mvpopk .45s ease}@keyframes mvpopk{50%{transform:scale(1.35)}}
+.mvcoin{position:absolute;top:-24px;pointer-events:none;animation:mvcoink 1.4s ease-in forwards;opacity:0}@keyframes mvcoink{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--dx),120px) rotate(360deg)}}`;document.head.appendChild(st)}
+/* ===== CASINO = CLIENTÈLE RICHE (son ask 2026-12-14 04:11) : seuls les bâtiments de luxe dépendent du niveau du casino ; le reste = argent seulement ===== */
+Object.assign(MV_ITEM,{'κ':['Villa avec piscine',2500000],'φ':['Boîte de nuit',4000000],'χ':['Spa',8000000],'ψ':['Tour de verre',40000000],'τ':['Salle de spectacle',50000000],'ω':['Tour torsadée',90000000]});
+Object.assign(MV_HAB,{'κ':[6,1200],'ψ':[400,700],'ω':[600,900]});Object.assign(MV_ATT,{'φ':6,'χ':8,'τ':15});
+{const LAND='VPFCBHLMDKNAIEJG';for(const c of 'κφχψτω'){if(!MV_LAD.includes(c))MV_LAD.push(c);MV_OK[c]=new Set(LAND)}MV_LAD.sort((a,b)=>MV_ITEM[a][1]-MV_ITEM[b][1]||a.localeCompare(b))}
+MV_CATS[0][2]+='κψω';MV_CATS[1][2]+='φχτ';
+const MV_CASREQ={s:2,r:2,j:3,d:4,D:3,M:3,'κ':3,'φ':3,F:4,H:4,'χ':4,Y:4,P:5,E:5,'ψ':5,I:6,'τ':6,B:6,'ω':7,J:7,T:8,U:8};
+mvNivReq=function(c){return MV_CASREQ[c]||1};
+mvDebloque=function(c){if((MVS.cnt[c]||0)>0)return true;return(mvCasN()||1)>=mvNivReq(c)};
+/* lampadaires améliorables (son ask 04:19) */
+Object.assign(MV_ITEM,{'ϐ':['Allée éclairée',120000],'ϑ':['Promenade lumineuse',500000]});Object.assign(MV_ATT,{'ϐ':2,'ϑ':4});Object.assign(MV_UPG,{'β':'ϐ','ϐ':'ϑ'});
+for(const c of 'ϐϑ')MV_OK[c]=new Set('VPFCBHLMDKNAIEJG');
+{const c2=mvCatOf;mvCatOf=function(c){return 'ϐϑ'.includes(c)?'x':c2(c)}}
+{const st=document.createElement('style');st.textContent=`#mvpop .mvthl{display:none!important}`;document.head.appendChild(st)}
+/* ===== TERRAIN DU CASINO RÉSERVÉ + 2 TERRAINS AU DÉPART (son ask 2026-12-14 04:25) ===== */
+{const pl0=mvPlaces;mvPlaces=function(c,o){const R=pl0(c,o);if(/\d|K/.test(c))return R;const ck=mvCasK();return R.filter(p=>p.k!==ck)}}
+function mvCasRes(){if(MVS.casres||!MVS.own||!MVS.own.length)return;try{const ck=mvCasK(),L=MVS.lots[ck]||(MVS.lots[ck]=new Array(9).fill(''));let rb=0;
+ if(MVS.own.length<2){const a=mvAchetables()[0];if(a){MVS.own.push(a.k);MVS.lots[a.k]=new Array(9).fill('');MVS.cadeau=1}}
+ const cas=L.find(x=>/\d|K/.test(x||''))||'1';const autres=L.map((x,l)=>({x,l})).filter(o=>o.x&&!/\d|K/.test(o.x));L.fill('');L[4]=cas;
+ for(const {x,l} of autres){const p=mvPlaces(x,false)[0];if(p){const L2=MVS.lots[p.k];if(MV_GROS.includes(x)){L2.fill('');L2[4]=x}else L2[p.l]=x;const r=(MVS.rot||{})[ck+'|'+l];if(r){MVS.rot[p.k+'|'+(MV_GROS.includes(x)?4:p.l)]=r}}else rb+=MV_ITEM[x]?MV_ITEM[x][1]:0}
+ if(MVS.rot)for(const k in MVS.rot)if(k.startsWith(ck+'|'))delete MVS.rot[k];
+ MVS.e+=rb;if(rb)MVS.eqmsg=(MVS.eqmsg?MVS.eqmsg+' · ':'')+'Le casino a maintenant son terrain : bâtiments sans place remboursés +'+mvFmt(rb);MVS.casres=1;MVS.ver=(MVS.ver||0)+1;mvSave()}catch(e){console.error(e)}}
+{const li2=mvLibreInit;mvLibreInit=function(){const r=li2.apply(this,arguments);try{mvCasInit()}catch(e){}mvCasRes();return r}}
+
+/* gains rééquilibrés (son ask 04:31) : la série ne doit pas donner envie de tricher */
+
+
+/* ===== ÉCHELLE DE SA LOGIQUE (son ask 04:34) : 1 session ≈ 10 000 € (= la recette), 10 sessions dans la journée = 100 000 €, série de 10 = 2 000 € ; prix ÷ 15 ===== */
+function mvNice(x){if(x<=0)return 0;const p=Math.pow(10,Math.floor(Math.log10(x))-1);return Math.max(10,Math.round(x/p)*p)}
+MVGAIN.parcours=5000;MVGAIN.serie=2000;MVGAIN.objectif=50000;
+mvEqSync();
+if(MVS.div15&&!MVS.mul15){MVS.e=Math.round((MVS.e||0)*15);MVS.mul15=1;try{MVS.v=mvValeur()}catch(e){}mvSave()}
+{const t0=mvTirage;mvTirage=function(){const r=t0.apply(this,arguments);try{const L=MVS.cah[MVS.cah.length-1];if(L)L.r+=MVGAIN.parcours;if(MVS.last)MVS.last.r+=MVGAIN.parcours}catch(e){}return r}}
+mvSeuilCA=function(n){return MV_CAS[n]?MV_CAS[n][0]*120*35+175000:Infinity};
+/* ===== ÉCONOMIE RÉALISTE (son ask 2026-12-14 03:55) : tripot ≈ 1 000 €/jour au début, palace ≈ 15 M€/jour à la fin ; casino N2/N3 vite atteints ; prix recalés, yacht et aéroport très chers.
+   Recette d'une session = joueurs de passage (la moitié des places, mise selon le niveau) + habitants (l'autre moitié, mise de leurs logements × attrait × bonus casino). Plus de somme fixe par session. */
+const MV_ECO=[[500,150],[1e4,800],[1e5,5000],[1e6,40000],[1e7,1e6],[1e8,4e7],[5e8,1e9]];
+function mvEcoP(x){if(!(x>0))return 0;const A=MV_ECO,l=Math.log10(x);if(x<=A[0][0])return Math.round(x*A[0][1]/A[0][0]);
+ for(let i=1;i<A.length;i++)if(x<=A[i][0]||i===A.length-1){const a=Math.log10(A[i-1][0]),b=Math.log10(A[i][0]),fa=Math.log10(A[i-1][1]),fb=Math.log10(A[i][1]);return Math.pow(10,fa+(l-a)/(b-a)*(fb-fa))}}
+const MV_CASP={'2':2000,'3':12000,'4':60000,'5':250000,'6':1e6,'7':4e6,'8':1.2e7,'9':3e7,'0':8e7};
+{const PL={1:10,2:25,3:60,4:150,5:400,6:1000,7:2500,8:4000,9:8000,10:15000};for(const n in PL)if(MV_CAS[n])MV_CAS[n][0]=PL[n];}
+if(!window.MV_ECOOK){window.MV_ECOOK=1;
+ for(const c in MV_ITEM){if(/\d/.test(c))continue;MV_ITEM[c][1]=mvNice(mvEcoP(MV_ITEM[c][1]))}
+ for(const c in MV_CASP)if(MV_ITEM[c])MV_ITEM[c][1]=MV_CASP[c];
+ if(typeof MV_EQOLD!=='undefined')for(const m in MV_EQOLD)MV_EQOLD[m]=mvNice(mvEcoP(MV_EQOLD[m]));
+ MV_ITEM.Y[1]=25e6;MV_ITEM.J[1]=5e8;
+ for(const b in MV_EQ)MV_EQ[b][1].forEach(L=>{L[1]=mvNice(mvEcoP(L[1]))});
+ for(const c in MV_HAB)MV_HAB[c][1]=Math.round(10*Math.pow(MV_HAB[c][1]/20,.3));
+ if(MV_HOT.H)MV_HOT.H[1]=150;MV_YVIS[1]=200;
+ if(typeof MV_CASREQ!=='undefined')MV_CASREQ.Y=5;
+}
+try{mvEqSync()}catch(e){}
+try{if(typeof MV_LAD!=='undefined'&&Array.isArray(MV_LAD))MV_LAD.sort((a,b)=>(MV_ITEM[a]?MV_ITEM[a][1]:0)-(MV_ITEM[b]?MV_ITEM[b][1]:0))}catch(e){}
+function mvPassM(n){return Math.round(20*Math.pow(1.2,(n||1)-1))}
+/* recette = passants (moitié des places) + habitants (le reste) */
+mvStats=(function(s0){return function(){const ST=s0.apply(this,arguments),n=ST.n||1,cb=1+MV_CASMISE*(n-1);
+ const pc=Math.floor(ST.places/2),hp=ST.pot,hc=Math.min(ST.places-pc,hp),mh=(ST.moy0||0)*(1+ST.att/100)*cb,mp=mvPassM(n),clients=pc+hc,moy=clients?(pc*mp+hc*mh)/clients:0;
+ return Object.assign(ST,{pot:hp+pc,passants:pc,moyH:mh,moy,clients,recette:Math.round(pc*mp+hc*mh),plein:hp+pc>ST.places})}})(mvStats);
+/* la fourchette et le tirage travaillent sur les clients habitants (les passants viennent toujours) */
+mvFourch=function(ST){const pc=ST.passants||0,mp=mvPassM(ST.n),pt=ST.pot-pc,cap=ST.places-pc,lo=Math.min(cap,Math.round(pt*(1-MV_VAR))),hi=Math.min(cap,Math.round(pt*(1+MV_VAR))),b=1+mvReg();
+ const R=h=>(pc*mp+h*ST.moyH);return{lo:lo+pc,hi:hi+pc,b,rlo:Math.round(R(lo)*(1-MV_LUCK)*b),rhi:Math.round(R(hi)*(1+MV_LUCK)*b),moy:Math.round(R((lo+hi)/2)*b)}};
+mvTirage=function(){const ST=mvStats(),pc=ST.passants||0,cap=ST.places-pc,d=Math.round((ST.pot-pc)*(1-MV_VAR+Math.random()*2*MV_VAR)),h=Math.min(cap,d),b=1+mvReg(),r=Math.round((pc*mvPassM(ST.n)+h*ST.moyH)*(1-MV_LUCK+Math.random()*2*MV_LUCK)*b);
+ mvCA7();MVS.cah.push({t:Date.now(),r});MVS.ca=(MVS.ca||0)+r;MVS.last={c:pc+h,r,d,b,t:Date.now()};return r};
+/* plus de somme fixe : la session rapporte la recette du casino ; série et bonus du jour proportionnels à la recette */
+function mvSessMoy(){try{return mvFourch(mvStats()).moy}catch(e){return 100}}
+Object.defineProperty(MVGAIN,'parcours',{get:()=>0,set:()=>{},configurable:true});
+Object.defineProperty(MVGAIN,'serie',{get:()=>Math.max(20,mvNice(mvSessMoy()*.2)),set:()=>{},configurable:true});
+Object.defineProperty(MVGAIN,'objectif',{get:()=>Math.max(500,mvNice(mvSessMoy()*5)),set:()=>{},configurable:true});
+{const g0=mvGain;mvGain=function(x,why){if(!(Math.round(x)>0)&&MVrecP&&/parcours fini/.test(why||'')){const r=MVrecP;MVrecP=0;return g0(r,'· recette du casino')}return g0.apply(this,arguments)}}
+/* passer le casino au niveau suivant : recette des 7 derniers jours ≥ prix du niveau suivant */
+mvSeuilCA=function(n){const m=n+1;return MV_CAS[m]?MV_ITEM[mvCC(m)][1]:Infinity};
+/* terrains au prix réel (son ask 10:01) : 100 000 € à côté du casino, plus cher en s éloignant */
+mvPrixTer=(function(p0){return function(k){const v=p0(k);return v?mvNice(v):0}})(mvPrixTer);
+/* conversion unique de son argent et de son historique de recette à la nouvelle échelle */
+if(!MVS.eco2){MVS.eco2=1;if(MVS.e>0)MVS.e=mvNice(mvEcoP(MVS.e));(MVS.cah||[]).forEach(x=>{x.r=Math.round(mvEcoP(x.r))});if(MVS.last&&MVS.last.r)MVS.last.r=Math.round(mvEcoP(MVS.last.r));try{MVS.v=mvValeur()}catch(e){}mvSave()}
+mvInfo=(function(i0){return function(k,ST){let h=i0(k,ST);if(k==='rec'){const F=mvFourch(ST);h+=`<p>Par jour ≈ <b>${mvFmt(mvJour(F.moy))}</b> avec 10 sessions et leurs bonus. La moitié des places est prise par des joueurs de passage ; tes habitants remplissent le reste.</p>`}return h}})(mvInfo);
+/* mvMot avait disparu (02:25) : chaque gain plantait juste après l'encaissement */
+function mvMot(t){return String(t||'').replace(/parcours finis?/g,'session de travail finie').replace(/parcours/g,'sessions de travail').replace(/ta ville/g,'ton île')}
+/* campement recalé (son œil 09:52) : entre cabane et maisonnette, prix par habitant et mise logiques */
+MV_ITEM.y[1]=1500;if(MV_HAB.y)MV_HAB.y[1]=12;
+/* ===== PRIX RÉALISTES (son ask 2026-12-14 09:57) : chaque bâtiment au prix de la vraie vie ; c'est le casino qui fait monter les revenus (agrandir vite, puis rattraper le retard) ===== */
+const MV_REAL={t:150,y:3000,c:15000,θ:120000,a:150000,h:300000,k:400000,e:500000,v:1.5e6,κ:3e6,ι:2e6,o:5e6,M:8e6,i:1.5e7,P:4e7,S:1.5e8,ψ:3e8,ω:5e8,
+ p:500,β:5000,G:50000,α:50000,δ:150000,ϐ:120000,ϑ:500000,γ:100000,r:80000,l:200000,s:300000,x:500000,j:1e6,L:2e6,d:2e6,D:3e6,φ:5e6,F:8e6,χ:1.5e7,Y:2.5e7,I:1.5e7,R:2e7,n:2e7,E:3e7,O:3e7,B:6e7,H:8e7,τ:8e7,W:1e8,Q:2e8,X:3e8,Z:5e8,U:8e8,J:1.5e9,T:2e9,
+ w:50000,z:1e6,q:5e8,f:300000,g:1e6,A:200000,m:5e6,μ:1e8,C:2e6,λ:1.5e7,ν:2e8,ζ:3e6,ξ:1.5e7,ο:5e7,N:500000,π:500000,ϰ:8e7,ρ:3e8,u:1e7,V:5e6,σ:5e7,η:3e7,b:2e8};
+for(const c in MV_REAL)if(MV_ITEM[c])MV_ITEM[c][1]=MV_REAL[c];
+for(const b in MV_EQ)MV_EQ[b][1].forEach(L=>{if(MV_REAL[L[2]])L[1]=MV_REAL[L[2]]});
+Object.assign(MV_CASP,{'2':2000,'3':20000,'4':80000,'5':300000,'6':1e6,'7':4e6,'8':1.2e7,'9':3e7,'0':8e7});for(const c in MV_CASP)if(MV_ITEM[c])MV_ITEM[c][1]=MV_CASP[c];
+if(MV_ITEM['2'])MV_ITEM['2'][0]='Salles de poker';
+try{mvEqSync()}catch(e){}
+try{MV_LAD.sort((a,b)=>(MV_ITEM[a]?MV_ITEM[a][1]:0)-(MV_ITEM[b]?MV_ITEM[b][1]:0))}catch(e){}
+/* joueurs de passage : mise par niveau, pour que chaque agrandissement fasse vraiment monter la recette (N2 ≈ 5 000 €/jour avec 10 sessions) */
+const MV_PASSM=[20,40,50,55,60,70,75,100,100,100];
+mvPassM=function(n){return MV_PASSM[Math.min(9,Math.max(0,(n||1)-1))]};
+/* ===== PRIX RÉELS v2 (son ask 10:03 : « une éolienne c'est 5 M mini ») : prix de la vraie vie partout ; les niveaux 1 des équipements sont les petites versions réelles (petite éolienne, petite ferme…) ===== */
+Object.assign(MV_REAL,{t:150,y:3000,c:25000,θ:180000,a:120000,h:350000,k:500000,e:600000,v:1.5e6,κ:3e6,ι:3e6,o:1e7,M:8e6,i:2.5e7,P:6e7,S:3e8,ψ:5e8,ω:8e8,
+ p:300,β:8000,ϐ:150000,ϑ:800000,α:60000,δ:250000,γ:150000,r:100000,l:300000,s:250000,G:80000,x:1e6,L:3e6,j:500000,d:1e6,D:2e6,φ:5e6,F:6e6,χ:1.2e7,Y:3e7,I:1e7,R:2.5e7,n:3e7,E:4e7,O:5e7,B:8e7,H:1.5e8,τ:1e8,W:1.5e8,Q:2.5e8,X:4e8,Z:6e8,U:1e9,J:2e9,T:3e9,b:3e8,
+ w:25000,z:5e6,q:8e8,f:250000,g:3e6,A:150000,m:3e6,μ:1.5e8,C:3e6,λ:2.5e7,ν:3e8,ζ:2e6,ξ:1e7,ο:4e7,N:400000,π:400000,ϰ:1.5e8,ρ:5e8,u:2e7,V:3e6,σ:6e7,η:5e7});
+{const NOM={w:'Petite éolienne',z:'Parc éolien',q:'Centrale électrique',f:'Petite ferme',g:'Serres'};
+ for(const c in NOM)if(MV_ITEM[c])MV_ITEM[c][0]=NOM[c];
+ for(const b in MV_EQ)MV_EQ[b][1].forEach(L=>{if(NOM[L[2]])L[0]=NOM[L[2]]});}
+for(const c in MV_REAL)if(MV_ITEM[c])MV_ITEM[c][1]=MV_REAL[c];
+for(const b in MV_EQ)MV_EQ[b][1].forEach(L=>{if(MV_REAL[L[2]])L[1]=MV_REAL[L[2]]});
+try{MV_ETAP.forEach(e=>{const E=MV_EQ[e[1]],L=E&&E[1][(e[3]||1)-1];if(L)e[2]=L[0]+' (niveau '+(e[3]||1)+')'})}catch(e){}
+try{mvEqSync()}catch(e){}
+try{MV_LAD.sort((a,b)=>(MV_ITEM[a]?MV_ITEM[a][1]:0)-(MV_ITEM[b]?MV_ITEM[b][1]:0))}catch(e){}
+/* avec des logements au prix réel, chaque habitant vient jouer à chaque session (avant : 30 %) */
+mvStats=(function(s0){return function(){const ST=s0.apply(this,arguments),pc=ST.passants||0,hp0=ST.pot-pc,hp=Math.round(hp0/MV_VISIT),hc=Math.min(ST.places-pc,hp);
+ const rec=Math.round(pc*mvPassM(ST.n)+hc*ST.moyH),cl=pc+hc;return Object.assign(ST,{pot:hp+pc,clients:cl,moy:cl?rec/cl:0,recette:rec,plein:hp+pc>ST.places})}})(mvStats);
+/* ===== LAMPADAIRES DES RUES (son ask 10:04, puis 10:44 : chacun s'améliore séparément) : 3 niveaux (simple → double → lanterne de style), prix réel par lampadaire, + attrait ===== */
+const MV_LAMP=[['Lampadaire simple',0,0],['Lampadaire double',3000,.5],['Lanterne de style',8000,1]];
+function mvLampN(id){return Math.min(3,Math.max(1,((MVS.lampL||{})[id])||1))}
+const MVI_LAMP='<svg viewBox="0 0 24 24" width="42" height="42" aria-hidden="true"><rect x="11" y="7" width="2" height="15" rx="1" fill="#3a4048"/><rect x="8" y="21" width="8" height="2" rx="1" fill="#3a4048"/><path d="M8 7h8l-1.5-4h-5z" fill="#1f3b31"/><circle cx="12" cy="8.5" r="2.6" fill="#ffd77a"/></svg>';
+function mvLampAtt(){let a=0;for(const id in (MVS.lampL||{}))a+=MV_LAMP[mvLampN(id)-1][2];return Math.round(a*10)/10}
+mvStats=(function(s0){return function(){const ST=s0.apply(this,arguments),b=mvLampAtt();if(!b)return ST;const a0=ST.att;ST.att=a0+b;ST.moyH=ST.moyH*(1+ST.att/100)/(1+a0/100);
+ const pc=ST.passants||0,hc=Math.max(0,ST.clients-pc),rec=Math.round(pc*mvPassM(ST.n)+hc*ST.moyH);return Object.assign(ST,{recette:rec,moy:ST.clients?rec/ST.clients:0})}})(mvStats);
+{const t0=window.mvTap;window.mvTap=function(t,k){if(t!=='lamp')return t0.apply(this,arguments);if(!document.getElementById('mv'))return;MVpop={t:'lamp',k};MVbar=0;MVtab='';mvPanel()}}
+function mvLampPop(){const m=document.getElementById('mv');if(!m||!MVpop||MVpop.t!=='lamp')return;let pp=m.querySelector('#mvpop');if(!pp){pp=document.createElement('div');pp.id='mvpop';m.appendChild(pp)}
+ const id=MVpop.k,n=mvLampN(id),L=MV_LAMP[n-1],nx=MV_LAMP[n],pr=nx?nx[1]:0;
+ pp.innerHTML=`<button type="button" class="mvx" data-mvpopx aria-label="Fermer">✕</button><div class="mvmini">${MVI_LAMP}<div><b>${L[0]}</b><p>Niveau ${n} / 3${L[2]?` · <i>${MVI_A}+${String(L[2]).replace('.',',')} %</i>`:''}</p></div></div>`+
+ (nx?`<div class="mvup2">→ <span><b>${nx[0]}</b> ${MVI_A}+${String(nx[2]).replace('.',',')} % d'attrait</span></div><div class="mvbtn">${MVS.e>=pr?`<button type="button" class="mvgo" data-mvlampup>Améliorer · ${mvFmt(pr)}</button>`:mvBtnManque('Améliorer',pr,'améliorer en '+nx[0].toLowerCase())}</div>`:'<p class="mvdim">Niveau maximum.</p>')}
+{const p0=mvPanel;mvPanel=function(){const B=MVpop&&MVpop.t==='lamp'?MVpop:null;if(B)MVpop=null;const r=p0.apply(this,arguments);if(B){MVpop=B;mvLampPop()}return r}}
+document.addEventListener('click',e=>{const b=e.target.closest('#mv [data-mvlampup]');if(!b||!MVpop||MVpop.t!=='lamp')return;e.stopPropagation();const id=MVpop.k,n=mvLampN(id),nx=MV_LAMP[n];if(!nx||MVS.e<nx[1])return;
+ MVS.e-=nx[1];MVS.lampL=MVS.lampL||{};MVS.lampL[id]=n+1;MVS.ver=(MVS.ver||0)+1;mvSave();try{MV3D.refresh(true)}catch(x){}mvPanel()},true);
+/* ===== BORD DE L'EAU (son ask 10:09) : pilotis plus cher ; tout ce qui ne se pose qu'au bord de l'eau est visible mais cadenassé tant qu'on n'a pas de terrain adapté, avec l'explication ===== */
+MV_REAL.e=2.5e6;if(MV_ITEM.e)MV_ITEM.e[1]=2.5e6;try{MV_LAD.sort((a,b)=>(MV_ITEM[a]?MV_ITEM[a][1]:0)-(MV_ITEM[b]?MV_ITEM[b][1]:0))}catch(e){}
+mvLad=function(){return MV_LAD.filter(c=>!'YG'.includes(c))};
+{const d0=mvDebloque;mvDebloque=function(c){if(!(MVS.cnt[c]>0)&&!'YG'.includes(c)&&!mvPossible(c))return false;return d0.apply(this,arguments)}}
+function mvLieux(c){return[...(MV_OK[c]||[])].map(b=>MV_BIO[b]?MV_BIO[b][0].toLowerCase():'').filter(Boolean)}
+window.addEventListener('click',e=>{const q=e.target.closest&&e.target.closest('#mv [data-mvlk]');if(!q)return;const c=q.dataset.mvlk;if(mvPossible(c))return;e.stopPropagation();e.preventDefault();
+ if(c==='e'){mvNote('Maison sur pilotis : elle se pose dans le lagon de luxe, au large de la plage sud (12 places). Achète ce terrain de plage pour le débloquer.');return}const L=mvLieux(c),eau=[...(MV_OK[c]||[])].every(b=>'BAHL'.includes(b));mvNote(MV_ITEM[c][0]+(eau?' : se construit seulement au bord de l\'eau':' : il faut un terrain adapté')+' ('+L.slice(0,4).join(', ')+'). Achète un terrain de ce type pour le débloquer.')},true);
+/* prix réels v3 (son ask 10:12) : ferme, caserne, école, mairie, parc éolien, immeubles, hôpitaux, centrale recalés sur la vraie vie */
+Object.assign(MV_REAL,{f:5e5,ζ:3e6,C:8e6,V:6e6,z:3e7,o:6e6,i:1.2e7,ϰ:2.5e8,ρ:8e8,q:1e9,b:1e9,λ:4e7,ξ:1.5e7,η:8e7});
+for(const c in MV_REAL)if(MV_ITEM[c])MV_ITEM[c][1]=MV_REAL[c];
+for(const b in MV_EQ)MV_EQ[b][1].forEach(L=>{if(MV_REAL[L[2]])L[1]=MV_REAL[L[2]]});
+try{mvEqSync()}catch(e){}try{MV_LAD.sort((a,b)=>(MV_ITEM[a]?MV_ITEM[a][1]:0)-(MV_ITEM[b]?MV_ITEM[b][1]:0))}catch(e){}
+/* ===== CASINO AU PRIX RÉEL (son ask 10:14) : agrandissements chers, gains du casino en rapport, capital de départ, et bâtiments bloqués tant que le casino n'est pas assez grand (pour ne jamais dépenser l'argent de l'agrandissement) ===== */
+Object.assign(MV_CASP,{'2':150000,'3':500000,'4':2e6,'5':8e6,'6':2.5e7,'7':8e7,'8':2e8,'9':4e8,'0':8e8});for(const c in MV_CASP)if(MV_ITEM[c])MV_ITEM[c][1]=MV_CASP[c];
+MV_CAS[9][0]=6000;MV_CAS[10][0]=7500;
+MV_PASSM.splice(0,10,20,100,117,133,150,160,160,175,190,200); // passants seuls : 1 k, 12 k, 35 k, 100 k, 300 k, 800 k, 2 M, 3,5 M, 5,7 M, 7,5 M par jour
+for(const c in MV_HAB)MV_HAB[c][1]=MV_HAB[c][1]*4;if(MV_HOT.H)MV_HOT.H[1]=400;MV_YVIS[1]=600;
+mvSeuilCA=function(){return 0};
+const MV_PCAP={1:50000,2:150000,3:700000,4:3e6,5:1e7,6:3e7,7:8e7,8:1.5e8,9:3e8,10:Infinity};
+function mvNivPrix(c){const pr=MV_ITEM[c]?MV_ITEM[c][1]:0;for(let n=1;n<=10;n++)if(pr<=MV_PCAP[n])return n;return 10}
+mvNivReq=function(c){if(/\d/.test(c))return 1;return Math.max(MV_CASREQ[c]||1,mvNivPrix(c))};
+if(!MVS.cap1){MVS.cap1=1;MVS.e=(MVS.e||0)+300000;MVS.h=MVS.h||[];MVS.h.unshift({t:Date.now(),x:300000,why:'· capital de départ',a:[],na:0});mvSave()}
+window.addEventListener('click',e=>{const q=e.target.closest&&e.target.closest('#mv [data-mvlk]');if(!q)return;const c=q.dataset.mvlk;if(!mvPossible(c)||MV_CASREQ[c])return;e.stopPropagation();e.preventDefault();
+ const n=mvNivReq(c);mvNote(MV_ITEM[c][0]+' : il faut un casino niveau '+n+' ('+MV_ITEM[mvCC(n)][0]+'), pour garder de quoi l\'agrandir.',typeof MVGO_CAS!=='undefined'?MVGO_CAS:undefined)},true);
+{const st=document.createElement('style');st.textContent='#mv .mvnote.btn{flex-direction:column;gap:6px;max-width:70%}';document.head.appendChild(st)}
+/* plus d'éolienne offerte au départ (son ask 10:19 : prix irréaliste et moche à côté du casino) ; retirée une fois si c'était le cadeau */
+mvEolGift=function(){MVS.eolv=1};
+function mvEolOff(){if(MVS.eol0||!MVS.own||!MVS.own.length)return;MVS.eol0=1;try{if((MVS.cnt.w||0)<=1){let n=0;for(const k in MVS.lots)MVS.lots[k].forEach((c,l)=>{if(c==='w'){MVS.lots[k][l]='';n++}});if(n){MVS.cnt.w=0;if(MVS.eq)delete MVS.eq.w;MVS.ver=(MVS.ver||0)+1;try{MVS.v=mvValeur()}catch(e){}}}}catch(e){}mvSave()}
+mvEolOff();{const li3=mvLibreInit;mvLibreInit=function(){const r=li3.apply(this,arguments);mvEolOff();return r}}
+/* énergie réaliste (son ask 10:25 « une éolienne c'est 5 M ») : niveau 1 = groupe électrogène 30 000 €, niveau 2 = éolienne 5 M€, puis parc solaire, centrale */
+MV_REAL.w=5e6;MV_REAL['ε']=30000;MV_ITEM['ε']=['Groupe électrogène',30000];
+MV_EQ.w[1].splice(0,MV_EQ.w[1].length,['Groupe électrogène',30000,'ε'],['Éolienne',5e6,'w'],['Parc solaire',3e7,'z'],['Centrale électrique',1e9,'q']);
+if(MV_ITEM.z)MV_ITEM.z=['Parc solaire',3e7];if(MV_ITEM.q)MV_ITEM.q[1]=1e9;
+try{MV_ETAP.forEach(e=>{const E=MV_EQ[e[1]],L=E&&E[1][(e[3]||1)-1];if(L)e[2]=L[0]+' (niveau '+(e[3]||1)+')'})}catch(e){}
+try{mvEqSync()}catch(e){}
+/* groupe électrogène offert au départ (son ask 10:27), posé au fond du 2e terrain */
+function mvGeGift(){if(MVS.ge1||!MVS.own||!MVS.own.length||!Object.keys(MVS.lots||{}).length)return;MVS.ge1=1;try{if(!Object.values(MVS.lots).some(L=>L.includes('w'))){const P=mvPlaces('w',false);const p=P[P.length-1];if(p){mvPoser('w',p);MVS.cnt.w=(MVS.cnt.w||0)+1;MVS.eq=MVS.eq||{};MVS.eq.w=1;MVS.ver=(MVS.ver||0)+1;try{MVS.v=mvValeur()}catch(e){}}}}catch(e){}mvSave();try{window.MV3D&&MV3D.refresh(true)}catch(e){}}
+mvGeGift();{const li4=mvLibreInit;mvLibreInit=function(){const r=li4.apply(this,arguments);mvGeGift();return r}}
+/* ===== ÉQUIPEMENTS SUPPRIMÉS (son choix 2026-12-14 10:44) : plus d'énergie / ferme / école… ni de paliers de population ; ceux construits sont retirés et remboursés (sauf le groupe offert) ===== */
+const MV_EQC=new Set();for(const b in MV_EQ){MV_EQC.add(b);MV_EQ[b][1].forEach(L=>MV_EQC.add(L[2]))}['b','N'].forEach(c=>MV_EQC.add(c));
+{const i=MV_CATS.findIndex(k=>k[0]==='inf');if(i>=0)MV_CATS.splice(i,1)}
+if(typeof MVcat!=='undefined'&&!MV_CATS.some(k=>k[0]===MVcat))MVcat=MV_CATS[0][0];
+{const c3=mvCatOf;mvCatOf=function(c){return MV_EQC.has(c)?'x':c3(c)}}
+for(let i=MV_LAD.length-1;i>=0;i--)if(MV_EQC.has(MV_LAD[i]))MV_LAD.splice(i,1);
+MV_ETAP.splice(0,MV_ETAP.length);
+mvGeGift=function(){MVS.ge1=1};
+function mvSansEq(){if(MVS.noeq||!MVS.own||!MVS.own.length||!Object.keys(MVS.lots||{}).length)return;MVS.noeq=1;let rb=0;
+ try{for(const k in MVS.lots)MVS.lots[k].forEach((c,l)=>{if(c&&MV_EQC.has(c)){let v=0;try{v=MV_ITEM[c]?MV_ITEM[c][1]:0}catch(e){}if(c==='w'&&MVS.ge1&&(MVS.eq||{}).w<=1)v=0;rb+=v;MVS.lots[k][l]='';if(MVS.cnt[c])MVS.cnt[c]=0}});MVS.eq={};
+  if(rb>0){MVS.e+=rb;MVS.h=MVS.h||[];MVS.h.unshift({t:Date.now(),x:rb,why:'· équipements retirés (remboursés)',a:[],na:0})}MVS.ver=(MVS.ver||0)+1;try{MVS.v=mvValeur()}catch(e){}}catch(e){}mvSave();try{window.MV3D&&MV3D.refresh(true)}catch(e){}}
+mvSansEq();{const li5=mvLibreInit;mvLibreInit=function(){const r=li5.apply(this,arguments);mvSansEq();return r}}
+/* ===== ATTRACTIONS SUPPRIMÉES (son ask 2026-12-14 10:52 : « on garde que les bâtiments et lampadaires ») : retirées et remboursées, l'attrait ne vient plus que des lampadaires ===== */
+const MV_HABC=new Set([...(MV_CATS.find(k=>k[0]==='hab')||['','',''])[2]].concat(Object.keys(MV_HAB)));
+const mvEstAtt=c=>!!c&&!/\d/.test(c)&&!MV_HABC.has(c);
+{const i=MV_CATS.findIndex(k=>k[0]==='att');if(i>=0)MV_CATS.splice(i,1)}
+if(typeof MVcat!=='undefined'&&!MV_CATS.some(k=>k[0]===MVcat))MVcat=MV_CATS[0][0];
+{const c4=mvCatOf;mvCatOf=function(c){return mvEstAtt(c)?'x':c4(c)}}
+for(let i=MV_LAD.length-1;i>=0;i--)if(mvEstAtt(MV_LAD[i]))MV_LAD.splice(i,1);
+function mvSansAtt(){if(MVS.noatt||!MVS.own||!MVS.own.length||!Object.keys(MVS.lots||{}).length)return;MVS.noatt=1;let rb=0;
+ try{for(const k in MVS.lots)MVS.lots[k].forEach((c,l)=>{if(mvEstAtt(c)){rb+=MV_ITEM[c]?MV_ITEM[c][1]:0;MVS.lots[k][l]='';if(MVS.cnt[c])MVS.cnt[c]=0}});
+  if(rb>0){MVS.e+=rb;MVS.h=MVS.h||[];MVS.h.unshift({t:Date.now(),x:rb,why:'· attractions retirées (remboursées)',a:[],na:0})}MVS.ver=(MVS.ver||0)+1;try{MVS.v=mvValeur()}catch(e){}}catch(e){}mvSave();try{window.MV3D&&MV3D.refresh(true)}catch(e){}}
+mvSansAtt();{const li6=mvLibreInit;mvLibreInit=function(){const r=li6.apply(this,arguments);mvSansAtt();return r}}
+/* lampadaires : l'ancien placement (4 par terrain) est remplacé par le réseau de routes ; anciennes améliorations remboursées une fois */
+(function(){if(MVS.lampR)return;MVS.lampR=1;let rb=0;const L=MVS.lampL||{};for(const id in L)if(/^\d+,\d+\|\d+$/.test(id)){const n=mvLampN(id);for(let i=1;i<n;i++)rb+=MV_LAMP[i][1];delete L[id]}
+ if(rb>0){MVS.e+=rb;MVS.h=MVS.h||[];MVS.h.unshift({t:Date.now(),x:rb,why:'· lampadaires déplacés (remboursés)',a:[],na:0})}mvSave()})();
+/* une seule catégorie et plus d'attractions (son ask 11:01) : pas d'onglet de catégorie dans la boutique, pas de pastille attrait en haut */
+{const st=document.createElement('style');st.textContent=`#mvstrip .mvcats{display:none!important}#mvstrip{scroll-padding-left:0!important}#mvhud [data-mvinfo="att"]{display:none!important}`;document.head.appendChild(st)}
+/* Salles de poker doivent rapporter plus (son ask 11:02) : passants seuls ≈ 1 k, 30 k, 78 k, 200 k, 560 k, 1,45 M, 3,75 M, 6,2 M, 9,6 M, 12,4 M par jour */
+MV_PASSM.splice(0,10,20,250,260,270,280,290,300,310,320,330);
+/* ===== VISITE DE L'ÎLE D'UN VOISIN (son ask 11:08) : Luca, jeu fini à 100 % (toute l'île, casino niveau 10, gratte-ciel partout, lanternes partout). Lecture seule : rien n'est sauvegardé, sa propre île est remise au retour ===== */
+var MVVIS=null;
+function mvLuca(){const L=JSON.parse(JSON.stringify(MVS)),own=[],lots={},lamp={},ck=mvCasK();
+ for(let j=0;j<MV_N;j++)for(let i=0;i<MV_N;i++){if(mvBio(i,j)==='~'||mvReserve(i,j))continue;const k=i+','+j;own.push(k);lots[k]=k===ck?['','','','','0','','','','']:new Array(9).fill('S').map((c,l)=>mvNat(k,l)?'':c);for(let n=0;n<4;n++)lamp[k+'|'+n]=3}
+ Object.assign(L,{own,lots,lampL:lamp,rot:{},e:2.5e9,rec:[],ya:30,ba:20,ver:(MVS.ver||0)+1e6});L.cnt=mvCntDe(lots);return L}
+function mvCntDe(lots){const o={};for(const k in lots)for(const c of lots[k])if(c)o[c]=(o[c]||0)+1;return o}
+{const s0=mvSave;mvSave=function(){if(MVVIS)return;return s0.apply(this,arguments)}}
+function mvVisite(){if(MVVIS)return;MVVIS=MVS;MVS=mvLuca();MVpop=null;MVtab='';MVbar=0;const m=document.getElementById('mv');if(m)m.classList.add('mvvis');try{MV3D.refresh(true)}catch(e){}mvPanel()}
+function mvRetour(){if(!MVVIS)return;MVS=MVVIS;MVVIS=null;MVpop=null;const m=document.getElementById('mv');if(m)m.classList.remove('mvvis');try{MV3D.refresh(true);MV3D.recentrer()}catch(e){}try{mvPanel()}catch(e){}}
+{const c0=mvClose;mvClose=function(){if(MVVIS){MVS=MVVIS;MVVIS=null}return c0.apply(this,arguments)}}
+{const g0=mvGain;mvGain=function(){if(MVVIS)mvRetour();return g0.apply(this,arguments)}}
+{const t0=window.mvTap;window.mvTap=function(){if(MVVIS)return;return t0.apply(this,arguments)}}
+{const p0=mvPanel;mvPanel=function(){const r=p0.apply(this,arguments);const m=document.getElementById('mv');if(!m)return r;
+ const c=m.querySelector('.mvctl');if(c&&!c.querySelector('[data-mvvis]')){const b=document.createElement('button');b.type='button';b.dataset.mvvis='1';b.setAttribute('aria-label','Visiter une île voisine');b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c2.9.2 5 2.6 5 5.8"/></svg>';c.appendChild(b)}
+ let v=m.querySelector('.mvvisb');if(MVVIS){if(!v){v=document.createElement('div');v.className='mvvisb';v.innerHTML='<b>Île de Luca</b><span>100 % terminée</span><button type="button" data-mvret>Revenir chez moi</button>';m.appendChild(v)}const t=m.querySelector('.mvtop b');if(t&&t.firstChild&&t.firstChild.nodeType===3)t.firstChild.nodeValue='Île de Luca'}
+ else{if(v)v.remove();const t=m.querySelector('.mvtop b');if(t&&t.firstChild&&t.firstChild.nodeType===3&&t.firstChild.nodeValue!=='Mon casino')t.firstChild.nodeValue='Mon casino'}return r}}
+document.addEventListener('click',e=>{const a=e.target.closest('#mv [data-mvvis]'),r=e.target.closest('#mv [data-mvret]');if(!a&&!r)return;e.stopPropagation();e.preventDefault();if(r)return mvRetour();if(MVVIS)mvRetour();else mvVisite()},true);
+{const st=document.createElement('style');st.textContent=`#mv.mvvis .mvnx,#mv.mvvis .mvsheet,#mv.mvvis #mvstrip,#mv.mvvis .mvctl [data-mvt],#mv.mvvis #mvpop{display:none!important}#mv.mvvis .mvctl [data-mvvis]{background:#f2b84b;color:#0d1623}
+#mv .mvvisb{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:6;display:flex;align-items:center;gap:10px;background:rgba(13,22,35,.92);color:#fff;border-radius:14px;padding:8px 8px 8px 14px;font:600 12px system-ui;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#mv .mvvisb b{font-size:14px}#mv .mvvisb span{opacity:.65}#mv .mvvisb button{border:0;border-radius:10px;background:#f2b84b;color:#0d1623;font:800 13px system-ui;padding:8px 12px}`;document.head.appendChild(st)}
+/* ===== RÉSERVES NATURELLES (son ask 11:14 : paysage de riche, pas tout entassé) : montagnes, sommets, glacier, forêt, jungle, îles et grandes dunes ne s'achètent pas ===== */
+const MV_RES='MNGA'; /* 11:21 : forêt, jungle et dunes rouvertes, avec plus d'emplacements laissés à la nature */
+function mvReserve(i,j){return MV_RES.includes(mvBio(i,j))}
+window.mvRes=mvReserve;
+{const a0=mvAchetables;mvAchetables=function(){const own=new Set(MVS.own);const o=a0.apply(this,arguments).filter(x=>{const [i,j]=x.k.split(',').map(Number);return !mvReserve(i,j)||own.has(x.k)});
+ if(!MVS.cadeau&&o.length&&!o.some(x=>x.prix===0)){o.sort((a,b)=>a.prix-b.prix);o[0].prix=0;o[0].ok=true;o[0].nom+=' (offert)'}return o}}
+/* ===== TROUS DE NATURE (son ask 11:21) : dans chaque terrain, quelques emplacements restent boisés et ne se construisent pas (1 en ville, 2 à la campagne / plage / lac / désert, 3-4 en forêt, jungle, dunes) ===== */
+const MV_NATN={C:1,V:1,H:1,P:2,B:2,L:2,D:2,K:2,E:3,F:4,J:4},MV_NATC={};
+function mvNat(k,l){if(k===mvCasK())return false;if(!MV_NATC[k]){const [i,j]=k.split(',').map(Number),n=MV_NATN[mvBio(i,j)]||0;MV_NATC[k]=new Set([0,1,2,3,5,6,7,8].sort((a,b)=>mvRnd(i,j,a+40)-mvRnd(i,j,b+40)).slice(0,n))}return MV_NATC[k].has(l)&&!((MVS.lots[k]||[])[l])}
+window.mvNat=mvNat;
+{const pl1=mvPlaces;mvPlaces=function(c,o){return pl1(c,o).filter(p=>!(p.l>=0&&!p.occ&&mvNat(p.k,p.l)))}}
+/* montgolfières retirées (son ask 11:22) : remboursées une fois */
+(function(){if(MVS.noba)return;MVS.noba=1;const n=MVS.ba||0;if(n>0&&MV_ITEM.G){const rb=n*MV_ITEM.G[1];MVS.e+=rb;MVS.ba=0;MVS.h=MVS.h||[];MVS.h.unshift({t:Date.now(),x:rb,why:'· montgolfières retirées (remboursées)',a:[],na:0})}MVS.ba=0;mvSave()})();
+{const L0=mvLuca;mvLuca=function(){const L=L0.apply(this,arguments);L.ba=0;return L}}
+/* ===== ZONAGE (son ask 11:43 : « des gratte-ciel sur la plage, c'est pas too much ? ») : tours seulement en ville / village / port ; immeubles aussi à la campagne et au lac ; le reste (maisons, villas, pilotis…) partout où c'était permis ===== */
+{const Z=(codes,bios)=>[...codes].forEach(c=>{if(MV_OK[c])MV_OK[c]=new Set([...MV_OK[c]].filter(b=>bios.includes(b)))});Z('Sψω','CVH');Z('ioιP','CVHPL')}
+
+/* Luca : tours en ville, pilotis sur la plage et au lac, villas / manoirs ailleurs */
+{const L1=mvLuca;mvLuca=function(){const L=L1.apply(this,arguments),ck=mvCasK();for(const k in L.lots){if(k===ck)continue;const [i,j]=k.split(',').map(Number),b=mvBio(i,j);
+ L.lots[k]=L.lots[k].map((c,l)=>{if(!c)return c;const r=mvRnd(i,j,l+7);if('CVH'.includes(b))return'S';if(b==='B')return r<.75?'e':'κ';if(b==='L')return r<.5?'e':'κ';return r<.4?'M':r<.75?'κ':'v'})}L.cnt=mvCntDe(L.lots);return L}}
+/* ===== MESSAGES « IL MANQUE » HARMONISÉS (son ask 11:44) : même bouton grisé avec cadenas que pour un niveau de casino insuffisant ; le toucher explique POURQUOI ===== */
+function mvBtnManque(verbe,prix,quoi){return`<button type="button" class="mvgo" data-mvmanque="${prix}" data-q="${String(quoi).replace(/"/g,'')}" style="opacity:.5">${MVI.lock} ${verbe} · ${mvFmt(prix)}</button>`}
+document.addEventListener('click',e=>{const q=e.target.closest('#mv [data-mvmanque]');if(!q)return;e.stopPropagation();e.preventDefault();const pr=+q.dataset.mvmanque;mvNote('Pour '+q.dataset.q+', il te manque '+mvFmt(Math.max(0,pr-MVS.e))+' (prix '+mvFmt(pr)+', tu as '+mvFmt(MVS.e)+').')},true);
+/* ===== PILOTIS SUR L'EAU (son ask 11:45 : « le petit rond sur le sable fait cheap ; sur l'eau, et seulement à quelques endroits ») =====
+   10 emplacements fixes au large de 5 terrains de plage (sud 7,12 / 8,12 / 9,12, est 12,5 / 12,6), reliés à la plage par un ponton.
+   Stockés comme MVS.lots['~<terrain>'] (2 places), donc comptés dans habitants / mise / valeur comme les autres bâtiments. */
+const MV_PILS=[['7,12',0,1,-2],['7,12',0,1,2],['8,12',0,1,-2],['8,12',0,1,2],['9,12',0,1,-2],['9,12',0,1,2],['12,5',1,0,-2],['12,5',1,0,2],['12,6',1,0,-2],['12,6',1,0,2]];window.MV_PILS=MV_PILS;
+const mvPilL=(k,n)=>MV_PILS.filter(s=>s[0]===k).indexOf(n);
+{const pl2=mvPlaces;mvPlaces=function(c,o){if(c!=='e')return pl2.apply(this,arguments);const own=new Set(MVS.own),R=[];MV_PILS.forEach(s=>{if(!own.has(s[0]))return;const k='~'+s[0],l=mvPilL(s[0],s);const L=MVS.lots[k]||[];if(!L[l])R.push({k,l});else if(o)R.push({k,l,occ:true})});return R}}
+{const po2=mvPossible;mvPossible=function(c){if(c==='e')return MV_PILS.some(s=>MVS.own.includes(s[0]));return po2.apply(this,arguments)}}
+{const r0=mvRec;mvRec=function(k){if(String(k).startsWith('~'))return;return r0.apply(this,arguments)}}
+for(const b of 'BAHL')if(MV_OK.e)MV_OK.e.add(b);
+(function(){if(MVS.pil0||!MVS.lots)return;MVS.pil0=1;let rb=0;for(const k in MVS.lots){if(k.startsWith('~'))continue;MVS.lots[k].forEach((c,l)=>{if(c==='e'){rb+=MV_ITEM.e[1];MVS.lots[k][l]=''}})}
+ if(rb>0){MVS.e+=rb;MVS.h=MVS.h||[];MVS.h.unshift({t:Date.now(),x:rb,why:'· maisons sur pilotis déplacées sur l\'eau (remboursées)',a:[],na:0})}mvSave()})();
+{const L2=mvLuca;mvLuca=function(){const L=L2.apply(this,arguments);for(const k in L.lots)L.lots[k]=L.lots[k].map(c=>c==='e'?'κ':c);MV_PILS.forEach(s=>{const k='~'+s[0];(L.lots[k]=L.lots[k]||new Array(9).fill(''))[mvPilL(s[0],s)]='e'});L.cnt=mvCntDe(L.lots);return L}}
+/* ===== TEXTES À JOUR (son ask 11:48) : plus d'attrait d'attractions, d'équipements (éclair), d'hôtels ni de jauge de population ===== */
+{const fm=c=>MV_HAB[c]?mvFmt(MV_HAB[c][1]):'',i9=mvInfo;mvInfo=function(k,ST){ST=ST||mvStats();
+ if(k==='hab')return`<b>${MVI.hab}Habitants : ${(ST.hab||0).toLocaleString('fr-FR')}</b><p>Chaque logement accueille des habitants (tente +1, maison +4, immeuble +60…). Ils jouent tous au casino à chaque session.</p>`;
+ if(k==='mise')return`<b>${typeof MVI_M!=='undefined'?MVI_M:''}Mise moyenne : ${mvFmt(Math.round(ST.moy||0))}</b><p>Ce que dépense en moyenne chaque joueur de ton île. Chaque logement a sa mise : tente ${fm('t')}, maison ${fm('h')}, villa ${fm('v')}, manoir ${fm('M')}.</p><p>Elle monte avec le niveau du casino (+5 % par niveau) et les lampadaires améliorés (+0,5 % le double, +1 % la lanterne).</p>`;
+ if(k==='att'||k==='cli')return mvInfo('rec',ST);
+ const r=i9.apply(this,arguments);return typeof r==='string'?r.replace(/Pour gagner plus : [^<]*/,'Pour gagner plus : plus d\'habitants, des logements plus riches, un casino plus grand.'):r}}
+{const st=document.createElement('style');st.textContent=`#mvhud .mvj u{display:none!important}#mvhud .mvj.ko,#mvhud .mvj.pl{box-shadow:none!important}`;document.head.appendChild(st)}
+/* ===== LAGON DE LUXE (son ask 11:51 : « un truc arrondi au max, comme les îles de luxe / Dubaï ») : remplace les 10 emplacements éparpillés.
+   Un ponton circulaire au large de la plage sud (terrain 8,12), 12 villas sur pilotis tout autour, tournées vers le large. Stocké dans MVS.lots['~lagon'] (12 places). */
+const MV_LAGON={k:'8,12',n:12};window.MV_LAGON=MV_LAGON;window.MV_PILS=null;
+{const pl3=mvPlaces;mvPlaces=function(c,o){if(c!=='e')return pl3.apply(this,arguments);if(!MVS.own.includes(MV_LAGON.k))return[];const L=MVS.lots['~lagon']||[],R=[];for(let l=0;l<MV_LAGON.n;l++){if(!L[l])R.push({k:'~lagon',l});else if(o)R.push({k:'~lagon',l,occ:true})}return R}}
+{const po3=mvPossible;mvPossible=function(c){if(c==='e')return MVS.own.includes(MV_LAGON.k);return po3.apply(this,arguments)}}
+{const p0=mvPoser;mvPoser=function(c,p){if(p&&p.k==='~lagon'&&!MVS.lots['~lagon'])MVS.lots['~lagon']=new Array(MV_LAGON.n).fill('');return p0.apply(this,arguments)}}
+(function(){if(MVS.lag0||!MVS.lots)return;MVS.lag0=1;let rb=0;for(const k in MVS.lots){if(!k.startsWith('~')||k==='~lagon')continue;MVS.lots[k].forEach(c=>{if(c==='e')rb+=MV_ITEM.e[1]});delete MVS.lots[k]}
+ if(rb>0){MVS.e+=rb;MVS.h=MVS.h||[];MVS.h.unshift({t:Date.now(),x:rb,why:'· pilotis déplacés vers le lagon (remboursés)',a:[],na:0})}mvSave()})();
+{const L3=mvLuca;mvLuca=function(){const L=L3.apply(this,arguments);for(const k in L.lots)if(k.startsWith('~'))delete L.lots[k];L.lots['~lagon']=new Array(MV_LAGON.n).fill('e');L.cnt=mvCntDe(L.lots);return L}}
+/* ===== PLAGE DU FOND + EMPLACEMENTS DANS L'EAU (son ask 11:53) : la plage nord-est (12,5 / 12,6, collée à la forêt et aux montagnes) devient réserve ; aucun bâtiment sur un emplacement les pieds dans l'eau ===== */
+{const MV_RESK=new Set(['12,5','12,6']);const r0=mvReserve;mvReserve=function(i,j){return MV_RESK.has(i+','+j)||r0(i,j)};window.mvRes=mvReserve}
+const mvMouille=(k,l)=>{try{return!k.startsWith('~')&&l>=0&&window.MV3D&&MV3D.lotH&&MV3D.lotH(k,l)<.06}catch(e){return false}};
+{const pl4=mvPlaces;mvPlaces=function(c,o){return pl4.apply(this,arguments).filter(p=>p.occ||!mvMouille(p.k,p.l))}}
+{const L4=mvLuca;mvLuca=function(){const L=L4.apply(this,arguments);for(const k in L.lots){const [i,j]=k.split(',').map(Number);if(!k.startsWith('~')&&mvReserve(i,j)){delete L.lots[k];L.own=L.own.filter(x=>x!==k);continue}if(!k.startsWith('~'))L.lots[k]=L.lots[k].map((c,l)=>c&&mvMouille(k,l)?'':c)}L.cnt=mvCntDe(L.lots);return L}}
+/* ===== ZONAGE v2 (son ask 11:57) : plus de tours au CENTRE (tout terrain à ≤ 3 cases du casino, sauf plage) ; villas avec piscine seulement sur les terrains vallonnés des extrémités (> 3 cases, désert, canyon, dunes, forêt, jungle, lac, campagne) ; rien de tout ça sur le sable ===== */
+const MV_TOURS='Sψωioι'+'P',mvDistCas=k=>{const [i,j]=k.split(',').map(Number),[ci,cj]=mvCasK().split(',').map(Number);return Math.max(Math.abs(i-ci),Math.abs(j-cj))};
+for(const c of MV_TOURS)if(MV_OK[c])'CVHPFLDKEJ'.split('').forEach(b=>MV_OK[c].add(b));
+if(MV_OK['κ'])MV_OK['κ']=new Set('PFLDKEJ'.split(''));
+function mvZoneOk(c,k){if(k.startsWith('~'))return true;const [i,j]=k.split(',').map(Number),b=mvBio(i,j),d=mvDistCas(k);
+ if(MV_TOURS.includes(c)){if(b==='B')return false;if('Sψω'.includes(c))return'CVH'.includes(b)||d<=3;return'CVHPL'.includes(b)||d<=3}
+ if(c==='κ')return b!=='B'&&d>3;return true}
+{const pl5=mvPlaces;mvPlaces=function(c,o){return pl5.apply(this,arguments).filter(p=>mvZoneOk(c,p.k))}}
+{const L5=mvLuca;mvLuca=function(){const L=L5.apply(this,arguments),ck=mvCasK();for(const k in L.lots){if(k===ck||k.startsWith('~'))continue;const [i,j]=k.split(',').map(Number),b=mvBio(i,j),d=mvDistCas(k);
+ L.lots[k]=L.lots[k].map((c,l)=>{if(!c)return c;const r=mvRnd(i,j,l+11);if(b==='B')return'';if('CVH'.includes(b)||d<=3)return'S';return r<.45?'κ':r<.75?'M':'v'})}L.cnt=mvCntDe(L.lots);return L}}
+/* ===== PLAGES SANS CONSTRUCTION (son ask 12:41 : l'eau trop proche des maisons) : aucun bâtiment sur un terrain de plage ; plages non achetables sauf celle du lagon ; bâtiments déjà posés remboursés une fois ===== */
+for(const c in MV_OK)if(c!=='e'&&MV_OK[c]&&MV_OK[c].delete)MV_OK[c].delete('B');
+{const z0=mvZoneOk;mvZoneOk=function(c,k){if(!k.startsWith('~')){const [i,j]=k.split(',').map(Number);if(mvBio(i,j)==='B')return false}return z0.apply(this,arguments)}}
+{const a1=mvAchetables;mvAchetables=function(){const own=new Set(MVS.own);return a1.apply(this,arguments).filter(x=>{const [i,j]=x.k.split(',').map(Number);return mvBio(i,j)!=='B'||x.k===MV_LAGON.k||own.has(x.k)})}}
+(function(){if(MVS.plage0||!MVS.lots)return;MVS.plage0=1;let rb=0;for(const k in MVS.lots){if(k.startsWith('~'))continue;const [i,j]=k.split(',').map(Number);if(mvBio(i,j)!=='B')continue;MVS.lots[k]=MVS.lots[k].map(c=>{if(c&&MV_ITEM[c]){rb+=MV_ITEM[c][1];return''}return c})}
+ if(rb>0){MVS.e+=rb;MVS.h=MVS.h||[];MVS.h.unshift({t:Date.now(),x:rb,why:'· bâtiments retirés des plages (remboursés)',a:[],na:0});MVS.ver=(MVS.ver||0)+1;try{MVS.cnt=mvCntDe(MVS.lots)}catch(e){}}mvSave()})();
+/* ===== PAS DE MAISON AU BORD DE L'EAU (son ask 12:44 : encore des maisons « sur la plage » chez Luca) : un emplacement dont l'eau est à moins de ~2,3 m est refusé (sauf lac, où les villas au bord sont voulues) ; Luca en tient compte ; bâtiments déjà posés à ces endroits remboursés une fois ===== */
+const mvBordEau=(k,l)=>{try{if(k.startsWith('~')||!window.MV3D||!MV3D.lotEau)return false;const [i,j]=k.split(',').map(Number);if(mvBio(i,j)==='L')return false;return MV3D.lotEau(k,l)<-.02}catch(e){return false}};
+{const pl6=mvPlaces;mvPlaces=function(c,o){return pl6.apply(this,arguments).filter(p=>p.occ||!mvBordEau(p.k,p.l))}}
+{const L6=mvLuca;mvLuca=function(){const L=L6.apply(this,arguments),ck=mvCasK();for(const k in L.lots){if(k===ck||k.startsWith('~'))continue;L.lots[k]=L.lots[k].map((c,l)=>c&&mvBordEau(k,l)?'':c)}L.cnt=mvCntDe(L.lots);return L}}
+function mvSansBord(){if(MVS.eau0||!window.MV3D||!MV3D.lotEau||!MVS.lots)return;MVS.eau0=1;let rb=0;const ck=mvCasK();for(const k in MVS.lots){if(k===ck||k.startsWith('~'))continue;MVS.lots[k]=MVS.lots[k].map((c,l)=>{if(c&&MV_ITEM[c]&&mvBordEau(k,l)){rb+=MV_ITEM[c][1];return''}return c})}
+ if(rb>0){MVS.e+=rb;MVS.h=MVS.h||[];MVS.h.unshift({t:Date.now(),x:rb,why:'· bâtiments au bord de l\'eau retirés (remboursés)',a:[],na:0});MVS.ver=(MVS.ver||0)+1;try{MVS.cnt=mvCntDe(MVS.lots);MV3D.refresh(true)}catch(e){}}mvSave()}
+setInterval(()=>{if(!MVVIS)mvSansBord()},3000);
+/* cadenas du bouton « il manque » à taille fixe (son écran 13:39 : cadenas géant sur « Agrandir ») */
+{const st=document.createElement('style');st.textContent='[data-mvmanque] svg,[data-mvmanque] .mvic{width:16px!important;height:16px!important;display:inline-block;vertical-align:-3px;margin-right:4px;flex:none}[data-mvmanque]{display:flex;align-items:center;justify-content:center;gap:2px}';document.head.appendChild(st)}
+/* aperçu du prochain niveau en GRAND (son ask 13:41) : casino et bâtiments */
+{const st=document.createElement('style');st.textContent='#mvpop .mvupg img{width:92px!important;height:92px!important;border-radius:12px}#mvpop .mvupg{padding:8px}';document.head.appendChild(st)}
+/* ===== QUIZ : BOUTON « MOYEN » (son ask 14/12 16:22) : bonne réponse mais incomplète. Compte comme réussie, série plafonnée à 1
+   (poids 0,5 contre 1 pour un raté) : la question revient plus tôt qu'une maîtrisée, mais après les ratées et les jamais vues ===== */
+function qzMoyBtn(){const k=document.querySelector('#app .act .row button[data-act="res"][data-v="0"]');if(!k||k.parentNode.querySelector('[data-moy]'))return;
+ const b=document.createElement('button');b.className='b xl qzmoy';b.dataset.act='res';b.dataset.v='1';b.dataset.moy='1';b.textContent='≈ Moyen';k.after(b)}
+new MutationObserver(qzMoyBtn).observe(document.getElementById('app')||document.body,{childList:true,subtree:true});qzMoyBtn();
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act="res"][data-moy]');if(!b)return;ev.stopPropagation();ev.preventDefault();
+ try{const cur=next(),q=byId(cur);if(!q)return;sess.log.push({id:cur,prev:{seen:q.seen,ok:q.ok,ko:q.ko,streak:q.streak,last:q.last,archived:q.archived}});
+  sess.res[cur]=true;q.seen++;q.ok=(q.ok||0)+1;q.moy=(q.moy||0)+1;q.last=Date.now();q.streak=Math.min(q.streak||0,1);
+  shown=false;save();if(!next())finish();render()}catch(e){console.warn(e)}},true);
+{const st=document.createElement('style');st.textContent='#app .act .row .qzmoy{background:#e9a23b;color:#1b1200;border-color:#e9a23b}';document.head.appendChild(st)}
+/* ===== STATS EN 3 GROUPES : Préflop / Table / Quiz (bloc du fil « table », en fin de fichier pour voir les constantes des ranges) =====
+   Résumé en 3 tuiles en haut (une par groupe), on touche une tuile pour voir le détail de ce groupe seulement.
+   Préflop : journal par jour localStorage quizpoker.rgj {date:{spotId:{n,s}}} (s = somme des notes 0/.25/.75/1 de rgRecord). */
+window.SGC=1;
+const SGK='quizpoker.rgj';let SGJ={};try{SGJ=JSON.parse(localStorage.getItem(SGK))||{}}catch(e){}
+const sgSave=()=>{try{localStorage.setItem(SGK,JSON.stringify(SGJ))}catch(e){}};
+try{if(!localStorage.getItem(SGK+'.init')){const d=today(),e=SGJ[d]=SGJ[d]||{};Object.entries((RGM&&RGM.h)||{}).forEach(([id,h])=>{if(h.length&&!e[id])e[id]={n:h.length,s:h.reduce((a,b)=>a+b,0)}});sgSave();localStorage.setItem(SGK+'.init','1')}}catch(e){}
+if(typeof rgRecord==='function'&&!rgRecord._sg){const r0=rgRecord;rgRecord=function(q){try{if(RGd){const d=today(),e=SGJ[d]=SGJ[d]||{},x=e[RGd.id]=e[RGd.id]||{n:0,s:0};x.n++;x.s+=q;sgSave()}}catch(e){}return r0.apply(this,arguments)};rgRecord._sg=1}
+const sgPct=(a,n)=>n?Math.round(a/n*100):null;
+const sgBar=(nom,p,ok,n,extra)=>{const w=p<90;return`<div class="thb"><span class="nm2"${w?' style="color:var(--ko);font-weight:700"':''}>${nom}</span><div class="bar"><i style="width:${p}%${w?';background:var(--ko)':''}"></i></div><span class="tpc">${p} % <small>(${ok}/${n})</small></span></div>${extra||''}`};
+function sgPre(){const d0=tbDeb(tbPer()),id={};Object.entries(SGJ).forEach(([d,e])=>{if(d<d0)return;Object.entries(e).forEach(([k,x])=>{const y=id[k]=id[k]||{n:0,s:0};y.n+=x.n;y.s+=x.s})});
+  const base={};Object.entries(id).forEach(([k,x])=>{const b=k.replace(/\d+$/,''),y=base[b]=base[b]||{n:0,s:0,ids:[]};y.n+=x.n;y.s+=x.s;y.ids.push(k)});
+  const n=Object.values(id).reduce((a,x)=>a+x.n,0),s=Object.values(id).reduce((a,x)=>a+x.s,0);
+  const weak=Object.keys(id).filter(k=>id[k].n&&id[k].s/id[k].n<.9);return{id,base,n,p:sgPct(s,n),weak}}
+function sgQuiz(){const d0=tbDeb(tbPer()),H=S.hist.filter(h=>h.d>=d0),n=H.reduce((a,h)=>a+h.total,0),ok=H.reduce((a,h)=>a+h.ok,0);
+  const th={};H.forEach(h=>Object.entries(h.th||{}).forEach(([t,x])=>{const e=th[t]=th[t]||{ok:0,n:0};e.ok+=x.ok;e.n+=x.n}));
+  const ths=Object.keys(th).filter(t=>th[t].n).map(t=>({t,ok:th[t].ok,n:th[t].n,p:sgPct(th[t].ok,th[t].n)})).sort((a,b)=>{const o=S.tagOrder||[],x=o.indexOf(a.t),y=o.indexOf(b.t);return(x<0?999:x)-(y<0?999:y)});
+  return{n,ok,p:sgPct(ok,n),ths,weak:ths.filter(x=>x.p<90)}}
+function sgTable(){if(!TBR)return{n:0,p:null,weak:[]};const A=tbAgg().st;let n=0,ok=0;const weak=[];TBR.spots.forEach(s=>{const x=A[s.id];if(!x)return;const m=x.ok+x.ko;n+=m;ok+=x.ok;if(m&&x.ok/m<.9)weak.push(s.id)});return{n,p:sgPct(ok,n),weak}}
+const SG_G=[['pre','Préflop','mains'],['table','Post-flop','mains']]; // Quiz retiré des stats (son choix 2026-12-13)
+function rPreStats(P){const nb=k=>k.match(/\d+$/)[0];
+  if(!P.n)return`<div class="card"><h2>Préflop</h2><p class="muted" style="margin:6px 0 0">Aucune main préflop sur cette période.</p></div>`;
+  const bases=Object.keys(RGSP).filter(b=>P.base[b]);
+  return`<div class="card"><h2>Préflop</h2><p class="muted" style="margin:2px 0 4px">Par spot, dans l'ordre des ranges. Le % compte « Range sue » 100, « Hésité » 75, « Raté » 25, erreur 0. <b style="color:var(--ko)">En rouge</b> : sous 90 %. Touche un spot pour le détail par tapis.</p>
+  ${bases.map(b=>{const x=P.base[b],p=sgPct(x.s,x.n),ids=x.ids.sort((u,v)=>nb(v)-nb(u));return`<details class="tdet" data-sp="rg-${b}"${tbDetOpen.has('rg-'+b)?' open':''}><summary>${sgBar(esc(RGSP[b][0]+' · '+RGSP[b][1]),p,Math.round(x.s),x.n)}</summary><div class="tdlist">${ids.map(k=>{const y=P.id[k],q=sgPct(y.s,y.n);return`<div class="tdrow${q<90?' ko':''}"><span class="tdtx">${nb(k)} BB</span><b>${q} % <small>(${Math.round(y.s)}/${y.n})</small></b></div>`}).join('')}</div></details>`}).join('')}
+  ${P.weak.length?`<button class="b main xl" style="width:100%;margin-top:12px" data-sg="rgtravail">Travailler ${P.weak.length>1?'ces spots':'ce spot'} en préflop</button>`:''}</div>`}
+function rQuizStats(Q){const streak=streakDays();
+  return`<div class="card"><h2>Quiz</h2><p class="muted" style="margin:2px 0 0">${streak?`${streak} jour${streak>1?'s':''} d’affilée 🔥`:''}</p>${tbCourbe('q',tbQuizJours(),'questions')}
+  ${Q.ths.length?`<h2 style="margin-top:16px">Par thème</h2><p class="muted" style="margin:2px 0 4px">Dans l'ordre du cours. <b style="color:var(--ko)">En rouge</b> : sous 90 %.</p>${Q.ths.map(x=>sgBar(esc(x.t||'Sans thème'),x.p,x.ok,x.n)).join('')}`:`<p class="muted">Aucune série sur cette période.</p>`}</div>`}
+rStats=function(){
+  let P={n:0,p:null,weak:[],id:{},base:{}};try{P=sgPre()}catch(e){}
+  const T=sgTable(),Q=sgQuiz(),V={pre:P,table:T,quiz:Q};
+  let g=TB.sg;if(!V[g]||!SG_G.some(x=>x[0]===g))g=SG_G.map(x=>x[0]).find(k=>V[k].n)||'table';
+  const tiles=`<div class="sgt">${SG_G.map(([k,l,u])=>{const x=V[k],w=x.weak.length;return`<button class="sgtile${k===g?' on':''}" data-sg="g" data-id="${k}"><span class="sgn">${l}</span><span class="sgp" style="color:${x.p==null?'var(--muted)':x.p<90?'var(--ko)':'var(--ok)'}">${x.p==null?'–':x.p+' %'}</span><span class="sgs">${x.n} ${u}</span><span class="sgs"${w?' style="color:var(--ko);font-weight:700"':''}>${w?w+' à travailler':x.n?'objectif tenu':''}</span></button>`}).join('')}</div>`;
+  let det='';try{det=g==='pre'?rPreStats(P):g==='table'?rTableStats():rQuizStats(Q)}catch(e){console.error(e)}
+  return`${tbPerBar()}${tiles}${det}
+  ${(()=>{if(typeof SY==='undefined'||!SY.token)return'';let p={};try{p=JSON.parse(localStorage.getItem('quizpoker.pub'))||{}}catch(e){}return p.err?`<div class="card" style="border-color:var(--ko)"><p class="muted" style="margin:0">⚠ Publication publique en échec : ${esc(p.err)}</p></div>`:''})()}${location.hash==='#synchro'?rSync():SY.token&&SY.err?`<div class="card" style="border-color:var(--ko)"><p class="muted" style="margin:0">⚠ Synchro en pause : ${esc(SY.err)}. Ouvre l’adresse du site suivie de <b>#synchro</b> pour la régler.</p></div>`:''}`};
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-sg]');if(!b||view!=='stats')return;
+  if(b.dataset.sg==='g'){TB.sg=b.dataset.id;tbSave();rgR()}
+  else if(b.dataset.sg==='rgtravail'){const P=sgPre();RGF.s=[...new Set(P.weak.map(k=>k.replace(/\d+$/,'')))];RGF.b=[...new Set(P.weak.map(k=>k.match(/\d+$/)[0]))];try{localStorage.setItem(RGK+'.f',JSON.stringify(RGF))}catch(e){}RGd=null;RGans=null;
+    const n=document.querySelector('nav [data-rgnav]');if(n)n.click()}});
+(function(){const st=document.createElement('style');st.textContent=`.sgt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.sgtile{display:flex;flex-direction:column;align-items:center;gap:1px;padding:9px 4px 8px;border-radius:12px;border:1px solid var(--line);background:var(--card,#fff);color:var(--ink);cursor:pointer;font:inherit}
+.sgtile.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}.sgn{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.sgtile.on .sgn{color:var(--gold)}
+.sgp{font-size:24px;font-weight:800;line-height:1.15}.sgs{font-size:11.5px;color:var(--muted);min-height:14px}`;document.head.appendChild(st)})();
+try{if(view==='stats')rgR()}catch(e){console.error(e)}
