@@ -2061,6 +2061,16 @@ function flObjFete(k,n){document.getElementById('flobf')?.remove();const o=docum
 .flobfs{margin:6px auto 16px;font-size:14px;opacity:.9;max-width:290px;animation:flobup .4s .5s ease-out both}
 .flobfb{display:flex;gap:10px;justify-content:center;animation:flobup .4s .65s ease-out both}.flobfb button{padding:11px 18px}.flobfb button+button{background:rgba(255,255,255,.18)}
 @keyframes flobin{from{opacity:0}to{opacity:1}}@keyframes flobtag{0%{opacity:0;transform:rotate(-8deg) scale(2.4)}100%{opacity:1;transform:rotate(-8deg) scale(1)}}@keyframes flobup{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}`;document.head.appendChild(s)})();
+/* ===== LIGNE DU HAUT SUR TÉLÉPHONE (son ask 2026-12-15 13:27 : post-flop trop large, la page déborde ; la flamme doit toujours se voir, le ♥ sert peu) =====
+   Ligne du haut = les 4 jeux + ♥ discret (préflop) + flamme. En post-flop, Facile / Auto / score descendent sur la ligne des spots, à droite. */
+{const t0=rTable;rTable=function(){let h=t0.apply(this,arguments);try{if(typeof h!=='string'||RGmode==='ranges')return h;
+ const i=h.indexOf('<div class="trues">');if(i<0)return h;const j=h.indexOf('</div>',i);if(j<0)return h;let row=h.slice(i,j);
+ const a=row.indexOf('<button class="tauto tdur');if(a<0)return h;const ext=row.slice(a);row=row.slice(0,a);
+ h=h.slice(0,i)+row+h.slice(j);const k=h.indexOf('<div class="tfil">',i);if(k<0)return h;
+ // fin de la div .tfil (elle ne contient que des boutons) : premier </div> après
+ const e=h.indexOf('</div>',k);return h.slice(0,e)+`<span class="tfr">${ext}</span>`+h.slice(e)}catch(e){console.warn(e)}return h}}
+(function(){const s=document.createElement('style');s.textContent=`#app .tfr{margin-left:auto;display:inline-flex;align-items:center;gap:4px;flex:none}#app .tfr .tauto{margin-left:0}#app .tfr .tsc:empty{display:none}
+#app .trues .true,#app .trues.tbpf .true{padding-left:7px;padding-right:7px}#app .trues{gap:2px}#app .rgtopb .rgcibb{padding:4px 2px;opacity:.7}#app .rgtopb .rgcibb.plein{opacity:1}`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
