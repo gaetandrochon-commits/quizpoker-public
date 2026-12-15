@@ -2291,6 +2291,16 @@ rgPatPage=function(k){if(!RG){try{if(!k)rgLoad()}catch(e){}if((k||0)<25){setTime
 #rgimp .pndeps button{border:1px solid var(--line,#ccd);background:transparent;color:inherit;border-radius:99px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}#rgimp .pndeps button.on{background:#00819c;border-color:#00819c;color:#fff}
 #rgimp .pnchk{margin-top:10px;font-size:13px;font-weight:700}#rgimp .pnchk.ok{color:#2a9d6a}#rgimp .pnchk.ko{color:var(--ko,#d14)}
 #rgimp .pnfb{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}#rgimp .pnfb button{border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:700;background:transparent;color:inherit;cursor:pointer}#rgimp .pnfb .pnok{background:#00819c;color:#fff}#rgimp .pnfb .pnok:disabled{opacity:.4}`;document.head.appendChild(s)})();
+/* ===== PAGES COURS SOUS LE MENU (son ask 15:54) =====
+   « Mes images mentales » et « Mes patterns » : plus de bandeau propre, le menu normal de l'app reste visible au-dessus (Cours en surbrillance) ;
+   toucher un onglet du menu ferme la page. */
+(function(){const fit=p=>{const H=document.querySelector('header');if(!H)return;if(H.getBoundingClientRect().top<0)window.scrollTo(0,0);
+  const t=Math.max(0,Math.round(H.getBoundingClientRect().bottom));p.style.top=t+'px';p.classList.add('rgsous');const A=p.querySelector('.pnall');if(A)A.style.setProperty('--pnTop','0px')};
+ new MutationObserver(ms=>{const p=document.getElementById('rgimp');if(p)fit(p)}).observe(document.body,{childList:true,subtree:false});
+ const fx=()=>{const p=document.getElementById('rgimp');if(p)fit(p)};document.addEventListener('click',()=>setTimeout(fx,0),true);addEventListener('resize',fx);
+ document.addEventListener('click',e=>{const n=e.target.closest('header nav [data-tab], header [data-tab]');if(!n)return;const p=document.getElementById('rgimp');if(!p)return;
+  try{p.querySelector('[data-rgip="x"],[data-pn="x"],[data-rgpa="x"]')?.click()}catch(_){}document.getElementById('rgimp')?.remove();document.body.style.overflow=''},true);
+ const s=document.createElement('style');s.textContent='#rgimp.rgsous{z-index:8}#rgimp.rgsous .rgiph{display:none}#rgimp.rgsous .rgipb{padding-top:12px}';document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
