@@ -1840,7 +1840,7 @@ let RGduoOn=false;try{RGduoOn=localStorage.getItem('quizpoker.rgduo')==='1'}catc
 function rgDuoSet(v){RGduoOn=v;try{localStorage.setItem('quizpoker.rgduo',v?'1':'0')}catch(e){}}
 function rgDuoConf(){const P={},C={};for(const e of RGLOG){if(e.a===e.g||!RG[e.id])continue;const[r,c]=rgRC(e.hd);
  if(e.duo){const v=rgVois(e.id);v.forEach(nb=>{const hi=rgDepth(e.id)>rgDepth(nb)?e.id:nb,lo=hi===e.id?nb:e.id,k=hi+'|'+lo;P[k]=(P[k]||0)+.5;(C[k]=C[k]||{})[r+','+c]=1});continue}
- const nb=rgVois(e.id).find(v=>rgU(v.replace(/\d+$/,''),RG[v][r][c])===e.a);if(!nb)continue;const hi=rgDepth(e.id)>rgDepth(nb)?e.id:nb,lo=hi===e.id?nb:e.id,k=hi+'|'+lo;P[k]=(P[k]||0)+1;(C[k]=C[k]||{})[r+','+c]=1}return{P,C}}
+ /* les 2 tapis voisins peuvent avoir son action : on compte la confusion sur CHAQUE paire concernée (son ask 11:26) */for(const nb of rgVois(e.id).filter(v=>rgU(v.replace(/\d+$/,''),RG[v][r][c])===e.a)){const hi=rgDepth(e.id)>rgDepth(nb)?e.id:nb,lo=hi===e.id?nb:e.id,k=hi+'|'+lo;P[k]=(P[k]||0)+1;(C[k]=C[k]||{})[r+','+c]=1}}return{P,C}}
 {const d0=rgDeal;rgDeal=function(){const x=d0.apply(this,arguments);try{if(!x||!RG||!RGduoOn||RGmode!=='ranges'||(typeof pcOn==='function'&&pcOn('pre')))return x;
  const ids=rgIds().filter(id=>{const b=id.replace(/\d+$/,'');return(!RGF.s.length||RGF.s.includes(b))&&(!RGF.b.length||RGF.b.includes(id.slice(b.length)))}),pairs=[];
  for(const id of ids)for(const nb of rgVois(id))if(rgDepth(nb)<rgDepth(id)&&(ids.includes(nb)||RGF.b.length===0))pairs.push(id+'|'+nb);if(!pairs.length)return x;
