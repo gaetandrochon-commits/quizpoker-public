@@ -2463,7 +2463,9 @@ new MutationObserver(()=>setTimeout(rgCatCard,0)).observe(document.getElementByI
 var RGspD=null,RGspK=null;
 new MutationObserver(()=>{try{if(typeof RGd==='undefined'||!RGd||RGd===RGspD)return;const card=document.querySelector('#app .rgcard');if(!card)return;
  const id=RGd.id;if(!id)return;const base=id.replace(/\d+$/,''),prev=RGspK;RGspD=RGd;RGspK=id;if(!prev||prev===id)return;
- const cls=prev.replace(/\d+$/,'')!==base?'rgchsp':'rgchbb';card.classList.remove('rgchsp','rgchbb');void card.offsetWidth;card.classList.add(cls);
+ const sp=prev.replace(/\d+$/,'')!==base;
+ if(card.classList.contains('rgtpc')){const c2=sp?'rgtpsp':'rgtpbb';card.classList.remove('rgtpsp','rgtpbb');void card.offsetWidth;card.classList.add(c2);setTimeout(()=>card.classList.remove(c2),1300);return}
+ const cls=sp?'rgchsp':'rgchbb';card.classList.remove('rgchsp','rgchbb');void card.offsetWidth;card.classList.add(cls);
  if(cls==='rgchsp'&&!card.querySelector('.rgchp')){const t=document.createElement('div');t.className='rgchp';t.textContent='Nouveau spot';card.appendChild(t)}
  else if(cls==='rgchbb'&&!card.querySelector('.rgchp')){const t=document.createElement('div');t.className='rgchp bb';t.textContent='Autre tapis';card.appendChild(t)}
  setTimeout(()=>{card.classList.remove(cls);card.querySelector('.rgchp')?.remove()},1400)}catch(e){}}).observe(document.body,{childList:true,subtree:true});
@@ -2475,6 +2477,13 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #app .rgcard.rgchbb .rgbb,#app .rgcard.rgchbb .rgtpst{animation:rgchTxt .9s ease-out;display:inline-block;transform-origin:left center}
 #app .rgchp{position:absolute;top:-13px;left:0;right:0;margin:0 auto;width:max-content;background:var(--gold,#f2c94c);color:#1b1b1b;font-weight:900;font-size:12px;text-transform:uppercase;letter-spacing:.03em;padding:5px 10px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);animation:rgchPill 1.4s ease-out forwards;pointer-events:none;z-index:3}
 #app .rgchp.bb{background:#4fb3c9;color:#fff}
+#app .rgtpc .tfelt{overflow:hidden}
+#app .rgtpc.rgtpsp .tfelt::after{content:'';position:absolute;inset:-20% auto -20% 0;width:45%;background:linear-gradient(100deg,transparent,rgba(255,240,200,.28) 45%,rgba(255,255,255,.42) 50%,rgba(255,240,200,.28) 55%,transparent);transform:translateX(-120%) skewX(-12deg);animation:rgtpShine 1.1s cubic-bezier(.4,0,.2,1) forwards;pointer-events:none}
+#app .rgtpc.rgtpsp .rgtph .rgspot{animation:rgtpLab 1.2s ease-out}
+#app .rgtpc.rgtpbb .teff{animation:rgtpEff 1.1s ease-out;display:inline-block}
+@keyframes rgtpShine{to{transform:translateX(330%) skewX(-12deg)}}
+@keyframes rgtpLab{0%{text-shadow:none}30%{text-shadow:0 0 10px rgba(242,201,76,.75);color:var(--gold,#e0a81e)}100%{text-shadow:none}}
+@keyframes rgtpEff{0%{transform:scale(1)}30%{transform:scale(1.15);text-shadow:0 0 8px rgba(255,240,200,.8)}100%{transform:scale(1)}}
 @keyframes rgchCard{0%{transform:translateX(26px);opacity:.2;box-shadow:0 0 0 0 var(--gold,#f2c94c)}35%{transform:translateX(-5px);opacity:1;box-shadow:0 0 0 4px var(--gold,#f2c94c)}60%{transform:translateX(2px)}100%{transform:none;box-shadow:0 0 0 0 transparent}}
 @keyframes rgchTxt{0%{transform:scale(1);color:inherit}30%{transform:scale(1.18);color:var(--gold,#e0a81e)}100%{transform:scale(1)}}
 @keyframes rgchPill{0%{transform:scale(.4);opacity:0}15%{transform:scale(1.12);opacity:1}25%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
