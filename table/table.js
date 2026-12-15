@@ -2453,6 +2453,30 @@ new MutationObserver(()=>setTimeout(rgCatCard,0)).observe(document.getElementByI
   PC.col={id:PC.col.id,k:Array(169).fill(''),n:1,errs:[],v3:1,r2:1};PC.step='color';RGB=null;pcSave();setTimeout(pcColShow,0);return}}catch(e){console.warn(e)}return s0.apply(this,arguments)}}
 {const e0=pcEnd;pcEnd=function(){const a=PC&&PC.col1,b=PC&&PC.col2res;const x=e0.apply(this,arguments);try{if((a||b)&&PCH.length){const L=PCH[PCH.length-1];L.col1=a;L.col2=b;pcSave()}}catch(e){}return x}}
 (function(){const s=document.createElement('style');s.textContent=`.cb .cbprog{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:var(--card,#fff);border-radius:14px;padding:10px 12px;margin:8px 0;font-size:12.5px}.cb .cbprog b{font-size:20px;font-weight:900}.cb .cbprog b.ok{color:#2a9d6a}.cb .cbprog i{font-style:normal;font-size:18px;opacity:.5}.cb .cbprog span{opacity:.65}`;document.head.appendChild(s)})();
+/* ===== ANIMATION AU CHANGEMENT DE SPOT (préflop : Ranges, Préflop, Descente, parcours) =====
+   Quand une nouvelle main arrive sur un autre spot (ou un autre tapis) que la précédente, la carte s'anime
+   pour qu'on remarque le changement. Rien quand on reste sur le même spot. */
+var RGspD=null,RGspK=null;
+new MutationObserver(()=>{try{if(typeof RGd==='undefined'||!RGd||RGd===RGspD)return;const card=document.querySelector('#app .rgcard');if(!card)return;
+ const id=RGd.id;if(!id)return;const base=id.replace(/\d+$/,''),prev=RGspK;RGspD=RGd;RGspK=id;if(!prev||prev===id)return;
+ const cls=prev.replace(/\d+$/,'')!==base?'rgchsp':'rgchbb';card.classList.remove('rgchsp','rgchbb');void card.offsetWidth;card.classList.add(cls);
+ if(cls==='rgchsp'&&!card.querySelector('.rgchp')){const t=document.createElement('div');t.className='rgchp';t.textContent='Nouveau spot';card.appendChild(t)}
+ else if(cls==='rgchbb'&&!card.querySelector('.rgchp')){const t=document.createElement('div');t.className='rgchp bb';t.textContent='Autre tapis';card.appendChild(t)}
+ setTimeout(()=>{card.classList.remove(cls);card.querySelector('.rgchp')?.remove()},1400)}catch(e){}}).observe(document.body,{childList:true,subtree:true});
+document.head.insertAdjacentHTML('beforeend',`<style>
+#app .rgcard{position:relative}
+#app .rgcard.rgchsp{animation:rgchCard .9s ease-out}
+#app .rgcard.rgchsp .rgspot{animation:rgchTxt .9s ease-out;display:inline-block;transform-origin:left center}
+#app .rgcard.rgchsp .rgtag{animation:rgchTxt .9s ease-out}
+#app .rgcard.rgchbb .rgbb,#app .rgcard.rgchbb .rgtpst{animation:rgchTxt .9s ease-out;display:inline-block;transform-origin:left center}
+#app .rgchp{position:absolute;top:-13px;left:0;right:0;margin:0 auto;width:max-content;background:var(--gold,#f2c94c);color:#1b1b1b;font-weight:900;font-size:12px;text-transform:uppercase;letter-spacing:.03em;padding:5px 10px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);animation:rgchPill 1.4s ease-out forwards;pointer-events:none;z-index:3}
+#app .rgchp.bb{background:#4fb3c9;color:#fff}
+@keyframes rgchCard{0%{transform:translateX(26px);opacity:.2;box-shadow:0 0 0 0 var(--gold,#f2c94c)}35%{transform:translateX(-5px);opacity:1;box-shadow:0 0 0 4px var(--gold,#f2c94c)}60%{transform:translateX(2px)}100%{transform:none;box-shadow:0 0 0 0 transparent}}
+@keyframes rgchTxt{0%{transform:scale(1);color:inherit}30%{transform:scale(1.18);color:var(--gold,#e0a81e)}100%{transform:scale(1)}}
+@keyframes rgchPill{0%{transform:scale(.4);opacity:0}15%{transform:scale(1.12);opacity:1}25%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#app .rgcard.rgchsp,#app .rgcard .rgspot,#app .rgcard .rgbb{animation:none!important}}
+</style>`);
+
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
