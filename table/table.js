@@ -1877,7 +1877,7 @@ function rgDuoHtml(){const d=RGd,D=rgDuoFix(d.duo,d),ch=D.ch,base=d.id.replace(/
  const used=G.join('');const leg=Object.entries(RGA[base]).filter(([l])=>used.includes(l)).map(([l,nm])=>`<span><i class="rgsw" style="background:${RGCOL[l]}"></i>${nm}</span>`).join('')+(used.includes('W')?`<span><i class="rgsw" style="background:#fff"></i>${RGFOLD[base]}</span>`:'');
  h+=`<div class="rgduores">${rows}<div class="rgduoc"><b>${nok} / ${ch.length}</b> tapis justes</div></div>
   <button class="rgbig" data-rgduo="next">Main suivante</button>
-  ${rgLadder(base,d.r,d.c,D)}
+
   <div class="rgduotabs">${ch.map((id,i)=>`<button data-rgduo="v" data-id="${i}" class="${i==v?'on':''}">${rgDepth(id)} BB</button>`).join('')}</div>
   <div class="rggrid">${cells}</div><div class="rgleg">${leg}</div><p class="muted" style="font-size:12px;margin:6px 0 0">Ta main est entourée. Touche un tapis pour voir sa range.</p>`;
  return h+`</div>`}
@@ -2074,6 +2074,7 @@ function flObjFete(k,n){document.getElementById('flobf')?.remove();const o=docum
 #app .trues .true,#app .trues.tbpf .true{padding-left:7px;padding-right:7px}#app .trues{gap:2px}#app .rgtopb .rgcibb{padding:4px 2px;opacity:.7}#app .rgtopb .rgcibb.plein{opacity:1}`;document.head.appendChild(s)})();
 (function(){const s=document.createElement('style');s.textContent=`#app .rgduorz{display:flex;justify-content:flex-end;margin-top:8px}#app .rgduorz button{border:0;background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:600;padding:4px 2px;min-height:0;cursor:pointer}`;document.head.appendChild(s)})();
 /* Descente (son ask 13:32) : plus de liste « Ligne X, quand le tapis baisse » ; un seul encadré À retenir = l'échelle de SA main sur tous les tapis (tranches aux milieux entre tableaux) */
+/* RETIRÉ de Descente (son ask 13:43 : « ça m'embrouille, je le vois déjà dans la réponse ») : fonction gardée, plus appelée */
 function rgLadder(base,r,c,D){const ds=rgDepths(base),act=x=>{const g=RG[base+x];return g?rgU(base,g[r][c]):null},lab=u=>u=='fold'?RGFOLD[base]:(RGU.find(x=>x[0]==u)||[0,u])[1];
  // v2 (son message modifié 13:33) : UNE seule info, le gros pattern, avec les tableaux : « Limp/broke sur les tableaux de 15 à 10 BB »
  const R=[];for(const x of ds){const u=act(x);if(R.length&&R[R.length-1].u===u)R[R.length-1].d.push(x);else R.push({u,d:[x]})}
