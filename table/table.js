@@ -855,7 +855,7 @@ function rgBloc(pool){const now=Date.now();
  // rotation par SPOT (BTN, SB vs BB, HU SB…) et pas seulement par tapis : jamais 2 blocs de suite sur le même spot, et on évite les 2 derniers spots
  const hb=hist.map(bs),nB=new Set(pool.map(bs)).size;let cand=pool.filter(id=>!hb.slice(-Math.min(2,nB-1)).includes(bs(id)));if(!cand.length)cand=pool.filter(id=>id!==prev);if(!cand.length)cand=pool;
  const perB={};cand.forEach(id=>{perB[bs(id)]=(perB[bs(id)]||0)+1});
- const w=cand.map(id=>{const a=rgAcc(id),due=Object.entries(RGM.it).filter(([k,v])=>v.d<=now&&k.startsWith(id+'|')).length;return(1+Math.min(.5,due/12)+(a.n<10?2.5:a.p<90?(90-a.p)/90+.3:0))/perB[bs(id)]});
+ const w=cand.map(id=>{const a=rgAcc(id),due=Object.entries(RGM.it).filter(([k,v])=>v.d<=now&&k.startsWith(id+'|')).length;return(1+Math.min(3,due/3)+(a.n<10?2.5:a.p<90?(90-a.p)/90+.3:0))/perB[bs(id)]});
  let z=Math.random()*w.reduce((a,b)=>a+b,0),id=cand[0];for(let i=0;i<cand.length;i++){z-=w[i];if(z<=0){id=cand[i];break}}
  RGB={id,n:0,len:2,err:0,hist:hist.concat(id).slice(-6)};return id}
 function rgDeal(){RGt0=Date.now();RGmen=null;let pool=rgPool();if(!pool.length)return null;const now=Date.now();if(pool.length>1)pool=[rgBloc(pool)];
@@ -868,7 +868,7 @@ function rgDeal(){RGt0=Date.now();RGmen=null;let pool=rgPool();if(!pool.length)r
   RGM.ln[k].d=now+3600e3;return{id,r:pk[0],c:pk[1]}}
  // 2) mains dues (révision espacée)
  const due=Object.entries(RGM.it).filter(([k,v])=>v.d<=now&&pool.includes(k.split('|')[0])&&k!==(RGd&&RGd.k));
- if(due.length&&Math.random()<.3){due.sort((a,b)=>a[1].d-b[1].d);const[k]=due[0],[id,rc]=k.split('|'),[r,c]=rc.split(',').map(Number);return{id,r,c}}
+ if(due.length&&Math.random()<(due.some(([,v])=>v.b<=1)?.85:.6)){/* sa règle 15/12 : les révisions espacées sont le cœur — erreurs récentes d'abord */due.sort((a,b)=>(a[1].b-b[1].b)||(a[1].d-b[1].d));const[k]=due[0],[id,rc]=k.split('|'),[r,c]=rc.split(',').map(Number);return{id,r,c}}
  // 3) tirage pondéré : frontières x6
  const id=pool[Math.floor(Math.random()*pool.length)],g=RG[id],w=[];let t=0;
  for(let r=0;r<13;r++)for(let c=0;c<13;c++){const k=id+'|'+r+','+c,it=RGM.it[k];let x=rgFront(g,r,c)?6:(g[r][c]=='W'?.35:1);if(it&&it.d>now)x*=.15;if(RGd&&RGd.id==id&&RGd.r==r&&RGd.c==c)x=0;w.push([r,c,x]);t+=x}
@@ -2324,7 +2324,7 @@ document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.clos
  if(D.cba==='fill'){S.k=S.k.map(k=>k||'fold');rgCbSave(w);rgCbRedraw(w);return}
  if(D.cba==='raz'){if(!t.classList.contains('sure')){t.classList.add('sure');t.textContent='Sûr ?';setTimeout(()=>{if(t.isConnected){t.classList.remove('sure');t.textContent='Réinitialiser'}},3000);return}S.k=Array(169).fill('');rgCbSave(w);rgCbRedraw(w);return}
  if(D.cba==='ok'){S.rv=null;let u=0,ok=0,e2=0;for(let i=0;i<169;i++){const tr=rgU(base,g[Math.floor(i/13)][i%13]),m=S.k[i]||'fold';if(tr!=='fold'||m!=='fold'){u++;if(tr===m)ok++}if(tr!==m)e2++}
-  const p=u?Math.round(ok*100/u):100;S.res={id:S.id,p,e:e2,t:Date.now(),v:2,niv:RGcolNiv};try{rgColErrAdd(S.id,S.k)}catch(e){}
+  const p=u?Math.round(ok*100/u):100;S.res={id:S.id,p,e:e2,t:Date.now(),v:2,niv:RGcolNiv};try{rgColErrAdd(S.id,S.k)}catch(e){}try{rgColSrs(S.id,S.k)}catch(e){}
   const ess=w==='pc'?(S.n||1):1;(S.ps=S.ps||[]).push(p);
   if(w==='game'||(ess===1&&!S.r2)){(RGcol.hist[S.id]=RGcol.hist[S.id]||[]).push(p);RGcol.hist[S.id]=RGcol.hist[S.id].slice(-10)}
   try{(RGcol.log=RGcol.log||[]).push({t:Date.now(),id:S.id,p,e:e2,niv:RGcolNiv,ess,pc:w==='pc'?1:0,fin:S.r2?1:0});RGcol.log=RGcol.log.slice(-1000)}catch(e){}
@@ -2514,6 +2514,15 @@ var RGlastA=[],RGdos={n:0,s:0},RGdosP=.4;
     const i2=RGM.it[x.id+'|'+r+','+k];if(i2&&i2.d>now&&i2.b>=3)w*=.35;c.push([r,k,w]);t+=w}
    let z=Math.random()*t;for(const[r,k,w]of c){z-=w;if(z<=0){y={id:x.id,r,c:k};RGdos.s++;if(ce[r+','+k]){delete ce[r+','+k];try{localStorage.setItem('quizpoker.colerr',JSON.stringify(RGcerr))}catch(e){}}break}}}
   RGlastA.push(rgU(base,g[y.r][y.c]));RGlastA=RGlastA.slice(-3);return y}catch(e){console.warn(e)}return x}}
+
+/* ===== COLORIAGE → RÉVISIONS ESPACÉES (sa règle 15/12 : toutes ses erreurs, de tous les jeux, dans le même suivi) =====
+   Case mal coloriée = main ratée (boîte 0, revient dans 10 min puis en révision). Case juste qui était due = réussie
+   (l'intervalle s'allonge). Les cases justes pas encore dues ne bougent pas. */
+function rgColSrs(id,k){const g=RG[id],base=id.replace(/\d+$/,''),now=Date.now();
+ for(let i=0;i<169;i++){const r=Math.floor(i/13),c=i%13,tr=rgU(base,g[r][c]),m=k[i]||'fold',key=id+'|'+r+','+c,it=RGM.it[key];
+  if(m!==tr){const x=it||{b:0,n:0,ok:0};x.n++;x.b=0;x.d=now+RGIV[1];x.col=1;RGM.it[key]=x}
+  else if(it&&it.d<=now){it.n++;it.ok++;it.b=Math.min(RGIV.length-1,it.b+1);it.d=now+RGIV[it.b]}}
+ try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}}
 
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
