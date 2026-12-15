@@ -2818,7 +2818,7 @@ function fsTravHTML(){let n=0,r=0,run=false;try{n=pcJour();r=pcReste();run=pcOn(
  const st=[['q','Quiz'],['col','Coloriage'],['tp','10 mains'],['tb','Table']].map(([k,l])=>`<div class="fsst"><span>${k==='q'?'<i>?</i>':`<img src="${FCTH}${k}.webp" alt="">`}</span>${l}</div>`).join('');
  return`<span class="fsk">Parcours du jour</span><h1 class="fsh1">${run?'Parcours<br>en cours':n>=PCOBJ?'Objectif<br>atteint ✓':`Encore ${rest}<br>parcours`}</h1>
  <div class="fsbig">${fsRing(n/PCOBJ,220,16)}<div><b>${n}</b><span>sur ${PCOBJ}</span></div></div>
- ${!run&&r>0?`<p class="fsnx">Prochain à <b>${pcHm(Date.now()+r)}</b></p>`:''}<div class="fssteps">${st}</div>`}
+ ${!run&&r>0?`<p class="fsnx">Prochain à <b>${pcHm(Date.now()+r)}</b></p>`:''}`}
 /* --- Jeux --- */
 function fsJeuxHTML(){const c=fcToday(),ses=fcSess(c),du=fcDues().length,av=FCORD.filter(k=>!fcLocked(k));
  const byLock=FCORD.slice().sort((a,b)=>(fcSt(a).lock||0)-(fcSt(b).lock||0));let top=FSsel&&FCORD.includes(FSsel)?FSsel:(av.find(k=>(k==='rg'||k==='tp')&&du)||av[0]||byLock[0]);
