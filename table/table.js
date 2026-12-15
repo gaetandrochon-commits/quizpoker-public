@@ -2168,7 +2168,7 @@ function pcColShow(){if(!PC||PC.step!=='color'||!PC.col)return;if(!RG){try{rgLoa
  const draw=()=>{const R=C.res;let cells='';for(let r=0;r<13;r++)for(let c=0;c<13;c++){const i=r*13+c,l=R?g[r][c]:C.c[i],bad=R&&C.c[i]!==g[r][c];
    cells+=`<i data-i="${i}" class="${bad?'bad':''}" style="background:${l=='W'?'#fff':RGCOL[l]};color:${txt(l)}">${rgHand(r,c)}</i>`}
   o.innerHTML=`<div class="pcch"><b>Coloriage</b><span>${rgNomId(id)}</span></div>
-   ${R?`<div class="pccr"><div class="pccp ${R.p>=100?'ok':''}">${R.p} %</div><div>${R.e?`<b>${R.e} erreur${R.e>1?'s':''}</b> · entourées en rouge sur la vraie grille`:'<b>Parfait !</b> Aucune erreur.'}</div></div>`
+   ${R?`<div class="pccr"><div class="pccp ${R.p>=100?'ok':''}">${R.p} %</div><div>${R.e?`<b>${R.e} erreur${R.e>1?'s':''}</b> · en surbrillance avec la bonne action`:'<b>Parfait !</b> Aucune erreur.'}</div></div>`
      :`<div class="pccpal">${acts.map(l=>`<button data-l="${l}" class="${l===cur?'on':''}" style="background:${l=='W'?'#fff':RGCOL[l]};color:${txt(l)}">${lab(l)}</button>`).join('')}</div><div class="pcchint">Glisse le doigt sur la grille pour colorier.</div>`}
    <div class="pccg${R?' res':''}">${cells}</div>${R?rgMnBox(id):''}
    <div class="pccb">${R?'<button data-a="go" class="main">Continuer</button>':'<button data-a="raz">Tout effacer</button><button data-a="ok" class="main">Valider</button>'}</div>`;
@@ -2227,7 +2227,7 @@ function rgColHTML(){if(!RG){rgLoad();return'<div class="card"><p class="muted" 
   if(b)h+=`<div class="rgcolp">${rgDepths(b).map(D=>`<button data-rgcold="${D}" class="${(RGcol.pick.d||rgDepths(b)[0])===D?'on':''}">${D} BB</button>`).join('')}</div>`}
  h+=`<div class="pcch"><b>${rgColNom(base)} · ${id.match(/\d+$/)[0]} BB</b></div>`;
  let cells='';for(let r=0;r<13;r++)for(let c=0;c<13;c++){const i=r*13+c,l=R?g[r][c]:RGcol.c[i],bad=R&&RGcol.c[i]!==g[r][c];cells+=`<i data-i="${i}" class="${bad?'bad':''}" style="background:${l=='W'?'#fff':RGCOL[l]};color:${rgColTxt(l)}">${rgHand(r,c)}</i>`}
- h+=R?`<div class="pccr"><div class="pccp ${R.p>=100?'ok':''}">${R.p} %</div><div>${R.e?`<b>${R.e} erreur${R.e>1?'s':''}</b> · entourées en rouge sur la vraie grille`:'<b>Parfait !</b> Aucune erreur.'}</div></div>`
+ h+=R?`<div class="pccr"><div class="pccp ${R.p>=100?'ok':''}">${R.p} %</div><div>${R.e?`<b>${R.e} erreur${R.e>1?'s':''}</b> · en surbrillance avec la bonne action`:'<b>Parfait !</b> Aucune erreur.'}</div></div>`
   :`<div class="pccpal">${acts.map(l=>`<button data-rgcoll="${l}" class="${l===cur?'on':''}" style="background:${l=='W'?'#fff':RGCOL[l]};color:${rgColTxt(l)}">${lab(l)}</button>`).join('')}</div><div class="pcchint">Glisse le doigt sur la grille pour colorier.</div>`;
  h+=`<div class="pccg${R?' res':''}" data-rgcolg>${cells}</div>${R?rgMnBox(id):''}<div class="pccb">${R?'<button data-rgcola="next" class="main">Range suivante</button>':'<button data-rgcola="raz">Tout effacer</button><button data-rgcola="ok" class="main">Valider</button>'}</div></div>`;
  return h}
@@ -2283,15 +2283,14 @@ function rgCbBoard(w,S){const id=S.id,g=RG[id],base=id.replace(/\d+$/,''),R=S.re
  if(!R){h+=`<div class="cbniv"><button data-cbniv="0" class="${RGcolNiv?'':'on'}">Facile</button><button data-cbniv="1" class="${RGcolNiv?'on':''}">Difficile</button></div>
   <div class="cbpal">${acts.map(k=>`<button data-cbk="${k}" class="${!S.gom&&S.cur===k?'on':''}" style="background:${RGBC[k]};color:${rgCbTxt(k)}">${lab(k)}</button>`).join('')}<button data-cbk="" class="cbgom${S.gom?' on':''}">🧽 Gommer</button></div>`}
  const RK='AKQJT98765432';let t='<span></span>'+RK.split('').map(x=>`<span class="cbax">${x}</span>`).join('');
- const rv=R?(S.rv!=null?S.rv:(R.e?2:0)):0;
+ const rv=R?2:0;
  for(let r=0;r<13;r++){t+=`<span class="cbax">${RK[r]}</span>`;for(let c=0;c<13;c++){const i=r*13+c,bad=R&&(S.k[i]||'fold')!==truth(i),k=R?(rv===1?S.k[i]:truth(i)):S.k[i];
    const cl=(k?'':'vide')+(R&&rv>0&&bad?' bad':'')+(R&&rv===2&&!bad?' okc':'');
    t+=`<i data-i="${i}" class="${cl}"${k?` style="background:${RGBC[k]};color:${rgCbTxt(k)}"`:''}>${rgHand(r,c)}</i>`}}
- if(R)h+=`<div class="cbrv">${['Correction','Mes réponses','Mes erreurs'].map((x,j)=>`<button data-cbrv="${j}" class="${rv===j?'on':''}">${x}</button>`).join('')}</div>`;
- h+=`<div class="cbg${R?' res rv'+rv:''}" data-cbg="${w}">${t}</div>`;
- if(R){const st={};for(let i=0;i<169;i++){const a=truth(i),ok=(S.k[i]||'fold')===a;(st[a]=st[a]||[0,0])[0]+=ok?1:0;st[a][1]++}
-  h+=`<div class="cbleg">${Object.keys(st).sort((a,b)=>(a==='fold')-(b==='fold')).map(a=>{const q=Math.round(100*st[a][0]/st[a][1]);return`<span><i style="background:${RGBC[a]}"></i>${lab(a)} <b class="${q>=100?'ok':q<80?'ko':''}">${q} %</b></span>`}).join('')}</div>`}
- if(R)h+=`<div class="cbr"><div class="cbp ${R.p>=100?'ok':''}">${R.p} %</div><div>${R.e?`<b>${R.e} erreur${R.e>1?'s':''}</b> · entourées en rouge sur la vraie grille`:'<b>Parfait !</b> Aucune erreur.'}</div></div>${rgMnBox(id)}<div class="cbb"><button data-cba="next" class="cbmain">${w==='pc'?'Continuer':'Range suivante'}</button></div>`;
+  h+=`<div class="cbg${R?' res rv'+rv:''}" data-cbg="${w}">${t}</div>`;
+ if(R){const er=[];for(let i=0;i<169;i++){const a=truth(i),m=S.k[i]||'fold';if(a!==m)er.push([rgHand(Math.floor(i/13),i%13),a,m])}
+  if(er.length)h+=`<div class="cberr">${er.map(([hd,a,m])=>`<div><b>${hd}</b><span class="cbch" style="background:${RGBC[a]};color:${rgCbTxt(a)}">${lab(a)}</span><span class="cbtu">tu as mis ${lab(m)}</span></div>`).join('')}</div>`}
+ if(R)h+=`<div class="cbr"><div class="cbp ${R.p>=100?'ok':''}">${R.p} %</div><div>${R.e?`<b>${R.e} erreur${R.e>1?'s':''}</b> · en surbrillance avec la bonne action`:'<b>Parfait !</b> Aucune erreur.'}</div></div>${rgMnBox(id)}<div class="cbb"><button data-cba="next" class="cbmain">${w==='pc'?'Continuer':'Range suivante'}</button></div>`;
  else h+=`<div class="cbb"><button data-cba="fill" class="cbsec">Remplir le reste en ${RGFOLD[base]}</button><button data-cba="raz" class="cbsec">Réinitialiser</button><button data-cba="ok" class="cbmain">Valider mes réponses</button></div>`;
  return h+'</div>'}
 {const n0=rgColNew;rgColNew=function(){const x=n0.apply(this,arguments);RGcol.k=Array(169).fill('');RGcol.res=null;RGcol.gom=0;rgColSave();return x}}
@@ -2340,10 +2339,11 @@ document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.clos
 .cb .cbax{font-size:10px;font-weight:800;opacity:.55;display:grid;place-items:center}
 .cb .cbg i{font-style:normal;font-size:clamp(7px,2.1vw,11px);font-weight:700;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;line-height:1;border-radius:4px;overflow:hidden;white-space:nowrap;min-width:0}.cb .cbg{align-items:stretch}
 .cb .cbg i.vide{background:var(--cbv);color:inherit;opacity:.8;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink,#13202c) 10%,transparent)}
-.cb .cbg.res i{position:relative}.cb .cbg.res i.bad{box-shadow:0 0 0 3px #ff1f3d inset,0 0 0 1px #fff;z-index:1;filter:brightness(1.25) saturate(.8)}
-.cb .cbg.res i.bad::after{content:'✗';position:absolute;top:0;right:1px;font-size:clamp(8px,2.4vw,12px);font-weight:900;color:#ff1f3d;line-height:1;text-shadow:0 0 2px #fff,0 0 2px #fff}
-.cb .cbg.rv2 i.okc{opacity:.5}.cb .cbg.rv2 i.okc::after{content:'✓';position:absolute;bottom:0;right:1px;font-size:clamp(6px,1.8vw,9px);font-weight:900;color:#1d9a4e;line-height:1}
+.cb .cbg.res i{position:relative}.cb .cbg.res i.bad{box-shadow:0 0 0 2px #fff,0 0 0 4px #ff1f3d,0 0 10px 3px #ff1f3daa;z-index:2;transform:scale(1.06);font-weight:900}
+.cb .cbg.res i.bad::after{display:none;content:'✗';position:absolute;top:0;right:1px;font-size:clamp(8px,2.4vw,12px);font-weight:900;color:#ff1f3d;line-height:1;text-shadow:0 0 2px #fff,0 0 2px #fff}
+.cb .cbg.rv2 i.okc{opacity:.22}.cb .cbg.rv2 i.okc::after{display:none;content:'✓';position:absolute;bottom:0;right:1px;font-size:clamp(6px,1.8vw,9px);font-weight:900;color:#1d9a4e;line-height:1}
 .cb .cbrv{display:flex;gap:4px;background:var(--card,#fff);border-radius:14px;padding:4px;margin-top:12px}.cb .cbrv button{flex:1;border:1px solid transparent;background:transparent;color:inherit;border-radius:10px;padding:9px 4px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;opacity:.7}.cb .cbrv button.on{opacity:1;border-color:var(--gold,#f2c94c);color:var(--gold,#c99a1e);background:color-mix(in srgb,var(--gold,#f2c94c) 12%,transparent)}
+.cb .cberr{background:var(--card,#fff);border-radius:14px;padding:8px 12px;margin:8px 0;font-size:13.5px}.cb .cberr div{display:flex;align-items:center;gap:8px;padding:4px 0}.cb .cberr b{min-width:34px}.cb .cbch{border-radius:7px;padding:3px 8px;font-weight:900;font-size:12px;text-transform:uppercase}.cb .cbtu{opacity:.6;text-decoration:line-through;font-size:12.5px}
 .cb .cbleg{display:flex;flex-wrap:wrap;gap:6px 14px;background:var(--card,#fff);border-radius:14px;padding:10px 12px;margin:8px 0;font-size:12.5px;font-weight:700;text-transform:uppercase}.cb .cbleg span{display:flex;align-items:center;gap:5px}.cb .cbleg i{width:13px;height:13px;border-radius:3px;display:inline-block;box-shadow:inset 0 0 0 1px #0003}.cb .cbleg b.ok{color:#2a9d6a}.cb .cbleg b.ko{color:#e0243c}
 .cb .cbb{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:12px}.cb .cbb button{border:0;border-radius:12px;padding:13px 10px;font:inherit;font-weight:900;font-size:13px;text-transform:uppercase;cursor:pointer;background:var(--gold,#f2c94c);color:#1b1b1b}
 .cb .cbb .cbsec{background:color-mix(in srgb,var(--gold,#f2c94c) 70%,var(--card,#fff))}.cb .cbb .cbsec.sure{background:#e0243c;color:#fff}.cb .cbb .cbmain{grid-column:1/-1;font-size:16px;padding:16px;color:#fff}.cb .cbpos{color:#fff!important}.cb .cbpal button[data-cbk="fold"]{border-color:var(--line,#c9d1da)}.cb .cbpal button[data-cbk="fold"].on{border-color:var(--ink,#13202c)}
