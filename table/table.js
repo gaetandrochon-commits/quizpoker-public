@@ -876,9 +876,9 @@ function rgDeal(){RGt0=Date.now();RGmen=null;let pool=rgPool();if(!pool.length)r
 function rgForce(){ // range mentale pas sûre : on enchaîne sur les frontières des AUTRES actions de la même ligne
  const d=RGd,g=RG[d.id],cs=d.r==d.c?rgCells(-1,'p'):d.c>d.r?rgCells(d.r,'s'):rgCells(d.c,'o'),L=cs.map(([r,c])=>g[r][c]),me=g[d.r][d.c],out=[];
  cs.forEach(([r,c],k)=>{if(r==d.r&&c==d.c)return;if((k>0&&L[k-1]!==L[k])||(k<L.length-1&&L[k+1]!==L[k]))out.push([r,c,L[k]===me?1:0])});
- out.sort((a,b)=>a[2]-b[2]||Math.random()-.5);RGq=RGq.filter(x=>x.id!==d.id||x.w>0);out.slice(0,3).forEach(([r,c],i)=>RGq.push({id:d.id,r,c,w:i}))}
+ out.sort((a,b)=>a[2]-b[2]||Math.random()-.5);RGq=RGq.filter(x=>x.id!==d.id||x.w>0);out.slice(0,1).forEach(([r,c])=>RGq.push({id:d.id,r,c,w:2}))} // 1 seule voisine de ligne, 2 donnes plus tard (son retour 15/12 14:59 : trop de harcèlement)
 function rgRecord(q){RGlastQ=q;const d=RGd,k=d.id+'|'+d.r+','+d.c,it=RGM.it[k]||{b:0,n:0,ok:0},now=Date.now();it.n++;
- if(q>=1){it.ok++;it.b=Math.min(RGIV.length-1,it.b+1);it.d=now+RGIV[it.b]}else if(q>=.75){it.ok++;it.b=Math.max(1,it.b);it.d=now+RGIV[it.b]}else{it.b=0;it.d=now+RGIV[1];RGq.push({id:d.id,r:d.r,c:d.c,w:3+Math.floor(Math.random()*3)})}
+ if(q>=1){it.ok++;it.b=Math.min(RGIV.length-1,it.b+1);it.d=now+RGIV[it.b]}else if(q>=.75){it.ok++;it.b=Math.max(1,it.b);it.d=now+RGIV[it.b]}else{it.b=0;it.d=now+RGIV[1];RGq.push({id:d.id,r:d.r,c:d.c,w:4+Math.floor(Math.random()*3)})}
  RGM.it[k]=it;const h=RGM.h[d.id]=RGM.h[d.id]||[];h.push(q);if(h.length>30)h.shift();try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}}
 function rRangesHand(){
  if(!RG){rgLoad();return`<div class="card"><p class="muted" style="margin:0">${RGerr||'Chargement des ranges…'}</p></div>`}
@@ -2174,6 +2174,13 @@ new MutationObserver(()=>setTimeout(rgPatCard,0)).observe(document.getElementByI
    (+2 par erreur, 10 max), puis on change de spot (rotation pondérée vers les ranges faibles ou peu jouées, jamais 2 fois le même spot de suite). Parcours inchangé. */
 RGauto=false;try{localStorage.setItem(RGMK+'.auto','0')}catch(e){}
 {const b0=rgBloc;rgBloc=function(pool){const av=RGB,id=b0.apply(this,arguments);try{if(RGB&&RGB!==av&&RGB.n===0&&!(PC&&PC.step&&PC.step!=='fin')){RGB.libre=1;RGB.len=6}}catch(e){}return id}}
+/* ===== APRÈS UNE ERREUR : RAPPELS DOSÉS (son retour 15/12 14:59 : « tu me harcèles sur cette erreur, surtout 2 erreurs sur la même ligne ») =====
+   La main ratée revient 1 fois (4-6 donnes plus tard) + 1 seule voisine de sa ligne ; au plus 2 rappels en attente par ligne ; jamais 2 donnes de suite sur la même ligne. */
+function rgQTrim(){const by={};RGq=RGq.filter(x=>{const k=rgLineKey(x);by[k]=(by[k]||0)+1;return by[k]<=2})}
+{const r0=rgRecord;rgRecord=function(){const x=r0.apply(this,arguments);try{rgQTrim()}catch(e){}return x}}
+{const f0=rgForce;rgForce=function(){const x=f0.apply(this,arguments);try{rgQTrim()}catch(e){}return x}}
+{const d0=rgDeal;rgDeal=function(){const prev=RGd&&!RGd.duo?rgLineKey(RGd):null;let x=d0.apply(this,arguments);
+ try{for(let k=0;k<3&&x&&!x.duo&&prev&&rgLineKey(x)===prev;k++){RGq.push({id:x.id,r:x.r,c:x.c,w:2});const y=d0.apply(this,arguments);if(!y)break;x=y}rgQTrim()}catch(e){console.warn(e)}return x}}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
