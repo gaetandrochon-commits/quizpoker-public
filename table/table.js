@@ -478,7 +478,7 @@ function tbTop(){const go=()=>window.scrollTo({top:0,left:0,behavior:'instant'})
 /* table à la taille de l'écran : tout (filtres, table, actions) tient sans faire défiler */
 // hauteur d'écran stable (100svh = barre d'adresse affichée) : la table ne bouge plus quand on fait défiler
 let tbH=0,tbW=0;function tbVh(){if(!tbH||innerWidth!==tbW){const e=document.createElement('div');e.style.cssText='position:fixed;top:0;height:100svh;width:0;visibility:hidden';document.body.appendChild(e);tbH=e.offsetHeight||innerHeight;e.remove();tbW=innerWidth}return tbH}
-function tbFit(){const t=document.querySelector('.ttab');if(!t)return;t.style.width='';
+function tbFit(){const t=document.querySelector('.ttab:not(.rgtpt)');if(!t||!document.querySelector('.tacts'))return;t.style.width='';
   const tp=document.querySelector('.tp'),fb=document.getElementById('tfb'),acts=document.querySelector('.tacts');
   const bottom=acts.getBoundingClientRect().bottom+scrollY, top=tp.getBoundingClientRect().top+scrollY;
   const others=bottom-top-t.offsetHeight, hdr=document.querySelector('header').offsetHeight;
@@ -1893,6 +1893,53 @@ document.addEventListener('click',ev=>{const m=ev.target.closest('[data-rgduom]'
 .rgduol{margin:12px 0 4px}.rgduoh{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:6px 0 2px}.rgduol ul{margin:0 0 4px;padding-left:18px;font-size:14px}.rgduol li{margin:2px 0}
 .rgduotabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.rgduotabs button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-weight:700;font-size:13px}.rgduotabs button.on{background:var(--ink);color:var(--bg,#fff)}
 .rgx.chg{box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.55)}`;document.head.appendChild(st)}
+/* ===== PRÉFLOP À LA TABLE (son ask 2026-12-15 11:47) : même moteur de donnes que le jeu de ranges (spots, frontières, erreurs, révisions, filtres, ♥),
+   mais présenté comme le post-flop : une table, ses cartes, les blindes et les limps devant les joueurs. Il enchaîne : bonne réponse = petit son + coche, donne suivante tout de suite ;
+   erreur = la range s'affiche dessous comme dans le jeu de ranges. Facile = seulement les actions de la range du spot ; Difficile = les 13 boutons.
+   Noms (son idée) : l'ancien jeu s'appelle « Ranges », celui-ci « Préflop » (harmonisé avec « Postflop »). ===== */
+let RGtpOn=false,RGtpNiv=0,RGtpLock=0;try{RGtpOn=localStorage.getItem('quizpoker.rgtp')==='1';RGtpNiv=+(localStorage.getItem('quizpoker.rgtpniv')||0)}catch(e){}
+function rgTpSet(v){RGtpOn=v;try{localStorage.setItem('quizpoker.rgtp',v?'1':'0')}catch(e){}}
+let RGsnd=null;function rgDing(){try{const C=RGsnd=RGsnd||new (window.AudioContext||window.webkitAudioContext)(),t=C.currentTime;[[880,0],[1318.5,.08]].forEach(([f,d])=>{const o=C.createOscillator(),g=C.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.18,t+d+.01);g.gain.exponentialRampToValueAtTime(.001,t+d+.35);o.connect(g).connect(C.destination);o.start(t+d);o.stop(t+d+.4)})}catch(e){}}
+const RGTP_SC={btn:{h:'BTN',f:[],l:[]},sbbb:{h:'SB',f:['BTN'],l:[]},sblimp:{h:'SB',f:[],l:['BTN']},bbbtn:{h:'BB',f:['SB'],l:['BTN']},bbsb:{h:'BB',f:['BTN'],l:['SB']},husb:{h:'SB',f:[],l:[],hu:1},hubb:{h:'BB',f:[],l:['SB'],hu:1}};
+function rgTpTable(d){const base=d.id.replace(/\d+$/,''),S=RGTP_SC[base],D=rgDepth(d.id),hd=rgHand(d.r,d.c),su=['s','h','d','c'],k=(d.r*7+d.c)%4;
+ const c1=hd[0]+su[k],c2=hd[1]+(hd.length==2||hd[2]=='o'?su[(k+1+(d.r+d.c)%3)%4]:su[k]);
+ const P=S.hu?['SB','BB']:TB_POS,bet={SB:.5,BB:1,BTN:0};S.l.forEach(p=>bet[p]=1);const pot=P.reduce((t,p)=>t+bet[p],0);
+ const seat=(p,where)=>{const me=p===S.h,fo=S.f.includes(p),lp=S.l.includes(p),b=bet[p];
+  const cards=me?`<div class="tcs hero">${tbCard(c1,'big')}${tbCard(c2,'big')}</div>`:fo?'':`<div class="tcs">${tbBack()}${tbBack()}</div>`;
+  const tag=lp?`<span class="tact bt">Limp</span>`:fo?`<span class="tact fd">Couché</span>`:'';
+  return`<div class="tseat ${where}${fo?' out':''}${me?' me':''}">${cards}<div class="tpl"><span class="tav">${p}</span>${(p==='BTN'||(S.hu&&p==='SB'))?'<span class="tdl">D</span>':''}<span class="tinf"><b>${me?'Toi':'Vilain'}</b><small>${tbFmt(D-b)} BB</small></span></div><div class="tactrow">${tag}${!me&&b?`<div class="tbet"><span class="tchip"></span>${tbFmt(b)} BB</div>`:''}</div></div>`};
+ let seats;if(S.hu){const o=P.find(p=>p!==S.h);seats=seat(o,'st')+seat(S.h,'sb0')}else{const i=TB_POS.indexOf(S.h);seats=seat(TB_POS[(i+1)%3],'sl')+seat(TB_POS[(i+2)%3],'sr')+seat(S.h,'sb0')}
+ const myb=bet[S.h]?`<div class="tbet sb0"><span class="tchip"></span>${tbFmt(bet[S.h])} BB</div>`:'';
+ return`<div class="ttab rgtpt"><div class="trail"><div class="tfelt"><div class="tpot">${S.hu?'Heads-up':'3-way'} · Pot <b>${tbFmt(pot)} BB</b><span class="teff">Eff. ${D} BB</span></div></div></div>${seats}${myb}<div class="rgtpok">✓</div></div>`}
+function rgTpHtml(orig){const d=RGd,base=d.id.replace(/\d+$/,''),g=RG[d.id],good=rgU(base,g[d.r][d.c]),used=new Set(g.join('').split('').map(L=>rgU(base,L)));
+ const lab=u=>u=='fold'?RGFOLD[base]:(RGU.find(x=>x[0]==u)||[0,u])[1],L=RGtpNiv?RGU:RGU.filter(([u])=>used.has(u)),A=RGans;
+ let h=`<div class="card rgcard rgtpc${RGSP[base][0]=='HU'?' hu':''}"><div class="rgtph"><span class="rgspot">${RGSP[base][1]}</span><button class="rgtpniv" data-rgtp="niv">${RGtpNiv?'Difficile':'Facile'}</button></div>${rgTpTable(d)}
+  <div class="rgbtn">${L.map(([u])=>`<button data-rgtp="ans" data-id="${u}" class="${A?(u==good?'good':u==A?'bad':'dim'):''}"${A&&u!=good&&u!=A?' hidden':''}${A?' disabled':''} style="background:${RGBC[u]};color:${['lcs','ob','ic','it','oc'].includes(u)?'#fff':'#13202c'}">${lab(u)}${A&&u==good?' ✓':A&&u==A?' ✗':''}</button>`).join('')}</div>`;
+ if(A){const i=orig.indexOf('<div class="rgres');if(i>=0){let t=orig.slice(i);t=t.replace(/<\/div>\s*$/,'');h+=t}}
+ return h+`</div>`}
+{const r0=rRangesHand;rRangesHand=function(){const h=r0.apply(this,arguments);try{if(RGtpOn&&!RGduoOn&&RGd&&!RGd.duo&&RG&&!(typeof pcOn==='function'&&pcOn('pre'))){const i=h.indexOf('<div class="card rgcard');if(i>=0)return h.slice(0,i)+rgTpHtml(h.slice(i))}}catch(e){console.warn(e)}return h}}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rgtp]');if(!b||!RGd)return;const a=b.dataset.rgtp;
+ if(a==='niv'){RGtpNiv=RGtpNiv?0:1;try{localStorage.setItem('quizpoker.rgtpniv',RGtpNiv)}catch(e){}rgR();return}
+ if(a!=='ans'||RGans||Date.now()<RGtpLock)return;const id=b.dataset.id,d=RGd,base=d.id.replace(/\d+$/,''),gd=rgU(base,RG[d.id][d.r][d.c]);
+ RGev={t:Date.now(),id:d.id,hd:rgHand(d.r,d.c),a:id,g:gd,dt:RGt0?Date.now()-RGt0:null,tp:1};RGev.tainted=rgTainted(d);RGev.ligne=rgLineKey(d);
+ if(id!==gd){RGans=id;rgRecord(0);rgLineErr(d);rgLog();rgR();return}
+ RGev.self=2;const q=rgQ(1);RGev.q=q;rgRecord(q);rgLineOk(d,q);rgLog();try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}
+ rgDing();RGtpLock=Date.now()+700;const t=document.querySelector('.rgtpt');if(t)t.classList.add('ok');b.classList.add('good');
+ setTimeout(()=>{RGd=rgDeal();RGans=null;rgR()},550)});
+// menu : Ranges (ancien Préflop) | Préflop (table) | Postflop | Descente
+{const r1=rTable;rTable=function(){let h=r1.apply(this,arguments);if(typeof h!=='string')return h;try{if(PC&&PC.step&&PC.step!=='fin')return h}catch(e){}
+ const on=RGtpOn&&!RGduoOn&&RGmode==='ranges';
+ h=h.replace(/<button class="true( on)?" data-pf="Préflop">Préflop<\/button>/,(m,o)=>`<button class="true${o&&!on?' on':''}" data-pf="Préflop">Ranges</button><button class="true${on?' on':''}" data-rgtpm>Préflop</button>`);return h}}
+document.addEventListener('click',ev=>{const m=ev.target.closest('[data-rgtpm]');if(m){ev.stopPropagation();ev.preventDefault();if(RGtpOn&&!RGduoOn&&RGmode==='ranges')return;
+  if(RGduoOn){rgDuoSet(false);if(RGd&&RGd.duo){RGd=null}}rgTpSet(true);RGmode='ranges';TBlast='ranges';try{localStorage.setItem('quizpoker.tbmode','ranges')}catch(e){}if(!RGd||RGmen||RGans||RGd.duo){RGd=rgDeal();RGans=null;RGmen=null}rgR();scrollTo(0,0);return}
+ if(ev.target.closest('[data-pf],[data-rgduom]')&&RGtpOn){rgTpSet(false);if(RGans&&RGd&&!RGd.duo){RGd=rgDeal();RGans=null}setTimeout(rgR,0)}},true);
+{const st=document.createElement('style');st.textContent=`.tseat.st{left:50%;top:0;transform:translateX(-50%)}
+.rgtpc{padding-top:10px}.rgtph{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}.rgtph .rgspot{font-size:15px;font-weight:800}
+.rgtpniv{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:3px 12px;font:inherit;font-size:12px;font-weight:700}
+.rgtpt .tfelt{justify-content:center;padding-bottom:0}.rgtpt .tbet.sb0{left:22%;bottom:14%}
+.rgtpok{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.4);width:64px;height:64px;border-radius:50%;background:#2f8f5b;color:#fff;font-size:38px;font-weight:900;display:grid;place-items:center;opacity:0;pointer-events:none;z-index:9}
+.rgtpt.ok .rgtpok{animation:rgtpokk .55s cubic-bezier(.2,1.6,.4,1) forwards}@keyframes rgtpokk{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}40%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+#app .trues.tbpf .true{padding-left:10px;padding-right:10px}`;document.head.appendChild(st)}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
