@@ -2130,24 +2130,30 @@ function mvCoinFete(x,k,n){document.getElementById('mvcf')?.remove();const d=doc
 /* ===== MON MOYEN MNÉMOTECHNIQUE DANS LE JEU RANGES (son ask 15/12 16:32, après la suppression des pages) =====
    Jeu Ranges seulement (pas Préflop table, pas Descente) : sous la grille de correction, son texte pour CE tableau (RGM.img, déjà sauvegardé).
    Erreur = encadré ouvert ; bonne réponse = petit bouton qui l'ouvre. « Modifier » = zone de texte + Enregistrer, sur place. Suit l'onglet de tapis. */
-RGM.img=RGM.img||{};var RGimgEd=null,RGimgOpen=null;
+RGM.img=RGM.img||{};var RGimgEd=null,RGimgOpen=null,RGimgDr=null,RGimgFoc=0;
 (async()=>{try{if(!(SY&&SY.token&&SY.repo))return;const r=await fetch(`https://api.github.com/repos/${SY.repo}/contents/ranges/images.json`,{cache:'no-store',headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github.raw'}});if(!r.ok)return;
  const P=await r.json();RGM.img=RGM.img||{};RGM.imgDone=RGM.imgDone||(RGM.imgInit?['hubb20','hubb15','hubb10','hubb8','hubb6']:[]);let ch=0;for(const k in P)if(!RGM.imgDone.includes(k)){if(!RGM.img[k])RGM.img[k]=P[k];RGM.imgDone.push(k);ch=1}if(ch)localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}})();
-{const d0=rgDeal;rgDeal=function(){RGimgEd=null;RGimgOpen=null;return d0.apply(this,arguments)}}
+{const d0=rgDeal;rgDeal=function(){RGimgEd=null;RGimgOpen=null;RGimgDr=null;RGimgFoc=0;return d0.apply(this,arguments)}}
+/* correctif (son retour 16:39 : taille modifiable, le texte disparaît) : brouillon gardé à chaque frappe (un rafraîchissement de l'écran le remet), zone qui grandit toute seule, pas de poignée ; focus rendu après rafraîchissement */
+const rgMnGrow=ta=>{ta.style.height='auto';ta.style.height=Math.max(ta.scrollHeight+2,90)+'px'};
+document.addEventListener('input',e=>{const ta=e.target.closest&&e.target.closest('.rgmnta');if(!ta)return;RGimgDr=ta.value;rgMnGrow(ta)},true);
+document.addEventListener('focusin',e=>{if(e.target.closest&&e.target.closest('.rgmnta'))RGimgFoc=1},true);
+document.addEventListener('focusout',e=>{if(e.target.closest&&e.target.closest('.rgmnta'))setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('.rgmnta'))RGimgFoc=document.querySelector('.rgmnta')?RGimgFoc:0},0)},true);
+new MutationObserver(()=>{const ta=document.querySelector('#app .rgmnta');if(!ta||ta.dataset.ok)return;ta.dataset.ok=1;rgMnGrow(ta);if(RGimgFoc&&document.activeElement!==ta){ta.focus({preventScroll:true});try{ta.setSelectionRange(ta.value.length,ta.value.length)}catch(_){}}}).observe(document.getElementById('app')||document.body,{childList:true,subtree:true});
 {const r0=rRangesHand;rRangesHand=function(){const h=r0.apply(this,arguments);try{const d=RGd;if(!d||d.duo||RGtpOn||!RG||!RGans||!RG[d.id]||h.indexOf('class="rggrid"')<0)return h;
  const id=(typeof RGgv!=='undefined'&&RGgv&&RG[RGgv])?RGgv:d.id,err=RGans!==rgU(d.id.replace(/\d+$/,''),RG[d.id][d.r][d.c]),t=RGM.img[id]||'',e2=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- let box;if(RGimgEd===id)box=`<div class="rgmn"><div class="rgmnh">🧠 Mon moyen de m'en souvenir · ${rgNomId(id)}</div><textarea class="rgmnta" rows="4" maxlength="800" placeholder="Ce que tu te dis pour retenir ce tableau…">${e2(t)}</textarea><div class="rgmnb"><button data-rgmn="annuler">Annuler</button><button data-rgmn="ok" class="ok">Enregistrer</button></div></div>`;
+ let box;if(RGimgEd===id)box=`<div class="rgmn"><div class="rgmnh">🧠 Mon moyen de m'en souvenir · ${rgNomId(id)}</div><textarea class="rgmnta" rows="4" maxlength="800" placeholder="Ce que tu te dis pour retenir ce tableau…">${e2(RGimgDr!=null?RGimgDr:t)}</textarea><div class="rgmnb"><button data-rgmn="annuler">Annuler</button><button data-rgmn="ok" class="ok">Enregistrer</button></div></div>`;
  else if(err||RGimgOpen===id)box=`<div class="rgmn"><div class="rgmnh">🧠 Mon moyen de m'en souvenir · ${rgNomId(id)}</div>${t?`<div class="rgmnt">${e2(t).replace(/\n/g,'<br>')}</div>`:'<div class="rgmnt vide">Rien d\'écrit pour ce tableau.</div>'}<div class="rgmnb"><button data-rgmn="edit">${t?'Modifier':'Écrire'}</button></div></div>`;
  else box=`<button class="rgmnmini" data-rgmn="open">🧠 Mon moyen de m'en souvenir${t?'':' (vide)'}</button>`;
  const i=h.indexOf('<div class="rgleg">');if(i<0)return h;const j=h.indexOf('</div>',i)+6;return h.slice(0,j)+box+h.slice(j)}catch(e){console.warn(e)}return h}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rgmn]');if(!b)return;e.preventDefault();e.stopPropagation();const d=RGd;if(!d)return;
  const id=(typeof RGgv!=='undefined'&&RGgv&&RG[RGgv])?RGgv:d.id,k=b.dataset.rgmn,y=scrollY;
- if(k==='open')RGimgOpen=id;else if(k==='edit')RGimgEd=id;else if(k==='annuler')RGimgEd=null;
- else if(k==='ok'){const ta=document.querySelector('.rgmnta'),v=ta?ta.value.trim():'';if(v)RGM.img[id]=v;else delete RGM.img[id];RGimgEd=null;RGimgOpen=id;try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(_){}try{rgSyncLater()}catch(_){}}
+ if(k==='open')RGimgOpen=id;else if(k==='edit'){RGimgEd=id;RGimgDr=null;RGimgFoc=1}else if(k==='annuler'){RGimgEd=null;RGimgDr=null;RGimgFoc=0}
+ else if(k==='ok'){const ta=document.querySelector('.rgmnta'),v=ta?ta.value.trim():'';if(v)RGM.img[id]=v;else delete RGM.img[id];RGimgEd=null;RGimgDr=null;RGimgFoc=0;RGimgOpen=id;try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(_){}try{rgSyncLater()}catch(_){}}
  rgR();requestAnimationFrame(()=>{scrollTo(0,y);const ta=document.querySelector('.rgmnta');if(ta&&k==='edit'){ta.focus();try{ta.setSelectionRange(ta.value.length,ta.value.length)}catch(_){}}})},true);
 (function(){const s=document.createElement('style');s.textContent=`#app .rgmn{margin:10px 0 2px;padding:9px 11px;border-radius:12px;background:color-mix(in srgb,#8a5bff 11%,var(--card,#fff));border:1px solid color-mix(in srgb,#8a5bff 35%,transparent);text-align:left}
 #app .rgmnh{font-size:11.5px;font-weight:800;opacity:.8;margin-bottom:4px}#app .rgmnt{font-size:14px;line-height:1.4}#app .rgmnt.vide{opacity:.55;font-style:italic;font-size:13px}
-#app .rgmnta{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:9px;border-radius:10px;border:1px solid var(--line,#ccd);background:var(--card,#fff);color:inherit;resize:vertical}
+#app .rgmnta{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:9px;border-radius:10px;border:1px solid var(--line,#ccd);background:var(--card,#fff);color:inherit;resize:none;overflow:hidden;min-height:90px;line-height:1.4}
 #app .rgmnb{display:flex;justify-content:flex-end;gap:8px;margin-top:7px}#app .rgmnb button{border:0;border-radius:10px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:transparent;color:inherit;opacity:.75}#app .rgmnb button.ok{background:#8a5bff;color:#fff;opacity:1}#app .rgmnb [data-rgmn=edit]{border:1px solid color-mix(in srgb,#8a5bff 45%,transparent)}
 #app .rgmnmini{display:block;margin:10px 0 2px;border:1px dashed color-mix(in srgb,#8a5bff 45%,transparent);background:transparent;color:inherit;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:700;opacity:.75;cursor:pointer}`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
