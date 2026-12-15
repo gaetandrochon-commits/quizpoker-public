@@ -2405,7 +2405,7 @@ document.addEventListener('click',e=>{const p=document.getElementById('rgcat');i
  if(e.target.closest('header [data-tab]')){p.remove();document.body.style.overflow='';return}
  if(!p.contains(e.target))return;const t=e.target.closest('[data-catp],[data-catb],[data-catsel]');if(!t)return;const D=t.dataset;
  if(D.catp!==undefined){RGcat.p=+D.catp;RGcat.b=RGCATP[RGcat.p][1][0];RGcat.sel=''}else if(D.catb){RGcat.b=D.catb;RGcat.sel=''}else{RGcat.sel=RGcat.sel===D.catsel?'':D.catsel}
- rgCatPage();if(D.catsel)setTimeout(()=>document.getElementById('rgcbig')?.scrollIntoView({behavior:'smooth',block:'start'}),30)},true);
+ {const y=window.scrollY;rgCatPage();window.scrollTo(0,y)}},true);
 function rgCatCard(){const app=document.getElementById('app');if(!app||typeof view==='undefined'||view!=='list'||document.getElementById('rgcato'))return;const first=app.firstElementChild;if(!first)return;
  const d=document.createElement('button');d.id='rgcato';d.innerHTML='<span>📚</span><b>Catalogue des ranges</b><small>Tous les tableaux d\'un spot d\'un coup</small><i>›</i>';d.addEventListener('click',()=>rgCatPage());app.insertBefore(d,first)}
 new MutationObserver(()=>setTimeout(rgCatCard,0)).observe(document.getElementById('app')||document.body,{childList:true});setTimeout(rgCatCard,500);
