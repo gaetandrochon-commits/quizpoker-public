@@ -2369,11 +2369,14 @@ function pcColTq(errs){const set=new Set(errs),out=[],seen=new Set(),add=k=>{if(
  sh(errs.slice()).forEach(add);const nb=[];errs.forEach(k=>{const[r,c]=k.split(',').map(Number);let L=[];if(r===c)L=[[r-1,c-1],[r+1,c+1]];else if(c>r)L=[[r,c-1],[r,c+1]];else L=[[r-1,c],[r+1,c]];
   L.forEach(([a,b])=>{if(a>=0&&b>=0&&a<13&&b<13&&(r===c?a===b:c>r?b>a:a>b)&&!set.has(a+','+b))nb.push(a+','+b)})});sh(nb).forEach(add);return out.slice(0,10)}
 {const b0=rgCbBoard;rgCbBoard=function(w,S){let h=b0.apply(this,arguments);try{if(w==='pc'&&S&&S.v3){const n=S.n||1;
-  h=h.replace('<div class="cbh"><div>',`<div class="cbh"><div><small class="cbess">Parcours · coloriage · essai ${n}/${PCCOLMAX}</small>`);
-  if(S.res){const fin=S.res.p>=100||n>=PCCOLMAX;h=h.replace(/<button data-cba="next"[^>]*>[^<]*<\/button>/,fin?`<button data-cba="next" class="cbmain">${S.res.p>=100?'Bravo ! ':''}Continuer : 10 mains ciblées</button>`:`<button data-cba="again" class="cbmain">Recommencer (essai ${n+1}/${PCCOLMAX})</button><div class="cbhint2">Objectif : 100 % avant de passer aux mains.</div>`)}}}catch(e){}return h}}
+  h=h.replace('<div class="cbh"><div>',`<div class="cbh"><div><small class="cbess">Parcours · ${S.r2?'coloriage final':'coloriage'} · essai ${n}/${PCCOLMAX}</small>`);
+  if(S.res&&n===1&&S.p1==null){S.p1=S.res.p;pcSave()}
+  if(S.res&&S.r2&&PC.colDeb!=null)h=h.replace('<div class="cbr">',`<div class="cbprog"><span>Début du parcours</span><b>${PC.colDeb} %</b><i>→</i><span>Maintenant</span><b class="${S.res.p>=100?'ok':''}">${S.res.p} %</b></div><div class="cbr">`);
+  if(S.res){const fin=S.res.p>=100||n>=PCCOLMAX;h=h.replace(/<button data-cba="next"[^>]*>[^<]*<\/button>/,fin?`<button data-cba="next" class="cbmain">${S.res.p>=100?'Bravo ! ':''}Continuer : ${S.r2?'post-flop':'10 mains ciblées'}</button>`:`<button data-cba="again" class="cbmain">Recommencer (essai ${n+1}/${PCCOLMAX})</button><div class="cbhint2">Objectif : 100 % avant de passer aux mains.</div>`)}}}catch(e){}return h}}
 addEventListener('click',ev=>{try{const b=ev.target.closest&&ev.target.closest('#pccol [data-cba="again"],#pccol [data-cba="next"]');if(!b||!PC||!PC.col||!PC.col.v3)return;ev.stopImmediatePropagation();ev.preventDefault();
  const S=PC.col,g=RG[S.id],base=S.id.replace(/\d+$/,'');if(S.res){for(let i=0;i<169;i++){const tr=rgU(base,g[Math.floor(i/13)][i%13]);if((S.k[i]||'fold')!==tr){const k=Math.floor(i/13)+','+(i%13);if(!S.errs.includes(k))S.errs.push(k)}}}
  if(b.dataset.cba==='again'){S.n=(S.n||1)+1;S.k=Array(169).fill('');S.res=null;S.t0=0;pcSave();pcColShow();document.getElementById('pccol').scrollTop=0;return}
+ if(S.r2){S.fin=1;PC.col2res={p1:S.p1,p:S.res&&S.res.p,n:S.n};document.getElementById('pccol')?.remove();PC.step='pre';pcSave();pcStepBase('table');return}
  S.fin=1;PC.tq=pcColTq(S.errs);document.getElementById('pccol')?.remove();document.body.style.overflow='';pcSave();
  if(PC.pre&&PC.pre.n>=(PC.pre.max||10)){PC.step='pre';pcStepBase('table')}else pcStepBase('pre')}catch(e){console.warn(e)}},true);
 {const d0=rgDeal;rgDeal=function(){const x=d0.apply(this,arguments);try{if(x&&pcOn('pre')&&PC.tq&&PC.tq.length&&PC.faible&&x.id===PC.faible){const k=x.r+','+x.c;if(!(PC.col&&PC.col.errs&&PC.col.errs.includes(k))){const t=PC.tq.shift();const[r,c]=t.split(',').map(Number);x.r=r;x.c=c;pcSave()}else{const i=PC.tq.indexOf(k);if(i>=0){PC.tq.splice(i,1);pcSave()}}}}catch(e){}return x}}
@@ -2433,6 +2436,13 @@ new MutationObserver(()=>setTimeout(rgCatCard,0)).observe(document.getElementByI
  const s=document.createElement('style');s.textContent=`body.pgon #app{display:none!important}
 #rgcat,#pccol{position:static!important;inset:auto!important;top:auto!important;z-index:auto!important;overflow:visible!important;min-height:calc(100vh - 60px)}
 #pccol{padding:10px 12px 30px!important}`;document.head.appendChild(s)})();
+/* ===== PARCOURS v4 : COLORIAGE FINAL (son choix 15/12 20:21) : après les 10 mains ciblées, la même range à recolorier (3 essais max, viser 100 %),
+   avec la progression « début du parcours → maintenant ». La range n'est PAS forcée au parcours suivant (il ne veut pas rester bloqué). Puis le post-flop. */
+{const s0=pcStep;pcStep=function(s){try{if(s==='table'&&PC&&PC.step==='pre'&&PC.col&&PC.col.v3&&PC.col.fin&&!PC.col.r2&&RG&&RG[PC.col.id]){
+  PC.col1={p1:PC.col.p1,p:PC.col.res&&PC.col.res.p,n:PC.col.n};PC.colDeb=PC.col.p1!=null?PC.col.p1:(PC.col.res?PC.col.res.p:null);
+  PC.col={id:PC.col.id,k:Array(169).fill(''),n:1,errs:[],v3:1,r2:1};PC.step='color';RGB=null;pcSave();setTimeout(pcColShow,0);return}}catch(e){console.warn(e)}return s0.apply(this,arguments)}}
+{const e0=pcEnd;pcEnd=function(){const a=PC&&PC.col1,b=PC&&PC.col2res;const x=e0.apply(this,arguments);try{if((a||b)&&PCH.length){const L=PCH[PCH.length-1];L.col1=a;L.col2=b;pcSave()}}catch(e){}return x}}
+(function(){const s=document.createElement('style');s.textContent=`.cb .cbprog{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:var(--card,#fff);border-radius:14px;padding:10px 12px;margin:8px 0;font-size:12.5px}.cb .cbprog b{font-size:20px;font-weight:900}.cb .cbprog b.ok{color:#2a9d6a}.cb .cbprog i{font-style:normal;font-size:18px;opacity:.5}.cb .cbprog span{opacity:.65}`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
@@ -3066,33 +3076,3 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-sg]');if
 .sgtile.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}.sgn{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.sgtile.on .sgn{color:var(--gold)}
 .sgp{font-size:24px;font-weight:800;line-height:1.15}.sgs{font-size:11.5px;color:var(--muted);min-height:14px}`;document.head.appendChild(st)})();
 try{if(view==='stats')rgR()}catch(e){console.error(e)}
-
-/* ===== JACKPOTS (son ask 15/12 19:14-19:16) =====
-   - Bonus des 10 sessions de travail du jour = « Jackpot » = 10 sessions de recette (avant : 5).
-   - Jeu libre : 10 bonnes réponses d'affilée = 1/6 d'une session (avant 1/5) ; PAS de pièces par bonne réponse.
-   - Jeu libre : jackpots au hasard sur chaque bonne réponse (hors session de travail) :
-     mini 1/100 (= 1 session), grand 1/1 000 (= 10 sessions), méga 1/10 000 (= 100 sessions). Compteurs dans MVS.jp. ===== */
-const MV_JP=[{k:'mega',p:1e-4,x:100,t:'Méga jackpot'},{k:'grand',p:1e-3,x:10,t:'Grand jackpot'},{k:'mini',p:1e-2,x:1,t:'Mini jackpot'}];
-Object.defineProperty(MVGAIN,'serie',{get:()=>Math.max(20,mvNice(mvSessMoy()/6)),set:()=>{},configurable:true});
-Object.defineProperty(MVGAIN,'objectif',{get:()=>Math.max(1000,mvNice(mvSessMoy()*10)),set:()=>{},configurable:true});
-/* par jour : 10 sessions × régularité moyenne (10,675) + Jackpot du jour (10 sessions) */
-mvJour=function(m){const x=Math.round(m*20.675);return typeof mvNice==="function"?mvNice(x):x};
-{const o0=pcObjFete;pcObjFete=function(){const r=o0.apply(this,arguments);try{const d=document.querySelector('#pcfin .pcobj');if(d){const t=d.querySelector('.pcot');if(t)t.textContent='Jackpot !';const s=d.querySelector('.pcob small');if(s)s.textContent='Jackpot'}}catch(e){}return r}}
-{const p5=mvPanel;mvPanel=function(){const r=p5.apply(this,arguments);try{document.querySelectorAll('#mv .mvdim').forEach(p=>{if(/série de 10/.test(p.textContent))p.innerHTML=`10 sessions avec les bonus (régularité et Jackpot du jour). En plus, en jeu libre : <b>+${mvFmt(MVGAIN.serie)}</b> par série de 10 bonnes réponses, et des jackpots au hasard.`})}catch(e){}return r}}
-function mvJackpotFete(j,x){document.getElementById('mvjp')?.remove();const d=document.createElement('div');d.id='mvjp';
- const C='<svg viewBox="0 0 20 20" width="22" height="22"><circle cx="10" cy="10" r="9" fill="#f2b84b" stroke="#c98a12" stroke-width="1.5"/><text x="10" y="14" font-size="10" font-weight="800" text-anchor="middle" fill="#7a4d00">€</text></svg>';
- const n=j.k==='mega'?7:j.k==='grand'?5:3;
- d.innerHTML=`<div class="pcobj mvjpc mvjp-${j.k}"><div class="mvjpco">${C.repeat(n)}</div><div class="pcot">${j.t} !</div><div class="pcos">Jeu libre · ${FLN[j.g]||''}</div><div class="pcob"><small>Gagné</small><b>+0</b></div></div>`;
- document.body.appendChild(d);const b=d.querySelector('.pcob b'),t0=performance.now()+500,D=j.k==='mini'?900:1600;const stp=t=>{const q=Math.max(0,Math.min(1,(t-t0)/D)),e=1-Math.pow(1-q,3);b.textContent='+'+mvFmt(Math.round(x*e));if(q<1)requestAnimationFrame(stp);else b.classList.add('mvpop')};requestAnimationFrame(stp);
- const f=document.createElement('div');f.className='pcconf';const K=['#f2b84b','#00a2c0','#e0577f','#6ac46a','#ffffff','#f47230'],N=j.k==='mega'?140:j.k==='grand'?90:40;
- for(let i=0;i<N;i++){const s=document.createElement('i');s.style.left=Math.random()*100+'%';s.style.background=K[i%K.length];s.style.animationDelay=(Math.random()*1.2)+'s';s.style.animationDuration=(2.2+Math.random()*1.6)+'s';s.style.setProperty('--dx',(Math.random()*160-80)+'px');s.style.setProperty('--r',(Math.random()*900-450)+'deg');if(i%3==0)s.style.borderRadius='50%';f.appendChild(s)}
- document.body.appendChild(f);setTimeout(()=>f.remove(),5200);try{navigator.vibrate&&navigator.vibrate(j.k==='mini'?[60,60,120]:[80,60,80,60,80,60,240])}catch(e){}
- const fin=()=>{d.classList.add('out');setTimeout(()=>d.remove(),400)};d.addEventListener('click',fin);setTimeout(fin,j.k==='mini'?3200:5200)}
-{const a1=flAdd;flAdd=function(k,win){const before=FL[k]?FL[k].c:0,x=a1.apply(this,arguments);try{if(win&&!(PC&&PC.step&&PC.step!=='fin')){const r=Math.random();let a=0;const j=MV_JP.find(z=>(a+=z.p)>r);
-  MVS.jp=MVS.jp||{};if(j){const g=Math.max(100,mvNice(mvSessMoy()*j.x));MVS.jp[j.k]=(MVS.jp[j.k]||0)+1;window.MVnoToast=1;try{mvGain(g,'· '+j.t.toLowerCase()+' ('+(FLN[k]||k)+')')}finally{window.MVnoToast=0}
-   const f=FL[k],serie=f&&f.c>0&&f.c%10===0;setTimeout(()=>mvJackpotFete(Object.assign({g:k},j),g),serie?3200:200)}}}catch(e){console.warn(e)}return x}}
-(function(){const s=document.createElement('style');s.textContent=`#mvjp{position:fixed;left:50%;top:calc(90px + env(safe-area-inset-top));transform:translateX(-50%);z-index:99998;width:min(300px,calc(100% - 40px));animation:mvcfin .3s ease-out;transition:opacity .4s,transform .4s}
-#mvjp.out{opacity:0;transform:translate(-50%,-12px)}#mvjp .mvjpc{margin:0;box-shadow:0 12px 34px rgba(0,0,0,.4),0 0 0 2px #e9b440 inset}
-#mvjp .mvjpco{display:flex;justify-content:center;gap:2px;animation:pcotrk .9s .1s cubic-bezier(.2,1.6,.4,1) both}
-#mvjp .pcos{font-size:12px;opacity:.75}#mvjp.mvjp-grand .pcot,#mvjp .mvjp-grand .pcot{font-size:22px}#mvjp .mvjp-mega .pcot{font-size:25px}
-#mvjp .mvjp-mega{background:linear-gradient(160deg,#fff7d6,#ffd25a 45%,#e0577f)}`;document.head.appendChild(s)})();
