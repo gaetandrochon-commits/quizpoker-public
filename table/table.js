@@ -2867,13 +2867,28 @@ window.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closes
  if(t.dataset.fs)fsGo(t.dataset.fs);else if(t.dataset.fssel){FSsel=t.dataset.fssel;fsMount()}else fsGo('jeux')},true);
 {const g0=fcGo;fcGo=function(k){FSsub='jeux';try{localStorage.setItem('quizpoker.fs','jeux')}catch(e){}return g0.apply(this,arguments)}}
 {const n0=fcNav;fcNav=function(t){if(t==='today'&&typeof view!=='undefined'&&view==='table'){FSsub='jeux'}return n0.apply(this,arguments)}}
-/* glisser */
-(function(){let x0=0,y0=0,t0=0,ok=false;const sx=el=>{for(let e=el;e&&e!==document.body;e=e.parentElement){if(e.scrollWidth>e.clientWidth+4){const o=getComputedStyle(e).overflowX;if(o==='auto'||o==='scroll')return true}}return false};
- document.addEventListener('touchstart',e=>{ok=false;if(e.touches.length!==1)return;const v=typeof view!=='undefined'?view:'';if(!['today','stats','list'].includes(v)||fsQuiz())return;const B=document.body.classList;if(B.contains('mvon')||B.contains('pgon')||B.contains('fcopen'))return;
-  const vw=document.getElementById('viewer');if(vw&&vw.innerHTML.trim())return;const t=e.target;if(t.closest&&t.closest('input,textarea,select,canvas,[contenteditable],details[open],.rggrid,svg.chart,#pcstats svg,#mv,#mvpop')||sx(t))return;
-  x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now();ok=true},{passive:true});
- document.addEventListener('touchend',e=>{if(!ok)return;ok=false;const c=e.changedTouches[0],dx=c.clientX-x0,dy=c.clientY-y0;if(Date.now()-t0>700||Math.abs(dx)<60||Math.abs(dx)<1.8*Math.abs(dy)||x0<22||x0>innerWidth-22)return;
-  const i=FS5.indexOf(fsCur()),j=i+(dx<0?1:-1);if(j<0||j>=FS5.length)return;fsGo(FS5[j]);const app=document.getElementById('app');setTimeout(()=>{if(app&&app.animate)app.animate([{transform:`translateX(${dx<0?40:-40}px)`,opacity:.3},{transform:'none',opacity:1}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'})},30)},{passive:true});})();
+/* glisser qui suit le doigt (son ask 16/12 00:01) : la page voisine arrive avec le doigt, se cale ou revient au relâcher ; verrou horizontal/vertical */
+(function(){let S=null;const W=()=>innerWidth;
+ const sx=el=>{for(let e=el;e&&e!==document.body;e=e.parentElement){if(e.scrollWidth>e.clientWidth+4){const o=getComputedStyle(e).overflowX;if(o==='auto'||o==='scroll')return true}}return false};
+ const gh=()=>{let g=document.getElementById('fsghost');if(!g){g=document.createElement('div');g.id='fsghost';document.body.appendChild(g)}return g};
+ const prev=s=>{try{const f={trav:fsTravHTML,jeux:fsJeuxHTML,cas:fsCasHTML,stats:fsStatHTML,list:fsCoursHTML}[s];return`<div class="fsscr fsg-${s}">${f()}</div>`}catch(e){return''}};
+ const reset=()=>{const a=document.getElementById('app');if(a){a.style.transition='';a.style.transform='';a.style.willChange=''}const g=document.getElementById('fsghost');if(g){g.style.display='none';g.style.transition='';g.innerHTML='';g.dataset.s=''}};
+ document.addEventListener('touchstart',e=>{S=null;if(e.touches.length!==1)return;const v=typeof view!=='undefined'?view:'';if(!['today','stats','list'].includes(v)||fsQuiz())return;const B=document.body.classList;if(B.contains('mvon')||B.contains('pgon')||B.contains('fcopen'))return;
+  const vw=document.getElementById('viewer');if(vw&&vw.innerHTML.trim())return;const t=e.target;if(t.closest&&t.closest('input,textarea,select,canvas,[contenteditable],.rggrid,.cbg,svg.chart,#pcstats svg,#mv,#mvpop,#fshd')||sx(t))return;
+  const x=e.touches[0].clientX;if(x<16||x>W()-16)return;S={x0:x,y0:e.touches[0].clientY,t0:Date.now(),lock:0,i:FS5.indexOf(fsCur()),dx:0,lx:x,lt:Date.now(),vx:0}},{passive:true});
+ document.addEventListener('touchmove',e=>{if(!S)return;const c=e.touches[0],dx=c.clientX-S.x0,dy=c.clientY-S.y0;
+  if(!S.lock){if(Math.abs(dx)<9&&Math.abs(dy)<9)return;if(Math.abs(dx)>Math.abs(dy)*1.15){S.lock=1;const a=document.getElementById('app');a.style.transition='none';a.style.willChange='transform'}else{S=null;return}}
+  if(e.cancelable)e.preventDefault();const now=Date.now();S.vx=(c.clientX-S.lx)/Math.max(1,now-S.lt);S.lx=c.clientX;S.lt=now;
+  const j=S.i+(dx<0?1:-1),ok=j>=0&&j<FS5.length,d=ok?dx:dx*.25;S.dx=d;S.j=ok?j:-1;
+  const a=document.getElementById('app');a.style.transform=`translateX(${d}px)`;const g=gh();
+  if(ok){const s=FS5[j];if(g.dataset.s!==s){g.innerHTML=prev(s);g.dataset.s=s}g.style.display='block';g.style.transition='none';g.style.transform=`translateX(${d<0?W()+d:d-W()}px)`}else g.style.display='none'},{passive:false});
+ const end=()=>{if(!S)return;const s=S;S=null;if(!s.lock)return;const a=document.getElementById('app'),g=gh(),w=W();
+  const go=s.j>=0&&(Math.abs(s.dx)>w*.3||(Math.abs(s.dx)>35&&Math.abs(s.vx)>.45&&Math.sign(s.vx)===Math.sign(s.dx)));const ease='transform .24s cubic-bezier(.2,.8,.2,1)';
+  a.style.transition=ease;g.style.transition=ease;
+  if(!go){a.style.transform='translateX(0)';g.style.transform=`translateX(${s.dx<0?w:-w}px)`;setTimeout(reset,260);return}
+  a.style.transform=`translateX(${s.dx<0?-w:w}px)`;g.style.transform='translateX(0)';const tgt=FS5[s.j];
+  setTimeout(()=>{a.style.transition='none';a.style.transform=`translateX(${s.dx<0?-w:w}px)`;fsGo(tgt);let n=0;const wt=()=>{if((fsCur()===tgt&&n>2)||n>25){setTimeout(()=>{a.style.transform='';requestAnimationFrame(()=>reset())},40);return}n++;setTimeout(wt,40)};wt()},250)};
+ document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',()=>{if(S&&S.lock){S.dx=0;S.j=-1;end()}else S=null},{passive:true});})();
 document.head.insertAdjacentHTML('beforeend',`<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet"><style id="fsstyle">
 #fcbar,#fcmini,#fcsheet,#fcca{display:none!important}body{padding-bottom:28px!important}
 #fshd{position:sticky;top:0;z-index:50;display:flex;justify-content:center;align-items:baseline;gap:4px;padding:calc(12px + env(safe-area-inset-top)) 0 10px;background:linear-gradient(var(--bg,#0d1620) 70%,transparent);white-space:nowrap;overflow:hidden}
@@ -2958,6 +2973,8 @@ body.fs-trav .fssteps{margin:12px 4px 6px!important}body.fs-trav .fsst span{widt
 body.fs-trav #pcgo,body.fs-trav #pcres,body.fs-trav #pcbar{flex:none}
 body.fs-cas .fsisl{flex:1;height:auto!important;min-height:110px}body.fs-cas .fsisl img{height:80%!important;max-height:280px;max-width:80%!important}
 body.fs-cas #mvnx2{flex:none}
+#fsghost{display:none;position:fixed;left:0;top:var(--fshh,60px);width:100vw;height:calc(100dvh - var(--fshh,60px));z-index:45;background:var(--bg,#0d1620);overflow:hidden;padding:0 12px;box-sizing:border-box;pointer-events:none;box-shadow:0 0 30px rgba(0,0,0,.35)}
+#fsghost .fsscr{padding-top:6px}#fsghost .fsbig{width:min(210px,25vh);height:min(210px,25vh)}#fsghost .fsstack{height:min(418px,calc(100vh - 330px))}#fsghost .fssc{height:calc(min(418px,calc(100vh - 330px)) - 18px)}
 
 </style>`);
 /* ===== COLORIAGE : ÉCRAN COMPACT + COULEURS PROPRES (son ask 15/12 23:56 : couleurs bizarres, grille trop grande) ===== */
