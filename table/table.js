@@ -2139,6 +2139,52 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 #app .rgmnta{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:9px;border-radius:10px;border:1px solid var(--line,#ccd);background:var(--card,#fff);color:inherit;resize:none;overflow:hidden;min-height:90px;line-height:1.4}
 #app .rgmnb{display:flex;justify-content:flex-end;gap:8px;margin-top:7px}#app .rgmnb button{border:0;border-radius:10px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:transparent;color:inherit;opacity:.75}#app .rgmnb button.ok{background:#8a5bff;color:#fff;opacity:1}#app .rgmnb [data-rgmn=edit]{border:1px solid color-mix(in srgb,#8a5bff 45%,transparent)}
 #app textarea.rgmnin{display:block;width:100%;box-sizing:border-box;margin:10px 0 2px;padding:4px 2px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;font-style:italic;font-size:15px;line-height:1.45;resize:none;overflow:hidden;min-height:28px;outline:none}#app textarea.rgmnin::placeholder{color:inherit;opacity:.45}#app textarea.rgmnin:focus{background:color-mix(in srgb,#8a5bff 8%,transparent)}#app .rgmnmini{display:block;margin:10px 0 2px;border:1px dashed color-mix(in srgb,#8a5bff 45%,transparent);background:transparent;color:inherit;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:700;opacity:.75;cursor:pointer}`;document.head.appendChild(s)})();
+/* ===== PARCOURS : 10 MAINS SUR UNE RANGE + COLORIAGE (son ask 15/12 16:57) =====
+   Étape préflop = exactement 10 mains sur UNE range (PC.faible), plus d'allongement sur erreur. Puis « coloriage » : la même grille vide (tout en fold),
+   les actions en haut, il recolorie en GLISSANT le doigt (chaque case traversée est peinte, la page ne défile pas). Valider → % juste + nombre d'erreurs
+   (erreurs entourées sur la vraie grille), puis la table. État dans PC.col (reprise possible, rien ne peut effacer la session). */
+{const r0=rgRecord;rgRecord=function(q){const x=r0.apply(this,arguments);try{if(pcOn('pre')){PC.pre.max=10;pcSave();pcBar()}}catch(e){}return x}}
+{const s0=pcStart;pcStart=function(){const x=s0.apply(this,arguments);try{if(PC&&PC.pre&&!PC.pre.n){PC.pre.max=10;pcSave()}}catch(e){}return x}}
+{const p0=pcStep;pcStep=function(s){try{if(s==='table'&&PC&&PC.step==='pre'&&!(PC.col&&PC.col.fin)&&PC.faible&&RG&&RG[PC.faible]){
+  PC.col=PC.col||{id:PC.faible,c:Array(169).fill('W')};PC.step='color';pcSave();RGB=null;setTimeout(pcColShow,0);return}}catch(e){console.warn(e)}return p0.apply(this,arguments)}}
+{const r0=pcResume;pcResume=function(){if(PC&&PC.step==='color'){pcColShow();return}return r0.apply(this,arguments)}}
+{const e0=pcEnd;pcEnd=function(){const c=PC&&PC.col&&PC.col.res;const x=e0.apply(this,arguments);try{if(c&&PCH.length){PCH[PCH.length-1].col=c;pcSave()}}catch(e){}return x}}
+function pcColShow(){if(!PC||PC.step!=='color'||!PC.col)return;if(!RG){try{rgLoad()}catch(e){}setTimeout(pcColShow,250);return}
+ const C=PC.col,id=C.id,g=RG[id];if(!g){PC.col.fin=1;PC.step='pre';pcStep('table');return}const base=id.replace(/\d+$/,'');
+ document.getElementById('pccol')?.remove();const o=document.createElement('div');o.id='pccol';document.body.appendChild(o);document.body.style.overflow='hidden';
+ const used=[...new Set(g.join('').split(''))],acts=Object.keys(RGA[base]).filter(l=>used.includes(l)).concat('W'),lab=l=>l=='W'?RGFOLD[base]:RGA[base][l];
+ let cur=C.cur&&acts.includes(C.cur)?C.cur:acts[0],paint=false;
+ const txt=l=>l=='W'?'#13202c':('NBZP'.includes(l)?'#fff':'#13202c');
+ const draw=()=>{const R=C.res;let cells='';for(let r=0;r<13;r++)for(let c=0;c<13;c++){const i=r*13+c,l=R?g[r][c]:C.c[i],bad=R&&C.c[i]!==g[r][c];
+   cells+=`<i data-i="${i}" class="${bad?'bad':''}" style="background:${l=='W'?'#fff':RGCOL[l]};color:${txt(l)}">${rgHand(r,c)}</i>`}
+  o.innerHTML=`<div class="pcch"><b>Coloriage</b><span>${rgNomId(id)}</span></div>
+   ${R?`<div class="pccr"><div class="pccp ${R.p>=100?'ok':''}">${R.p} %</div><div>${R.e?`<b>${R.e} erreur${R.e>1?'s':''}</b> · entourées en rouge sur la vraie grille`:'<b>Parfait !</b> Aucune erreur.'}</div></div>`
+     :`<div class="pccpal">${acts.map(l=>`<button data-l="${l}" class="${l===cur?'on':''}" style="background:${l=='W'?'#fff':RGCOL[l]};color:${txt(l)}">${lab(l)}</button>`).join('')}</div><div class="pcchint">Glisse le doigt sur la grille pour colorier.</div>`}
+   <div class="pccg${R?' res':''}">${cells}</div>
+   <div class="pccb">${R?'<button data-a="go" class="main">Continuer</button>':'<button data-a="raz">Tout effacer</button><button data-a="ok" class="main">Valider</button>'}</div>`;
+  const G=o.querySelector('.pccg');if(R)return;
+  const at=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.closest&&el.closest('.pccg i')};
+  const put=el=>{if(!el)return;const i=+el.dataset.i;if(C.c[i]===cur)return;C.c[i]=cur;el.style.background=cur=='W'?'#fff':RGCOL[cur];el.style.color=txt(cur)};
+  G.addEventListener('pointerdown',e=>{e.preventDefault();paint=true;try{G.setPointerCapture(e.pointerId)}catch(_){}put(at(e))});
+  G.addEventListener('pointermove',e=>{if(paint){e.preventDefault();put(at(e))}});
+  const up=()=>{if(paint){paint=false;pcSave()}};G.addEventListener('pointerup',up);G.addEventListener('pointercancel',up);G.addEventListener('lostpointercapture',up)};
+ o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.l){cur=b.dataset.l;C.cur=cur;pcSave();o.querySelectorAll('.pccpal button').forEach(x=>x.classList.toggle('on',x===b));return}
+  if(b.dataset.a==='raz'){if(b.classList.contains('sure')){C.c=Array(169).fill('W');pcSave();draw()}else{b.classList.add('sure');b.textContent='Sûr ?';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent='Tout effacer'}},3000)}return}
+  if(b.dataset.a==='ok'){let u=0,ok=0,e2=0;for(let i=0;i<169;i++){const t=g[Math.floor(i/13)][i%13],m=C.c[i];if(t!=='W'||m!=='W'){u++;if(t===m)ok++}if(t!==m)e2++}
+   C.res={id,p:u?Math.round(ok*100/u):100,e:e2,t:Date.now()};pcSave();draw();o.scrollTop=0;return}
+  if(b.dataset.a==='go'){C.fin=1;PC.step='pre';pcSave();o.remove();document.body.style.overflow='';pcStep('table')}});
+ draw()}
+setTimeout(()=>{try{if(PC&&PC.step==='color')pcBar()}catch(e){}},500);
+(function(){const s=document.createElement('style');s.textContent=`#pccol{position:fixed;inset:0;z-index:9995;background:var(--bg,#eef1f5);color:var(--ink,#13202c);overflow-y:auto;padding:calc(10px + env(safe-area-inset-top)) 12px 30px;box-sizing:border-box}
+#pccol .pcch{display:flex;flex-direction:column;gap:2px;margin:2px 2px 10px}#pccol .pcch b{font-size:18px}#pccol .pcch span{font-size:13px;opacity:.75}
+#pccol .pccpal{display:flex;flex-wrap:wrap;gap:6px}#pccol .pccpal button{border:2px solid rgba(0,0,0,.12);border-radius:10px;padding:7px 11px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;opacity:.6}#pccol .pccpal button.on{opacity:1;border-color:var(--ink,#13202c);box-shadow:0 2px 8px rgba(0,0,0,.2)}
+#pccol .pcchint{font-size:12px;opacity:.6;margin:7px 2px}
+#pccol .pccg{display:grid;grid-template-columns:repeat(13,1fr);gap:1px;padding:2px;background:#b9c2cd;border-radius:6px;touch-action:none;user-select:none;-webkit-user-select:none;max-width:560px;margin:0 auto}
+#pccol .pccg i{font-style:normal;font-size:clamp(7.5px,2.3vw,11px);font-weight:700;text-align:center;line-height:2.4;overflow:hidden;white-space:nowrap}
+#pccol .pccg.res i.bad{box-shadow:0 0 0 2px #e0243c inset;position:relative;z-index:1}
+#pccol .pccb{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}#pccol .pccb button{border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:800;background:transparent;color:inherit;cursor:pointer;opacity:.75}#pccol .pccb button.sure{color:#e0243c;opacity:1}#pccol .pccb .main{background:var(--gold,#00819c);color:#fff;opacity:1;padding:11px 26px}
+#pccol .pccr{display:flex;align-items:center;gap:14px;background:var(--card,#fff);border-radius:14px;padding:12px 14px;margin-bottom:10px;font-size:14px}#pccol .pccp{font-size:30px;font-weight:900;color:#e0243c;white-space:nowrap}#pccol .pccp.ok{color:#2a9d6a}`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
