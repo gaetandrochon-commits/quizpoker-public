@@ -1578,12 +1578,14 @@ function mvProchains(){try{if(MVVIS)return'';const e=MVS.e,n=mvCasN()||1,TER='<s
  const th=c=>{const u=mvTh(c);return u?`<img src="${u}" alt="">`:`<i class="mvpq">${MVI.coin}</i>`};
  const L=mvLad().filter(c=>mvCatOf(c)==='hab'&&!mvFait(c)&&mvDebloque(c)&&mvPlaces(c,false).length).map(c=>({n:MV_ITEM[c][0],p:MV_ITEM[c][1],im:()=>th(c)}));
  if(MV_CAS[n+1]){const c=mvCC(n+1);L.push({n:MV_ITEM[c][0],p:MV_ITEM[c][1],im:()=>th(c)})}
+ /* améliorations de bâtiments (son ask 2026-12-15 : « ça fait partie des constructions possibles ») : une par type (Cabane → Maison…) */
+ {const vu={};for(const k in MVS.lots){const T=MVS.lots[k]||[];for(let l=0;l<T.length;l++){let u=null;try{u=mvUpgOf(k,l)}catch(e){}if(!u||!u.ok||vu[u.c])continue;vu[u.c]=1;L.push({n:MV_ITEM[u.c][0]+' → '+MV_ITEM[u.n][0],p:u.prix,im:()=>th(u.n)})}}}
  /* plus aucune place libre (son île pleine, 15:33) : le prochain terrain à acheter compte aussi */
  const libre=mvLad().some(c=>mvCatOf(c)==='hab'&&mvDebloque(c)&&mvPlaces(c,false).length);if(!libre){const t=(mvAchetables()||[]).filter(x=>x.prix>0).sort((a,b)=>a.prix-b.prix)[0];if(t)L.push({n:'Nouveau terrain',p:t.prix,im:()=>`<i class="mvpq">${TER}</i>`})}
- if(!L.length)return'';L.sort((a,b)=>a.p-b.p);const ok=L.filter(x=>x.p<=e),A=ok[ok.length-1],up=L.filter(x=>x.p>e),B=up[0],C=A?null:up[1];
+ if(!L.length)return'';L.sort((a,b)=>a.p-b.p);const ok=L.filter(x=>x.p<=e),A=ok[ok.length-1],up=L.filter(x=>x.p>e),B=up[0],C=A?(B?null:ok[ok.length-2]):up[1];
  const t=(x,cl,lab,bas)=>`<div class="mvpx ${cl}">${x.im()}<div class="mvpm"><b>${x.n}</b>${bas}</div></div>`;
  const jg=x=>{const p=Math.min(100,e/x.p*100);return`<u><s style="width:${p.toFixed(1)}%"></s></u><em><span>il manque ${mvFmt(x.p-e)}</span><span>${mvFmt(x.p)}</span></em>`};
- let h=`<div class="mvsol"><span>Constructions possibles</span><b>${MVI.coin}${mvFmt(e)}</b></div>`;if(A)h+=t(A,'ok','À ta portée',`<em><span>tu peux l'acheter</span><span class="pk">${mvFmt(A.p)}</span></em>`);if(B)h+=t(B,'nx','Prochain',jg(B));if(C)h+=t(C,'nx','Ensuite',jg(C));
+ let h=`<div class="mvsol"><span>Constructions possibles</span><b>${MVI.coin}${mvFmt(e)}</b></div>`;if(A)h+=t(A,'ok','À ta portée',`<em><span>tu peux l'acheter</span><span class="pk">${mvFmt(A.p)}</span></em>`);if(B)h+=t(B,'nx','Prochain',jg(B));if(C)h+=C.p<=e?t(C,'ok','',`<em><span>tu peux l'acheter</span><span class="pk">${mvFmt(C.p)}</span></em>`):t(C,'nx','Ensuite',jg(C));
  return h}catch(x){return''}}
 setTimeout(()=>{const f=()=>{try{if(document.getElementById('mvgo'))mvLoad3D().then(()=>MV3D.prep&&MV3D.prep()).catch(()=>{})}catch(e){}};window.requestIdleCallback?requestIdleCallback(f,{timeout:6000}):f()},3500);
 let MVMAX=0;function mvMax(){if(MVMAX)return MVMAX;try{const s0=MVS;if(!MVVIS){MVS=mvLuca();try{MVMAX=mvValeur()}finally{MVS=s0}}else MVMAX=mvValeur()}catch(e){MVMAX=8e10}return MVMAX}
@@ -1802,6 +1804,23 @@ function pcObjFete(bonus){try{const o=document.getElementById('pcfin');if(!o||o.
 .pcob{position:relative;margin:8px auto 0;display:inline-block;padding:5px 16px;border-radius:999px;background:#0f2a43;color:#fff}.pcob small{font-size:11px;opacity:.8;margin-right:6px;text-transform:uppercase;letter-spacing:.5px}.pcob b{color:#f2b84b;font-size:20px;display:inline-block}
 .pcconf{position:fixed;inset:0;pointer-events:none;z-index:99999;overflow:hidden}.pcconf i{position:absolute;top:-16px;width:8px;height:12px;border-radius:2px;opacity:0;animation:pcconfk 3s ease-in forwards}
 @keyframes pcconfk{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:.9;transform:translate(var(--dx),105vh) rotate(var(--r))}}`;document.head.appendChild(st)}
+/* ===== CE QUI CHANGE APRÈS UN ACHAT (son ask 2026-12-15 : « sinon on a l'impression qu'on n'a rien fait ») : après une construction / amélioration, les compteurs du haut (habitants, mise moyenne, recette) défilent de l'ancienne à la nouvelle valeur, brillent, avec un « +X » qui monte, et une pastille « +X par jour » ===== */
+let MVevo=null;
+function mvEvoVal(){const ST=mvStats(),F=mvFourch(ST);return{e:MVS.e,hab:ST.hab||0,mise:Math.round(ST.moy||0),rec:(F.moy||0)+MVGAIN.parcours,jour:mvJour(F.moy||0)}}
+function mvEvoAnim(a,b){const hd=document.querySelector('#mv #mvhud');if(!hd)return;const fmt={hab:f0,mise:mvK,rec:x=>'≈'+mvK(x)},lab={hab:x=>'+'+f0(x),mise:x=>'+'+mvK(x),rec:x=>'+'+mvK(x)};
+ for(const k of ['hab','mise','rec']){if(!(b[k]>a[k]))continue;const ch=hd.querySelector(`[data-mvinfo="${k}"]`),em=ch&&ch.querySelector('em');if(!ch)continue;
+  ch.classList.remove('mvup');void ch.offsetWidth;ch.classList.add('mvup');
+  if(em){const t0=performance.now(),D=900,fin=em.textContent;const stp=t=>{const q=Math.min(1,(t-t0)/D),e=1-Math.pow(1-q,3);em.textContent=fmt[k](Math.round(a[k]+(b[k]-a[k])*e));if(q<1)requestAnimationFrame(stp);else em.textContent=fin};requestAnimationFrame(stp)}
+  const f=document.createElement('i');f.className='mvupf';f.textContent=lab[k](b[k]-a[k]);ch.appendChild(f);setTimeout(()=>f.remove(),1800)}
+ if(b.jour>a.jour){const m=document.getElementById('mv');let p=m.querySelector('.mvupj');if(p)p.remove();p=document.createElement('div');p.className='mvupj';p.innerHTML=`${MVI.coin}<b>+${mvFmt(b.jour-a.jour)}</b> par jour`;m.appendChild(p);setTimeout(()=>p.remove(),3000)}
+ try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}}
+{const pE=mvPanel;mvPanel=function(){const x=pE.apply(this,arguments);setTimeout(()=>{try{if(MVVIS||!document.querySelector('#mv #mvhud')){MVevo=null;return}const v=mvEvoVal(),a=MVevo;MVevo=v;
+ if(a&&v.e<a.e&&(v.hab>a.hab||v.mise>a.mise||v.rec>a.rec))mvEvoAnim(a,v)}catch(e){}},0);return x}}
+{const st=document.createElement('style');st.textContent=`#mvhud .mvj{overflow:visible}#mvhud .mvj.mvup{animation:mvupk 1.1s ease}@keyframes mvupk{0%{transform:scale(1)}25%{transform:scale(1.18);background:rgba(242,184,75,.95);color:#2b1b00}100%{transform:scale(1)}}
+.mvupf{position:absolute;left:50%;top:100%;transform:translateX(-50%);font:800 12px system-ui;font-style:normal;color:#4fe08f;text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap;pointer-events:none;animation:mvupfk 1.8s ease-out forwards}
+@keyframes mvupfk{0%{opacity:0;transform:translate(-50%,6px)}20%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-26px)}}
+.mvupj{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 130px);transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:rgba(13,22,35,.88);color:#fff;font:600 13px system-ui;box-shadow:0 0 0 1.5px #f2b84b,0 4px 14px rgba(0,0,0,.35);pointer-events:none;animation:mvupjk 3s ease forwards}.mvupj b{color:#f2b84b;font-size:15px}.mvupj svg{width:16px;height:16px}
+@keyframes mvupjk{0%{opacity:0;transform:translate(-50%,-8px) scale(.8)}12%{opacity:1;transform:translate(-50%,0) scale(1.08)}20%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0}}`;document.head.appendChild(st)}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
