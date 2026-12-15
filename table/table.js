@@ -1862,7 +1862,7 @@ function rgDuoHtml(){const d=RGd,D=rgDuoFix(d.duo,d),ch=D.ch,base=d.id.replace(/
  const cards=`<div class="rghand"><span class="pc ${suit[0]=='♥'?'rd':''}">${hd[0]}<i>${suit[0]}</i></span><span class="pc ${suit[1]=='♥'?'rd':''}">${hd[1]}<i>${suit[1]}</i></span><b>${hd}</b></div>`;
  const chips=ch.map((id,i)=>`<span class="${i===n&&!fin?'cur':fin?(D.ans[i]==good[i]?'rok':'rko'):i<n?'done':''}">${rgDepth(id)}</span>`).join('<span class="rgduoa">›</span>');
  let h=`<div class="card rgcard${f=='HU'?' hu':''}"><span class="rgtag${f=='HU'?' hu':''}">${f=='HU'?'Heads-up':f}</span><div class="rgspot">${s}</div><div class="rgduob">${chips}<small>BB</small></div>${cards}`;
- if(!fin){h+=`<p class="rgduoq">${n?'Et à':'Ton action à'} <b>${rgDepth(ch[n])} BB</b> ?</p><div class="rgbtn">${RGU.map(([u,l])=>`<button data-rgduo="ans" data-id="${u}" style="background:${RGBC[u]};color:${['lcs','ob','ic','it','oc'].includes(u)?'#fff':'#13202c'}">${lab(u)}</button>`).join('')}</div>`;return h+`</div>`}
+ if(!fin){h+=`<p class="rgduoq">${n?'Et à':'Ton action à'} <b>${rgDepth(ch[n])} BB</b> ?</p><div class="rgbtn">${RGU.map(([u,l])=>`<button data-rgduo="ans" data-id="${u}" style="background:${RGBC[u]};color:${['lcs','ob','ic','it','oc'].includes(u)?'#fff':'#13202c'}">${lab(u)}</button>`).join('')}</div>${n?`<div class="rgduorz"><button data-rgduo="redo">↺ Recommencer</button></div>`:''}`;return h+`</div>`}
  const rows=ch.map((id,i)=>{const ok=D.ans[i]==good[i];return`<div class="rgduor"><b>${rgDepth(id)} BB</b><span class="rgdm ${ok?'ok':'ko'}">${lab(D.ans[i])}</span>${ok?'':`<span class="rgdg">${lab(good[i])}</span>`}</div>`}).join('');
  const nok=D.ans.filter((a,i)=>a==good[i]).length;
  // ce qui change sur la ligne de la main, tapis par tapis
@@ -1887,6 +1887,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rgduo]')
   D.ch.forEach((sid,i)=>{const ans=D.ans[i],g=rgU(base,RG[sid][keep.r][keep.c]),ok=ans===g;RGd={id:sid,r:keep.r,c:keep.c};
    RGev={t:Date.now(),id:sid,hd:rgHand(keep.r,keep.c),a:ans,g,dt:null,duo:1,self:ok?2:0};try{rgRecord(ok?1:0);if(ok)rgLineOk(RGd,1);else rgLineErr(RGd)}catch(e){console.warn(e)}rgLog()});
   RGd=keep;D.v=0;try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}rgR()}
+ else if(a==='redo'){if(D.ans.length<D.ch.length){D.ans=[];try{rgCurSave()}catch(e){}rgR()}} // son ask 13:28 : rien n'est enregistré avant la fin, donc aucune pénalité
  else if(a==='v'){D.v=+id;rgR()}
  else if(a==='next'){RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}});
 {const r1=rTable;rTable=function(){let h=r1.apply(this,arguments);if(typeof h!=='string')return h;try{if(PC&&PC.step&&PC.step!=='fin')return h}catch(e){}
@@ -2071,6 +2072,7 @@ function flObjFete(k,n){document.getElementById('flobf')?.remove();const o=docum
  const e=h.indexOf('</div>',k);return h.slice(0,e)+`<span class="tfr">${ext}</span>`+h.slice(e)}catch(e){console.warn(e)}return h}}
 (function(){const s=document.createElement('style');s.textContent=`#app .tfr{margin-left:auto;display:inline-flex;align-items:center;gap:4px;flex:none}#app .tfr .tauto{margin-left:0}#app .tfr .tsc:empty{display:none}
 #app .trues .true,#app .trues.tbpf .true{padding-left:7px;padding-right:7px}#app .trues{gap:2px}#app .rgtopb .rgcibb{padding:4px 2px;opacity:.7}#app .rgtopb .rgcibb.plein{opacity:1}`;document.head.appendChild(s)})();
+(function(){const s=document.createElement('style');s.textContent=`#app .rgduorz{display:flex;justify-content:flex-end;margin-top:8px}#app .rgduorz button{border:0;background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:600;padding:4px 2px;min-height:0;cursor:pointer}`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
