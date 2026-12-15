@@ -1006,7 +1006,7 @@ if(PC&&(PC.step==='fin'||(new Date(PC.t).toDateString()!==new Date().toDateStrin
 addEventListener('storage',e=>{if(e.key!==PCK)return;try{PC=e.newValue?JSON.parse(e.newValue):null;pcBar()}catch(x){}});
 const pcOn=s=>PC&&PC.step===(s||PC.step)&&PC.step!=='fin';
 function pcSave(){try{PC?localStorage.setItem(PCK,JSON.stringify(PC)):localStorage.removeItem(PCK);localStorage.setItem(PCHK,JSON.stringify(PCH.slice(-500)))}catch(e){}}
-function pcNav(sel){setTimeout(()=>{const b=document.querySelector('nav '+sel);if(b)b.click();scrollTo(0,0)},0)}
+function pcNav(sel){setTimeout(()=>{const b=document.querySelector('nav '+sel);if(b)b.click();scrollTo(0,0);[0,60,200].forEach(t=>setTimeout(()=>{try{navFix()}catch(e){}},t))},0)}
 function pcStart(){if(pcOn())return;PC={step:'quiz',t:Date.now(),q:{n:0,ok:0},pre:{n:0,ok:0,max:8},tb:{n:0,ok:0,max:6}};pcSave();
  let ids=[];try{off=new Set();ask=false;ids=pool().length?pick(1):[]}catch(e){}
  if(ids.length){start(ids);pcSave();pcNav('[data-tab="today"]');setTimeout(()=>{if(pcOn('quiz')&&view==='today')rgR()},60)}else pcStep('pre')}
@@ -1623,13 +1623,17 @@ function navLbl(sel,txt){const b=document.querySelector('nav '+sel);if(!b)return
 function navFix(){const n=document.querySelector('nav');if(!n)return;navLbl('[data-tab="today"]','Travailler');navLbl('[data-tab="table"]:not([data-rgnav])','Jeu libre');
  const want=['[data-tab="today"]','[data-tab="table"]:not([data-rgnav])','[data-tab="stats"]','[data-tab="list"]'];const cur=[...n.querySelectorAll('button')].filter(b=>getComputedStyle(b).display!=='none');
  if(want.some((q,i)=>cur[i]!==n.querySelector('button'+q)))want.forEach(q=>{const b=n.querySelector('button'+q);if(b)n.appendChild(b)});
- const t=n.querySelector('[data-tab="table"]:not([data-rgnav])');if(t&&typeof view!=='undefined'){t.classList.toggle('on',view==='table');if(view==='table')t.setAttribute('aria-current','page')}}
+ const t=n.querySelector('[data-tab="table"]:not([data-rgnav])');if(t&&typeof view!=='undefined'){
+  /* pendant un parcours, l'onglet « Travailler » reste en surbrillance même sur les écrans de jeu (son ask 15/12 13:13) */
+  const pc=typeof PC!=='undefined'&&PC&&PC.step&&PC.step!=='fin'&&view==='table',w=n.querySelector('[data-tab="today"]'),r=n.querySelector('[data-rgnav]');
+  if(pc){t.classList.remove('on');t.removeAttribute('aria-current');if(r){r.classList.remove('on');r.removeAttribute('aria-current')}if(w){w.classList.add('on');w.setAttribute('aria-current','page')}}
+  else{t.classList.toggle('on',view==='table');if(view==='table')t.setAttribute('aria-current','page');if(w&&view==='table'){w.classList.remove('on');w.removeAttribute('aria-current')}}}}
 setInterval(navFix,700);navFix();
 // le premier affichage a lieu avant ce bloc : on réaffiche pour que la puce Préflop soit là dès le chargement
 if(typeof view!=='undefined'&&view==='table')setTimeout(()=>{try{rgR()}catch(e){}},0);
 {const g0=rgNav;rgNav=function(){g0.apply(this,arguments);requestAnimationFrame(()=>requestAnimationFrame(navFix))}}
 // clic à la main sur l'onglet Entraînement : on revient au dernier mode choisi (préflop ou table), pas toujours la table
-document.addEventListener('click',ev=>{const b=ev.target.closest('nav [data-tab="table"]');if(!b)return;if(b.dataset.rgnav){TBlast='ranges';return}if(ev.isTrusted&&TBlast==='ranges'){RGmode='ranges';try{localStorage.setItem('quizpoker.tbmode','ranges')}catch(e){}}else TBlast='table'},true);
+document.addEventListener('click',ev=>{const b=ev.target.closest('nav [data-tab="table"]');if(!b)return;if(b.dataset.rgnav){TBlast='ranges';return}if((ev.isTrusted||window.tbGlisse)&&TBlast==='ranges'){RGmode='ranges';try{localStorage.setItem('quizpoker.tbmode','ranges')}catch(e){}}else TBlast='table'},true);
 function tbBascule(m,rue){TBlast=m;RGmode=m;try{localStorage.setItem('quizpoker.tbmode',m)}catch(e){}if(m==='table'&&rue){try{if(!tbRuesOn().includes(rue)){TB.rues=[rue];TB.rue=rue;tbNew();tbSave()}}catch(e){}}rgR();scrollTo(0,0)}
 /* PRÉFLOP | POSTFLOP (son ask 2026-12-14 09:51) : les 3 rues réunies en « Postflop » (toutes les rues jouées), les puces de spots servent de filtres et sont repliées derrière un bouton « Filtres » */
 const TBFK='quizpoker.tbfil';let TBfil=false;try{TBfil=localStorage.getItem(TBFK)==='1'}catch(e){}
@@ -1700,8 +1704,8 @@ function mvSvcHTML(ST){return`<div class="mvsv">${Object.keys(MV_SVC).map(s=>{co
   x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now();ok=true},{passive:true});
  document.addEventListener('touchend',e=>{if(!ok)return;ok=false;const c=e.changedTouches[0],dx=c.clientX-x0,dy=c.clientY-y0;if(Date.now()-t0>700||Math.abs(dx)<70||Math.abs(dx)<2*Math.abs(dy))return;
   if(x0<24||x0>innerWidth-24)return; /* bords : geste retour du téléphone */
-  const B=[...document.querySelectorAll('nav [data-tab]')].filter(b=>b.offsetParent!==null),i=B.findIndex(b=>b.classList.contains('on'));if(i<0)return;const j=i+(dx<0?1:-1);if(j<0||j>=B.length)return;
-  const app=document.getElementById('app');B[j].click();if(app&&app.animate)app.animate([{transform:`translateX(${dx<0?28:-28}px)`,opacity:.4},{transform:'none',opacity:1}],{duration:180,easing:'ease-out'})},{passive:true});})();
+  const B=[...document.querySelectorAll('nav [data-tab]')].filter(b=>b.offsetParent!==null),i=typeof view!=='undefined'&&view==='table'?B.findIndex(b=>b.matches('[data-tab="table"]:not([data-rgnav])')):B.findIndex(b=>b.classList.contains('on'));if(i<0)return;const j=i+(dx<0?1:-1);if(j<0||j>=B.length)return;
+  const app=document.getElementById('app');window.tbGlisse=1;try{B[j].click()}finally{window.tbGlisse=0}setTimeout(()=>{try{navFix()}catch(e){}},0);if(app&&app.animate)app.animate([{transform:`translateX(${dx<0?28:-28}px)`,opacity:.4},{transform:'none',opacity:1}],{duration:180,easing:'ease-out'})},{passive:true});})();
 /* ===== PRÉFLOP : DÉCOUVERTE DES RANGES PEU TRAVAILLÉES (son ask 2026-12-14 11:25 : « ça tourne autour de mes erreurs, des ranges sont encore à 0 ») =====
    1 bloc sur 2 (hors 1er bloc « plus faible » du parcours) va à la range la MOINS jouée (total de mains), en évitant le spot du bloc précédent.
    Les erreurs gardent leur place (blocs de 5, lignes revues) mais moins souvent (30 % au lieu de 50 / 40 %). */
