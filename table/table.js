@@ -2256,6 +2256,75 @@ document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.clos
 #app .rgcolw .pccg i{font-style:normal;font-size:clamp(7.5px,2.3vw,11px);font-weight:700;text-align:center;line-height:2.4;overflow:hidden;white-space:nowrap}#app .rgcolw .pccg.res i.bad{box-shadow:0 0 0 2px #e0243c inset;position:relative;z-index:1}
 #app .rgcolw .pccb{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}#app .rgcolw .pccb button{border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:800;background:transparent;color:inherit;cursor:pointer;opacity:.75}#app .rgcolw .pccb button.sure{color:#e0243c;opacity:1}#app .rgcolw .pccb .main{background:var(--gold,#00819c);color:#fff;opacity:1;padding:11px 22px}
 @media(max-width:400px){#app .trues .true,#app .trues.tbpf .true{padding-left:4px!important;padding-right:4px!important;font-size:12px}#app .trues{gap:1px!important}#app .rgtopb .rgcibb{padding:4px 0!important}#app .rgtopb .rgcibb svg{width:16px;height:16px}}@media(max-width:350px){#app .trues .true,#app .trues.tbpf .true{font-size:11px;padding-left:3px!important;padding-right:3px!important}}#app .rgcolw .pccr{display:flex;align-items:center;gap:14px;background:var(--card,#fff);border-radius:14px;padding:12px 14px;margin-bottom:10px;font-size:14px}#app .rgcolw .pccp{font-size:30px;font-weight:900;color:#e0243c;white-space:nowrap}#app .rgcolw .pccp.ok{color:#2a9d6a}`;document.head.appendChild(s)})();
+/* ===== COLORIAGE v2 (son ask 15/12 17:34, modèle ColorRanges de spinpro, à notre style) =====
+   Plateau commun au jeu libre et au parcours : en-tête (spot + tapis + badge position), Facile (seulement les actions de la range) / Difficile (toutes les actions),
+   bouton Gommer, grille avec repères A K Q… en haut et à gauche, cases vides grises ; « Remplir le reste en Fold/Check », Réinitialiser (2 appuis), gros « Valider mes réponses ».
+   Les cases sont stockées par ACTION (clé fold/shove/oc…), les cases laissées vides comptent comme fold. */
+var RGcolNiv=0;try{RGcolNiv=+(localStorage.getItem('quizpoker.rgcolniv')||0)}catch(e){}
+const rgCbTxt=k=>{const c=RGBC[k];if(!c)return'inherit';const n=parseInt(c.slice(1),16),l=(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255));return l<150?'#fff':'#13202c'};
+const rgCbS=w=>w==='pc'?(PC&&PC.col):RGcol;
+const rgCbSave=w=>{try{w==='pc'?pcSave():rgColSave()}catch(e){}};
+const rgCbRedraw=w=>{if(w==='pc')pcColShow();else{const y=scrollY;rgR();requestAnimationFrame(()=>scrollTo(0,y))}};
+function rgCbInit(S){if(!S.k||S.k.length!==169)S.k=Array(169).fill('');if(S.cur===undefined)S.cur=null}
+function rgCbBoard(w,S){const id=S.id,g=RG[id],base=id.replace(/\d+$/,''),R=S.res;rgCbInit(S);
+ const truth=i=>rgU(base,g[Math.floor(i/13)][i%13]);const inR=[...new Set(Array.from({length:169},(_,i)=>truth(i)))];
+ const acts=RGU.map(x=>x[0]).filter(k=>RGcolNiv?true:(inR.includes(k)||k==='fold'));const lab=k=>k=='fold'?RGFOLD[base]:(RGU.find(x=>x[0]==k)||[0,k])[1];
+ if(S.cur&&!acts.includes(S.cur))S.cur=null;if(S.cur===null&&!S.gom)S.cur=acts.find(k=>k!=='fold')||'fold';
+ const pos=(RGCPOS[base]||[''])[0].replace('3-way ','').replace('HU ','');
+ let h=`<div class="cb" data-cbw="${w}"><div class="cbh"><div><b>${rgColNom(base)} · ${id.match(/\d+$/)[0]} BB</b><span class="cbpos">${(RGCPOS[base]||[''])[0].startsWith('HU')?'HU ':''}${pos}</span></div></div>`;
+ if(!R){h+=`<div class="cbniv"><button data-cbniv="0" class="${RGcolNiv?'':'on'}">Facile</button><button data-cbniv="1" class="${RGcolNiv?'on':''}">Difficile</button></div>
+  <div class="cbpal">${acts.map(k=>`<button data-cbk="${k}" class="${!S.gom&&S.cur===k?'on':''}" style="background:${RGBC[k]};color:${rgCbTxt(k)}">${lab(k)}</button>`).join('')}<button data-cbk="" class="cbgom${S.gom?' on':''}">🧽 Gommer</button></div>`}
+ const RK='AKQJT98765432';let t='<span></span>'+RK.split('').map(x=>`<span class="cbax">${x}</span>`).join('');
+ for(let r=0;r<13;r++){t+=`<span class="cbax">${RK[r]}</span>`;for(let c=0;c<13;c++){const i=r*13+c,k=R?truth(i):S.k[i],bad=R&&(S.k[i]||'fold')!==truth(i);
+   t+=`<i data-i="${i}" class="${k?'':'vide'}${bad?' bad':''}"${k?` style="background:${RGBC[k]};color:${rgCbTxt(k)}"`:''}>${rgHand(r,c)}</i>`}}
+ h+=`<div class="cbg${R?' res':''}" data-cbg="${w}">${t}</div>`;
+ if(R)h+=`<div class="cbr"><div class="cbp ${R.p>=100?'ok':''}">${R.p} %</div><div>${R.e?`<b>${R.e} erreur${R.e>1?'s':''}</b> · entourées en rouge sur la vraie grille`:'<b>Parfait !</b> Aucune erreur.'}</div></div>${rgMnBox(id)}<div class="cbb"><button data-cba="next" class="cbmain">${w==='pc'?'Continuer':'Range suivante'}</button></div>`;
+ else h+=`<div class="cbb"><button data-cba="fill" class="cbsec">Remplir le reste en ${RGFOLD[base]}</button><button data-cba="raz" class="cbsec">Réinitialiser</button><button data-cba="ok" class="cbmain">Valider mes réponses</button></div>`;
+ return h+'</div>'}
+{const n0=rgColNew;rgColNew=function(){const x=n0.apply(this,arguments);RGcol.k=Array(169).fill('');RGcol.res=null;RGcol.gom=0;rgColSave();return x}}
+rgColHTML=function(){if(!RG){rgLoad();return'<div class="card"><p class="muted" style="margin:0">Chargement des ranges…</p></div>'}
+ if(!RGcol.id||!RG[RGcol.id])rgColNew();rgCbInit(RGcol);if(RGcol.res&&RGcol.res.v!==2)RGcol.res=null;
+ const md=[['faible','À travailler'],['hasard','Au hasard'],['choix','Choisir']];
+ let h=`<div class="rgcolw"><div class="rgcolm">${md.map(([k,l])=>`<button data-rgcolmd="${k}" class="${RGcol.mode===k?'on':''}">${l}</button>`).join('')}</div>`;
+ if(RGcol.mode==='choix'){const b=RGcol.pick.b;h+=`<div class="rgcolp">${Object.keys(RGSP).map(x=>`<button data-rgcolb="${x}" class="${b===x?'on':''}">${rgColNom(x)}</button>`).join('')}</div>`;
+  if(b)h+=`<div class="rgcolp">${rgDepths(b).map(D=>`<button data-rgcold="${D}" class="${(RGcol.pick.d||rgDepths(b)[0])===D?'on':''}">${D} BB</button>`).join('')}</div>`}
+ return h+rgCbBoard('game',RGcol)+'</div>'};
+pcColShow=function(){if(!PC||PC.step!=='color'||!PC.col)return;if(!RG){try{rgLoad()}catch(e){}setTimeout(pcColShow,250);return}
+ const C=PC.col;if(!RG[C.id]){C.fin=1;PC.step='pre';pcStep('table');return}rgCbInit(C);if(C.res&&C.res.v!==2)C.res=null;
+ let o=document.getElementById('pccol');const st=o?o.scrollTop:0;if(!o){o=document.createElement('div');o.id='pccol';document.body.appendChild(o);document.body.style.overflow='hidden'}
+ o.innerHTML=rgCbBoard('pc',C);o.scrollTop=C.res?0:st};
+{let P=null,W=null;const at=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.closest&&el.closest('[data-cbg] i')};
+ const put=el=>{const S=rgCbS(W);if(!el||!S||!S.k)return;const i=+el.dataset.i,k=S.gom?'':S.cur;if(S.k[i]===k)return;S.k[i]=k;if(k){el.classList.remove('vide');el.style.background=RGBC[k];el.style.color=rgCbTxt(k)}else{el.classList.add('vide');el.style.background='';el.style.color=''}};
+ document.addEventListener('pointerdown',e=>{const G=e.target.closest&&e.target.closest('[data-cbg]:not(.res)');if(!G)return;e.preventDefault();P=G;W=G.dataset.cbg;try{G.setPointerCapture(e.pointerId)}catch(_){}put(at(e))},true);
+ document.addEventListener('pointermove',e=>{if(!P)return;e.preventDefault();put(at(e))},true);
+ const up=()=>{if(P){P=null;rgCbSave(W)}};document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',up,true)}
+document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('[data-cbniv],[data-cbk],[data-cba]');if(!t)return;const box=t.closest('[data-cbw]');if(!box)return;ev.stopPropagation();ev.preventDefault();
+ const w=box.dataset.cbw,S=rgCbS(w),D=t.dataset;if(!S)return;const g=RG[S.id],base=S.id.replace(/\d+$/,'');
+ if(D.cbniv!==undefined){RGcolNiv=+D.cbniv;try{localStorage.setItem('quizpoker.rgcolniv',RGcolNiv)}catch(e){}rgCbRedraw(w);return}
+ if(D.cbk!==undefined){if(D.cbk===''){S.gom=1}else{S.gom=0;S.cur=D.cbk}rgCbSave(w);box.querySelectorAll('[data-cbk]').forEach(x=>x.classList.toggle('on',x===t));return}
+ if(D.cba==='fill'){S.k=S.k.map(k=>k||'fold');rgCbSave(w);rgCbRedraw(w);return}
+ if(D.cba==='raz'){if(!t.classList.contains('sure')){t.classList.add('sure');t.textContent='Sûr ?';setTimeout(()=>{if(t.isConnected){t.classList.remove('sure');t.textContent='Réinitialiser'}},3000);return}S.k=Array(169).fill('');rgCbSave(w);rgCbRedraw(w);return}
+ if(D.cba==='ok'){let u=0,ok=0,e2=0;for(let i=0;i<169;i++){const tr=rgU(base,g[Math.floor(i/13)][i%13]),m=S.k[i]||'fold';if(tr!=='fold'||m!=='fold'){u++;if(tr===m)ok++}if(tr!==m)e2++}
+  const p=u?Math.round(ok*100/u):100;S.res={id:S.id,p,e:e2,t:Date.now(),v:2,niv:RGcolNiv};
+  if(w==='game'){(RGcol.hist[S.id]=RGcol.hist[S.id]||[]).push(p);RGcol.hist[S.id]=RGcol.hist[S.id].slice(-10);try{(RGcol.log=RGcol.log||[]).push({t:Date.now(),id:S.id,p,e:e2,niv:RGcolNiv});RGcol.log=RGcol.log.slice(-300)}catch(e){}try{if(!rgColPar())flAdd('col',p>=100)}catch(e){}}
+  rgCbSave(w);rgCbRedraw(w);if(w==='game')requestAnimationFrame(()=>scrollTo(0,0));return}
+ if(D.cba==='next'){if(w==='pc'){S.fin=1;PC.step='pre';pcSave();document.getElementById('pccol')?.remove();document.body.style.overflow='';pcStep('table')}else{rgColNew();rgR();scrollTo(0,0)}}},true);
+(function(){const s=document.createElement('style');s.textContent=`.cb{--cbv:color-mix(in srgb,var(--ink,#13202c) 9%,var(--card,#fff))}
+.cb .cbh{display:flex;align-items:center;gap:10px;background:var(--card,#fff);border-radius:16px;padding:12px 14px;margin:10px 0}.cb .cbh div{display:flex;flex-direction:column;align-items:flex-start;gap:5px}.cb .cbh b{font-size:17px;font-weight:900;letter-spacing:.01em}
+.cb .cbpos{font-size:11.5px;font-weight:900;background:var(--gold,#f2c94c);color:#1b1b1b;border-radius:6px;padding:2px 7px}
+.cb .cbniv{display:flex;gap:6px;margin-bottom:8px}.cb .cbniv button{flex:1;border:1px solid var(--line,#d5dbe3);background:transparent;color:inherit;border-radius:10px;padding:7px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}.cb .cbniv button.on{background:var(--ink,#13202c);color:var(--card,#fff);border-color:var(--ink,#13202c)}
+.cb .cbpal{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:7px;background:var(--card,#fff);border-radius:16px;padding:10px}
+.cb .cbpal button{border:2px solid transparent;border-radius:12px;padding:11px 6px;font:inherit;font-size:12.5px;font-weight:900;text-transform:uppercase;letter-spacing:.02em;cursor:pointer;opacity:.55;line-height:1.15}
+.cb .cbpal button.on{opacity:1;border-color:var(--ink,#13202c);box-shadow:0 3px 10px rgba(0,0,0,.22)}.cb .cbpal .cbgom{background:transparent;color:inherit;border:2px dashed var(--line,#b9c2cd);opacity:.8}.cb .cbpal .cbgom.on{border-color:var(--ink,#13202c);border-style:dashed}
+.cb .cbg{display:grid;grid-template-columns:14px repeat(13,1fr);gap:2px;margin:12px 0 4px;touch-action:none;user-select:none;-webkit-user-select:none;max-width:600px;margin-left:auto;margin-right:auto}
+.cb .cbax{font-size:10px;font-weight:800;opacity:.55;display:grid;place-items:center}
+.cb .cbg i{font-style:normal;font-size:clamp(7.5px,2.25vw,11px);font-weight:700;text-align:center;line-height:2.5;border-radius:4px;overflow:hidden;white-space:nowrap}
+.cb .cbg i.vide{background:var(--cbv);color:inherit;opacity:.8;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink,#13202c) 10%,transparent)}
+.cb .cbg.res i.bad{box-shadow:0 0 0 2px #e0243c inset;position:relative;z-index:1}
+.cb .cbb{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:12px}.cb .cbb button{border:0;border-radius:12px;padding:13px 10px;font:inherit;font-weight:900;font-size:13px;text-transform:uppercase;cursor:pointer;background:var(--gold,#f2c94c);color:#1b1b1b}
+.cb .cbb .cbsec{background:color-mix(in srgb,var(--gold,#f2c94c) 70%,var(--card,#fff))}.cb .cbb .cbsec.sure{background:#e0243c;color:#fff}.cb .cbb .cbmain{grid-column:1/-1;font-size:16px;padding:16px;color:#fff}.cb .cbpos{color:#fff!important}.cb .cbpal button[data-cbk="fold"]{border-color:var(--line,#c9d1da)}.cb .cbpal button[data-cbk="fold"].on{border-color:var(--ink,#13202c)}
+.cb .cbr{display:flex;align-items:center;gap:14px;background:var(--card,#fff);border-radius:14px;padding:12px 14px;margin:8px 0;font-size:14px}.cb .cbp{font-size:30px;font-weight:900;color:#e0243c;white-space:nowrap}.cb .cbp.ok{color:#2a9d6a}
+#pccol .cb{padding-bottom:20px}`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
