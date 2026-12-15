@@ -2112,7 +2112,7 @@ function mvCoinFete(x,k,n){document.getElementById('mvcf')?.remove();const d=doc
  const C='<svg viewBox="0 0 20 20" width="18" height="18"><circle cx="10" cy="10" r="9" fill="#f2b84b" stroke="#c98a12" stroke-width="1.5"/><text x="10" y="14" font-size="10" font-weight="800" text-anchor="middle" fill="#7a4d00">€</text></svg>';
  for(let i=0;i<14;i++){const s=document.createElement('i');s.className='mvcoin';s.innerHTML=C;s.style.left=(10+Math.random()*80)+'%';s.style.animationDelay=(Math.random()*.9)+'s';s.style.setProperty('--dx',(Math.random()*60-30)+'px');box.appendChild(s)}
  try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}d.addEventListener('click',()=>d.remove());setTimeout(()=>d.classList.add('out'),2600);setTimeout(()=>d.remove(),3000)}
-{const a0=flAdd;flAdd=function(k,win){const x=a0.apply(this,arguments);try{const f=FL[k];if(win&&f&&f.c>0&&f.c%10===0&&!(PC&&PC.step&&PC.step!=='fin')){window.MVnoToast=1;try{mvGain(MVGAIN.serie,'· '+f.c+' bonnes réponses d’affilée ('+(FLN[k]||k)+')')}finally{window.MVnoToast=0}
+{const a0=flAdd;flAdd=function(k,win){const x=a0.apply(this,arguments);try{const f=FL[k];if(!window.FCdice&&win&&f&&f.c>0&&f.c%10===0&&!(PC&&PC.step&&PC.step!=='fin')){window.MVnoToast=1;try{mvGain(MVGAIN.serie,'· '+f.c+' bonnes réponses d’affilée ('+(FLN[k]||k)+')')}finally{window.MVnoToast=0}
  const fete=f.obj&&f.c===f.obj;setTimeout(()=>mvCoinFete(MVGAIN.serie,k,f.c),fete?3400:150)}}catch(e){console.warn(e)}return x}}
 (function(){const s=document.createElement('style');s.textContent=`#mvcf{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9995;width:min(300px,calc(100% - 40px));animation:mvcfin .25s ease-out;transition:opacity .4s,transform .4s}
 #mvcf .mvfin{margin:0;box-shadow:0 10px 30px rgba(0,0,0,.35);border:1px solid rgba(242,184,75,.5)}#mvcf.out{opacity:0;transform:translate(-50%,-12px)}@keyframes mvcfin{from{opacity:0;transform:translate(-50%,-14px) scale(.9)}to{opacity:1;transform:translate(-50%,0) scale(1)}}`;document.head.appendChild(s)})();
@@ -2652,6 +2652,58 @@ body.fcopen .fct{animation:fcIn .32s var(--d) cubic-bezier(.2,.9,.3,1.2) forward
 .fcprb{background:#e0574f;color:#fff;border-radius:6px;padding:2px 7px;font-size:11px;font-weight:900;text-transform:uppercase;margin-right:6px}
 #fcstats .fcsg{display:grid;gap:6px;margin:10px 0}#fcstats .fcsg div{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center}#fcstats .fcsg .fcti{grid-row:span 2;width:34px;height:34px}#fcstats .fcsg small{opacity:.65;font-size:12px}
 #fcstats .fcdays{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;align-items:end;height:84px;margin-top:6px}#fcstats .fcdays div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;height:100%}#fcstats .fcdays i{width:70%;border-radius:3px 3px 0 0}#fcstats .fcdays b{font-size:11px}#fcstats .fcdays b.ok{color:#2f8f5b}#fcstats .fcdays small{font-size:9px;opacity:.55}
+</style>`);
+setTimeout(fcBar,0);
+
+/* ===== LE DÉ (sa demande 15/12 22:57) : le bouton central devient un dé =====
+   Touche → le dé est lancé, rebondit contre les bords de l'écran, et tombe sur un des jeux DISPONIBLES (pas bloqués),
+   qui se lance. Faces = les 5 jeux + le pique. Petit bouton liste à côté pour choisir soi-même.
+   Récompense : chaque bloc fini paie 1/3 d'une session de parcours (sans bonus). Le gain « 10 bonnes réponses
+   d'affilée » du jeu libre est supprimé (remplacé par cette paie). */
+window.FCdice=1;
+const FCFACE={col:'rotateX(0deg) rotateY(0deg)',tp:'rotateX(0deg) rotateY(180deg)',tb:'rotateX(0deg) rotateY(-90deg)',rg:'rotateX(0deg) rotateY(90deg)',duo:'rotateX(-90deg) rotateY(0deg)'};
+const FCANG={col:[0,0],tp:[0,180],tb:[0,-90],rg:[0,90],duo:[-90,0]};
+function fcDieHTML(){const f=(k,cls)=>`<div class="fdf ${cls}">${k?`<span>${fcIco(k)}</span>`:'<b>♠</b>'}</div>`;
+ return`<div class="fdcube">${f('col','f1')}${f('tp','f2')}${f('tb','f3')}${f('rg','f4')}${f('duo','f5')}${f('','f6')}</div>`}
+function fcPay(k){try{const ST=mvStats(),F=mvFourch(ST);const x=Math.round((MVGAIN.parcours+(F.moy||0))/3/1000)*1000||Math.round((MVGAIN.parcours+(F.moy||0))/3);
+ window.MVnoToast=1;try{mvGain(x,'· bloc '+FCN[k])}finally{window.MVnoToast=0}
+ setTimeout(()=>{try{mvCoinFete(x,k,0);const s=document.querySelector('#mvcf small');if(s)s.textContent='Bloc '+FCN[k]+' terminé'}catch(e){}},500)}catch(e){console.warn(e)}}
+{const i0=fcInc;fcInc=function(k,ok){const s=fcSt(k),av=s.lock;const x=i0.apply(this,arguments);try{if(!av&&fcSt(k).lock)fcPay(k)}catch(e){}return x}}
+let FCroll=0;
+function fcRoll(){if(FCroll)return;const av=FCORD.filter(k=>!fcLocked(k));if(!av.length){fcFab(1);return}FCroll=1;fcFab(0);
+ const k=av[Math.floor(Math.random()*av.length)],W=innerWidth,H=innerHeight,S=76;
+ const ov=document.createElement('div');ov.id='fcdice';ov.innerHTML=`<div class="fdw">${fcDieHTML()}</div><div class="fdlab"></div>`;document.body.appendChild(ov);
+ const w=ov.querySelector('.fdw'),cube=ov.querySelector('.fdcube');let x=W/2-S/2,y=H-90-S/2,vx=(Math.random()<.5?-1:1)*(420+Math.random()*380),vy=-(900+Math.random()*350),rx=0,ry=0,wx=900+Math.random()*500,wy=700+Math.random()*600;
+ let last=performance.now();const t0=last,D=1500;
+ const step=t=>{const dt=Math.min(.033,(t-last)/1000);last=t;const q=(t-t0)/D,fr=Math.pow(.18,dt);vx*=fr;vy*=fr;x+=vx*dt;y+=vy*dt;
+  let hit=0;if(x<6){x=6;vx=Math.abs(vx)*.82;hit=1}if(x>W-S-6){x=W-S-6;vx=-Math.abs(vx)*.82;hit=1}if(y<14){y=14;vy=Math.abs(vy)*.82;hit=1}if(y>H-S-100){y=H-S-100;vy=-Math.abs(vy)*.82;hit=1}
+  if(hit){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}w.classList.remove('hit');void w.offsetWidth;w.classList.add('hit')}
+  rx+=wx*dt*Math.max(.15,1-q);ry+=wy*dt*Math.max(.15,1-q);w.style.transform=`translate(${x}px,${y}px)`;cube.style.transform=`rotateX(${rx}deg) rotateY(${ry}deg)`;
+  if(q<1)requestAnimationFrame(step);else land()};
+ const land=()=>{const[ax,ay]=FCANG[k],nx=ax+360*Math.ceil((rx-ax)/360+1),ny=ay+360*Math.ceil((ry-ay)/360+1);
+  const cx=W/2-S/2,cy=H*.38-S/2;w.style.transition='transform .55s cubic-bezier(.2,.9,.3,1.15)';cube.style.transition='transform .55s cubic-bezier(.2,.9,.3,1.1)';
+  w.style.transform=`translate(${cx}px,${cy}px) scale(1.5)`;cube.style.transform=`rotateX(${nx}deg) rotateY(${ny}deg)`;
+  setTimeout(()=>{try{navigator.vibrate&&navigator.vibrate([20,40,30])}catch(e){}const lb=ov.querySelector('.fdlab');lb.innerHTML=`<b>${FCN[k]}</b><small>${k==='col'?'1 range · 3 essais':FCQ[k]+' '+(k==='duo'?'séries':k==='tb'?'mains':'questions')}</small>`;lb.style.top=(H*.38+S)+'px';ov.classList.add('done')},560);
+  setTimeout(()=>{ov.classList.add('out');fcGo(k);setTimeout(()=>{ov.remove();FCroll=0},350)},1700)};
+ requestAnimationFrame(step)}
+addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('#fcfab,[data-fclist]');if(!t)return;ev.preventDefault();ev.stopImmediatePropagation();
+ if(t.dataset.fclist)fcFab(!document.body.classList.contains('fcopen'));else fcRoll()},true);
+{const b0=fcBar;fcBar=function(){const had=!!document.getElementById('fcbar');const x=b0.apply(this,arguments);try{const fab=document.getElementById('fcfab');
+ if(fab&&!fab.dataset.de){fab.dataset.de=1;fab.innerHTML=`<svg viewBox="0 0 40 40"><defs><linearGradient id="fddg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#ead9b4"/></linearGradient></defs><g transform="rotate(-12 20 20)"><rect x="7" y="7" width="26" height="26" rx="6.5" fill="url(#fddg)" stroke="#c8901a" stroke-width="1.2"/>${[[13,13],[27,13],[20,20],[13,27],[27,27]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r="2.6" fill="#8b1f3a"/>`).join('')}</g></svg><i></i>`;
+  fab.insertAdjacentHTML('afterend','');const bar=document.getElementById('fcbar');if(bar&&!bar.querySelector('[data-fclist]'))bar.insertAdjacentHTML('beforeend','<button class="fclist" data-fclist="1" aria-label="Choisir un jeu"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>')}
+ const lk=FCORD.filter(k=>!fcLocked(k)).length;if(fab){fab.classList.toggle('vide',!lk);const i=fab.querySelector('i');if(i){i.textContent=lk;i.style.display=lk?'':'none'}}}catch(e){}return x}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+#fcbar{position:fixed}#fcbar .fclist{position:absolute;left:calc(50% - 64px);bottom:calc(16px + env(safe-area-inset-bottom));width:30px;height:30px;border-radius:50%;padding:0!important;display:grid!important;place-items:center;background:color-mix(in srgb,var(--ink,#13202c) 8%,var(--card,#fff))!important;opacity:.85!important}
+#fcbar .fclist svg{width:17px;height:17px}#fcfab.vide{filter:grayscale(.7);opacity:.7!important}#fcfab:active svg{transform:rotate(25deg) scale(.92)}
+#fcdice{position:fixed;inset:0;z-index:80;background:rgba(10,14,22,.28);backdrop-filter:blur(1.5px);perspective:700px;transition:opacity .3s}#fcdice.out{opacity:0}
+#fcdice .fdw{position:absolute;left:0;top:0;width:76px;height:76px;transform-style:preserve-3d;will-change:transform}
+#fcdice .fdw.hit{animation:fdHit .18s}@keyframes fdHit{50%{filter:brightness(1.25)}}
+.fdcube{position:relative;width:76px;height:76px;transform-style:preserve-3d}
+.fdf{position:absolute;inset:0;border-radius:14px;background:linear-gradient(145deg,#fffaf0,#ead9b4);box-shadow:inset 0 0 0 2px #c8901a,inset 0 -6px 12px rgba(139,31,58,.12);display:grid;place-items:center;backface-visibility:hidden}
+.fdf span{width:46px;height:46px;display:grid;place-items:center}.fdf span svg{width:46px;height:46px}.fdf b{font-size:40px;color:#8b1f3a}
+.fdf.f1{transform:translateZ(38px)}.fdf.f2{transform:rotateY(180deg) translateZ(38px)}.fdf.f3{transform:rotateY(90deg) translateZ(38px)}.fdf.f4{transform:rotateY(-90deg) translateZ(38px)}.fdf.f5{transform:rotateX(90deg) translateZ(38px)}.fdf.f6{transform:rotateX(-90deg) translateZ(38px)}
+#fcdice .fdlab{position:absolute;left:0;right:0;text-align:center;opacity:0;transform:translateY(10px);transition:all .3s;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.5)}#fcdice.done .fdlab{opacity:1;transform:none}
+#fcdice .fdlab b{display:block;font-size:30px;font-weight:900;color:#f7dc7a;margin-top:36px}#fcdice .fdlab small{font-size:14px;font-weight:700}
 </style>`);
 setTimeout(fcBar,0);
 
