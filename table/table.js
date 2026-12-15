@@ -1865,7 +1865,7 @@ function rgDuoHtml(){const d=RGd,D=rgDuoFix(d.duo,d),ch=D.ch,base=d.id.replace(/
  const chips=ch.map((id,i)=>`<span class="${i===n&&!fin?'cur':fin?(D.ans[i]==good[i]?'rok':'rko'):i<n?'done':''}">${rgDepth(id)}</span>`).join('<span class="rgduoa">›</span>');
  let h=`<div class="card rgcard${f=='HU'?' hu':''}"><span class="rgtag${f=='HU'?' hu':''}">${f=='HU'?'Heads-up':f}</span><div class="rgspot">${s}</div><div class="rgduob">${chips}<small>BB</small></div>${cards}`;
  if(!fin){h+=`<p class="rgduoq">${n?'Et à':'Ton action à'} <b>${rgDepth(ch[n])} BB</b> ?</p><div class="rgbtn">${RGU.map(([u,l])=>`<button data-rgduo="ans" data-id="${u}" style="background:${RGBC[u]};color:${['lcs','ob','ic','it','oc'].includes(u)?'#fff':'#13202c'}">${lab(u)}</button>`).join('')}</div>${n?`<div class="rgduorz"><button data-rgduo="redo">↺ Recommencer</button></div>`:''}`;return h+`</div>`}
- const rows=ch.map((id,i)=>{const ok=D.ans[i]==good[i];return`<div class="rgduor"><b>${rgDepth(id)} BB</b><span class="rgdm ${ok?'ok':'ko'}">${lab(D.ans[i])}</span>${ok?'':`<span class="rgdg">${lab(good[i])}</span>`}</div>`}).join('');
+ const rows=ch.map((id,i)=>{const ok=D.ans[i]==good[i];return`<div class="rgduor"><b>${rgDepth(id)} BB</b>${ok?'':`<span class="rgdg">${lab(good[i])}</span>`}<span class="rgdm ${ok?'ok':'ko'}">${lab(D.ans[i])}</span></div>`}).join('');
  const nok=D.ans.filter((a,i)=>a==good[i]).length;
  // ce qui change sur la ligne de la main, tapis par tapis
  const fam=d.r==d.c?{h:-1,t:'p'}:d.c>d.r?{h:d.r,t:'s'}:{h:d.c,t:'o'},cs=rgCells(fam.h,fam.t);let tr='';
