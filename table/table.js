@@ -2578,7 +2578,7 @@ addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('[dat
 function fcLockHTML(k){const s=fcSt(k),c=fcToday(),left=s.lock-Date.now();
  return`<div class="card fclock"><div class="fcli">${fcIco(k)}</div><h3>${FCN[k]} : bloc terminé ✓</h3><p class="muted">Prochain bloc dans <b data-fcleft="${s.lock}">${fcLeft(left)}</b> (à ${fcHeure(s.lock)})</p>
  <div class="fcld">Aujourd'hui : ${c[k]||0} bloc${(c[k]||0)>1?'s':''} · sessions complètes ${fcSess(c)}/${FCOBJ}</div>${k==='rg'||k==='tp'?'<p class="muted" style="font-size:13px">Les révisions à faire rouvrent ce jeu dès qu\'il y en a.</p>':''}
- <button class="fclb" data-fcopen="1">Voir les autres jeux</button></div>`}
+ <div class="fclbs"><button class="fclb" data-fcnav="today">Retour au casino</button><button class="fclb sec" data-fcopen="1">Autres jeux</button></div></div>`}
 {const t0=rTable;rTable=function(){let h=t0.apply(this,arguments);try{if(typeof h!=='string'||fcInPc())return h;const k=fcGame();if(!fcLocked(k))return h;
  if(k==='rg'||k==='tp'){if(RGans)return h}else if(k==='col'){if(RGcol&&RGcol.res)return h}else if(k==='duo'){if(RGd&&RGd.duo&&RGd.duo.ans&&RGd.duo.ans.length)return h}
  const row=(h.match(/<div class="trues[^"]*">[\s\S]*?<\/div>/)||[''])[0];return row+fcLockHTML(k)}catch(e){console.warn(e)}return h}}
@@ -2590,9 +2590,13 @@ const FCI={col:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" 
  duo:'<svg viewBox="0 0 24 24"><path d="M3 5h5v4h5v4h5v4h3v3H3z" fill="#2f8f8f"/><path d="M6 3v9m-2.5-2.5L6 12l2.5-2.5" stroke="#f2c94c" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
 const fcIco=k=>FCI[k]||'';
 const FCSEL={col:'[data-rgcolm]',tp:'[data-rgtpm]',tb:'[data-pf="Postflop"]',rg:'[data-pf="Préflop"]',duo:'[data-rgduom]'};
-function fcGo(k){fcFab(0);const nb=document.querySelector('header nav [data-tab="table"]:not([data-rgnav])');if(nb)nb.click();
+function fcView(t){/* une seule page au-dessus de l'accueil : le retour du téléphone ramène toujours au casino */
+ const v=typeof view!=='undefined'?view:'today';if(t===v)return;if(t==='today'){try{if(history.state&&history.state.view&&history.state.view!=='today'){history.back();return}}catch(e){}}
+ if(v!=='today'&&t!=='today'){try{if(t==='table')try{localStorage.setItem('quizpoker.tbmode','table')}catch(e){}view=t;shown=false;history.replaceState({view:t,d:0},'');render();return}catch(e){}}
+ const b=document.querySelector(`header nav [data-tab="${t}"]:not([data-rgnav])`);if(b)b.click()}
+function fcGo(k){fcFab(0);fcView('table');
  let n=0;const tr=()=>{const b=document.querySelector('#app '+FCSEL[k]);if(b){if(fcGame()!==k||!b.classList.contains('on'))b.click();scrollTo(0,0)}else if(n++<20)setTimeout(tr,60)};setTimeout(tr,60)}
-function fcNav(t){fcFab(0);const b=document.querySelector(`header nav [data-tab="${t}"]:not([data-rgnav])`);if(b)b.click();scrollTo(0,0)}
+function fcNav(t){fcFab(0);fcView(t);scrollTo(0,0)}
 function fcTiles(){const c=fcToday(),du=fcDues().length;return FCORD.map(k=>{const s=fcSt(k),lk=fcLocked(k),rev=(k==='rg'||k==='tp')&&s.lock>Date.now()&&du;
  const sub=lk?`🔒 ${fcLeft(s.lock-Date.now())}`:rev?`${du} révision${du>1?'s':''}`:s.n?`${s.n}/${FCQ[k]}`:k==='col'?'1 range · 3 essais':`${FCQ[k]} ${k==='duo'?'séries':k==='tb'?'mains':'questions'}`;
  return`<button class="fct${lk?' lk':''}${rev?' rev':''}" data-fcgo="${k}" style="--d:${FCORD.indexOf(k)*35}ms"><span class="fcti">${fcIco(k)}</span><span class="fctn">${FCN[k]}<small>${sub}</small></span><span class="fctc">${'●'.repeat(Math.min(FCOBJ,c[k]||0))}${'○'.repeat(Math.max(0,FCOBJ-(c[k]||0)))}</span></button>`}).join('')}
@@ -2634,7 +2638,7 @@ header{display:none!important}body{padding-bottom:calc(86px + env(safe-area-inse
 #fcfab svg{width:44px!important;height:44px!important;transition:transform .3s}body.fcopen #fcfab svg{transform:rotate(-14deg) scale(1.08)}
 #fcfab i{position:absolute;top:2px;right:2px;min-width:20px;height:20px;border-radius:10px;background:#2f8f5b;color:#fff;font:900 11px/20px system-ui;font-style:normal;box-shadow:0 0 0 2px var(--bg,#eef1f5)}
 #fchome{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:55;border:0;border-radius:999px;padding:7px 13px 7px 8px;display:flex;align-items:center;gap:3px;font:inherit;font-size:13px;font-weight:800;background:color-mix(in srgb,var(--card,#fff) 90%,transparent);color:var(--ink,#13202c);box-shadow:0 2px 10px rgba(0,0,0,.12);backdrop-filter:blur(8px)}#fchome svg{width:18px;height:18px}
-body.fchomev #fchome{display:none}body:not(.fchomev) #app{padding-top:46px}
+#fchome{display:none!important}
 #fcsheet{position:fixed;inset:0;z-index:59;pointer-events:none}#fcsheet .fcbg{position:absolute;inset:0;background:rgba(10,16,24,.35);opacity:0;transition:opacity .25s;backdrop-filter:blur(2px)}
 #fcsheet .fcpan{position:absolute;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:460px;margin:0 auto;background:var(--card,#fff);border-radius:22px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.3);transform:translateY(30px) scale(.96);opacity:0;transform-origin:50% 100%;transition:transform .28s cubic-bezier(.2,.9,.3,1.2),opacity .2s}
 body.fcopen #fcsheet{pointer-events:auto}body.fcopen #fcsheet .fcbg{opacity:1}body.fcopen #fcsheet .fcpan{transform:none;opacity:1}
@@ -2647,6 +2651,7 @@ body.fcopen .fct{animation:fcIn .32s var(--d) cubic-bezier(.2,.9,.3,1.2) forward
 .fctc{font-size:10px;letter-spacing:2px;color:#2f8f5b}
 .fct.lk{filter:grayscale(1);opacity:.5!important}.fct.lk .fctn small{opacity:1}.fct.rev .fctn small{color:#e0574f;opacity:1}.fct.nope{animation:fcNo .35s}@keyframes fcNo{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .fclock{text-align:center;padding:26px 18px}.fclock h3{margin:10px 0 4px}.fcli{width:70px;height:70px;margin:0 auto;border-radius:22px;background:color-mix(in srgb,var(--ink,#13202c) 6%,var(--card,#fff));display:grid;place-items:center}.fcli svg{width:46px;height:46px}
+.fclbs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.fclb.sec{background:color-mix(in srgb,var(--ink,#13202c) 8%,var(--card,#fff))!important;color:inherit!important}
 .fcld{font-size:13px;font-weight:700;margin:8px 0}.fclb{border:0;border-radius:12px;padding:12px 18px;margin-top:8px;font:inherit;font-weight:900;background:var(--gold,#f2c94c);color:#1b1b1b;cursor:pointer}
 .fcprio{background:#e0574f1f;border:1.5px solid #e0574f;color:inherit;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:13.5px;font-weight:700}
 .fcprb{background:#e0574f;color:#fff;border-radius:6px;padding:2px 7px;font-size:11px;font-weight:900;text-transform:uppercase;margin-right:6px}
