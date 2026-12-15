@@ -2006,25 +2006,7 @@ function fpShow(){if(document.getElementById('fpause'))return;FP.prop=Date.now()
 #fpause .fpb{display:flex;flex-direction:column;gap:6px}#fpause button{border:0;border-radius:99px;padding:7px 14px;font:600 12.5px inherit;font-family:inherit;cursor:pointer}
 #fpause [data-fp=p]{background:var(--ok,#2a9d6a);color:#fff}#fpause [data-fp=c]{background:transparent;color:inherit;opacity:.7}
 @keyframes fpin{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}`;document.head.appendChild(s)})();
-/* ===== PRÉFLOP : « TU T'ES TROMPÉ DE TAPIS » (son ask 2026-12-15 13:01) =====
-   Sur une erreur (Ranges et Préflop à la table), si l'action qu'il a donnée est la bonne pour CETTE main sur au moins 2 autres tapis du même spot,
-   une phrase à retenir : « Limp/broke avec 99, c'est à 8 BB et moins (ici 10 BB : Open/fold) ». Sur 1 seul tapis : rien (pas assez important, sa règle). */
-/* v2 13:04 : tranches de tapis (milieux entre tableaux), seulement si ≥ 2 tableaux VOISINS ; rien si une autre action coupe la suite. */
-function rgTapMsg(d,ans){const base=d.id.replace(/\d+$/,''),ds=rgDepths(base),cur=rgDepth(d.id),act=D=>{const g=RG[base+D];return g?rgU(base,g[d.r][d.c]):null};
- const lab=u=>u=='fold'?RGFOLD[base]:(RGU.find(x=>x[0]==u)||[0,u])[1],nf=x=>String(Math.round(x*10)/10).replace('.',','),good=act(cur);
- // v4 (son ask 13:16) : encadré « moyen mnémotechnique » SOUS la correction, lignes courtes avec symboles (> 12,5 BB : action), sans répéter la main.
- const okR=R=>R.length>=2||R[0]===ds[0]||R[R.length-1]===ds[ds.length-1];
- const i=D=>ds.indexOf(D),hi=D=>i(D)>0?(D+ds[i(D)-1])/2:null,lo=D=>i(D)<ds.length-1?(D+ds[i(D)+1])/2:null;
- const band=(a,z)=>{const h=hi(a),l=lo(z);return h==null&&l==null?'Tous les tapis':h==null?`&gt; ${nf(l)} BB`:l==null?`&lt; ${nf(h)} BB`:`${nf(l)} – ${nf(h)} BB`};
- const runsOf=(u,sauf)=>{const R=[];let r=[];for(const D of ds){if(act(D)===u&&D!==sauf)r.push(D);else{if(r.length&&okR(r))R.push(r);r=[]}}if(r.length&&okR(r))R.push(r);return R};
- const L=[];const add=(R,u,ici,pre)=>L.push({k:R[0],h:`<div class="rgtl${ici?' ici':''}"><span>${pre||band(R[0],R[R.length-1])}</span><b>${lab(u)}</b></div>`});
- const rA=runsOf(ans,cur),rG=runsOf(good,null).filter(R=>R.includes(cur));
- if(ds.length>=3&&i(cur)>0&&i(cur)<ds.length-1&&ds.filter(D=>act(D)===good).length===1)add([cur],good,1,`⚠ Seulement ${cur} BB`);
- else if(rG.length)add(rG[0],good,1);
- rA.forEach(R=>add(R,ans,0));if(!L.length)return'';L.sort((x,y)=>y.k-x.k);
- return`<div class="rgtapm"><div class="rgth">💡 À retenir</div>${L.map(x=>x.h).join('')}</div>`}
-{const r0=rRangesHand;rRangesHand=function(){const h=r0.apply(this,arguments);try{const d=RGd;if(!d||d.duo||!RGans||!RG||!RG[d.id])return h;const base=d.id.replace(/\d+$/,''),good=rgU(base,RG[d.id][d.r][d.c]);if(RGans===good)return h;
- const m=rgTapMsg(d,RGans);if(!m)return h;const i=h.indexOf('<div class="rgres ko">');if(i<0)return h;const re=/<div\b|<\/div>/g;re.lastIndex=i;let n=0,x,j=-1;while(x=re.exec(h)){if(x[0]==='</div>'){if(--n===0){j=x.index;break}}else n++}if(j<0)return h;return h.slice(0,j)+m+h.slice(j)}catch(e){console.warn(e)}return h}}
+/* ===== « À RETENIR » SUPPRIMÉ (son ask 15/12 16:41 : « ça m'embrouille plus qu'autre chose ») : plus d'encadré au-dessus de la grille ; seul son texte reste sous la grille. ===== */
 (function(){const s=document.createElement('style');s.textContent=`.rgtapm{margin:9px 0 2px;padding:7px 10px 6px;border-radius:12px;background:color-mix(in srgb,var(--gold,#f2b84b) 16%,var(--card,#fff));border:1px dashed color-mix(in srgb,var(--gold,#f2b84b) 70%,transparent);font-size:13px;line-height:1.3;text-align:left;color:var(--ink,#13202c)}.rgtapm .rgth{font-size:11px;font-weight:700;letter-spacing:.02em;opacity:.75;margin-bottom:4px}.rgtapm .rgtl{display:flex;justify-content:space-between;gap:10px;padding:3px 6px;border-radius:7px}.rgtapm .rgtl span{font-variant-numeric:tabular-nums;opacity:.85}.rgtapm .rgtl.ici{background:color-mix(in srgb,var(--ok,#2a9d6a) 18%,transparent)}`;document.head.appendChild(s)})();
 /* ===== OBJECTIF DE SÉRIE (son idée 2026-12-15 13:25) : toucher la flamme (jeu libre) → fenêtre pour fixer un objectif de victoires d'affilée (2, 10, 50…),
    un par jeu, gardé sans limite de temps (la série en cours aussi). Objectif atteint → fête plein écran (tag façon graffiti + confettis), il peut s'arrêter là. ===== */
@@ -2135,16 +2117,17 @@ RGM.img=RGM.img||{};var RGimgEd=null,RGimgOpen=null,RGimgDr=null,RGimgFoc=0;
  const P=await r.json();RGM.img=RGM.img||{};RGM.imgDone=RGM.imgDone||(RGM.imgInit?['hubb20','hubb15','hubb10','hubb8','hubb6']:[]);let ch=0;for(const k in P)if(!RGM.imgDone.includes(k)){if(!RGM.img[k])RGM.img[k]=P[k];RGM.imgDone.push(k);ch=1}if(ch)localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}})();
 {const d0=rgDeal;rgDeal=function(){RGimgEd=null;RGimgOpen=null;RGimgDr=null;RGimgFoc=0;return d0.apply(this,arguments)}}
 /* correctif (son retour 16:39 : taille modifiable, le texte disparaît) : brouillon gardé à chaque frappe (un rafraîchissement de l'écran le remet), zone qui grandit toute seule, pas de poignée ; focus rendu après rafraîchissement */
-const rgMnGrow=ta=>{ta.style.height='auto';ta.style.height=Math.max(ta.scrollHeight+2,90)+'px'};
-document.addEventListener('input',e=>{const ta=e.target.closest&&e.target.closest('.rgmnta');if(!ta)return;RGimgDr=ta.value;rgMnGrow(ta)},true);
+const rgMnGrow=ta=>{ta.style.height='auto';ta.style.height=Math.max(ta.scrollHeight+2,ta.classList.contains('rgmnin')?28:90)+'px'};
+let RGmnTo=null;const rgMnSave=ta=>{const id=ta.dataset.rgmnid;if(!id)return;const v=ta.value.trim();if(v)RGM.img[id]=v;else delete RGM.img[id];try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(_){}try{rgSyncLater()}catch(_){}};
+document.addEventListener('input',e=>{const ta=e.target.closest&&e.target.closest('.rgmnta');if(!ta)return;RGimgDr=ta.value;RGimgEd=ta.dataset.rgmnid||RGimgEd;rgMnGrow(ta);clearTimeout(RGmnTo);RGmnTo=setTimeout(()=>rgMnSave(ta),500)},true);
+document.addEventListener('change',e=>{const ta=e.target.closest&&e.target.closest('.rgmnta');if(ta){clearTimeout(RGmnTo);rgMnSave(ta)}},true);
 document.addEventListener('focusin',e=>{if(e.target.closest&&e.target.closest('.rgmnta'))RGimgFoc=1},true);
 document.addEventListener('focusout',e=>{if(e.target.closest&&e.target.closest('.rgmnta'))setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('.rgmnta'))RGimgFoc=document.querySelector('.rgmnta')?RGimgFoc:0},0)},true);
 new MutationObserver(()=>{const ta=document.querySelector('#app .rgmnta');if(!ta||ta.dataset.ok)return;ta.dataset.ok=1;rgMnGrow(ta);if(RGimgFoc&&document.activeElement!==ta){ta.focus({preventScroll:true});try{ta.setSelectionRange(ta.value.length,ta.value.length)}catch(_){}}}).observe(document.getElementById('app')||document.body,{childList:true,subtree:true});
 {const r0=rRangesHand;rRangesHand=function(){const h=r0.apply(this,arguments);try{const d=RGd;if(!d||d.duo||RGtpOn||!RG||!RGans||!RG[d.id]||h.indexOf('class="rggrid"')<0)return h;
  const id=(typeof RGgv!=='undefined'&&RGgv&&RG[RGgv])?RGgv:d.id,err=RGans!==rgU(d.id.replace(/\d+$/,''),RG[d.id][d.r][d.c]),t=RGM.img[id]||'',e2=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- let box;if(RGimgEd===id)box=`<div class="rgmn"><div class="rgmnh">🧠 Mon moyen de m'en souvenir · ${rgNomId(id)}</div><textarea class="rgmnta" rows="4" maxlength="800" placeholder="Ce que tu te dis pour retenir ce tableau…">${e2(RGimgDr!=null?RGimgDr:t)}</textarea><div class="rgmnb"><button data-rgmn="annuler">Annuler</button><button data-rgmn="ok" class="ok">Enregistrer</button></div></div>`;
- else if(err||RGimgOpen===id)box=`<div class="rgmn"><div class="rgmnh">🧠 Mon moyen de m'en souvenir · ${rgNomId(id)}</div>${t?`<div class="rgmnt">${e2(t).replace(/\n/g,'<br>')}</div>`:'<div class="rgmnt vide">Rien d\'écrit pour ce tableau.</div>'}<div class="rgmnb"><button data-rgmn="edit">${t?'Modifier':'Écrire'}</button></div></div>`;
- else box=`<button class="rgmnmini" data-rgmn="open">🧠 Mon moyen de m'en souvenir${t?'':' (vide)'}</button>`;
+ /* v2 (son ask 16:41) : plus de bloc ni de bouton ; son texte en italique, comme une histoire ; il tape dessus et l'écrit directement (enregistré tout seul) */
+ const box=`<textarea class="rgmnta rgmnin" rows="1" maxlength="800" placeholder="Image mentale de la range…" data-rgmnid="${id}">${e2(RGimgDr!=null&&RGimgEd===id?RGimgDr:t)}</textarea>`;
  const i=h.indexOf('<div class="rgleg">');if(i<0)return h;const j=h.indexOf('</div>',i)+6;return h.slice(0,j)+box+h.slice(j)}catch(e){console.warn(e)}return h}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rgmn]');if(!b)return;e.preventDefault();e.stopPropagation();const d=RGd;if(!d)return;
  const id=(typeof RGgv!=='undefined'&&RGgv&&RG[RGgv])?RGgv:d.id,k=b.dataset.rgmn,y=scrollY;
@@ -2155,7 +2138,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 #app .rgmnh{font-size:11.5px;font-weight:800;opacity:.8;margin-bottom:4px}#app .rgmnt{font-size:14px;line-height:1.4}#app .rgmnt.vide{opacity:.55;font-style:italic;font-size:13px}
 #app .rgmnta{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:9px;border-radius:10px;border:1px solid var(--line,#ccd);background:var(--card,#fff);color:inherit;resize:none;overflow:hidden;min-height:90px;line-height:1.4}
 #app .rgmnb{display:flex;justify-content:flex-end;gap:8px;margin-top:7px}#app .rgmnb button{border:0;border-radius:10px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:transparent;color:inherit;opacity:.75}#app .rgmnb button.ok{background:#8a5bff;color:#fff;opacity:1}#app .rgmnb [data-rgmn=edit]{border:1px solid color-mix(in srgb,#8a5bff 45%,transparent)}
-#app .rgmnmini{display:block;margin:10px 0 2px;border:1px dashed color-mix(in srgb,#8a5bff 45%,transparent);background:transparent;color:inherit;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:700;opacity:.75;cursor:pointer}`;document.head.appendChild(s)})();
+#app textarea.rgmnin{display:block;width:100%;box-sizing:border-box;margin:10px 0 2px;padding:4px 2px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;font-style:italic;font-size:15px;line-height:1.45;resize:none;overflow:hidden;min-height:28px;outline:none}#app textarea.rgmnin::placeholder{color:inherit;opacity:.45}#app textarea.rgmnin:focus{background:color-mix(in srgb,#8a5bff 8%,transparent)}#app .rgmnmini{display:block;margin:10px 0 2px;border:1px dashed color-mix(in srgb,#8a5bff 45%,transparent);background:transparent;color:inherit;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:700;opacity:.75;cursor:pointer}`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
