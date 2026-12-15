@@ -1135,7 +1135,7 @@ function flRender(k0,pop){document.querySelectorAll('nav .fl,.rgcard>.fl,.ttab>.
  const r=row.getBoundingClientRect();e.style.top=(r.top+scrollY+2)+'px';
  e.classList.toggle('hot',c>=5);e.title='Série en cours : '+c+' · record '+FL[k].best;
  if(pop&&k===k0){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}}
-{const r0=rgRecord;rgRecord=function(q){const x=r0.apply(this,arguments);if(!(PC&&PC.step&&PC.step!=='fin')){const e=RGev;flAdd(flGame(),!!(e&&e.a===e.g&&e.self!==0&&q>0))}return x}} // victoire = bonne action ET pas « Raté » (son règle 2026-12-13)
+{const r0=rgRecord;rgRecord=function(q){const x=r0.apply(this,arguments);if(!(PC&&PC.step&&PC.step!=='fin')){const e=RGev;if(!(e&&e.duo))flAdd(flGame(),!!(e&&e.a===e.g&&e.self!==0&&q>0))}return x}} // victoire = bonne action ET pas « Raté » (son règle 2026-12-13)
 // Table : une MAIN entière = 1 victoire (son choix 2026-12-13), quel que soit le nombre de rues jouées ; une erreur sur n'importe quelle rue = remise à 0
 FL.h=FL.h||{n:0,fail:0};
 {const j0=tbJour;tbJour=function(rue,ok){const x=j0.apply(this,arguments);if(!(PC&&PC.step&&PC.step!=='fin')){if(ok)FL.h.n++;else{FL.h.fail=1;flAdd('tb',false)}try{localStorage.setItem(FLK,JSON.stringify(FL))}catch(e){}}return x}}
@@ -1886,7 +1886,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rgduo]')
  if(a==='ans'){if(D.ans.length>=D.ch.length)return;D.ans.push(id);if(D.ans.length<D.ch.length){rgR();return}const keep=RGd;
   D.ch.forEach((sid,i)=>{const ans=D.ans[i],g=rgU(base,RG[sid][keep.r][keep.c]),ok=ans===g;RGd={id:sid,r:keep.r,c:keep.c};
    RGev={t:Date.now(),id:sid,hd:rgHand(keep.r,keep.c),a:ans,g,dt:null,duo:1,self:ok?2:0};try{rgRecord(ok?1:0);if(ok)rgLineOk(RGd,1);else rgLineErr(RGd)}catch(e){console.warn(e)}rgLog()});
-  RGd=keep;D.v=0;try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}rgR()}
+  RGd=keep;D.v=0;try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}/* flamme Descente : 1 victoire = toute la série juste (son ask 13:40) */try{if(!(PC&&PC.step&&PC.step!=='fin'))flAdd('duo',D.ch.every((sid,i)=>D.ans[i]===rgU(base,RG[sid][keep.r][keep.c])))}catch(e){}rgR()}
  else if(a==='redo'){if(D.ans.length<D.ch.length){D.ans=[];try{rgCurSave()}catch(e){}rgR()}} // son ask 13:28 : rien n'est enregistré avant la fin, donc aucune pénalité
  else if(a==='v'){D.v=+id;rgR()}
  else if(a==='next'){RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}});
