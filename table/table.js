@@ -2185,6 +2185,75 @@ setTimeout(()=>{try{if(PC&&PC.step==='color')pcBar()}catch(e){}},500);
 #pccol .pccg.res i.bad{box-shadow:0 0 0 2px #e0243c inset;position:relative;z-index:1}
 #pccol .pccb{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}#pccol .pccb button{border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:800;background:transparent;color:inherit;cursor:pointer;opacity:.75}#pccol .pccb button.sure{color:#e0243c;opacity:1}#pccol .pccb .main{background:var(--gold,#00819c);color:#fff;opacity:1;padding:11px 26px}
 #pccol .pccr{display:flex;align-items:center;gap:14px;background:var(--card,#fff);border-radius:14px;padding:12px 14px;margin-bottom:10px;font-size:14px}#pccol .pccp{font-size:30px;font-weight:900;color:#e0243c;white-space:nowrap}#pccol .pccp.ok{color:#2a9d6a}`;document.head.appendChild(s)})();
+/* ===== JEU « COLORIAGE » EN JEU LIBRE (son ask 15/12 17:04) =====
+   5e jeu de la ligne du haut. Une range vide (tout en fold), il la recolorie en glissant le doigt, Valider → % juste + erreurs.
+   Choix de la range : « À travailler » (défaut : la moins maîtrisée, ses ranges les mieux sues exclues d'office), « Au hasard », « Choisir » (spot + tapis).
+   Flamme / record / objectif / pièces comme les autres jeux : 1 victoire = 100 %. Jamais pendant le parcours. État localStorage quizpoker.rgcol. */
+var RGcolOn=false,RGcol=null;try{RGcolOn=localStorage.getItem('quizpoker.rgcolon')==='1';RGcol=JSON.parse(localStorage.getItem('quizpoker.rgcol'))||null}catch(e){}
+RGcol=RGcol||{mode:'faible',pick:{b:'',d:0},hist:{}};RGcol.hist=RGcol.hist||{};
+FL.col=FL.col||{c:0,best:0};try{FLN.col='Coloriage'}catch(e){}
+const rgColSave=()=>{try{localStorage.setItem('quizpoker.rgcol',JSON.stringify(RGcol))}catch(e){}};
+function rgColSet(v){RGcolOn=v;try{localStorage.setItem('quizpoker.rgcolon',v?'1':'0')}catch(e){}}
+const rgColPar=()=>{try{return!!(PC&&PC.step&&PC.step!=='fin')}catch(e){return false}};
+{const g0=flGame;flGame=function(){if(RGcolOn&&RGmode==='ranges'&&!rgColPar())return'col';return g0.apply(this,arguments)}}
+/* niveau d'une range : derniers coloriages (s'il y en a) sinon % des mains jouées ; « maîtrisée » = 2 derniers coloriages à 100 %, ou ≥ 90 % sur ≥ 15 mains sans coloriage raté */
+function rgColNiv(id){const H=RGcol.hist[id]||[],a=rgAcc(id);let n=H.length?H.slice(-3).reduce((x,y)=>x+y,0)/Math.min(3,H.length):(a.n>=5?a.p:60);
+ const sue=(H.length>=2&&H.slice(-2).every(x=>x>=100))||(!H.length&&a.n>=15&&a.p>=90);return{n,sue}}
+function rgColPick(){const ids=rgIds().filter(id=>RG[id]);if(!ids.length)return null;const last=RGcol.id;
+ if(RGcol.mode==='choix'&&RGcol.pick.b){const id=RGcol.pick.b+(RGcol.pick.d||rgDepths(RGcol.pick.b)[0]);if(RG[id])return id}
+ if(RGcol.mode==='hasard'){const L=ids.filter(x=>x!==last);return L[Math.floor(Math.random()*L.length)]||ids[0]}
+ let L=ids.filter(x=>x!==last).map(id=>[id,rgColNiv(id)]),A=L.filter(x=>!x[1].sue);if(!A.length)A=L;A.sort((u,v)=>u[1].n-v[1].n);const top=A.slice(0,3);return(top[Math.floor(Math.random()*top.length)]||[ids[0]])[0]}
+function rgColNew(){const id=rgColPick();RGcol.id=id;RGcol.c=Array(169).fill('W');RGcol.res=null;rgColSave()}
+const RGCPOS={btn:['3-way BTN','Open'],sbbb:['3-way SB','vs BB'],sblimp:['3-way SB','vs BTN limp'],bbbtn:['3-way BB','vs BTN limp'],bbsb:['3-way BB','vs SB limp'],husb:['HU SB','vs BB'],hubb:['HU BB','vs SB limp']};
+const rgColNom=b=>RGCPOS[b]?RGCPOS[b].join(' '):(RGSP[b]||[b,'']).join(' ');
+const rgColTxt=l=>l=='W'?'#13202c':('NBZP'.includes(l)?'#fff':'#13202c');
+function rgColHTML(){if(!RG){rgLoad();return'<div class="card"><p class="muted" style="margin:0">Chargement des ranges…</p></div>'}
+ if(!RGcol.id||!RG[RGcol.id]||!RGcol.c)rgColNew();const id=RGcol.id,g=RG[id],base=id.replace(/\d+$/,''),R=RGcol.res;
+ const used=[...new Set(g.join('').split(''))],acts=Object.keys(RGA[base]).filter(l=>used.includes(l)).concat('W'),lab=l=>l=='W'?RGFOLD[base]:RGA[base][l];
+ if(!acts.includes(RGcol.cur))RGcol.cur=acts[0];const cur=RGcol.cur;
+ const md=[['faible','À travailler'],['hasard','Au hasard'],['choix','Choisir']];
+ let h=`<div class="rgcolw"><div class="rgcolm">${md.map(([k,l])=>`<button data-rgcolmd="${k}" class="${RGcol.mode===k?'on':''}">${l}</button>`).join('')}</div>`;
+ if(RGcol.mode==='choix'){const b=RGcol.pick.b;h+=`<div class="rgcolp">${Object.keys(RGSP).map(x=>`<button data-rgcolb="${x}" class="${b===x?'on':''}">${rgColNom(x)}</button>`).join('')}</div>`;
+  if(b)h+=`<div class="rgcolp">${rgDepths(b).map(D=>`<button data-rgcold="${D}" class="${(RGcol.pick.d||rgDepths(b)[0])===D?'on':''}">${D} BB</button>`).join('')}</div>`}
+ h+=`<div class="pcch"><b>${rgColNom(base)} · ${id.match(/\d+$/)[0]} BB</b></div>`;
+ let cells='';for(let r=0;r<13;r++)for(let c=0;c<13;c++){const i=r*13+c,l=R?g[r][c]:RGcol.c[i],bad=R&&RGcol.c[i]!==g[r][c];cells+=`<i data-i="${i}" class="${bad?'bad':''}" style="background:${l=='W'?'#fff':RGCOL[l]};color:${rgColTxt(l)}">${rgHand(r,c)}</i>`}
+ h+=R?`<div class="pccr"><div class="pccp ${R.p>=100?'ok':''}">${R.p} %</div><div>${R.e?`<b>${R.e} erreur${R.e>1?'s':''}</b> · entourées en rouge sur la vraie grille`:'<b>Parfait !</b> Aucune erreur.'}</div></div>`
+  :`<div class="pccpal">${acts.map(l=>`<button data-rgcoll="${l}" class="${l===cur?'on':''}" style="background:${l=='W'?'#fff':RGCOL[l]};color:${rgColTxt(l)}">${lab(l)}</button>`).join('')}</div><div class="pcchint">Glisse le doigt sur la grille pour colorier.</div>`;
+ h+=`<div class="pccg${R?' res':''}" data-rgcolg>${cells}</div><div class="pccb">${R?'<button data-rgcola="next" class="main">Range suivante</button>':'<button data-rgcola="raz">Tout effacer</button><button data-rgcola="ok" class="main">Valider</button>'}</div></div>`;
+ return h}
+{const r0=rRangesHand;rRangesHand=function(){if(RGcolOn&&!rgColPar())return rgColHTML();return r0.apply(this,arguments)}}
+{const r1=rTable;rTable=function(){let h=r1.apply(this,arguments);if(typeof h!=='string'||rgColPar())return h;try{const on=RGcolOn&&RGmode==='ranges';
+ if(on)h=h.replace(/(<button class="true) on(" data-(?:pf|rgtpm|rgduom)[^>]*>)/g,'$1$2');
+ h=h.replace(/(data-rgduom>Descente<\/button>)/,`$1<button class="true${on?' on':''}" data-rgcolm>Coloriage</button>`)}catch(e){}return h}}
+/* peinture au doigt : chaque case traversée prend la couleur choisie, la page ne défile pas (touch-action:none) */
+{let P=null;const at=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.closest&&el.closest('[data-rgcolg] i')};
+ const put=el=>{if(!el||!RGcol.c)return;const i=+el.dataset.i,cur=RGcol.cur;if(RGcol.c[i]===cur)return;RGcol.c[i]=cur;el.style.background=cur=='W'?'#fff':RGCOL[cur];el.style.color=rgColTxt(cur)};
+ document.addEventListener('pointerdown',e=>{const G=e.target.closest&&e.target.closest('[data-rgcolg]:not(.res)');if(!G)return;e.preventDefault();P=G;try{G.setPointerCapture(e.pointerId)}catch(_){}put(at(e))},true);
+ document.addEventListener('pointermove',e=>{if(!P)return;e.preventDefault();put(at(e))},true);
+ const up=()=>{if(P){P=null;rgColSave()}};document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',up,true)}
+document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('[data-rgcolm],[data-rgcolmd],[data-rgcolb],[data-rgcold],[data-rgcoll],[data-rgcola],[data-pf],[data-rgtpm],[data-rgduom]');if(!t)return;const D=t.dataset;
+ if(D.rgcolm!==undefined){ev.stopPropagation();ev.preventDefault();if(RGcolOn&&RGmode==='ranges')return;rgColSet(true);try{if(RGduoOn)rgDuoSet(false);if(RGtpOn)rgTpSet(false)}catch(e){}RGmode='ranges';TBlast='ranges';try{localStorage.setItem('quizpoker.tbmode','ranges')}catch(e){}rgR();scrollTo(0,0);return}
+ if(D.pf!==undefined||D.rgtpm!==undefined||D.rgduom!==undefined){if(RGcolOn){rgColSet(false);setTimeout(rgR,0)}return}
+ ev.stopPropagation();ev.preventDefault();const y=scrollY;
+ if(D.rgcolmd){RGcol.mode=D.rgcolmd;if(D.rgcolmd!=='choix'||RGcol.pick.b)rgColNew()}
+ else if(D.rgcolb){RGcol.pick={b:D.rgcolb,d:rgDepths(D.rgcolb)[0]};rgColNew()}
+ else if(D.rgcold){RGcol.pick.d=+D.rgcold;rgColNew()}
+ else if(D.rgcoll){RGcol.cur=D.rgcoll;rgColSave();document.querySelectorAll('[data-rgcoll]').forEach(x=>x.classList.toggle('on',x===t));return}
+ else if(D.rgcola==='raz'){if(!t.classList.contains('sure')){t.classList.add('sure');t.textContent='Sûr ?';setTimeout(()=>{if(t.isConnected){t.classList.remove('sure');t.textContent='Tout effacer'}},3000);return}RGcol.c=Array(169).fill('W')}
+ else if(D.rgcola==='ok'){const g=RG[RGcol.id];let u=0,ok=0,e2=0;for(let i=0;i<169;i++){const tr=g[Math.floor(i/13)][i%13],m=RGcol.c[i];if(tr!=='W'||m!=='W'){u++;if(tr===m)ok++}if(tr!==m)e2++}
+  const p=u?Math.round(ok*100/u):100;RGcol.res={p,e:e2};(RGcol.hist[RGcol.id]=RGcol.hist[RGcol.id]||[]).push(p);RGcol.hist[RGcol.id]=RGcol.hist[RGcol.id].slice(-10);
+  try{(RGcol.log=RGcol.log||[]).push({t:Date.now(),id:RGcol.id,p,e:e2});RGcol.log=RGcol.log.slice(-300)}catch(e){}try{if(!rgColPar())flAdd('col',p>=100)}catch(e){}}
+ else if(D.rgcola==='next')rgColNew();
+ rgColSave();rgR();requestAnimationFrame(()=>scrollTo(0,D.rgcola==='ok'||D.rgcola==='next'?0:y))},true);
+(function(){const s=document.createElement('style');s.textContent=`#app .rgcolw .pcch{margin:10px 2px 8px;font-size:15px}
+#app .rgcolm,#app .rgcolp{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}#app .rgcolm button,#app .rgcolp button{border:1px solid var(--line,#d5dbe3);background:transparent;color:inherit;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap}
+#app .rgcolm button.on,#app .rgcolp button.on{background:var(--gold,#f2c94c);border-color:var(--gold,#f2c94c);color:#1b1b1b}
+#app .rgcolw .pccpal{display:flex;flex-wrap:wrap;gap:6px}#app .rgcolw .pccpal button{border:2px solid rgba(0,0,0,.12);border-radius:10px;padding:7px 11px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;opacity:.6}#app .rgcolw .pccpal button.on{opacity:1;border-color:var(--ink,#13202c);box-shadow:0 2px 8px rgba(0,0,0,.2)}
+#app .rgcolw .pcchint{font-size:12px;opacity:.6;margin:7px 2px}
+#app .rgcolw .pccg{display:grid;grid-template-columns:repeat(13,1fr);gap:1px;padding:2px;background:#b9c2cd;border-radius:6px;touch-action:none;user-select:none;-webkit-user-select:none;max-width:560px;margin:0 auto}
+#app .rgcolw .pccg i{font-style:normal;font-size:clamp(7.5px,2.3vw,11px);font-weight:700;text-align:center;line-height:2.4;overflow:hidden;white-space:nowrap}#app .rgcolw .pccg.res i.bad{box-shadow:0 0 0 2px #e0243c inset;position:relative;z-index:1}
+#app .rgcolw .pccb{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}#app .rgcolw .pccb button{border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:800;background:transparent;color:inherit;cursor:pointer;opacity:.75}#app .rgcolw .pccb button.sure{color:#e0243c;opacity:1}#app .rgcolw .pccb .main{background:var(--gold,#00819c);color:#fff;opacity:1;padding:11px 22px}
+@media(max-width:400px){#app .trues .true,#app .trues.tbpf .true{padding-left:4px!important;padding-right:4px!important;font-size:12px}#app .trues{gap:1px!important}#app .rgtopb .rgcibb{padding:4px 0!important}#app .rgtopb .rgcibb svg{width:16px;height:16px}}@media(max-width:350px){#app .trues .true,#app .trues.tbpf .true{font-size:11px;padding-left:3px!important;padding-right:3px!important}}#app .rgcolw .pccr{display:flex;align-items:center;gap:14px;background:var(--card,#fff);border-radius:14px;padding:12px 14px;margin-bottom:10px;font-size:14px}#app .rgcolw .pccp{font-size:30px;font-weight:900;color:#e0243c;white-space:nowrap}#app .rgcolw .pccp.ok{color:#2a9d6a}`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
