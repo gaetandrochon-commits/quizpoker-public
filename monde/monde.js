@@ -531,6 +531,21 @@ function thumb(code){if(window.mvEqVis)code=mvEqVis(code);if(THUMB[code])return 
  const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x667788,1.6));const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(5,8,6);sc.add(dl);const c=new THREE.PerspectiveCamera(30,1,.1,300);
  const o=itemObj(code);sc.add(o);const bb=new THREE.Box3().setFromObject(o);if(bb.isEmpty())return'';const sz=bb.getSize(new THREE.Vector3()),ce=bb.getCenter(new THREE.Vector3()),d=Math.max(sz.x,sz.y,sz.z)*2.1+.5;
  c.position.set(ce.x+d*.62,ce.y+d*.5,ce.z+d*.62);c.lookAt(ce);r.render(sc,c);return THUMB[code]=r.domElement.toDataURL('image/png')}catch(e){return''}}
+/* vignette « Nouveau terrain » (son ask 15/12 22:31 : visuel fidèle, pas une icône dessinée) : le vrai bout d'île du terrain k, en maquette, avec son panneau À VENDRE */
+function thumbTer(k,txt){const ck='ter|'+k+'|'+txt;if(THUMB[ck])return THUMB[ck];try{const r=thumb.r||(thumb.r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}));r.setSize(120,120);r.toneMapping=THREE.ACESFilmicToneMapping;
+ const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x667788,1.6));const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(5,8,6);sc.add(dl);const c=new THREE.PerspectiveCamera(30,1,.1,300);
+ const [pi,pj]=k.split(',').map(Number),x0=-HALF+pi*8,z0=-HALF+pj*8,R=16,st=8/R,B=-.9,hh=(x,z)=>Math.max(-.02,H(x,z)),pos=[],col=[],tri=(a,b,d,cl)=>{for(const q of [a,b,d]){pos.push(q[0]-x0-4,q[1],q[2]-z0-4);col.push(...(cl||q[3]))}};
+ const P=(x,z)=>{const h=hh(x,z),v=H(x,z)<0?new THREE.Color(0x3aa6c9):tcolDoux(x,z,h);return[x,h,z,[v.r,v.g,v.b]]};
+ for(let a=0;a<R;a++)for(let b=0;b<R;b++){const p=[P(x0+a*st,z0+b*st),P(x0+(a+1)*st,z0+b*st),P(x0+(a+1)*st,z0+(b+1)*st),P(x0+a*st,z0+(b+1)*st)];tri(p[0],p[3],p[1]);tri(p[1],p[3],p[2])}
+ const S1=[.55,.38,.24],S2=[.45,.3,.19],side=(xa,za,xb,zb,cl)=>{for(let i=0;i<R;i++){const t0=i/R,t1=(i+1)/R,ax=xa+(xb-xa)*t0,az=za+(zb-za)*t0,bx=xa+(xb-xa)*t1,bz=za+(zb-za)*t1,A=[ax,hh(ax,az),az],Bq=[bx,hh(bx,bz),bz],A0=[ax,B,az],B0=[bx,B,bz];tri(A,A0,Bq,cl);tri(Bq,A0,B0,cl)}};
+ side(x0,z0+8,x0+8,z0+8,S1);side(x0+8,z0+8,x0+8,z0,S2);side(x0+8,z0,x0,z0,S2);side(x0,z0,x0,z0+8,S1);
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();
+ const o=new THREE.Group();o.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.95,side:THREE.DoubleSide})));
+ const b=bio(pi,pj),dens=Math.min(10,{F:34,M:12,N:10,P:3,D:5,K:4,L:8,B:2,V:2,C:2,I:4,A:2,J:44,E:2,G:3}[b]||0);let nT=0;
+ for(let n=0;n<40&&nT<dens;n++){const x=x0+.6+rnd(pi,pj,n)*6.8,z=z0+.6+rnd(pj,pi,n+50)*6.8,h=H(x,z);if(h<.1||Math.hypot(x-x0-4,z-z0-4)<2)continue;nT++;const s=.7+rnd(n,pi,pj)*.7,add=key=>{const m=new THREE.Mesh(TR[key][0],TR[key][1]);m.position.set(x-x0-4,h,z-z0-4);m.scale.setScalar(s);o.add(m)};
+  if(b==='D'||b==='E')add('cactus');else if(b==='K')add('roche');else if(b==='B'||b==='A'){}else if(b==='N'||b==='M'||b==='G'||(b==='F'&&rnd(n,9)<.5)){add('pin');add('tronc')}else{add('feuil');add('tronc')}}
+ const v=G.vente(txt);v.position.set(0,Math.max(0,H(x0+4,z0+4)),0);v.rotation.y=.785;v.scale.multiplyScalar(1.3);o.add(v);sc.add(o);
+ const ce=new THREE.Vector3(0,-.1,0),d=21;c.position.set(ce.x+d*.62,ce.y+d*.55,ce.z+d*.62);c.lookAt(ce);r.render(sc,c);g.dispose();return THUMB[ck]=r.domElement.toDataURL('image/png')}catch(e){console.warn(e);return''}}
 let ready=null,picks=[];function pickOff(){picks.forEach(p=>p.el.remove());picks=[]}
 window.MV3D={
  prep(){if(!ready)ready=loadAll(()=>{});return ready},
@@ -543,5 +558,5 @@ window.MV3D={
  lotH(k,l){const [x,z]=lotPos(k,l,roadK(k));return H(x,z)}, lotEau(k,l){const [x,z]=lotPos(k,l,roadK(k));let m=H(x,z);for(const r of [1.2,2.3])for(let q=0;q<8;q++){const a=q*Math.PI/4;m=Math.min(m,H(x+Math.cos(a)*r,z+Math.sin(a)*r))}return m}, pickOff,_H:(x,z)=>H(x,z),roadK:k=>roadK(k),_cars:()=>cars.map(k=>[k.g.position.x,k.g.position.z,k.ch,k.dir]),_cam:()=>({cam,ctl}),
  jourNuit(){dnMode=(dnMode+1)%3;return['Auto','Jour','Nuit'][dnMode]},
  recentrer(){focus(mvE())},
- thumb};
+ thumb,thumbTer};
 }
