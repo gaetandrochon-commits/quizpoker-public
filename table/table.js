@@ -2193,6 +2193,20 @@ function rgQTrim(){const by={};RGq=RGq.filter(x=>{const k=rgLineKey(x);by[k]=(by
 {const f0=rgForce;rgForce=function(){const x=f0.apply(this,arguments);try{rgQTrim()}catch(e){}return x}}
 {const d0=rgDeal;rgDeal=function(){const prev=RGd&&!RGd.duo?rgLineKey(RGd):null;let x=d0.apply(this,arguments);
  try{for(let k=0;k<3&&x&&!x.duo&&prev&&rgLineKey(x)===prev;k++){RGq.push({id:x.id,r:x.r,c:x.c,w:2});const y=d0.apply(this,arguments);if(!y)break;x=y}rgQTrim()}catch(e){console.warn(e)}return x}}
+/* ===== PIÈCES DU JEU LIBRE (son ask 2026-12-15 15:04) : 10 victoires d'affilée dans UN jeu (Ranges, Préflop, Descente, Postflop : compteurs indépendants = la flamme)
+   → gain MVGAIN.serie (1/3 d'un parcours), avec l'animation de pièces façon fin de parcours. Plus de compteur commun à tous les jeux (mvRep neutralisé), rien pendant le parcours. ===== */
+mvRep=function(){};
+{const t0=mvToast;mvToast=function(){if(window.MVnoToast)return;return t0.apply(this,arguments)}}
+function mvCoinFete(x,k,n){document.getElementById('mvcf')?.remove();const d=document.createElement('div');d.id='mvcf';
+ d.innerHTML=`<div class="mvfin mvfanim"><small>${n} bonnes réponses d'affilée · ${FLN[k]||''}</small><b>+0</b><small>pour ton casino</small></div>`;document.body.appendChild(d);
+ const b=d.querySelector('b'),box=d.firstElementChild,fin='+'+mvFmt(x),t0=performance.now(),D=1100,stp=t=>{const q=Math.min(1,(t-t0)/D),e=1-Math.pow(1-q,3);b.textContent='+'+mvFmt(Math.round(x*e/1000)*1000||Math.round(x*e));if(q<1)requestAnimationFrame(stp);else{b.textContent=fin;b.classList.add('mvpop')}};requestAnimationFrame(stp);
+ const C='<svg viewBox="0 0 20 20" width="18" height="18"><circle cx="10" cy="10" r="9" fill="#f2b84b" stroke="#c98a12" stroke-width="1.5"/><text x="10" y="14" font-size="10" font-weight="800" text-anchor="middle" fill="#7a4d00">€</text></svg>';
+ for(let i=0;i<14;i++){const s=document.createElement('i');s.className='mvcoin';s.innerHTML=C;s.style.left=(10+Math.random()*80)+'%';s.style.animationDelay=(Math.random()*.9)+'s';s.style.setProperty('--dx',(Math.random()*60-30)+'px');box.appendChild(s)}
+ try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}d.addEventListener('click',()=>d.remove());setTimeout(()=>d.classList.add('out'),2600);setTimeout(()=>d.remove(),3000)}
+{const a0=flAdd;flAdd=function(k,win){const x=a0.apply(this,arguments);try{const f=FL[k];if(win&&f&&f.c>0&&f.c%10===0&&!(PC&&PC.step&&PC.step!=='fin')){window.MVnoToast=1;try{mvGain(MVGAIN.serie,'· '+f.c+' bonnes réponses d’affilée ('+(FLN[k]||k)+')')}finally{window.MVnoToast=0}
+ const fete=f.obj&&f.c===f.obj;setTimeout(()=>mvCoinFete(MVGAIN.serie,k,f.c),fete?3400:150)}}catch(e){console.warn(e)}return x}}
+(function(){const s=document.createElement('style');s.textContent=`#mvcf{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9995;width:min(300px,calc(100% - 40px));animation:mvcfin .25s ease-out;transition:opacity .4s,transform .4s}
+#mvcf .mvfin{margin:0;box-shadow:0 10px 30px rgba(0,0,0,.35);border:1px solid rgba(242,184,75,.5)}#mvcf.out{opacity:0;transform:translate(-50%,-12px)}@keyframes mvcfin{from{opacity:0;transform:translate(-50%,-14px) scale(.9)}to{opacity:1;transform:translate(-50%,0) scale(1)}}`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
