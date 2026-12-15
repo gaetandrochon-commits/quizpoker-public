@@ -2002,10 +2002,10 @@ function fpShow(){if(document.getElementById('fpause'))return;FP.prop=Date.now()
 function rgTapMsg(d,ans){const base=d.id.replace(/\d+$/,''),ds=rgDepths(base),cur=rgDepth(d.id),act=D=>{const g=RG[base+D];return g?rgU(base,g[d.r][d.c]):null};
  const lab=u=>u=='fold'?RGFOLD[base]:(RGU.find(x=>x[0]==u)||[0,u])[1],nf=x=>String(Math.round(x*10)/10).replace('.',',');
  // tranches de tapis (son ask 13:04) : limites = milieux entre 2 tableaux voisins ; seulement des tableaux VOISINS (≥ 2 d'affilée) avec la même action
- const runs=[];let r=[];for(const D of ds){if(act(D)===ans&&D!==cur)r.push(D);else{if(r.length>=2)runs.push(r);r=[]}}if(r.length>=2)runs.push(r);if(!runs.length)return'';
+ const runs=[];let r=[];const okR=R=>R.length>=2||R[0]===ds[0]||R[R.length-1]===ds[ds.length-1];/* 13:06 : au-dessus / en dessous = dès 1 tableau ; entre deux = 2 tableaux voisins minimum */for(const D of ds){if(act(D)===ans&&D!==cur)r.push(D);else{if(r.length&&okR(r))runs.push(r);r=[]}}if(r.length&&okR(r))runs.push(r);if(!runs.length)return'';
  const i=D=>ds.indexOf(D),hi=D=>i(D)>0?(D+ds[i(D)-1])/2:null,lo=D=>i(D)<ds.length-1?(D+ds[i(D)+1])/2:null;
  const band=(a,z)=>{const h=hi(a),l=lo(z);return h==null&&l==null?'à tous les tapis':h==null?`au-dessus de ${nf(l)} BB`:l==null?`en dessous de ${nf(h)} BB`:`de ${nf(h)} à ${nf(l)} BB`};
- return`<div class="rgtapm"><b>${lab(ans)}</b> avec ${rgHand(d.r,d.c)}, c'est ${runs.map(R=>band(R[0],R[R.length-1])).join(' et ')}. Ici, à ${cur} BB (${band(cur,cur)}) : <b>${lab(act(cur))}</b>.</div>`}
+ return`<div class="rgtapm"><b>${lab(ans)}</b> avec ${rgHand(d.r,d.c)}, c'est ${runs.map(R=>band(R[0],R[R.length-1])).join(' et ')}. Ici, à ${cur} BB : <b>${lab(act(cur))}</b>.</div>`}
 {const r0=rRangesHand;rRangesHand=function(){const h=r0.apply(this,arguments);try{const d=RGd;if(!d||d.duo||!RGans||!RG||!RG[d.id])return h;const base=d.id.replace(/\d+$/,''),good=rgU(base,RG[d.id][d.r][d.c]);if(RGans===good)return h;
  const m=rgTapMsg(d,RGans);if(!m)return h;const i=h.indexOf('<div class="rgres ko">');if(i<0)return h;const j=h.indexOf('</b>',i);if(j<0)return h;return h.slice(0,j+4)+m+h.slice(j+4)}catch(e){console.warn(e)}return h}}
 (function(){const s=document.createElement('style');s.textContent=`.rgtapm{margin:7px 0 2px;padding:7px 10px;border-radius:10px;background:color-mix(in srgb,var(--gold,#f2b84b) 18%,transparent);border-left:3px solid var(--gold,#f2b84b);font-size:12.5px;line-height:1.35;font-weight:500;text-align:left}`;document.head.appendChild(s)})();
