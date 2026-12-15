@@ -2378,6 +2378,50 @@ addEventListener('click',ev=>{try{const b=ev.target.closest&&ev.target.closest('
  if(PC.pre&&PC.pre.n>=(PC.pre.max||10)){PC.step='pre';pcStepBase('table')}else pcStepBase('pre')}catch(e){console.warn(e)}},true);
 {const d0=rgDeal;rgDeal=function(){const x=d0.apply(this,arguments);try{if(x&&pcOn('pre')&&PC.tq&&PC.tq.length&&PC.faible&&x.id===PC.faible){const k=x.r+','+x.c;if(!(PC.col&&PC.col.errs&&PC.col.errs.includes(k))){const t=PC.tq.shift();const[r,c]=t.split(',').map(Number);x.r=r;x.c=c;pcSave()}else{const i=PC.tq.indexOf(k);if(i>=0){PC.tq.splice(i,1);pcSave()}}}}catch(e){}return x}}
 (function(){const s=document.createElement('style');s.textContent=`.cb .cbess{font-size:11px;font-weight:800;opacity:.6;text-transform:uppercase;letter-spacing:.04em}.cb .cbhint2{grid-column:1/-1;text-align:center;font-size:12px;opacity:.65}`;document.head.appendChild(s)})();
+/* ===== CATALOGUE DES RANGES (son ask 15/12 19:22) : carte dans Cours → page sous le menu de l'app.
+   Sélecteur POSITION / SPOT (pilules, comme sa capture spinpro), puis TOUS les tableaux du spot d'un coup (vue d'ensemble, pas de choix de tapis).
+   Toucher un tableau → il s'affiche en grand dessous avec son image mentale en italique (modifiable directement). État localStorage quizpoker.catnav. */
+const RGCATP=[['3-way BTN',['btn']],['3-way SB',['sbbb','sblimp']],['3-way BB',['bbbtn','bbsb']],['HU SB',['husb']],['HU BB',['hubb']]];
+let RGcat=(()=>{try{return JSON.parse(localStorage.getItem('quizpoker.catnav'))||{p:0,b:'btn',sel:''}}catch(e){return{p:0,b:'btn',sel:''}}})();
+function rgCatGrid(id,big){const g=RG[id];let t='';for(let r=0;r<13;r++)for(let c=0;c<13;c++){const l=g[r][c];t+=`<i style="background:${l=='W'?'#fff':RGCOL[l]};color:${'NBZP'.includes(l)?'#fff':'#13202c'}">${big?rgHand(r,c):''}</i>`}return t}
+function rgCatPage(k){if(!RG){try{if(!k)rgLoad()}catch(e){}if((k||0)<30){setTimeout(()=>rgCatPage((k||0)+1),200);return}}
+ let p=document.getElementById('rgcat');if(!p){p=document.createElement('div');p.id='rgcat';document.body.appendChild(p);document.body.style.overflow='hidden'}
+ const H=document.querySelector('header');if(H&&H.getBoundingClientRect().top<0)scrollTo(0,0);p.style.top=Math.max(0,Math.round(H?H.getBoundingClientRect().bottom:0))+'px';
+ const P=RGCATP[RGcat.p]||RGCATP[0];if(!P[1].includes(RGcat.b))RGcat.b=P[1][0];const b=RGcat.b,ds=rgDepths(b).filter(D=>RG[b+D]),n=ds.length;if(RGcat.sel&&!ds.map(D=>b+D).includes(RGcat.sel))RGcat.sel='';
+ try{localStorage.setItem('quizpoker.catnav',JSON.stringify(RGcat))}catch(e){}
+ const used=new Set();ds.forEach(D=>RG[b+D].join('').split('').forEach(l=>used.add(l)));
+ const leg=Object.entries(RGA[b]).filter(([l])=>used.has(l)).map(([l,nm])=>`<span><i style="background:${RGCOL[l]}"></i>${nm}</span>`).join('')+(used.has('W')?`<span><i style="background:#fff"></i>${RGFOLD[b]}</span>`:'');
+ let h=`<div class="rgcb"><div class="rgcsel"><div class="pnl">Position</div><div class="pnpills">${RGCATP.map(([nm],i)=>`<button class="pnpi${RGcat.p===i?' on':''}" data-catp="${i}">${nm}</button>`+(i===2?'<span class="pnbr"></span>':'')).join('')}</div>
+  <div class="pnl">Spot</div><div class="pnpills">${P[1].map(x=>`<button class="pnpi${b===x?' on':''}" data-catb="${x}">${RGCPOS[x][1]}</button>`).join('')}</div></div>
+  <div class="rgcleg">${leg}</div>
+  <div class="rgcall" style="--n:${n<=3?n:n===4?2:3}">${ds.map(D=>`<button class="rgcc${RGcat.sel===b+D?' on':''}" data-catsel="${b+D}"><b>${D} BB${RGM.img&&RGM.img[b+D]?' 🧠':''}</b><span class="rgcg">${rgCatGrid(b+D)}</span></button>`).join('')}</div>`;
+ if(RGcat.sel){const id=RGcat.sel;h+=`<div class="rgcbig" id="rgcbig"><div class="rgcbt"><b>${RGCPOS[b].join(' ')} · ${id.match(/\d+$/)[0]} BB</b><button data-catsel="">✕</button></div><div class="rgcg big">${rgCatGrid(id,1)}</div>${rgMnBox(id)}</div>`}
+ else h+=`<p class="rgchint">Touche un tableau pour le voir en grand avec ton image mentale.</p>`;
+ p.innerHTML=h+'</div>'}
+document.addEventListener('click',e=>{const p=document.getElementById('rgcat');if(!p)return;
+ if(e.target.closest('header [data-tab]')){p.remove();document.body.style.overflow='';return}
+ if(!p.contains(e.target))return;const t=e.target.closest('[data-catp],[data-catb],[data-catsel]');if(!t)return;const D=t.dataset;
+ if(D.catp!==undefined){RGcat.p=+D.catp;RGcat.b=RGCATP[RGcat.p][1][0];RGcat.sel=''}else if(D.catb){RGcat.b=D.catb;RGcat.sel=''}else{RGcat.sel=RGcat.sel===D.catsel?'':D.catsel}
+ rgCatPage();if(D.catsel)setTimeout(()=>document.getElementById('rgcbig')?.scrollIntoView({behavior:'smooth',block:'start'}),30)},true);
+function rgCatCard(){const app=document.getElementById('app');if(!app||typeof view==='undefined'||view!=='list'||document.getElementById('rgcato'))return;const first=app.firstElementChild;if(!first)return;
+ const d=document.createElement('button');d.id='rgcato';d.innerHTML='<span>📚</span><b>Catalogue des ranges</b><small>Tous les tableaux d\'un spot d\'un coup</small><i>›</i>';d.addEventListener('click',()=>rgCatPage());app.insertBefore(d,first)}
+new MutationObserver(()=>setTimeout(rgCatCard,0)).observe(document.getElementById('app')||document.body,{childList:true});setTimeout(rgCatCard,500);
+(function(){const s=document.createElement('style');s.textContent=`#rgcato{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:12px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--gold,#00819c) 40%,transparent);background:color-mix(in srgb,var(--gold,#00819c) 10%,var(--card,#fff));color:inherit;font:inherit;cursor:pointer;text-align:left}
+#rgcato span{font-size:20px}#rgcato b{font-size:14px}#rgcato small{flex:1;font-size:11.5px;opacity:.7;text-align:right}#rgcato i{font-style:normal;font-size:20px;opacity:.5}
+#rgcat{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--bg,#eef1f5);color:var(--ink,#13202c);overflow-y:auto;-webkit-overflow-scrolling:touch}
+#rgcat .rgcb{padding:10px 12px 60px;max-width:700px;margin:0 auto}
+#rgcat .rgcsel{display:grid;grid-template-columns:1fr;gap:5px;background:var(--card,#fff);border-radius:14px;padding:12px 10px}
+#rgcat .pnl{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--gold,#c9a227);padding-top:4px}
+#rgcat .pnpills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}#rgcat .pnbr{flex-basis:100%;height:0}
+#rgcat .pnpi{border:1px solid var(--line,#d5dbe3);background:transparent;color:inherit;border-radius:10px;padding:6px 9px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap}#rgcat .pnpi.on{background:var(--gold,#f2c94c);border-color:var(--gold,#f2c94c);color:#fff}
+#rgcat .rgcleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:10px 2px 6px;font-size:12px;font-weight:700}#rgcat .rgcleg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+#rgcat .rgcall{display:grid;grid-template-columns:repeat(var(--n,2),1fr);gap:8px}
+#rgcat .rgcc{display:flex;flex-direction:column;gap:3px;padding:5px;border-radius:10px;border:2px solid transparent;background:var(--card,#fff);color:inherit;font:inherit;cursor:pointer;min-width:0}#rgcat .rgcc.on{border-color:var(--gold,#00819c)}#rgcat .rgcc b{font-size:12.5px;font-weight:900}
+#rgcat .rgcg{display:grid;grid-template-columns:repeat(13,1fr);gap:1px;background:#b9c2cd;padding:1px;border-radius:4px}#rgcat .rgcg i{aspect-ratio:1/1;display:block;font-style:normal}
+#rgcat .rgcg.big{gap:2px;padding:2px;border-radius:6px}#rgcat .rgcg.big i{display:flex;align-items:center;justify-content:center;font-size:clamp(7px,2.1vw,11px);font-weight:700;border-radius:3px;overflow:hidden;white-space:nowrap}
+#rgcat .rgcbig{background:var(--card,#fff);border-radius:14px;padding:12px;margin-top:12px;scroll-margin-top:8px}#rgcat .rgcbt{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}#rgcat .rgcbt b{font-size:16px;font-weight:900}#rgcat .rgcbt button{border:0;background:none;color:inherit;font-size:18px;opacity:.6;cursor:pointer}
+#rgcat textarea.rgmnin{display:block;width:100%;box-sizing:border-box;margin:10px 0 0;padding:4px 2px!important;border:0!important;background:transparent!important;color:inherit;font:inherit;font-style:italic;font-size:15px;line-height:1.45;resize:none;overflow:hidden;min-height:28px;outline:none;box-shadow:none!important}#rgcat textarea.rgmnin::placeholder{color:inherit;opacity:.45}
+#rgcat .rgchint{font-size:12.5px;opacity:.6;text-align:center;margin:14px 0}`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
