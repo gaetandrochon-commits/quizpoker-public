@@ -1821,6 +1821,68 @@ function mvEvoAnim(a,b){const hd=document.querySelector('#mv #mvhud');if(!hd)ret
 @keyframes mvupfk{0%{opacity:0;transform:translate(-50%,6px)}20%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-26px)}}
 .mvupj{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 130px);transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:rgba(13,22,35,.88);color:#fff;font:600 13px system-ui;box-shadow:0 0 0 1.5px #f2b84b,0 4px 14px rgba(0,0,0,.35);pointer-events:none;animation:mvupjk 3s ease forwards}.mvupj b{color:#f2b84b;font-size:15px}.mvupj svg{width:16px;height:16px}
 @keyframes mvupjk{0%{opacity:0;transform:translate(-50%,-8px) scale(.8)}12%{opacity:1;transform:translate(-50%,0) scale(1.08)}20%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0}}`;document.head.appendChild(st)}
+/* ===== PRÉFLOP : DONNE « ÇA CHANGE ? » (son ask 2026-12-15) : même main, même spot, 2 tapis voisins (ex. 20 puis 15 BB).
+   Pourquoi : plus de la moitié de ses erreurs = la bonne réponse du tapis voisin (confusion entre tableaux proches). On apprend la DIFFÉRENCE.
+   Quand : juste après une erreur de ce type (main de la même ligne qui change), sinon ~1 donne sur 7. Les 2 réponses comptent dans les stats.
+   Correction : ses 2 réponses, ce qui change sur la ligne de la main, et la grille avec onglets « 20 BB | 15 BB » où seules les cases qui changent sont en couleur. ===== */
+let RGduoT=0,RGduoPrev=false;
+function rgRC(hd){const a=RK13.indexOf(hd[0]),b=RK13.indexOf(hd[1]);if(hd.length==2)return[a,a];return hd[2]=='s'?[a,b]:[b,a]}
+function rgVois(id){const b=id.replace(/\d+$/,''),d=+id.slice(b.length),ds=rgIds().filter(x=>x.replace(/\d+$/,'')===b).map(x=>+x.slice(b.length)).sort((x,y)=>y-x),i=ds.indexOf(d);return[ds[i-1],ds[i+1]].filter(x=>x!=null).map(x=>b+x)}
+function rgActL(id,L){const b=id.replace(/\d+$/,'');return L=='W'?RGFOLD[b]:RGA[b][L]}
+function rgDuoMk(hi,lo,pref){const A=RG[hi],B=RG[lo],w=[];let t=0;const now=Date.now();
+ for(let r=0;r<13;r++)for(let c=0;c<13;c++){if(A[r][c]===B[r][c])continue;let x=1;if(pref){if(r==pref[0]&&c==pref[1])continue;const fam=pref[0]==pref[1]?r==c:pref[1]>pref[0]?r==pref[0]&&c>r:c==pref[1]&&r>c;if(fam)x=10}
+  const it=RGM.it[hi+'|'+r+','+c],it2=RGM.it[lo+'|'+r+','+c];if((it&&it.n>it.ok)||(it2&&it2.n>it2.ok))x*=2;w.push([r,c,x]);t+=x}
+ if(!w.length)return null;let z=Math.random()*t;for(const[r,c,x]of w){z-=x;if(z<=0)return{id:hi,r,c,duo:{b:lo,a1:null,a2:null,v:2}}}const[r,c]=w[0];return{id:hi,r,c,duo:{b:lo,a1:null,a2:null,v:2}}}
+const rgDepth=id=>+id.match(/\d+$/)[0];
+{const d0=rgDeal;rgDeal=function(){const x=d0.apply(this,arguments);try{if(!x||!RG)return x;const prev=RGduoPrev;RGduoPrev=false;
+ // 1) juste après une erreur où sa réponse est celle d'un tapis voisin
+ const e=RGLOG[RGLOG.length-1];if(e&&!e.duo&&e.a!==e.g&&e.t!==RGduoT&&Date.now()-e.t<15*60e3&&RG[e.id]){const[r,c]=rgRC(e.hd);
+  const nb=rgVois(e.id).find(v=>rgU(v.replace(/\d+$/,''),RG[v][r][c])===e.a);if(nb){RGduoT=e.t;const hi=rgDepth(e.id)>rgDepth(nb)?e.id:nb,lo=hi===e.id?nb:e.id,y=rgDuoMk(hi,lo,[r,c]);if(y){y.duo.err=1;RGduoPrev=true;return y}}}
+ // 2) de temps en temps, sur le spot tiré (jamais 2 de suite, pas sur une main ratée qui revient, pas sur une range ciblée due)
+ if(prev||Math.random()>=1/7)return x;if(RGq.some(q=>q.id===x.id&&q.r===x.r&&q.c===x.c))return x;try{if(rgCibDue().includes(x.id))return x}catch(_){}
+ const b=x.id.replace(/\d+$/,''),nbs=rgVois(x.id).filter(v=>!RGF.b.length||RGF.b.includes(v.slice(b.length)));if(!nbs.length)return x;
+ const nb=nbs[Math.floor(Math.random()*nbs.length)],hi=rgDepth(x.id)>rgDepth(nb)?x.id:nb,lo=hi===x.id?nb:x.id,y=rgDuoMk(hi,lo,null);if(y){RGduoPrev=true;return y}}catch(err){console.warn(err)}return x}}
+function rgDuoHtml(){const d=RGd,D=d.duo,base=d.id.replace(/\d+$/,''),[f,s]=RGSP[base],hd=rgHand(d.r,d.c),A=RG[d.id],B=RG[D.b],bA=rgDepth(d.id),bB=rgDepth(D.b);
+ const gA=rgU(base,A[d.r][d.c]),gB=rgU(base,B[d.r][d.c]),fin=D.a1&&D.a2,step=!D.a1?1:!D.a2?2:0;
+ const suit=hd.length==2?['♠','♥']:hd[2]=='s'?['♠','♠']:['♠','♥'];
+ const cards=`<div class="rghand"><span class="pc ${suit[0]=='♥'?'rd':''}">${hd[0]}<i>${suit[0]}</i></span><span class="pc ${suit[1]=='♥'?'rd':''}">${hd[1]}<i>${suit[1]}</i></span><b>${hd}</b></div>`;
+ const lab=u=>u=='fold'?RGFOLD[base]:(RGU.find(x=>x[0]==u)||[0,u])[1];
+ let h=`<div class="card rgcard${f=='HU'?' hu':''}"><span class="rgtag${f=='HU'?' hu':''}">${f=='HU'?'Heads-up':f}</span><span class="rgtag rgduot">Ça change ?</span><div class="rgspot">${s}</div>
+  <div class="rgduob"><span class="${step==1?'cur':''}">${bA} BB${D.a1?` <i class="${D.a1==gA?'ok':'ko'}">${D.a1==gA?'✓':'✗'}</i>`:''}</span><span class="rgduoa">→</span><span class="${step==2?'cur':''}">${bB} BB${D.a2?` <i class="${D.a2==gB?'ok':'ko'}">${D.a2==gB?'✓':'✗'}</i>`:''}</span></div>${cards}`;
+ if(step){h+=`<p class="rgduoq">${step==1?`Ton action à <b>${bA} BB</b> ?`:`Et à <b>${bB} BB</b> ?`}</p><div class="rgbtn">${RGU.map(([u,l])=>`<button data-rgduo="ans" data-id="${u}" style="background:${RGBC[u]};color:${['lcs','ob','ic','it','oc'].includes(u)?'#fff':'#13202c'}">${lab(u)}</button>`).join('')}</div>`;return h+`</div>`}
+ // correction
+ const row=(bb,a,g)=>`<div class="rgduor ${a==g?'ok':'ko'}"><b>${bb} BB</b><span>${a==g?'✓ ':'✗ '}${lab(g)}${a==g?'':` <small>(toi : ${lab(a)})</small>`}</span></div>`;
+ const same=gA===gB;
+ // ce qui change sur la ligne de la main
+ const fam=d.r==d.c?{h:-1,t:'p'}:d.c>d.r?{h:d.r,t:'s'}:{h:d.c,t:'o'},cs=rgCells(fam.h,fam.t),runs=[];let i=0;
+ while(i<cs.length){const[r,c]=cs[i];if(A[r][c]===B[r][c]){i++;continue}let j=i;while(j+1<cs.length&&A[cs[j+1][0]][cs[j+1][1]]===A[r][c]&&B[cs[j+1][0]][cs[j+1][1]]===B[r][c])j++;
+  const a=rgHand(...cs[i]),b=rgHand(...cs[j]);runs.push(`<li><b>${i==j?a:a+' → '+b}</b> : ${rgActL(d.id,A[r][c])} <span class="rgduoa">→</span> ${rgActL(D.b,B[r][c])}</li>`);i=j+1}
+ let nch=0;for(let r=0;r<13;r++)for(let c=0;c<13;c++)if(A[r][c]!==B[r][c])nch++;
+ const G=D.v==1?A:B,gid=D.v==1?d.id:D.b;let cells='';for(let r=0;r<13;r++)for(let x=0;x<13;x++){const l=G[r][x],fo=l=='W',ch=A[r][x]!==B[r][x],me=r==d.r&&x==d.c;
+  cells+=`<div class="rgx${fo?' f':''}${ch?' on chg':''}${me?' me':''}"${fo?'':` style="background:${RGCOL[l]};color:${'NBZP'.includes(l)?'#fff':'#13202c'}"`}>${rgHand(r,x)}</div>`}
+ const used=G.join(''),gb=gid.replace(/\d+$/,'');const leg=Object.entries(RGA[gb]).filter(([l])=>used.includes(l)).map(([l,n])=>`<span><i class="rgsw" style="background:${RGCOL[l]}"></i>${n}</span>`).join('')+(used.includes('W')?`<span><i class="rgsw" style="background:#fff"></i>${RGFOLD[gb]}</span>`:'');
+ h+=`<div class="rgduores">${row(bA,D.a1,gA)}${row(bB,D.a2,gB)}<div class="rgduoc">${same?`<b>${hd}</b> ne change pas entre ${bA} et ${bB} BB.`:`<b>${hd}</b> : ${lab(gA)} <span class="rgduoa">→</span> <b>${lab(gB)}</b>`}</div></div>
+  <button class="rgbig" data-rgduo="next">Main suivante</button>
+  <div class="rgduol"><div class="rgduoh">Sur la ligne ${rgFamName(fam.h,fam.t)}, de ${bA} à ${bB} BB</div>${runs.length?`<ul>${runs.join('')}</ul>`:`<p class="muted">Rien ne change sur cette ligne.</p>`}</div>
+  <div class="rgduotabs"><button data-rgduo="v" data-id="1" class="${D.v==1?'on':''}">${bA} BB</button><button data-rgduo="v" data-id="2" class="${D.v==2?'on':''}">${bB} BB</button><span class="muted">${nch} mains changent</span></div>
+  <div class="rggrid">${cells}</div><div class="rgleg">${leg}</div><p class="muted" style="font-size:12px;margin:6px 0 0">En couleur : seulement les mains qui changent. Touche ${bA} BB / ${bB} BB pour voir le changement.</p>`;
+ return h+`</div>`}
+{const r0=rRangesHand;rRangesHand=function(){const h=r0.apply(this,arguments);try{if(RGd&&RGd.duo&&RG&&RG[RGd.duo.b]){const i=h.indexOf('<div class="card rgcard');if(i>=0)return h.slice(0,i)+rgDuoHtml()}}catch(e){console.warn(e)}return h}}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rgduo]');if(!b||!RGd||!RGd.duo)return;const a=b.dataset.rgduo,id=b.dataset.id,D=RGd.duo,base=RGd.id.replace(/\d+$/,'');
+ if(a==='ans'){if(!D.a1){D.a1=id;rgR();return}if(D.a2)return;D.a2=id;const keep=RGd;
+  [[keep.id,D.a1],[D.b,D.a2]].forEach(([sid,ans])=>{const g=rgU(base,RG[sid][keep.r][keep.c]),ok=ans===g;RGd={id:sid,r:keep.r,c:keep.c};
+   RGev={t:Date.now(),id:sid,hd:rgHand(keep.r,keep.c),a:ans,g,dt:null,duo:1,self:ok?2:0};try{rgRecord(ok?1:0);if(ok)rgLineOk(RGd,1);else rgLineErr(RGd)}catch(e){console.warn(e)}rgLog()});
+  RGd=keep;try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}rgR()}
+ else if(a==='v'){D.v=+id;rgR()}
+ else if(a==='next'){RGd=rgDeal();RGans=null;rgR();scrollTo(0,0)}});
+{const st=document.createElement('style');st.textContent=`.rgtag.rgduot{margin-left:6px;background:#f2b84b;color:#2b1b00;border-color:#f2b84b}
+.rgduob{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 2px;font-weight:800;font-size:16px}.rgduob span{padding:3px 10px;border-radius:8px;opacity:.55}.rgduob span.cur{opacity:1;background:var(--accent,#00819c);color:#fff}.rgduob .rgduoa{opacity:.5;padding:0}.rgduob i{font-style:normal}.rgduob i.ok{color:var(--ok,#2f8f5b)}.rgduob i.ko{color:var(--ko,#c23f37)}
+.rgduoq{text-align:center;margin:8px 0 4px;font-size:14px}
+.rgduores{margin:10px 0 8px;border:1px solid var(--line);border-radius:10px;overflow:hidden}.rgduor{display:flex;gap:10px;align-items:baseline;padding:7px 10px;font-size:14px}.rgduor b{min-width:48px}.rgduor.ok span{color:var(--ok,#2f8f5b);font-weight:700}.rgduor.ko span{color:var(--ko,#c23f37);font-weight:700}.rgduor small{font-weight:500;color:var(--muted)}.rgduor+.rgduor{border-top:1px solid var(--line)}
+.rgduoc{padding:8px 10px;border-top:1px solid var(--line);background:color-mix(in srgb,#f2b84b 14%,transparent);font-size:14px}.rgduoa{color:var(--muted)}
+.rgduol{margin:12px 0 4px}.rgduoh{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}.rgduol ul{margin:0;padding-left:18px;font-size:14px}.rgduol li{margin:2px 0}
+.rgduotabs{display:flex;gap:6px;align-items:center;margin-top:12px}.rgduotabs button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:5px 14px;font:inherit;font-weight:700;font-size:13px}.rgduotabs button.on{background:var(--ink);color:var(--bg,#fff)}.rgduotabs span{margin-left:auto;font-size:12px}
+.rgx.chg{box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.55)}`;document.head.appendChild(st)}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
