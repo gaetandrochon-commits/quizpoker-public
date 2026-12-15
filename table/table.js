@@ -2695,7 +2695,7 @@ function fcRoll(){if(FCroll)return;const av=FCORD.filter(k=>!fcLocked(k));if(!av
   setTimeout(()=>{ov.classList.add('out');fcGo(k);setTimeout(()=>{ov.remove();FCroll=0},350)},1700)};
  requestAnimationFrame(step)}
 addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('#fcfab,[data-fclist]');if(!t)return;ev.preventDefault();ev.stopImmediatePropagation();
- if(t.dataset.fclist)fcFab(!document.body.classList.contains('fcopen'));else if((typeof view!=='undefined'?view:'today')!=='today')fcNav('today');else fcRoll()},true);
+ fcFab(!document.body.classList.contains('fcopen'))},true);
 {const b0=fcBar;fcBar=function(){const had=!!document.getElementById('fcbar');const x=b0.apply(this,arguments);try{const fab=document.getElementById('fcfab');
  if(fab&&!fab.dataset.de){fab.dataset.de=1;fab.innerHTML=`<svg viewBox="0 0 40 40"><defs><linearGradient id="fddg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#ead9b4"/></linearGradient></defs><g transform="rotate(-12 20 20)"><rect x="7" y="7" width="26" height="26" rx="6.5" fill="url(#fddg)" stroke="#c8901a" stroke-width="1.2"/>${[[13,13],[27,13],[20,20],[13,27],[27,27]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r="2.6" fill="#8b1f3a"/>`).join('')}</g></svg><svg viewBox="0 0 40 40" class="fdchip"><circle cx="20" cy="20" r="15" fill="#f4e7c8" stroke="#c8901a" stroke-width="1.4"/>${[0,45,90,135,180,225,270,315].map(a=>`<rect x="18" y="5.4" width="4" height="5" rx="1" fill="#8b1f3a" transform="rotate(${a} 20 20)"/>`).join('')}<circle cx="20" cy="20" r="9.2" fill="#8b1f3a" stroke="#d9a21b" stroke-width="1"/><path d="M20 14.2c-2.3 2.3-4 3.3-4 5.1a1.9 1.9 0 0 0 3.4 1.1c-.1 1.2-.5 2.2-1.2 2.8h3.6c-.7-.6-1.1-1.6-1.2-2.8a1.9 1.9 0 0 0 3.4-1.1c0-1.8-1.7-2.8-4-5.1z" fill="#f7dc7a"/></svg><i></i>`;
   fab.insertAdjacentHTML('afterend','');const bar=document.getElementById('fcbar');if(bar&&!bar.querySelector('[data-fclist]'))bar.insertAdjacentHTML('beforeend','<button class="fclist" data-fclist="1" aria-label="Choisir un jeu"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="6.2" height="6.2" rx="1.6" fill="#8b1f3a"/><rect x="12.8" y="5" width="6.2" height="6.2" rx="1.6" fill="#d9a21b"/><rect x="5" y="12.8" width="6.2" height="6.2" rx="1.6" fill="#1f7a6b"/><rect x="12.8" y="12.8" width="6.2" height="6.2" rx="1.6" fill="#e8734a"/></svg></button>')}
@@ -2715,6 +2715,30 @@ body.fchomev #fcfab.vide{filter:grayscale(.7);opacity:.7!important}#fcfab:active
 #fcdice .fdlab b{display:block;font-size:30px;font-weight:900;color:#f7dc7a;margin-top:36px}#fcdice .fdlab small{font-size:14px;font-weight:700}
 </style>`);
 setTimeout(fcBar,0);
+
+/* ===== BOUTON DES JEUX FAÇON GMAIL (sa demande 15/12 23:08 : le dé le saoule, pas de tirage ni d'animation de dé) =====
+   Le bouton central déplie les jeux en colonne au-dessus de lui : rond avec l'icône + étiquette à gauche,
+   grisé avec son minuteur s'il est fait. Hors accueil, une entrée « Casino » ramène à l'accueil. Plus de bouton liste. */
+{const f0=fcFab;fcFab=function(on){const x=f0.apply(this,arguments);try{const sh=document.getElementById('fcsheet');if(!sh)return x;let d=sh.querySelector('.fcdial');if(!d){sh.insertAdjacentHTML('beforeend','<div class="fcdial"></div>');d=sh.querySelector('.fcdial')}
+ if(on){const home=(typeof view!=='undefined'?view:'today')==='today',du=fcDues().length;let it=FCORD.slice().reverse().map((k,i)=>{const s=fcSt(k),l=fcLocked(k),rev=(k==='rg'||k==='tp')&&s.lock>Date.now()&&du;
+   const sub=l?fcLeft(s.lock-Date.now()):rev?du+' révision'+(du>1?'s':''):s.n?s.n+'/'+FCQ[k]:'';
+   return`<button class="fdi${l?' lk':''}" data-fcgo="${k}" style="--i:${i}"><span class="fdl">${FCN[k]}${sub?`<small>${sub}</small>`:''}</span><span class="fdc">${fcIco(k)}</span></button>`});
+  if(!home)it.unshift(`<button class="fdi" data-fcnav="today" style="--i:5"><span class="fdl">Casino</span><span class="fdc">${document.querySelector('#fcfab .fdchip')?.outerHTML.replace('class="fdchip"','')||'♠'}</span></button>`);
+  d.innerHTML=it.join('')}}catch(e){console.warn(e)}return x}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+#fcbar .fclist,#fcmini{display:none!important}
+#fcsheet .fcpan{display:none!important}
+#fcsheet .fcdial{position:absolute;right:calc(50% - 27px);bottom:calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+#fcsheet .fdi{display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;font:inherit;cursor:pointer;opacity:0;transform:translateY(16px) scale(.6);transform-origin:right center;transition:opacity .18s,transform .22s cubic-bezier(.2,.9,.3,1.3);transition-delay:calc(var(--i)*30ms)}
+body.fcopen #fcsheet .fdi{opacity:1;transform:none}
+#fcsheet .fdl{background:var(--card,#fff);color:var(--ink,#13202c);font-weight:900;font-size:14.5px;padding:7px 12px;border-radius:10px;box-shadow:0 3px 12px rgba(0,0,0,.22);white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}
+#fcsheet .fdl small{font-size:11.5px;font-weight:800;color:#c8901a}
+#fcsheet .fdc{width:54px;height:54px;border-radius:50%;background:linear-gradient(145deg,#fffaf0,#ecdcb8);box-shadow:0 0 0 1.5px #c8901a,0 4px 14px rgba(0,0,0,.28);display:grid;place-items:center;flex:none}
+#fcsheet .fdc svg{width:38px;height:38px}
+#fcsheet .fdi.lk .fdc svg{filter:grayscale(1);opacity:.4}#fcsheet .fdi.lk .fdl{opacity:.8}#fcsheet .fdi.lk .fdl>small{font-size:12.5px}
+#fcsheet .fcbg{background:rgba(10,16,24,.5)!important}
+body.fcopen #fcfab svg{transform:rotate(45deg) scale(.95)!important}
+</style>`);
 
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
