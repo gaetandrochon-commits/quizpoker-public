@@ -2145,22 +2145,29 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 (function(){const s=document.createElement('style');s.textContent=`#app .rggvt{margin:10px 0 8px}`;document.head.appendChild(s)})();
 /* ===== PAGE « MES PATTERNS » (son ask 2026-12-15 14:56) : à côté de « Mes images mentales » dans Cours. Une phrase par pattern, « Titre : texte » (titre en gras),
    toucher = modifier, × = supprimer, + = ajouter. RGM.pat (journal synchronisé). Pré-remplie une fois depuis le fichier PRIVÉ ranges/patterns.json (vérifié sur ses grilles). ===== */
-(async()=>{try{if(RGM.pat||!(SY&&SY.token&&SY.repo))return;const r=await fetch(`https://api.github.com/repos/${SY.repo}/contents/ranges/patterns.json`,{cache:'no-store',headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github.raw'}});if(!r.ok)return;
- const L=await r.json();if(!RGM.pat){RGM.pat=L;localStorage.setItem(RGMK,JSON.stringify(RGM))}}catch(e){}})();
+(async()=>{try{if((RGM.patV||0)>=2||!(SY&&SY.token&&SY.repo))return;const r=await fetch(`https://api.github.com/repos/${SY.repo}/contents/ranges/patterns.json`,{cache:'no-store',headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github.raw'}});if(!r.ok)return;
+ const F=await r.json(),N=Array.isArray(F)?F:F.pats,O=Array.isArray(F)?[]:(F.old||[]);if(!RGM.pat)RGM.pat=N.slice();else RGM.pat=RGM.pat.map(t=>{const i=O.indexOf(t);return i>=0&&N[i]?N[i]:t});/* v2 (son retour 15:01) : format court, ses textes modifiés à la main sont gardés */
+ RGM.patV=Array.isArray(F)?1:(F.v||2);localStorage.setItem(RGMK,JSON.stringify(RGM));if(document.getElementById('rgimp')&&document.querySelector('#rgimp .rgpat'))rgPatPage()}catch(e){}})();
 const rgPatEsc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function rgPatFmt(t){const i=t.indexOf(' : ');return i>0&&i<70?`<b>${rgPatEsc(t.slice(0,i))}</b> : ${rgPatEsc(t.slice(i+3))}`:rgPatEsc(t)}
+function rgPatCol(act){const t=act.trim().toLowerCase(),u=RGU.find(([k,l])=>l.toLowerCase()===t)||RGU.find(([k,l])=>l.toLowerCase().split(' / ')[0]===t);const al={open:'oc',shove:'shove','iso tierstack':'it','iso/call':'ic','iso/fold':'if','limp/broke':'lb','open/broke':'ob','open/call':'oc','open/fold':'of','limp/fold':'lf',call:'call'};const k=u?u[0]:al[t];return k?RGBC[k]:null}
+/* format v2 (son retour 15:01 « trop de texte, ça donne pas envie ») : « Titre : mains = Action | mains = Action // détail » → titre + pastilles colorées ; le détail seulement en touchant */
+function rgPatFmt(t,open){const i=t.indexOf(' : '),tit=i>0?t.slice(0,i):'',rest=i>0?t.slice(i+3):t,[body,note]=rest.split(' // ');
+ const segs=body.split('|').map(x=>x.trim()).filter(Boolean).map(sg=>{const j=sg.lastIndexOf(' = ');if(j<0)return`<span class="rgpx">${rgPatEsc(sg)}</span>`;const hd=sg.slice(0,j),ac=sg.slice(j+3),c=rgPatCol(ac),lt=c&&['#14214a','#8a3a22','#6b4426','#7f5ad0','#c23f37','#519c57','#e08238'].includes(c);
+  return`<span class="rgpseg"><span class="rgph">${rgPatEsc(hd)}</span><span class="rgpa" style="${c?`background:${c};color:${lt?'#fff':'#13202c'}`:''}">${rgPatEsc(ac)}</span></span>`}).join('');
+ return`${tit?`<div class="rgptit">${rgPatEsc(tit)}</div>`:''}<div class="rgpsegs">${segs}</div>${note&&open?`<div class="rgpnote">${rgPatEsc(note)}</div>`:''}${note&&!open?'<i class="rgpmore">›</i>':''}`}
 function rgPatSave(){try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}try{rgSyncLater()}catch(e){}}
 function rgPatPage(){document.getElementById('rgimp')?.remove();const p=document.createElement('div');p.id='rgimp';RGM.pat=RGM.pat||[];
- const draw=()=>{const L=RGM.pat;p.innerHTML=`<div class="rgiph"><button data-rgpa="x" aria-label="Fermer">✕</button><b>📐 Mes patterns</b><span>${L.length}</span></div><div class="rgipb"><p class="muted">Une phrase par pattern. Écris « Titre : explication » pour avoir le titre en gras. Touche un pattern pour le modifier.</p>
-  ${L.map((t,i)=>`<div class="rgpat" data-rgpi="${i}"><span class="rgpn">${i+1}</span><div class="rgpt">${rgPatFmt(t)}</div><button data-rgpd="${i}" aria-label="Supprimer">×</button></div>`).join('')}
+ let op=-1;const draw=()=>{const L=RGM.pat;p.innerHTML=`<div class="rgiph"><button data-rgpa="x" aria-label="Fermer">✕</button><b>📐 Mes patterns</b><span>${L.length}</span></div><div class="rgipb">
+  ${L.map((t,i)=>`<div class="rgpat${op===i?' open':''}" data-rgpi="${i}"><div class="rgpt">${rgPatFmt(t,op===i)}</div>${op===i?`<div class="rgpbar"><button data-rgpe="${i}">✎ Modifier</button><button data-rgpd="${i}">Supprimer</button></div>`:''}</div>`).join('')}
   <button class="rgpadd" data-rgpa="add">+ Ajouter un pattern</button></div>`};
  draw();document.body.appendChild(p);document.body.style.overflow='hidden';
- const edit=i=>{const row=p.querySelector(`[data-rgpi="${i}"] .rgpt`);if(!row||row.querySelector('textarea'))return;row.innerHTML=`<textarea rows="3" maxlength="300"></textarea>`;const ta=row.querySelector('textarea');ta.value=RGM.pat[i]||'';ta.focus();
-  ta.addEventListener('blur',()=>{const v=ta.value.trim();if(v)RGM.pat[i]=v;else RGM.pat.splice(i,1);rgPatSave();draw()})};
+ const edit=i=>{op=i;draw();const row=p.querySelector(`[data-rgpi="${i}"] .rgpt`);if(!row||row.querySelector('textarea'))return;p.querySelector(`[data-rgpi="${i}"] .rgpbar`)?.remove();row.innerHTML=`<textarea rows="3" maxlength="300"></textarea><div class="rgpfmt">Format : Titre : 99+ = Shove | 88− = Open/call // détail</div>`;const ta=row.querySelector('textarea');ta.value=RGM.pat[i]||'';ta.focus();
+  ta.addEventListener('blur',()=>{const v=ta.value.trim();if(v)RGM.pat[i]=v;else{RGM.pat.splice(i,1);op=-1}rgPatSave();draw()})};
  p.addEventListener('click',e=>{const x=e.target.closest('[data-rgpa="x"]');if(x){p.remove();document.body.style.overflow='';return}
-  const d=e.target.closest('[data-rgpd]');if(d){const i=+d.dataset.rgpd;if(d.classList.contains('sure')){RGM.pat.splice(i,1);rgPatSave();draw()}else{d.classList.add('sure');d.textContent='Suppr. ?';setTimeout(()=>{if(d.isConnected){d.classList.remove('sure');d.textContent='×'}},3000)}return}
-  if(e.target.closest('[data-rgpa="add"]')){RGM.pat.push('');draw();edit(RGM.pat.length-1);return}
-  const r=e.target.closest('[data-rgpi]');if(r&&!e.target.closest('textarea'))edit(+r.dataset.rgpi)})}
+  const d=e.target.closest('[data-rgpd]');if(d){const i=+d.dataset.rgpd;if(d.classList.contains('sure')){RGM.pat.splice(i,1);op=-1;rgPatSave();draw()}else{d.classList.add('sure');d.textContent='Sûr ?';setTimeout(()=>{if(d.isConnected){d.classList.remove('sure');d.textContent='Supprimer'}},3000)}return}
+  if(e.target.closest('[data-rgpa="add"]')){RGM.pat.push('');edit(RGM.pat.length-1);return}
+  const ed=e.target.closest('[data-rgpe]');if(ed){edit(+ed.dataset.rgpe);return}
+  const r=e.target.closest('[data-rgpi]');if(r&&!e.target.closest('textarea')){const i=+r.dataset.rgpi;op=op===i?-1:i;draw()}})}
 function rgPatCard(){const app=document.getElementById('app'),im=document.getElementById('rgimgo');if(!app||!im||document.getElementById('rgpato'))return;const n=(RGM.pat||[]).length;
  const d=document.createElement('button');d.id='rgpato';d.className='rgcardo';d.innerHTML=`<span>📐</span><b>Mes patterns</b><small>${n?n+' pattern'+(n>1?'s':''):'Les règles qui reviennent entre les ranges'}</small><i>›</i>`;d.addEventListener('click',()=>rgPatPage());im.after(d)}
 new MutationObserver(()=>setTimeout(rgPatCard,0)).observe(document.getElementById('app'),{childList:true});setTimeout(rgPatCard,400);
@@ -2168,7 +2175,12 @@ new MutationObserver(()=>setTimeout(rgPatCard,0)).observe(document.getElementByI
 #rgpato span{font-size:20px}#rgpato b{font-size:14px}#rgpato small{flex:1;font-size:11.5px;opacity:.7;text-align:right}#rgpato i{font-style:normal;opacity:.5;font-size:18px}
 #rgimp .rgpat{display:flex;gap:10px;align-items:flex-start;background:var(--card,#fff);border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer}#rgimp .rgpn{flex:none;width:22px;height:22px;border-radius:50%;background:color-mix(in srgb,#00819c 18%,transparent);color:#00819c;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
 #rgimp .rgpt{flex:1;min-width:0;font-size:14px;line-height:1.4}#rgimp .rgpat>button{flex:none;border:0;background:none;color:var(--muted);font-size:18px;line-height:1;padding:0 2px;cursor:pointer}#rgimp .rgpat>button.sure{font-size:11px;font-weight:700;color:var(--ko,#d14)}
-#rgimp .rgpadd{width:100%;margin-top:4px;padding:11px;border-radius:12px;border:1px dashed var(--line,#ccd);background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}`;document.head.appendChild(s)})();
+#rgimp .rgpat{display:block;position:relative;padding:12px 14px;border-left:4px solid #00819c;box-shadow:0 1px 3px rgba(0,0,0,.06)}#rgimp .rgptit{font-size:15px;font-weight:800;margin-bottom:8px;padding-right:16px}
+#rgimp .rgpsegs{display:flex;flex-wrap:wrap;gap:6px}#rgimp .rgpseg{display:inline-flex;align-items:stretch;border-radius:9px;overflow:hidden;border:1px solid var(--line,#d5dbe3);font-size:13px;font-weight:700}
+#rgimp .rgph{padding:4px 8px;background:var(--card,#fff)}#rgimp .rgpa{padding:4px 9px;background:#e9edf2}#rgimp .rgpx{font-size:13px;font-weight:700;padding:4px 0}
+#rgimp .rgpmore{position:absolute;right:12px;top:12px;font-style:normal;opacity:.35;font-size:18px}#rgimp .rgpnote{margin-top:9px;font-size:13px;line-height:1.4;opacity:.75}
+#rgimp .rgpbar{display:flex;gap:14px;margin-top:10px}#rgimp .rgpbar button{border:0;background:none;padding:0;font:inherit;font-size:12.5px;font-weight:700;color:#00819c;cursor:pointer}#rgimp .rgpbar [data-rgpd]{color:var(--muted)}#rgimp .rgpbar .sure{color:var(--ko,#d14)}
+#rgimp .rgpfmt{font-size:11px;opacity:.6;margin-top:4px}#rgimp .rgpadd{width:100%;margin-top:4px;padding:11px;border-radius:12px;border:1px dashed var(--line,#ccd);background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}`;document.head.appendChild(s)})();
 /* ===== RANGES EN JEU LIBRE : ROTATION COHÉRENTE (son retour 15/12 14:58 : « je reste beaucoup trop longtemps sur le même spot ») =====
    Fini le mode Progressif (un spot jusqu'à 90 % sur 20 mains = parfois des dizaines de mains d'affilée). Jeu libre = blocs de 6 mains par range
    (+2 par erreur, 10 max), puis on change de spot (rotation pondérée vers les ranges faibles ou peu jouées, jamais 2 fois le même spot de suite). Parcours inchangé. */
