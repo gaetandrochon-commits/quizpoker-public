@@ -183,7 +183,7 @@ function tbScenario(kind){
     const v=gros()?2:tbPick([0,1,3]);
     if(v===0){hero='BTN';vil='BB';L.push('BTN (toi) raise 2 BB');pay('SB',.5);fold('SB');pay('BTN',2);pay('BB',2);L.push('BB call');rangeN='ouvre'}
     else if(v===1){hero='BTN';vil='SB';L.push('BTN (toi) raise 2 BB');pay('BTN',2);pay('SB',2);L.push('SB call');pay('BB',1);fold('BB');rangeN='ouvre'}
-    else if(v===2){hero='BB';vil='SB';fold('BTN');L.push('SB limp');L.push('BB (toi) raise 3 BB');L.push('SB call');pay('SB',3);pay('BB',3);rangeN='ouvre'}
+    else if(v===2){hero='SB';vil='BB';fold('BTN');L.push('SB (toi) raise 3 BB');L.push('BB call');pay('SB',3);pay('BB',3);rangeN='ouvre'} // jamais de relance de la BB (son ask 15/12 14:51 : l'initiative se lit aux positions, la BB ne l'a jamais)
     else{hero='SB';vil='BB';fold('BTN');L.push('SB (toi) limp');L.push('BB check');pay('SB',1);pay('BB',1);potType='limpe';rangeN='limp'} // il ne limp jamais au BTN (son ask 2026-12-14) : pot limpé = SB limp, BB check, l'initiative va au SB
     if(hero!=='SB'){flop.push(vil+' check');P[vil].act='Check'}
   }else if(kind==='cbet_3w'){ // 3-way : je suis BTN, les 2 blindes checkent
@@ -195,18 +195,18 @@ function tbScenario(kind){
     if(v===0){hero='BB';vil='BTN';L.push('BTN raise 2 BB');pay('SB',.5);fold('SB');L.push('BB (toi) call');pay('BTN',2);pay('BB',2);rangeN='defend';flop.push('BB (toi) check')}
     else if(v===1){hero='SB';vil='BTN';L.push('BTN raise 2 BB');L.push('SB (toi) call');pay('BTN',2);pay('SB',2);pay('BB',1);fold('BB');rangeN='defend';flop.push('SB (toi) check')}
     else if(v===2){hero='BB';vil='SB';fold('BTN');L.push('SB raise 2 BB');L.push('BB (toi) call');pay('SB',2);pay('BB',2);rangeN='defend'}
-    else{hero='SB';vil='BB';fold('BTN');L.push('SB (toi) limp');L.push('BB raise 3 BB');L.push('SB (toi) call');pay('SB',3);pay('BB',3);rangeN='limp';flop.push('SB (toi) check')}
+    else{hero='BB';vil='SB';fold('BTN');L.push('SB raise 3 BB');L.push('BB (toi) call');pay('SB',3);pay('BB',3);rangeN='defend'} // gros pot sans relance de la BB
   }else if(kind==='vs_donk'){ // j'ai relancé préflop, vilain call puis mise le premier
     const v=gros()?2:tbRnd(2);
     if(v===0){hero='BTN';vil='BB';L.push('BTN (toi) raise 2 BB');pay('SB',.5);fold('SB');pay('BTN',2);pay('BB',2);L.push('BB call');rangeN='ouvre'}
     else if(v===1){hero='BTN';vil='SB';L.push('BTN (toi) raise 2 BB');pay('BTN',2);pay('SB',2);L.push('SB call');pay('BB',1);fold('BB');rangeN='ouvre'}
-    else{hero='BB';vil='SB';fold('BTN');L.push('SB limp');L.push('BB (toi) raise 3 BB');L.push('SB call');pay('SB',3);pay('BB',3);rangeN='ouvre'}
+    else{hero='BTN';vil='BB';L.push('BTN (toi) raise 3 BB');pay('SB',.5);fold('SB');pay('BTN',3);pay('BB',3);L.push('BB call');rangeN='ouvre'} // gros pot sans relance de la BB
   }else{ // donk : je parle en premier, sans être l'agresseur
     adv=tbRnd(2)?1:2;
     if(adv===1){const v=gros()?2:tbRnd(2);
       if(v===0){hero='BB';vil='BTN';L.push('BTN raise 2 BB');pay('SB',.5);fold('SB');L.push('BB (toi) call');pay('BTN',2);pay('BB',2);rangeN='defend'}
       else if(v===1){hero='SB';vil='BTN';L.push('BTN raise 2 BB');L.push('SB (toi) call');pay('BTN',2);pay('SB',2);pay('BB',1);fold('BB');rangeN='defend'}
-      else{hero='SB';vil='BB';fold('BTN');L.push('SB (toi) limp');L.push('BB raise 3 BB');L.push('SB (toi) call');pay('SB',3);pay('BB',3);rangeN='limp'}
+      else{hero='SB';vil='BTN';L.push('BTN raise 3 BB');L.push('SB (toi) call');pay('BTN',3);pay('SB',3);pay('BB',1);fold('BB');rangeN='defend'} // gros pot sans relance de la BB
     }else{
       vil='BTN';hero=tbRnd(2)?'SB':'BB';
       if(!gros()){potType='limpe';L.push('BTN limp');L.push('SB '+(hero==='SB'?'(toi) ':'')+'complète');L.push('BB '+(hero==='BB'?'(toi) ':'')+'check');TB_POS.forEach(p=>pay(p,1));rangeN=hero==='SB'?'limp':'toutes'}
