@@ -2223,7 +2223,14 @@ function rgPatCells(h){const R='AKQJT98765432',out=[];for(const t0 of String(h).
   if(/^([AKQJT2-9])\1[+−]$/.test(t)){const p=R.indexOf(t[0]);for(let i=(t[2]==='+'?0:p);i<=(t[2]==='+'?p:12);i++)out.push([i,i]);continue}
   if(/^([AKQJT2-9])\1$/.test(t)){const p=R.indexOf(t[0]);out.push([p,p]);continue}
   const m=t.match(/^([AKQJT2-9])([AKQJT2-9])(s|o)?$/);if(!m)return null;let a=R.indexOf(m[1]),b=R.indexOf(m[2]);if(a===b)return null;if(a>b)[a,b]=[b,a];if(m[3]!=='o')out.push([a,b]);if(m[3]!=='s')out.push([b,a])}return out.length?out:null}
-function rgPatCheck(x){if(!RG)return null;const cs=rgPatCells(x.h);if(!cs)return null;const ds=(x.d&&x.d.length?x.d:rgDepths(x.b));for(const D of ds){const g=RG[x.b+D];if(!g)continue;for(const[r,c]of cs){const u=rgU(x.b,g[r][c]);if(u!==x.a)return{ok:false,msg:`${rgHand(r,c)} à ${D} BB : ${u=='fold'?RGFOLD[x.b]:(RGU.find(y=>y[0]==u)||[0,u])[1]}`}}}return{ok:true}}
+function rgPatUnion(C){const u=new Set();Object.values(C||{}).forEach(a=>a.forEach(k=>u.add(k)));return[...u].map(k=>k.split(',').map(Number))}
+function rgPatAll(x){return x.cells?rgPatUnion(x.cells).map(([r,c])=>r+','+c):(rgPatCells(x.h)||[]).map(([r,c])=>r+','+c)}
+function rgPatName(U){const R='AKQJT98765432',P=U.filter(([r,c])=>r===c).map(([r])=>r).sort((a,b)=>a-b),O=[],seen=new Set();
+ let i=0;while(i<P.length){let j=i;while(j+1<P.length&&P[j+1]===P[j]+1)j++;const a=R[P[i]]+R[P[i]],z=R[P[j]]+R[P[j]];O.push(i===j?a:P[i]===0?z+'+':P[j]===12?a+'−':a+'-'+z);i=j+1}
+ const N=U.filter(([r,c])=>r!==c).sort((u,v)=>Math.min(...u)-Math.min(...v)||Math.max(...u)-Math.max(...v));
+ N.forEach(([r,c])=>{const a=Math.min(r,c),b=Math.max(r,c),k=a+','+b;if(seen.has(k))return;seen.add(k);const s=U.some(([x,y])=>x===a&&y===b),o=U.some(([x,y])=>x===b&&y===a);O.push(R[a]+R[b]+(s&&o?'':s?'s':'o'))});
+ return O.length>7?O.slice(0,6).join(' ')+' +'+(O.length-6):O.join(' ')}
+function rgPatCheck(x){if(!RG)return null;if(x.cells){for(const D in x.cells){const g=RG[x.b+D];if(!g)continue;for(const k of x.cells[D]){const[r,c]=k.split(',').map(Number),u=rgU(x.b,g[r][c]);if(u!==x.a)return{ok:false,msg:`${rgHand(r,c)} à ${D} BB : ${rgPatLab(x.b,u)}`}}}return{ok:true}}const cs=rgPatCells(x.h);if(!cs)return null;const ds=(x.d&&x.d.length?x.d:rgDepths(x.b));for(const D of ds){const g=RG[x.b+D];if(!g)continue;for(const[r,c]of cs){const u=rgU(x.b,g[r][c]);if(u!==x.a)return{ok:false,msg:`${rgHand(r,c)} à ${D} BB : ${u=='fold'?RGFOLD[x.b]:(RGU.find(y=>y[0]==u)||[0,u])[1]}`}}}return{ok:true}}
 function rgPatActs(b){const used=new Set();rgDepths(b).forEach(D=>{const g=RG[b+D];if(g)g.join('').split('').forEach(l=>used.add(rgU(b,l)))});return RGU.filter(([k])=>used.has(k))}
 const rgPatLab=(b,k)=>k=='fold'?RGFOLD[b]:(RGU.find(x=>x[0]==k)||[0,k])[1],rgPatTxt=k=>['lcs','ob','ic','it','oc','shove','of'].includes(k)?'#fff':'#13202c';
 function rgPatDep(x){const ds=rgDepths(x.b);return!x.d||!x.d.length||x.d.length===ds.length?'Tous les tapis':x.d.slice().sort((a,b)=>b-a).join(' · ')+' BB'}
@@ -2238,32 +2245,39 @@ rgPatPage=function(k){if(!RG){try{if(!k)rgLoad()}catch(e){}if((k||0)<25){setTime
   if(P)h+=`<div class="pnl">Spot</div><div class="pnpills">${bs.map(x=>`<button class="pnpi${b===x?' on':''}" data-pnb="${x}">${RGSIT[x]}</button>`).join('')}</div>`;
   h+=`</div>`;
   if(b){const L=RGM.pat2.map((x,i)=>[x,i]).filter(([x])=>x.b===b).sort((u,v)=>(v[0].d&&v[0].d.length?Math.max(...v[0].d):99)-(u[0].d&&u[0].d.length?Math.max(...u[0].d):99)||(u[0].d||all0).length-(v[0].d||all0).length);
-   const S=open>=0&&RGM.pat2[open]&&RGM.pat2[open].b===b?RGM.pat2[open]:null,on=new Set();if(S)(rgPatCells(S.h)||[]).forEach(([r,c])=>on.add(r+','+c));
+   const S=!form&&open>=0&&RGM.pat2[open]&&RGM.pat2[open].b===b?RGM.pat2[open]:null,on=new Set();if(S)rgPatAll(S).forEach(k=>on.add(k));
+   const onD=D=>S&&S.cells&&S.cells[D]?new Set(S.cells[D]):on;
    const inS=D=>!S||!S.d||!S.d.length||S.d.includes(D);
-   const grid=D=>{const g=RG[b+D];if(!g)return'';let t='';for(let r=0;r<13;r++)for(let c=0;c<13;c++){const l=g[r][c],k=r+','+c;t+=`<i class="${S?(on.has(k)&&(inS(D)||rgU(b,l)===S.a)?'pon':'poff'):''}" style="background:${l=='W'?'#fff':RGCOL[l]}"></i>`}
+   const grid=D=>{const g=RG[b+D];if(!g)return'';let t='';for(let r=0;r<13;r++)for(let c=0;c<13;c++){const l=g[r][c],k=r+','+c;t+=`<i class="${S?((inS(D)?onD(D).has(k):on.has(k)&&rgU(b,l)===S.a)?'pon':'poff'):''}" style="background:${l=='W'?'#fff':RGCOL[l]}"></i>`}
     return`<div class="pnc${S&&!inS(D)?' hors':''}"><b>${D} BB${S&&inS(D)?' ✓':''}</b><div class="pncg">${t}</div></div>`};
-   h+=`<div class="pnall">${all0.map(grid).join('')}</div>`;
+   if(!form)h+=`<div class="pnall">${all0.map(grid).join('')}</div>`;
    const row=([x,i])=>{const c=rgPatCheck(x);return`<div class="pnp${open===i?' open':''}" data-pni="${i}"><span class="pnh">${rgPatEsc(x.h)}</span><span class="pna" style="background:${RGBC[x.a]||'#e9edf2'};color:${rgPatTxt(x.a)}">${rgPatLab(b,x.a)}</span><span class="pnd2">${rgPatDep(x)}</span>${c?`<span class="pnk ${c.ok?'ok':'ko'}">${c.ok?'✓':'✗'}</span>`:''}${open===i?`<div class="pnx">${c&&!c.ok?`<span class="pnerr">Ne colle pas : ${c.msg}</span>`:'<span></span>'}<button data-pnd="${i}">Supprimer</button></div>`:''}</div>`};
-   h+=`<div class="pnlist">${L.length?`<div class="pnhint">${S?'Touche à nouveau pour tout revoir':'Touche un pattern pour le voir sur les tableaux'}</div>`+L.map(row).join(''):'<p class="muted" style="margin:6px 2px">Aucun pattern pour ce spot.</p>'}</div>`}
-  if(b){if(form){const acts=rgPatActs(b),ds=rgDepths(b),chk=form.h&&form.a?rgPatCheck({b,h:form.h,a:form.a,d:form.d}):null;
-    h+=`<div class="pnf"><div class="pnlab" style="margin-top:0">Nouveau pattern</div><input class="pnin" placeholder="Mains : 99+, TT−, AK AQ, KQo…" value="${rgPatEsc(form.h||'')}">
-     <div class="pnsub">Action</div><div class="pnacts">${acts.map(([k])=>`<button data-pna="${k}" class="${form.a===k?'on':''}" style="background:${RGBC[k]};color:${rgPatTxt(k)}">${rgPatLab(b,k)}</button>`).join('')}</div>
-     <div class="pnsub">Tapis (rien = tous)</div><div class="pndeps">${ds.map(D=>`<button data-pnt="${D}" class="${form.d.includes(D)?'on':''}">${D} BB</button>`).join('')}</div>
-     ${chk?`<div class="pnchk ${chk.ok?'ok':'ko'}">${chk.ok?'✓ Juste sur tes tableaux':'✗ Ne colle pas : '+chk.msg}</div>`:form.h&&!rgPatCells(form.h)?'<div class="pnchk">Écris les mains comme : 99+, 88−, AK, AQs, KQo</div>':''}
-     <div class="pnfb"><button data-pn="annuler">Annuler</button><button data-pn="ok" class="pnok"${form.h&&form.a?'':' disabled'}>Ajouter</button></div></div>`}
+   if(!form)h+=`<div class="pnlist">${L.length?`<div class="pnhint">${S?'Touche à nouveau pour tout revoir':'Touche un pattern pour le voir sur les tableaux'}</div>`+L.map(row).join(''):'<p class="muted" style="margin:6px 2px">Aucun pattern pour ce spot.</p>'}</div>`}
+  /* création en touchant les tableaux (son ask 16:05) : une seule action, puis il touche les mains de cette action sur un ou plusieurs tableaux */
+  if(b){if(form){const acts=rgPatActs(b),U=rgPatUnion(form.cells),n=U.length;
+    h+=`<div class="pnf2"><div class="pnf2t">Nouveau pattern</div><div class="pnacts">${(form.a&&!form.chg?acts.filter(([k])=>k===form.a):acts).map(([k])=>`<button data-pna="${k}" class="${form.a===k?'on':''}" style="background:${RGBC[k]};color:${rgPatTxt(k)}">${rgPatLab(b,k)}</button>`).join('')}${form.a&&!form.chg?'<button data-pn="chg" class="pnchg">Changer d’action</button>':''}</div>
+     <div class="pnhint">${form.a?(n?rgPatEsc(rgPatName(U))+' · '+Object.keys(form.cells).filter(D=>form.cells[D].length).sort((a,b)=>b-a).join(' · ')+' BB':'Touche les mains '+rgPatLab(b,form.a)+' sur un ou plusieurs tableaux'):'Choisis d’abord l’action'}</div>
+     <div class="pnfb"><button data-pn="annuler">Annuler</button><button data-pn="ok" class="pnok"${n?'':' disabled'}>Enregistrer</button></div></div>`;
+    h+=all0.map(D=>{const g=RG[b+D];if(!g)return'';const sel=new Set(form.cells[D]||[]);let t='';for(let r=0;r<13;r++)for(let c=0;c<13;c++){const l=g[r][c],k=r+','+c;
+      t+=`<i data-pc="${D}|${k}" class="${sel.has(k)?'pon':form.a&&rgU(b,l)!==form.a?'pno':''}" style="background:${l=='W'?'#fff':RGCOL[l]}">${rgHand(r,c)}</i>`}
+     return`<div class="pnbw"><b>${D} BB${sel.size?' · '+sel.size+' main'+(sel.size>1?'s':''):''}</b><div class="pnbg pnedit">${t}</div></div>`}).join('')}
    else h+=`<button class="rgpadd" data-pn="add">+ Ajouter un pattern</button>`}
   p.innerHTML=h+'</div>';{const A=p.querySelector('.pnall');if(A){const n=A.children.length,w=p.clientWidth;A.style.setProperty('--pnN',n<=3?n:(w>=560?n:(n===4?2:3)));const H=p.querySelector('.rgiph');A.style.setProperty('--pnTop',(H?H.offsetHeight:46)+'px')}}const inp=p.querySelector('.pnin');if(inp){inp.addEventListener('input',()=>{form.h=inp.value;const pos=inp.selectionStart;draw();const i2=p.querySelector('.pnin');i2.focus();try{i2.setSelectionRange(pos,pos)}catch(e){}})}};
  draw();document.body.appendChild(p);document.body.style.overflow='hidden';
- p.addEventListener('click',e=>{const t=e.target.closest('button,[data-pni]');if(!t)return;const D=t.dataset;
+ p.addEventListener('click',e=>{const t=e.target.closest('button,[data-pni],[data-pc]');if(!t)return;const D=t.dataset;const st=p.scrollTop,rd=()=>{draw();p.scrollTop=st};
+  if(D.pc&&form){if(!form.a){const hh=p.querySelector('.pnf2 .pnhint');if(hh){hh.classList.remove('flash');void hh.offsetWidth;hh.classList.add('flash')}return}
+   const[Dp,k]=D.pc.split('|'),[r,c]=k.split(',').map(Number),g=RG[RGPN.b+Dp];if(!g||rgU(RGPN.b,g[r][c])!==form.a)return;const A=form.cells[Dp]=form.cells[Dp]||[];const x=A.indexOf(k);if(x>=0)A.splice(x,1);else A.push(k);rd();return}
   if(D.pn==='x'){save();p.remove();document.body.style.overflow='';return}
   if(D.pnp!==undefined){RGPN.p=+D.pnp;RGPN.b='';form=null;open=-1;save();draw();return}
   if(D.pnb){RGPN.b=D.pnb;form=null;open=-1;save();draw();return}
   if(D.pntp!==undefined){RGPN.t=+D.pntp;open=-1;save();draw();return}
-  if(D.pn==='add'){form={h:'',a:'',d:[]};draw();p.querySelector('.pnin')?.focus();return}
+  if(D.pn==='add'){form={a:'',cells:{}};open=-1;draw();p.scrollTop=0;return}
   if(D.pn==='annuler'){form=null;draw();return}
-  if(D.pna){form.a=D.pna;draw();return}
+  if(D.pn==='chg'){form.chg=1;rd();return}
+  if(D.pna){if(form.a!==D.pna)form.cells={};form.a=D.pna;form.chg=0;rd();return}
   if(D.pnt){const v=+D.pnt;form.d=form.d.includes(v)?form.d.filter(x=>x!==v):form.d.concat(v);draw();return}
-  if(D.pn==='ok'){if(!form.h||!form.a)return;RGM.pat2.push({b:RGPN.b,h:form.h.trim(),a:form.a,d:form.d.slice().sort((a,b)=>b-a)});form=null;save();draw();return}
+  if(D.pn==='ok'){const U=rgPatUnion(form.cells);if(!U.length||!form.a)return;const cells={};Object.keys(form.cells).forEach(k=>{if(form.cells[k].length)cells[k]=form.cells[k].slice()});
+   RGM.pat2.push({b:RGPN.b,h:rgPatName(U),a:form.a,d:Object.keys(cells).map(Number).sort((a,b)=>b-a),cells});open=RGM.pat2.length-1;form=null;save();draw();return}
   if(D.pnd!==undefined){if(t.classList.contains('sure')){RGM.pat2.splice(+D.pnd,1);open=-1;save();draw()}else{t.classList.add('sure');t.textContent='Sûr ?'}return}
   if(D.pni!==undefined){const i=+D.pni;open=open===i?-1:i;draw()}})}
 {const c0=rgPatCard;rgPatCard=function(){c0.apply(this,arguments);const s=document.querySelector('#rgpato small');if(s){const n=(RGM.pat2||[]).length;s.textContent=n?n+' pattern'+(n>1?'s':''):'Par position et par situation'}}}
@@ -2272,7 +2286,7 @@ rgPatPage=function(k){if(!RG){try{if(!k)rgLoad()}catch(e){}if((k||0)<25){setTime
 #rgimp .pnpills{display:flex;flex-wrap:wrap;gap:6px}#rgimp .pnbr{flex-basis:100%;height:0}#rgimp .pnall{position:sticky;z-index:1;top:var(--pnTop,46px);display:grid;grid-template-columns:repeat(var(--pnN,2),1fr);gap:6px;background:var(--bg,#eef1f5);padding:6px 0}#rgimp .pnc{display:flex;flex-direction:column;gap:2px;min-width:0}#rgimp .pnc b{font-size:11px;font-weight:800;text-align:center;opacity:.8}#rgimp .pnc.hors b{opacity:.45}#rgimp .pncg{display:grid;grid-template-columns:repeat(13,1fr);gap:1px;padding:1px;background:#cfd6df;border-radius:4px;aspect-ratio:1}#rgimp .pncg i{display:block;min-height:0}#rgimp .pncg i.poff{opacity:.85}#rgimp .pncg i.pon{position:relative;z-index:1;box-shadow:0 0 0 1.5px #fff inset,0 0 0 1.5px #000;border-radius:1px}#rgimp .pnc.hors .pncg{outline:2px dashed rgba(127,127,127,.5);outline-offset:1px}#rgimp .pnlist{background:var(--card,#fff);border-radius:14px;padding:4px 12px;margin-top:6px}#rgimp .pnlist .pnp{background:transparent;padding:9px 2px;margin:0;border-top:1px solid var(--line,#e3e7ec);border-radius:0}#rgimp .pnlist .pnp:nth-child(2){border-top:0}#rgimp .pnlist .pnp.open{background:color-mix(in srgb,var(--gold,#f2c94c) 14%,transparent);border-radius:8px}#rgimp .pnhint{font-size:11.5px;opacity:.55;padding:6px 2px}@media(max-width:430px){#rgimp .pnsel{grid-template-columns:1fr;gap:5px}#rgimp .pnl{padding-top:4px}#rgimp .pnpills{margin-bottom:4px}#rgimp .pnpi{flex:0 1 auto}}#rgimp .pnsel{padding:12px 10px}#rgimp .pnpi{white-space:nowrap;padding:6px 9px!important;font-size:12.5px!important}#rgimp .pnpi{border:1px solid var(--line,#d5dbe3);background:transparent;color:inherit;border-radius:10px;padding:6px 11px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
 #rgimp .pnpi.on{background:var(--gold,#f2c94c);border-color:var(--gold,#f2c94c);color:#1b1b1b}
 #rgimp .pnbg{display:grid;grid-template-columns:repeat(13,1fr);gap:1px;padding:2px;background:#cfd6df;border-radius:6px}#rgimp .pnbg i{font-style:normal;font-size:clamp(7px,2.2vw,10px);font-weight:700;text-align:center;line-height:2.1;color:#13202c;opacity:.5;overflow:hidden;white-space:nowrap}#rgimp .pnbg i.pon{opacity:1;box-shadow:0 0 0 2px #13202c inset}
-#rgimp .pnd2{font-size:11px;font-weight:700;opacity:.55}
+#rgimp .pnd2{font-size:11px;font-weight:700;opacity:.55}#rgimp .pnf2{position:sticky;top:0;z-index:2;background:var(--card,#fff);border-radius:0 0 14px 14px;padding:10px 12px;margin:0 -2px 10px;box-shadow:0 4px 10px rgba(0,0,0,.1)}#rgimp .pnf2t{font-size:13px;font-weight:800;margin-bottom:7px}#rgimp .pnf2 .pnhint{font-size:12.5px;font-weight:700;opacity:.8;padding:7px 0 0}#rgimp .pnf2 .pnhint.flash{animation:pnfl .5s 2}@keyframes pnfl{50%{color:var(--ko,#d14)}}#rgimp .pnf2 .pnfb{margin-top:6px}#rgimp .pnacts .pnchg{background:transparent!important;color:inherit;opacity:.7;border:1px solid var(--line,#ccd)}#rgimp .pnbw{margin-bottom:12px}#rgimp .pnbw b{display:block;font-size:13px;font-weight:800;margin:0 2px 4px}#rgimp .pnedit i{opacity:1;cursor:pointer;user-select:none;-webkit-user-select:none}#rgimp .pnedit i.pno{opacity:.25}#rgimp .pnedit i.pon{opacity:1;box-shadow:0 0 0 2px #fff inset,0 0 0 2px #000;position:relative;z-index:1}
 #rgimp .pnlab{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;opacity:.6;margin:16px 0 7px}
 #rgimp .pnrow{display:flex;flex-wrap:wrap;gap:7px}#rgimp .pnb{flex:1 1 calc(33% - 7px);min-width:90px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 6px;border-radius:12px;border:1px solid var(--line,#d5dbe3);background:var(--card,#fff);color:inherit;font:inherit;cursor:pointer}
 #rgimp .pnb b{font-size:15px}#rgimp .pnb small{font-size:11px;opacity:.65}#rgimp .pnb.pns{flex-basis:100%;align-items:flex-start;padding:11px 12px}#rgimp .pnb.pns b{font-size:14px}
