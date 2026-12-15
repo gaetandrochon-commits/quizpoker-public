@@ -1864,13 +1864,13 @@ function rgDuoHtml(){const d=RGd,D=rgDuoFix(d.duo,d),ch=D.ch,base=d.id.replace(/
   tr+=`<div class="rgduoh">${rgDepth(ch[k-1])} → ${rgDepth(ch[k])} BB</div>${runs.length?`<ul>${runs.join('')}</ul>`:`<p class="muted" style="margin:0 0 6px;font-size:13px">Rien ne change sur cette ligne.</p>`}`}
  const v=Math.min(D.v||0,ch.length-1),G=RG[ch[v]],P=v?RG[ch[v-1]]:null;let nch=0,cells='';
  for(let r=0;r<13;r++)for(let x=0;x<13;x++){const l=G[r][x],fo=l=='W',chg=P&&P[r][x]!==l,me=r==d.r&&x==d.c;if(chg)nch++;
-  cells+=`<div class="rgx${fo?' f':''}${!P||chg?' on':''}${chg?' chg':''}${me?' me':''}"${fo?'':` style="background:${RGCOL[l]};color:${'NBZP'.includes(l)?'#fff':'#13202c'}"`}>${rgHand(r,x)}</div>`}
+  cells+=`<div class="rgx on${fo?' f':''}${chg?' chg':''}${me?' me':''}"${fo?'':` style="background:${RGCOL[l]};color:${'NBZP'.includes(l)?'#fff':'#13202c'}"`}>${rgHand(r,x)}</div>`}
  const used=G.join('');const leg=Object.entries(RGA[base]).filter(([l])=>used.includes(l)).map(([l,nm])=>`<span><i class="rgsw" style="background:${RGCOL[l]}"></i>${nm}</span>`).join('')+(used.includes('W')?`<span><i class="rgsw" style="background:#fff"></i>${RGFOLD[base]}</span>`:'');
  h+=`<div class="rgduores">${rows}<div class="rgduoc"><b>${nok} / ${ch.length}</b> tapis justes</div></div>
   <button class="rgbig" data-rgduo="next">Main suivante</button>
   <div class="rgduol"><div class="rgduoh" style="margin-bottom:6px">Ligne ${rgFamName(fam.h,fam.t)}, quand le tapis baisse</div>${tr}</div>
   <div class="rgduotabs">${ch.map((id,i)=>`<button data-rgduo="v" data-id="${i}" class="${i==v?'on':''}">${rgDepth(id)} BB</button>`).join('')}</div>
-  <div class="rggrid">${cells}</div><div class="rgleg">${leg}</div><p class="muted" style="font-size:12px;margin:6px 0 0">${P?`En couleur : les ${nch} mains qui changent en passant de ${rgDepth(ch[v-1])} à ${rgDepth(ch[v])} BB.`:`Range complète à ${rgDepth(ch[0])} BB. Touche les tapis suivants pour voir ce qui change.`}</p>`;
+  <div class="rggrid">${cells}</div><div class="rgleg">${leg}</div><p class="muted" style="font-size:12px;margin:6px 0 0">${P?`Encadrées : les ${nch} mains qui changent en passant de ${rgDepth(ch[v-1])} à ${rgDepth(ch[v])} BB.`:`Range complète à ${rgDepth(ch[0])} BB. Touche les tapis suivants pour voir ce qui change.`}</p>`;
  return h+`</div>`}
 {const r0=rRangesHand;rRangesHand=function(){const h=r0.apply(this,arguments);try{if(RGd&&RGd.duo&&RG){rgDuoFix(RGd.duo,RGd);if(RGd.duo.ch.every(id=>RG[id])){const i=h.indexOf('<div class="card rgcard');if(i>=0)return h.slice(0,i)+rgDuoHtml()}}}catch(e){console.warn(e)}return h}}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rgduo]');if(!b||!RGd||!RGd.duo)return;const a=b.dataset.rgduo,id=b.dataset.id,D=rgDuoFix(RGd.duo,RGd),base=RGd.id.replace(/\d+$/,'');
@@ -1892,7 +1892,7 @@ document.addEventListener('click',ev=>{const m=ev.target.closest('[data-rgduom]'
 .rgduoc{padding:7px 10px;border-top:1px solid var(--line);background:color-mix(in srgb,#f2b84b 14%,transparent);font-size:14px}.rgduoa{color:var(--muted)}
 .rgduol{margin:12px 0 4px}.rgduoh{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:6px 0 2px}.rgduol ul{margin:0 0 4px;padding-left:18px;font-size:14px}.rgduol li{margin:2px 0}
 .rgduotabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.rgduotabs button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-weight:700;font-size:13px}.rgduotabs button.on{background:var(--ink);color:var(--bg,#fff)}
-.rgx.chg{box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.55)}`;document.head.appendChild(st)}
+.rgx.chg.chg{box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 3.5px #0f2a43;z-index:1}.rgduoc .rgx{display:inline-block}`;document.head.appendChild(st)}
 /* ===== PRÉFLOP À LA TABLE (son ask 2026-12-15 11:47) : même moteur de donnes que le jeu de ranges (spots, frontières, erreurs, révisions, filtres, ♥),
    mais présenté comme le post-flop : une table, ses cartes, les blindes et les limps devant les joueurs. Il enchaîne : bonne réponse = petit son + coche, donne suivante tout de suite ;
    erreur = la range s'affiche dessous comme dans le jeu de ranges. Facile = seulement les actions de la range du spot ; Difficile = les 13 boutons.
