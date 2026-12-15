@@ -2087,8 +2087,8 @@ function rgLadder(base,r,c,D){const ds=rgDepths(base),act=x=>{const g=RG[base+x]
 /* ===== MES IMAGES MENTALES (son ok 2026-12-15 14:01) : une phrase à lui par tableau (spot + tapis), écrite dans l'appli ;
    affichée sous la grille de la correction (Ranges, Préflop, Descente). Rangée dans RGM.img (donc dans son journal synchronisé, privé). Pré-remplie avec ce qu'il a décrit pour HU BB vs SB limp. ===== */
 RGM.img=RGM.img||{};/* pré-remplissage : ses images décrites (fichier PRIVÉ ranges/images.json du dépôt de synchro, jamais dans le code public), 1 seule fois */
-(async()=>{try{if(RGM.imgInit||!(SY&&SY.token&&SY.repo))return;const r=await fetch(`https://api.github.com/repos/${SY.repo}/contents/ranges/images.json`,{cache:'no-store',headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github.raw'}});if(!r.ok)return;
- const P=await r.json();RGM.img=RGM.img||{};for(const k in P)if(!RGM.img[k])RGM.img[k]=P[k];RGM.imgInit=1;localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}})();
+(async()=>{try{if(!(SY&&SY.token&&SY.repo))return;if(RGM.imgInit&&!RGM.imgDone)RGM.imgDone=['hubb20','hubb15','hubb10','hubb8','hubb6'];const r=await fetch(`https://api.github.com/repos/${SY.repo}/contents/ranges/images.json`,{cache:'no-store',headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github.raw'}});if(!r.ok)return;
+ const P=await r.json();RGM.img=RGM.img||{};RGM.imgDone=RGM.imgDone||[];let ch=0;for(const k in P)if(!RGM.imgDone.includes(k)){if(!RGM.img[k])RGM.img[k]=P[k];RGM.imgDone.push(k);ch=1}RGM.imgInit=1;if(!ch)return;localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}})();
 function rgImgBox(id){if(!id)return'';const t=(RGM.img||{})[id],esc2=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  return`<div class="rgimg${t?'':' vide'}" data-rgimg="${id}"><div class="rgimgh"><span>🧠 Mon image · ${rgNomId(id)}</span><span>✎</span></div>${t?`<div class="rgimgt">${esc2(t).replace(/\n/g,'<br>')}</div>`:`<div class="rgimgt">Touche pour écrire ton image de ce tableau.</div>`}</div>`}
 function rgImgEdit(id){document.getElementById('rgimm')?.remove();const m=document.createElement('div');m.id='rgimm';
@@ -2234,7 +2234,7 @@ rgPatPage=function(k){if(!RG){try{if(!k)rgLoad()}catch(e){}if((k||0)<25){setTime
   let h=`<div class="rgiph"><button data-pn="x" aria-label="Fermer">✕</button><b>📐 Mes patterns</b><span>${RGM.pat2.length}</span></div><div class="rgipb">`;
   /* sélecteur compact (son modèle 15:3x) : lignes POSITION / SPOT / TAPIS, pilules, choisie = pleine */
   const all0=b?rgDepths(b):[];if(RGPN.t&&!all0.includes(RGPN.t))RGPN.t=0;
-  h+=`<div class="pnsel"><div class="pnl">Position</div><div class="pnpills">${RGPOS.map((x,i)=>`<button class="pnpi${RGPN.p===i?' on':''}" data-pnp="${i}">${RGPOSN[i]}</button>`).join('')}</div>`;
+  h+=`<div class="pnsel"><div class="pnl">Position</div><div class="pnpills">${RGPOS.map((x,i)=>`<button class="pnpi${RGPN.p===i?' on':''}" data-pnp="${i}">${RGPOSN[i]}</button>`+(i===2?'<span class="pnbr"></span>':'')).join('')}</div>`;
   if(P)h+=`<div class="pnl">Spot</div><div class="pnpills">${bs.map(x=>`<button class="pnpi${b===x?' on':''}" data-pnb="${x}">${RGSIT[x]}</button>`).join('')}</div>`;
   if(b)h+=`<div class="pnl">Tapis</div><div class="pnpills"><button class="pnpi${!RGPN.t?' on':''}" data-pntp="0">Tous</button>${all0.map(D=>`<button class="pnpi${RGPN.t===D?' on':''}" data-pntp="${D}">${D} BB</button>`).join('')}</div>`;
   h+=`</div>`;
@@ -2277,7 +2277,7 @@ rgPatPage=function(k){if(!RG){try{if(!k)rgLoad()}catch(e){}if((k||0)<25){setTime
 {const c0=rgPatCard;rgPatCard=function(){c0.apply(this,arguments);const s=document.querySelector('#rgpato small');if(s){const n=(RGM.pat2||[]).length;s.textContent=n?n+' pattern'+(n>1?'s':''):'Par position et par situation'}}}
 (function(){const s=document.createElement('style');s.textContent=`#rgimp .pnsel{display:grid;grid-template-columns:auto 1fr;gap:9px 10px;align-items:start;background:var(--card,#fff);border-radius:14px;padding:12px;margin:4px 0 12px}
 #rgimp .pnl{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--gold,#c9a227);padding-top:8px}
-#rgimp .pnpills{display:flex;flex-wrap:wrap;gap:6px}#rgimp .pnpi{border:1px solid var(--line,#d5dbe3);background:transparent;color:inherit;border-radius:10px;padding:6px 11px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+#rgimp .pnpills{display:flex;flex-wrap:wrap;gap:6px}#rgimp .pnbr{flex-basis:100%;height:0}@media(max-width:430px){#rgimp .pnsel{grid-template-columns:1fr;gap:5px}#rgimp .pnl{padding-top:4px}#rgimp .pnpills{margin-bottom:4px}#rgimp .pnpi{flex:0 1 auto}}#rgimp .pnsel{padding:12px 10px}#rgimp .pnpi{white-space:nowrap;padding:6px 9px!important;font-size:12.5px!important}#rgimp .pnpi{border:1px solid var(--line,#d5dbe3);background:transparent;color:inherit;border-radius:10px;padding:6px 11px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
 #rgimp .pnpi.on{background:var(--gold,#f2c94c);border-color:var(--gold,#f2c94c);color:#1b1b1b}
 #rgimp .pnbg{display:grid;grid-template-columns:repeat(13,1fr);gap:1px;padding:2px;background:#cfd6df;border-radius:6px}#rgimp .pnbg i{font-style:normal;font-size:clamp(7px,2.2vw,10px);font-weight:700;text-align:center;line-height:2.1;color:#13202c;opacity:.22;overflow:hidden;white-space:nowrap}#rgimp .pnbg i.pon{opacity:1;box-shadow:0 0 0 1.5px #13202c inset}
 #rgimp .pnd2{font-size:11px;font-weight:700;opacity:.55}
