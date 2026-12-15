@@ -954,7 +954,7 @@ function rgLog(){if(!RGev)return;RGLOG.push(RGev);RGev=null;try{localStorage.set
 let rgSyT=null,rgSyBusy=false;
 function rgSyncLater(){clearTimeout(rgSyT);rgSyT=setTimeout(rgSync,20000)}
 async function rgSync(){if(rgSyBusy||typeof SY==='undefined'||!SY.token||!SY.repo||typeof ghPut!=='function')return;rgSyBusy=true;
- try{const body={dev:RGDEV,maj:Date.now(),ua:navigator.userAgent.slice(0,80),progression:RGM,journal:RGLOG,parcours:typeof PCH!=='undefined'?PCH:[],ville:window.MVS||null};
+ try{const body={dev:RGDEV,maj:Date.now(),ua:navigator.userAgent.slice(0,80),progression:RGM,journal:RGLOG,parcours:typeof PCH!=='undefined'?PCH:[],ville:window.MVS||null,temps:typeof TMLOG!=='undefined'?TMLOG:[]};
   await ghPut('ranges/journal/'+RGDEV+'.json',new TextEncoder().encode(JSON.stringify(body)),'Préflop : journal')}catch(e){}rgSyBusy=false}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&rgSyT){clearTimeout(rgSyT);rgSyT=null;rgSync()}});
 function rgLineOf(d){return d.r==d.c?rgCells(-1,'p'):d.c>d.r?rgCells(d.r,'s'):rgCells(d.c,'o')}
@@ -2325,6 +2325,21 @@ document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.clos
 .cb .cbb .cbsec{background:color-mix(in srgb,var(--gold,#f2c94c) 70%,var(--card,#fff))}.cb .cbb .cbsec.sure{background:#e0243c;color:#fff}.cb .cbb .cbmain{grid-column:1/-1;font-size:16px;padding:16px;color:#fff}.cb .cbpos{color:#fff!important}.cb .cbpal button[data-cbk="fold"]{border-color:var(--line,#c9d1da)}.cb .cbpal button[data-cbk="fold"].on{border-color:var(--ink,#13202c)}
 .cb .cbr{display:flex;align-items:center;gap:14px;background:var(--card,#fff);border-radius:14px;padding:12px 14px;margin:8px 0;font-size:14px}.cb .cbp{font-size:30px;font-weight:900;color:#e0243c;white-space:nowrap}.cb .cbp.ok{color:#2a9d6a}
 #pccol .cb{padding-bottom:20px}`;document.head.appendChild(s)})();
+/* ===== CHRONO SILENCIEUX (son ask 15/12 17:53) : temps de décision dans TOUS les jeux, jamais affiché, aucun effet sur le score.
+   Journal TMLOG (localStorage quizpoker.temps, synchronisé dans ranges/journal/<dev>.json sous « temps ») : {t,g:jeu,id,hd,ok,ms,pc:parcours?,p:pause>90 s}.
+   g : rg = Ranges, tp = Préflop table, duo = Descente (un temps par tapis), col = Coloriage (ms = tout le coloriage, ok = %), tb = Postflop (depuis l'affichage de la décision, animation comprise). */
+var TMLOG=[];try{TMLOG=JSON.parse(localStorage.getItem('quizpoker.temps'))||[]}catch(e){}
+function tmAdd(o){try{o.t=Date.now();o.pc=(typeof PC!=='undefined'&&PC&&PC.step&&PC.step!=='fin')?1:0;if(o.ms>90e3)o.p=1;o.ms=Math.round(o.ms);TMLOG.push(o);if(TMLOG.length>4000)TMLOG.splice(0,TMLOG.length-4000);localStorage.setItem('quizpoker.temps',JSON.stringify(TMLOG));try{rgSyncLater()}catch(_){}}catch(e){}}
+{const l0=rgLog;rgLog=function(){try{const e=RGev;if(e&&!e.duo&&e.dt!=null)tmAdd({g:e.tp?'tp':'rg',id:e.id,hd:e.hd,ok:e.a===e.g?1:0,ms:e.dt})}catch(_){}return l0.apply(this,arguments)}}
+var TMduo=0;{const d0=rgDeal;rgDeal=function(){const x=d0.apply(this,arguments);TMduo=Date.now();return x}}
+addEventListener('click',ev=>{try{const b=ev.target.closest&&ev.target.closest('[data-rgduo="ans"]');if(!b||!RGd||!RGd.duo||!RGd.duo.ch)return;const D=RGd.duo,i=D.ans.length;if(i>=D.ch.length)return;
+ const sid=D.ch[i],base=sid.replace(/\d+$/,''),now=Date.now();tmAdd({g:'duo',id:sid,hd:rgHand(RGd.r,RGd.c),ok:b.dataset.id===rgU(base,RG[sid][RGd.r][RGd.c])?1:0,ms:now-(TMduo||now)});TMduo=now}catch(e){}},true);
+{const n0=rgColNew;rgColNew=function(){const x=n0.apply(this,arguments);RGcol.t0=Date.now();rgColSave();return x}}
+addEventListener('pointerdown',ev=>{try{const G=ev.target.closest&&ev.target.closest('[data-cbg]');if(!G)return;const S=rgCbS(G.dataset.cbg);if(S&&!S.t0)S.t0=Date.now()}catch(e){}},true);
+addEventListener('click',ev=>{try{const b=ev.target.closest&&ev.target.closest('[data-cba="ok"]');if(!b)return;const w=b.closest('[data-cbw]').dataset.cbw,S=rgCbS(w);if(!S)return;
+ setTimeout(()=>{if(S.res)tmAdd({g:'col',id:S.id,ok:S.res.p,e:S.res.e,ms:Date.now()-(S.t0||Date.now()),niv:RGcolNiv});S.t0=0;rgCbSave(w)},0)}catch(e){}},true);
+var TMtb=0;{const n0=tbNew;tbNew=function(){const x=n0.apply(this,arguments);TMtb=Date.now();return x}}{const n1=tbNext;tbNext=function(){const x=n1.apply(this,arguments);TMtb=Date.now();return x}}
+{const j0=tbJourSp;tbJourSp=function(sp,rg,ok){try{tmAdd({g:'tb',id:sp,rg,ok:ok?1:0,ms:Date.now()-(TMtb||Date.now())})}catch(e){}return j0.apply(this,arguments)}}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
