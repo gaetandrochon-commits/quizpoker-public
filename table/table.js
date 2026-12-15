@@ -2234,7 +2234,7 @@ function rgColHTML(){if(!RG){rgLoad();return'<div class="card"><p class="muted" 
 {const r0=rRangesHand;rRangesHand=function(){if(RGcolOn&&!rgColPar())return rgColHTML();return r0.apply(this,arguments)}}
 {const r1=rTable;rTable=function(){let h=r1.apply(this,arguments);if(typeof h!=='string'||rgColPar())return h;try{const on=RGcolOn&&RGmode==='ranges';
  if(on)h=h.replace(/(<button class="true) on(" data-(?:pf|rgtpm|rgduom)[^>]*>)/g,'$1$2');
- h=h.replace(/(data-rgduom>Descente<\/button>)/,`$1<button class="true${on?' on':''}" data-rgcolm>Coloriage</button>`)}catch(e){}return h}}
+ /* en premier (son ask 19:30 : même logique que le parcours) */{const i=h.search(/<button class="true[^"]*" data-(?:pf|rgtpm|rgduom)/);if(i>=0)h=h.slice(0,i)+`<button class="true${on?' on':''}" data-rgcolm>Coloriage</button>`+h.slice(i)}}catch(e){}return h}}
 /* peinture au doigt : chaque case traversée prend la couleur choisie, la page ne défile pas (touch-action:none) */
 {let P=null;const at=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.closest&&el.closest('[data-rgcolg] i')};
  const put=el=>{if(!el||!RGcol.c)return;const i=+el.dataset.i,cur=RGcol.cur;if(RGcol.c[i]===cur)return;RGcol.c[i]=cur;el.style.background=cur=='W'?'#fff':RGCOL[cur];el.style.color=rgColTxt(cur)};
