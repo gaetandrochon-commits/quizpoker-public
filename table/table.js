@@ -2084,50 +2084,6 @@ function rgLadder(base,r,c,D){const ds=rgDepths(base),act=x=>{const g=RG[base+x]
  if(!pick||pick.d.length<2)pick=R.filter(q=>q.d.length>=2).sort((p,q)=>q.d.length-p.d.length)[0];if(!pick)return'';
  const t=pick.d.length===ds.length?'sur tous les tableaux':`sur les tableaux de ${pick.d[0]} à ${pick.d[pick.d.length-1]} BB`;
  return`<div class="rgtapm"><div class="rgth">💡 À retenir</div><b>${lab(pick.u)}</b> ${t}</div>`}
-/* ===== MES IMAGES MENTALES (son ok 2026-12-15 14:01) : une phrase à lui par tableau (spot + tapis), écrite dans l'appli ;
-   affichée sous la grille de la correction (Ranges, Préflop, Descente). Rangée dans RGM.img (donc dans son journal synchronisé, privé). Pré-remplie avec ce qu'il a décrit pour HU BB vs SB limp. ===== */
-RGM.img=RGM.img||{};/* pré-remplissage : ses images décrites (fichier PRIVÉ ranges/images.json du dépôt de synchro, jamais dans le code public), 1 seule fois */
-(async()=>{try{if(!(SY&&SY.token&&SY.repo))return;if(RGM.imgInit&&!RGM.imgDone)RGM.imgDone=['hubb20','hubb15','hubb10','hubb8','hubb6'];const r=await fetch(`https://api.github.com/repos/${SY.repo}/contents/ranges/images.json`,{cache:'no-store',headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github.raw'}});if(!r.ok)return;
- const P=await r.json();RGM.img=RGM.img||{};RGM.imgDone=RGM.imgDone||[];let ch=0;for(const k in P)if(!RGM.imgDone.includes(k)){if(!RGM.img[k])RGM.img[k]=P[k];RGM.imgDone.push(k);ch=1}RGM.imgInit=1;if(!ch)return;localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}})();
-function rgImgBox(id){if(!id)return'';const t=(RGM.img||{})[id],esc2=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- return`<div class="rgimg${t?'':' vide'}" data-rgimg="${id}"><div class="rgimgh"><span>🧠 Mon image · ${rgNomId(id)}</span><span>✎</span></div>${t?`<div class="rgimgt">${esc2(t).replace(/\n/g,'<br>')}</div>`:`<div class="rgimgt">Touche pour écrire ton image de ce tableau.</div>`}</div>`}
-function rgImgEdit(id){document.getElementById('rgimm')?.remove();const m=document.createElement('div');m.id='rgimm';
- m.innerHTML=`<div class="flobc"><div class="flobt">🧠 Mon image · ${rgNomId(id)}</div><p>Une ou deux phrases, avec tes mots. Elle s'affichera sous la grille quand tu te trompes sur ce tableau.</p><textarea rows="5" maxlength="600"></textarea><div class="rgimb"><button data-rgimb="x">Annuler</button><button data-rgimb="ok">Enregistrer</button></div></div>`;
- document.body.appendChild(m);const ta=m.querySelector('textarea');ta.value=(RGM.img||{})[id]||'';setTimeout(()=>{try{ta.focus()}catch(e){}},80);
- m.addEventListener('click',e=>{const b=e.target.closest('[data-rgimb]');if(!b){if(!e.target.closest('.flobc'))m.remove();return}
-  if(b.dataset.rgimb==='ok'){const v=ta.value.trim();RGM.img=RGM.img||{};if(v)RGM.img[id]=v;else delete RGM.img[id];try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}try{rgSyncLater()}catch(e){}}m.remove();rgR()})}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rgimg]');if(!b)return;e.preventDefault();e.stopPropagation();rgImgEdit(b.dataset.rgimg)},true);
-{const r0=rRangesHand;rRangesHand=function(){const h=r0.apply(this,arguments);try{const d=RGd;if(!d||!RG||h.indexOf('class="rggrid"')<0)return h;
- let id=(typeof RGgv!=='undefined'&&RGgv&&RG[RGgv]&&!d.duo)?RGgv:d.id;if(d.duo&&d.duo.ch){const D=d.duo;if((D.ans||[]).length<D.ch.length)return h;id=D.ch[Math.min(D.v||0,D.ch.length-1)]}else if(!RGans)return h;
- const i=h.indexOf('<div class="rgleg">');if(i<0)return h;const j=h.indexOf('</div>',i)+6;return h.slice(0,j)+rgImgBox(id)+h.slice(j)}catch(e){console.warn(e)}return h}}
-(function(){const s=document.createElement('style');s.textContent=`#app .rgimg{margin:10px 0 2px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,#8a5bff 12%,var(--card,#fff));border:1px solid color-mix(in srgb,#8a5bff 35%,transparent);cursor:pointer;text-align:left}
-#app .rgimgh{display:flex;justify-content:space-between;font-size:11px;font-weight:700;opacity:.8;margin-bottom:3px}#app .rgimgt{font-size:13px;line-height:1.35}#app .rgimg.vide .rgimgt{opacity:.6;font-style:italic}
-#rgimm{position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,18,30,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-#rgimm textarea{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:10px;border-radius:12px;border:1px solid var(--line,#ccd);background:transparent;color:inherit;resize:vertical}
-#rgimm .rgimb{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}#rgimm .rgimb button{border:0;border-radius:12px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer;background:transparent;color:inherit;opacity:.7}#rgimm .rgimb [data-rgimb=ok]{background:#8a5bff;color:#fff;opacity:1}`;document.head.appendChild(s)})();
-/* ===== PAGE « MES IMAGES MENTALES » (son ask 2026-12-15 14:05 : tout écrire d'un coup et pouvoir les relire) : carte en haut de l'onglet Cours → page plein écran,
-   chaque tableau (spot × tapis) = mini grille + zone de texte, enregistrement automatique dans RGM.img (même donnée que l'encadré sous la grille). ===== */
-function rgImgMini(id){const g=RG&&RG[id];if(!g)return'';let h='';for(let r=0;r<13;r++)for(let c=0;c<13;c++){const l=g[r][c];h+=`<i style="background:${l=='W'?'#fff':RGCOL[l]}"></i>`}return`<div class="rgimn">${h}</div>`}
-function rgImgPage(k){if(!RG){try{if(!k)rgLoad()}catch(e){}if((k||0)<25){setTimeout(()=>rgImgPage((k||0)+1),200);return}}document.getElementById('rgimp')?.remove();const p=document.createElement('div');p.id='rgimp';
- const n=Object.keys(RGM.img||{}).length,bases=Object.keys(RGSP).filter(b=>rgIds().some(id=>id.replace(/\d+$/,'')===b));
- p.innerHTML=`<div class="rgiph"><button data-rgip="x" aria-label="Fermer">✕</button><b>🧠 Mes images mentales</b><span>${n} écrite${n>1?'s':''}</span></div><div class="rgipb"><p class="muted">Une ou deux phrases par tableau, avec tes mots. C'est enregistré tout seul, et l'image s'affiche sous la grille quand tu te trompes sur ce tableau.</p>
- ${bases.map(b=>`<h3>${RGSP[b][0]=='HU'?'Heads-up':RGSP[b][0]} · ${RGSP[b][1]}</h3>${rgDepths(b).map(D=>{const id=b+D;return`<div class="rgipr">${rgImgMini(id)}<div class="rgipt"><div class="rgiptl"><b>${D} BB</b><label class="rgaide"><input type="checkbox" data-rgaide="${id}"${(RGM.imgAide||{})[id]?' checked':''}> Besoin d'aide</label></div><textarea data-rgipt="${id}" rows="3" maxlength="600" placeholder="Ton image de ce tableau…"></textarea></div></div>`}).join('')}`).join('')}</div>`;
- document.body.appendChild(p);document.body.style.overflow='hidden';p.querySelectorAll('textarea[data-rgipt]').forEach(t=>{t.value=(RGM.img||{})[t.dataset.rgipt]||''});
- p.addEventListener('change',e=>{const c=e.target.closest('[data-rgaide]');if(!c)return;RGM.imgAide=RGM.imgAide||{};if(c.checked)RGM.imgAide[c.dataset.rgaide]=Date.now();else delete RGM.imgAide[c.dataset.rgaide];try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(x){}try{rgSyncLater()}catch(x){}}); // « besoin d'aide » (son ask 15:06) : lu par Claude dans le journal synchronisé
- let to=null;p.addEventListener('input',e=>{const t=e.target.closest('[data-rgipt]');if(!t)return;const v=t.value.trim();RGM.img=RGM.img||{};if(v)RGM.img[t.dataset.rgipt]=v;else delete RGM.img[t.dataset.rgipt];
-  clearTimeout(to);to=setTimeout(()=>{try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}try{rgSyncLater()}catch(e){}const k=Object.keys(RGM.img).length;p.querySelector('.rgiph span').textContent=k+' écrite'+(k>1?'s':'')},400)});
- p.addEventListener('click',e=>{if(e.target.closest('[data-rgip="x"]')){try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}p.remove();document.body.style.overflow=''}})}
-function rgImgCard(){const app=document.getElementById('app');if(!app||typeof view==='undefined'||view!=='list'||document.getElementById('rgimgo'))return;const n=Object.keys(RGM.img||{}).length;
- const d=document.createElement('button');d.id='rgimgo';d.innerHTML=`<span>🧠</span><b>Mes images mentales</b><small>${n?n+' tableau'+(n>1?'x':'')+' décrit'+(n>1?'s':''):'Décris chaque tableau préflop avec tes images'}</small><i>›</i>`;d.addEventListener('click',()=>rgImgPage());app.prepend(d)}
-new MutationObserver(rgImgCard).observe(document.getElementById('app'),{childList:true});setTimeout(rgImgCard,300);
-(function(){const s=document.createElement('style');s.textContent=`#rgimgo{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:11px 12px;border-radius:14px;border:1px solid color-mix(in srgb,#8a5bff 35%,transparent);background:color-mix(in srgb,#8a5bff 10%,var(--card,#fff));color:var(--ink,#13202c);font:inherit;text-align:left;cursor:pointer}
-#rgimgo span{font-size:20px}#rgimgo b{font-size:14px}#rgimgo small{flex:1;font-size:11.5px;opacity:.7;text-align:right}#rgimgo i{font-style:normal;opacity:.5;font-size:18px}
-#rgimp{position:fixed;inset:0;z-index:9990;background:var(--bg,#eef1f5);color:var(--ink,#13202c);overflow-y:auto;-webkit-overflow-scrolling:touch}
-#rgimp .rgiph{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:var(--card,#fff);box-shadow:0 1px 6px rgba(0,0,0,.12)}#rgimp .rgiph b{flex:1;font-size:15px}#rgimp .rgiph span{font-size:12px;opacity:.7}
-#rgimp .rgiph button{border:0;background:none;font-size:18px;color:inherit;padding:2px 6px;cursor:pointer}#rgimp .rgipb{padding:10px 14px 40px;max-width:640px;margin:0 auto}#rgimp .rgipb>p{font-size:12.5px;margin:4px 0 8px}
-#rgimp h3{font-size:13.5px;margin:16px 0 6px}#rgimp .rgipr{display:flex;gap:10px;align-items:flex-start;background:var(--card,#fff);border-radius:12px;padding:8px;margin-bottom:8px}
-#rgimp .rgimn{flex:none;display:grid;grid-template-columns:repeat(13,7px);grid-auto-rows:7px;gap:1px;padding:2px;background:#cfd6df;border-radius:4px}#rgimp .rgimn i{display:block}
-#rgimp .rgipt{flex:1;min-width:0}#rgimp .rgiptl{display:flex;align-items:center;justify-content:space-between;gap:8px}#rgimp .rgaide{display:inline-flex;align-items:center;gap:5px;font-size:12px;opacity:.75;cursor:pointer}#rgimp .rgaide input{margin:0;width:16px;height:16px;accent-color:#8a5bff}#rgimp .rgipt b{font-size:12.5px}#rgimp textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;font-size:14px;padding:7px 9px;border-radius:10px;border:1px solid var(--line,#ccd);background:transparent;color:inherit;resize:vertical}`;document.head.appendChild(s)})();
 /* ===== RANGES : SÉLECTEUR DE TAPIS DANS LA CORRECTION (son ask 2026-12-15 14:39) : onglets 20 | 15 | 10… au-dessus de la grille, comme dans Descente,
    pour vérifier soi-même le « À retenir » (zone entière ou seulement cette main). Autres tapis = grille pleine couleur, sa main entourée. ===== */
 var RGgv=null;
@@ -2144,44 +2100,6 @@ function rgGvGrid(id,r0,c0){const g=RG[id],base=id.replace(/\d+$/,'');let cells=
  const g2=h.indexOf('<div class="rggrid">');return h.slice(0,g2)+tabs+h.slice(g2)}catch(e){console.warn(e)}return h}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rggv]');if(!b)return;e.preventDefault();e.stopPropagation();RGgv=b.dataset.rggv;const y=scrollY;rgR();requestAnimationFrame(()=>scrollTo(0,y))},true);
 (function(){const s=document.createElement('style');s.textContent=`#app .rggvt{margin:10px 0 8px}`;document.head.appendChild(s)})();
-/* ===== PAGE « MES PATTERNS » (son ask 2026-12-15 14:56) : à côté de « Mes images mentales » dans Cours. Une phrase par pattern, « Titre : texte » (titre en gras),
-   toucher = modifier, × = supprimer, + = ajouter. RGM.pat (journal synchronisé). Pré-remplie une fois depuis le fichier PRIVÉ ranges/patterns.json (vérifié sur ses grilles). ===== */
-(async()=>{try{if((RGM.patV||0)>=2||!(SY&&SY.token&&SY.repo))return;const r=await fetch(`https://api.github.com/repos/${SY.repo}/contents/ranges/patterns.json`,{cache:'no-store',headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github.raw'}});if(!r.ok)return;
- const F=await r.json(),N=Array.isArray(F)?F:F.pats,O=Array.isArray(F)?[]:(F.old||[]);if(!RGM.pat)RGM.pat=N.slice();else RGM.pat=RGM.pat.map(t=>{const i=O.indexOf(t);return i>=0&&N[i]?N[i]:t});/* v2 (son retour 15:01) : format court, ses textes modifiés à la main sont gardés */
- RGM.patV=Array.isArray(F)?1:(F.v||2);localStorage.setItem(RGMK,JSON.stringify(RGM));if(document.getElementById('rgimp')&&document.querySelector('#rgimp .rgpat'))rgPatPage()}catch(e){}})();
-const rgPatEsc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function rgPatCol(act){const t=act.trim().toLowerCase(),u=RGU.find(([k,l])=>l.toLowerCase()===t)||RGU.find(([k,l])=>l.toLowerCase().split(' / ')[0]===t);const al={open:'oc',shove:'shove','iso tierstack':'it','iso/call':'ic','iso/fold':'if','limp/broke':'lb','open/broke':'ob','open/call':'oc','open/fold':'of','limp/fold':'lf',call:'call'};const k=u?u[0]:al[t];return k?RGBC[k]:null}
-/* format v2 (son retour 15:01 « trop de texte, ça donne pas envie ») : « Titre : mains = Action | mains = Action // détail » → titre + pastilles colorées ; le détail seulement en touchant */
-function rgPatFmt(t,open){const i=t.indexOf(' : '),tit=i>0?t.slice(0,i):'',rest=i>0?t.slice(i+3):t,[body,note]=rest.split(' // ');
- const segs=body.split('|').map(x=>x.trim()).filter(Boolean).map(sg=>{const j=sg.lastIndexOf(' = ');if(j<0)return`<span class="rgpx">${rgPatEsc(sg)}</span>`;const hd=sg.slice(0,j),ac=sg.slice(j+3),c=rgPatCol(ac),lt=c&&['#14214a','#8a3a22','#6b4426','#7f5ad0','#c23f37','#519c57','#e08238'].includes(c);
-  return`<span class="rgpseg"><span class="rgph">${rgPatEsc(hd)}</span><span class="rgpa" style="${c?`background:${c};color:${lt?'#fff':'#13202c'}`:''}">${rgPatEsc(ac)}</span></span>`}).join('');
- return`${tit?`<div class="rgptit">${rgPatEsc(tit)}</div>`:''}<div class="rgpsegs">${segs}</div>${note&&open?`<div class="rgpnote">${rgPatEsc(note)}</div>`:''}${note&&!open?'<i class="rgpmore">›</i>':''}`}
-function rgPatSave(){try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}try{rgSyncLater()}catch(e){}}
-function rgPatPage(){document.getElementById('rgimp')?.remove();const p=document.createElement('div');p.id='rgimp';RGM.pat=RGM.pat||[];
- let op=-1;const draw=()=>{const L=RGM.pat;p.innerHTML=`<div class="rgiph"><button data-rgpa="x" aria-label="Fermer">✕</button><b>📐 Mes patterns</b><span>${L.length}</span></div><div class="rgipb">
-  ${L.map((t,i)=>`<div class="rgpat${op===i?' open':''}" data-rgpi="${i}"><div class="rgpt">${rgPatFmt(t,op===i)}</div>${op===i?`<div class="rgpbar"><button data-rgpe="${i}">✎ Modifier</button><button data-rgpd="${i}">Supprimer</button></div>`:''}</div>`).join('')}
-  <button class="rgpadd" data-rgpa="add">+ Ajouter un pattern</button></div>`};
- draw();document.body.appendChild(p);document.body.style.overflow='hidden';
- const edit=i=>{op=i;draw();const row=p.querySelector(`[data-rgpi="${i}"] .rgpt`);if(!row||row.querySelector('textarea'))return;p.querySelector(`[data-rgpi="${i}"] .rgpbar`)?.remove();row.innerHTML=`<textarea rows="3" maxlength="300"></textarea><div class="rgpfmt">Format : Titre : 99+ = Shove | 88− = Open/call // détail</div>`;const ta=row.querySelector('textarea');ta.value=RGM.pat[i]||'';ta.focus();
-  ta.addEventListener('blur',()=>{const v=ta.value.trim();if(v)RGM.pat[i]=v;else{RGM.pat.splice(i,1);op=-1}rgPatSave();draw()})};
- p.addEventListener('click',e=>{const x=e.target.closest('[data-rgpa="x"]');if(x){p.remove();document.body.style.overflow='';return}
-  const d=e.target.closest('[data-rgpd]');if(d){const i=+d.dataset.rgpd;if(d.classList.contains('sure')){RGM.pat.splice(i,1);op=-1;rgPatSave();draw()}else{d.classList.add('sure');d.textContent='Sûr ?';setTimeout(()=>{if(d.isConnected){d.classList.remove('sure');d.textContent='Supprimer'}},3000)}return}
-  if(e.target.closest('[data-rgpa="add"]')){RGM.pat.push('');edit(RGM.pat.length-1);return}
-  const ed=e.target.closest('[data-rgpe]');if(ed){edit(+ed.dataset.rgpe);return}
-  const r=e.target.closest('[data-rgpi]');if(r&&!e.target.closest('textarea')){const i=+r.dataset.rgpi;op=op===i?-1:i;draw()}})}
-function rgPatCard(){const app=document.getElementById('app'),im=document.getElementById('rgimgo');if(!app||!im||document.getElementById('rgpato'))return;const n=(RGM.pat||[]).length;
- const d=document.createElement('button');d.id='rgpato';d.className='rgcardo';d.innerHTML=`<span>📐</span><b>Mes patterns</b><small>${n?n+' pattern'+(n>1?'s':''):'Les règles qui reviennent entre les ranges'}</small><i>›</i>`;d.addEventListener('click',()=>rgPatPage());im.after(d)}
-new MutationObserver(()=>setTimeout(rgPatCard,0)).observe(document.getElementById('app'),{childList:true});setTimeout(rgPatCard,400);
-(function(){const s=document.createElement('style');s.textContent=`#rgpato{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:11px 12px;border-radius:14px;border:1px solid color-mix(in srgb,#00819c 35%,transparent);background:color-mix(in srgb,#00819c 9%,var(--card,#fff));color:var(--ink,#13202c);font:inherit;text-align:left;cursor:pointer}
-#rgpato span{font-size:20px}#rgpato b{font-size:14px}#rgpato small{flex:1;font-size:11.5px;opacity:.7;text-align:right}#rgpato i{font-style:normal;opacity:.5;font-size:18px}
-#rgimp .rgpat{display:flex;gap:10px;align-items:flex-start;background:var(--card,#fff);border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer}#rgimp .rgpn{flex:none;width:22px;height:22px;border-radius:50%;background:color-mix(in srgb,#00819c 18%,transparent);color:#00819c;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
-#rgimp .rgpt{flex:1;min-width:0;font-size:14px;line-height:1.4}#rgimp .rgpat>button{flex:none;border:0;background:none;color:var(--muted);font-size:18px;line-height:1;padding:0 2px;cursor:pointer}#rgimp .rgpat>button.sure{font-size:11px;font-weight:700;color:var(--ko,#d14)}
-#rgimp .rgpat{display:block;position:relative;padding:12px 14px;border-left:4px solid #00819c;box-shadow:0 1px 3px rgba(0,0,0,.06)}#rgimp .rgptit{font-size:15px;font-weight:800;margin-bottom:8px;padding-right:16px}
-#rgimp .rgpsegs{display:flex;flex-wrap:wrap;gap:6px}#rgimp .rgpseg{display:inline-flex;align-items:stretch;border-radius:9px;overflow:hidden;border:1px solid var(--line,#d5dbe3);font-size:13px;font-weight:700}
-#rgimp .rgph{padding:4px 8px;background:var(--card,#fff)}#rgimp .rgpa{padding:4px 9px;background:#e9edf2}#rgimp .rgpx{font-size:13px;font-weight:700;padding:4px 0}
-#rgimp .rgpmore{position:absolute;right:12px;top:12px;font-style:normal;opacity:.35;font-size:18px}#rgimp .rgpnote{margin-top:9px;font-size:13px;line-height:1.4;opacity:.75}
-#rgimp .rgpbar{display:flex;gap:14px;margin-top:10px}#rgimp .rgpbar button{border:0;background:none;padding:0;font:inherit;font-size:12.5px;font-weight:700;color:#00819c;cursor:pointer}#rgimp .rgpbar [data-rgpd]{color:var(--muted)}#rgimp .rgpbar .sure{color:var(--ko,#d14)}
-#rgimp .rgpfmt{font-size:11px;opacity:.6;margin-top:4px}#rgimp .rgpadd{width:100%;margin-top:4px;padding:11px;border-radius:12px;border:1px dashed var(--line,#ccd);background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}`;document.head.appendChild(s)})();
 /* ===== RANGES EN JEU LIBRE : ROTATION COHÉRENTE (son retour 15/12 14:58 : « je reste beaucoup trop longtemps sur le même spot ») =====
    Fini le mode Progressif (un spot jusqu'à 90 % sur 20 mains = parfois des dizaines de mains d'affilée). Jeu libre = blocs de 6 mains par range
    (+2 par erreur, 10 max), puis on change de spot (rotation pondérée vers les ranges faibles ou peu jouées, jamais 2 fois le même spot de suite). Parcours inchangé. */
@@ -2208,113 +2126,7 @@ function mvCoinFete(x,k,n){document.getElementById('mvcf')?.remove();const d=doc
  const fete=f.obj&&f.c===f.obj;setTimeout(()=>mvCoinFete(MVGAIN.serie,k,f.c),fete?3400:150)}}catch(e){console.warn(e)}return x}}
 (function(){const s=document.createElement('style');s.textContent=`#mvcf{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9995;width:min(300px,calc(100% - 40px));animation:mvcfin .25s ease-out;transition:opacity .4s,transform .4s}
 #mvcf .mvfin{margin:0;box-shadow:0 10px 30px rgba(0,0,0,.35);border:1px solid rgba(242,184,75,.5)}#mvcf.out{opacity:0;transform:translate(-50%,-12px)}@keyframes mvcfin{from{opacity:0;transform:translate(-50%,-14px) scale(.9)}to{opacity:1;transform:translate(-50%,0) scale(1)}}`;document.head.appendChild(s)})();
-/* ===== MES PATTERNS v3 (son retour 15/12 15:18 : « ça part dans tous les sens », « je comprends rien au code ») =====
-   Navigation : 1) position (BTN, SB, BB, SB HU, BB HU) → 2) situation (vs BB, vs limp BTN…) → 3) les patterns de ce spot.
-   Un pattern = mains (« 99+ », « TT− », « AK AQ KQ », « AKo ») + action choisie en pastille de couleur + tapis concernés.
-   Création par formulaire (pas de code) ; chaque pattern est VÉRIFIÉ sur ses grilles (✓ juste partout / ✗ avec la main qui ne colle pas).
-   RGM.pat2 [{b,h,a,d[]}], pré-rempli une fois depuis le fichier PRIVÉ ranges/patterns2.json (23 patterns vérifiés). ===== */
-const RGPOS=[['BTN','3-way',['btn']],['SB','3-way',['sbbb','sblimp']],['BB','3-way',['bbbtn','bbsb']],['SB','Heads-up',['husb']],['BB','Heads-up',['hubb']]];
-const RGSIT={btn:'Open',sbbb:'vs BB',sblimp:'vs BTN limp',bbbtn:'vs BTN limp',bbsb:'vs SB limp',husb:'vs BB',hubb:'vs SB limp'}; // son format 15:22 : « vs X limp », sans parenthèses
-let RGPN=(()=>{try{return JSON.parse(localStorage.getItem('quizpoker.patnav'))||{p:0,b:'',t:0}}catch(e){return{p:0,b:'',t:0}}})();if(!(RGPN.p>=0))RGPN.p=0;RGPN.t=RGPN.t||0;
-const RGPOSN=['3-way BTN','3-way SB','3-way BB','HU SB','HU BB'];
-(async()=>{try{if(RGM.pat2||!(SY&&SY.token&&SY.repo))return;const r=await fetch(`https://api.github.com/repos/${SY.repo}/contents/ranges/patterns2.json`,{cache:'no-store',headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github.raw'}});if(!r.ok)return;
- const L=await r.json();if(!RGM.pat2){RGM.pat2=L;localStorage.setItem(RGMK,JSON.stringify(RGM))}}catch(e){}})();
-function rgPatCells(h){const R='AKQJT98765432',out=[];for(const t0 of String(h).trim().split(/[\s,;]+/)){const t=t0.replace(/-$/,'−').toUpperCase().replace(/S$/,'s').replace(/O$/,'o');if(!t)continue;
-  if(/^([AKQJT2-9])\1[+−]$/.test(t)){const p=R.indexOf(t[0]);for(let i=(t[2]==='+'?0:p);i<=(t[2]==='+'?p:12);i++)out.push([i,i]);continue}
-  if(/^([AKQJT2-9])\1$/.test(t)){const p=R.indexOf(t[0]);out.push([p,p]);continue}
-  const m=t.match(/^([AKQJT2-9])([AKQJT2-9])(s|o)?$/);if(!m)return null;let a=R.indexOf(m[1]),b=R.indexOf(m[2]);if(a===b)return null;if(a>b)[a,b]=[b,a];if(m[3]!=='o')out.push([a,b]);if(m[3]!=='s')out.push([b,a])}return out.length?out:null}
-function rgPatUnion(C){const u=new Set();Object.values(C||{}).forEach(a=>a.forEach(k=>u.add(k)));return[...u].map(k=>k.split(',').map(Number))}
-function rgPatAll(x){return x.cells?rgPatUnion(x.cells).map(([r,c])=>r+','+c):(rgPatCells(x.h)||[]).map(([r,c])=>r+','+c)}
-function rgPatName(U){const R='AKQJT98765432',P=U.filter(([r,c])=>r===c).map(([r])=>r).sort((a,b)=>a-b),O=[],seen=new Set();
- let i=0;while(i<P.length){let j=i;while(j+1<P.length&&P[j+1]===P[j]+1)j++;const a=R[P[i]]+R[P[i]],z=R[P[j]]+R[P[j]];O.push(i===j?a:P[i]===0?z+'+':P[j]===12?a+'−':a+'-'+z);i=j+1}
- const N=U.filter(([r,c])=>r!==c).sort((u,v)=>Math.min(...u)-Math.min(...v)||Math.max(...u)-Math.max(...v));
- N.forEach(([r,c])=>{const a=Math.min(r,c),b=Math.max(r,c),k=a+','+b;if(seen.has(k))return;seen.add(k);const s=U.some(([x,y])=>x===a&&y===b),o=U.some(([x,y])=>x===b&&y===a);O.push(R[a]+R[b]+(s&&o?'':s?'s':'o'))});
- return O.length>7?O.slice(0,6).join(' ')+' +'+(O.length-6):O.join(' ')}
-function rgPatCheck(x){if(!RG)return null;if(x.cells){for(const D in x.cells){const g=RG[x.b+D];if(!g)continue;for(const k of x.cells[D]){const[r,c]=k.split(',').map(Number),u=rgU(x.b,g[r][c]);if(u!==x.a)return{ok:false,msg:`${rgHand(r,c)} à ${D} BB : ${rgPatLab(x.b,u)}`}}}return{ok:true}}const cs=rgPatCells(x.h);if(!cs)return null;const ds=(x.d&&x.d.length?x.d:rgDepths(x.b));for(const D of ds){const g=RG[x.b+D];if(!g)continue;for(const[r,c]of cs){const u=rgU(x.b,g[r][c]);if(u!==x.a)return{ok:false,msg:`${rgHand(r,c)} à ${D} BB : ${u=='fold'?RGFOLD[x.b]:(RGU.find(y=>y[0]==u)||[0,u])[1]}`}}}return{ok:true}}
-function rgPatActs(b){const used=new Set();rgDepths(b).forEach(D=>{const g=RG[b+D];if(g)g.join('').split('').forEach(l=>used.add(rgU(b,l)))});return RGU.filter(([k])=>used.has(k))}
-const rgPatLab=(b,k)=>k=='fold'?RGFOLD[b]:(RGU.find(x=>x[0]==k)||[0,k])[1],rgPatTxt=k=>['lcs','ob','ic','it','oc','shove','of'].includes(k)?'#fff':'#13202c';
-function rgPatDep(x){const ds=rgDepths(x.b);return!x.d||!x.d.length||x.d.length===ds.length?'Tous les tapis':x.d.slice().sort((a,b)=>b-a).join(' · ')+' BB'}
-rgPatPage=function(k){if(!RG){try{if(!k)rgLoad()}catch(e){}if((k||0)<25){setTimeout(()=>rgPatPage((k||0)+1),200);return}}
- document.getElementById('rgimp')?.remove();const p=document.createElement('div');p.id='rgimp';RGM.pat2=RGM.pat2||[];let form=null,open=-1;
- const save=()=>{try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}try{rgSyncLater()}catch(e){}try{localStorage.setItem('quizpoker.patnav',JSON.stringify(RGPN))}catch(e){}};
- const draw=()=>{const P=RGPOS[RGPN.p],bs=P?P[2]:[];if(P&&bs.length===1)RGPN.b=bs[0];if(P&&!bs.includes(RGPN.b))RGPN.b='';const b=RGPN.b;
-  let h=`<div class="rgiph"><button data-pn="x" aria-label="Fermer">✕</button><b>📐 Mes patterns</b><span>${RGM.pat2.length}</span></div><div class="rgipb">`;
-  /* v6 (son ask 15:39) : tous les tableaux du spot affichés ensemble (collés en haut), la liste des patterns dessous ; toucher un pattern = ses mains en surbrillance sur TOUS les tapis (même hors de ses tapis, pour voir la différence) */
-  const all0=b?rgDepths(b):[];
-  h+=`<div class="pnsel"><div class="pnl">Position</div><div class="pnpills">${RGPOS.map((x,i)=>`<button class="pnpi${RGPN.p===i?' on':''}" data-pnp="${i}">${RGPOSN[i]}</button>`+(i===2?'<span class="pnbr"></span>':'')).join('')}</div>`;
-  if(P)h+=`<div class="pnl">Spot</div><div class="pnpills">${bs.map(x=>`<button class="pnpi${b===x?' on':''}" data-pnb="${x}">${RGSIT[x]}</button>`).join('')}</div>`;
-  h+=`</div>`;
-  if(b){const L=RGM.pat2.map((x,i)=>[x,i]).filter(([x])=>x.b===b).sort((u,v)=>(v[0].d&&v[0].d.length?Math.max(...v[0].d):99)-(u[0].d&&u[0].d.length?Math.max(...u[0].d):99)||(u[0].d||all0).length-(v[0].d||all0).length);
-   const S=!form&&open>=0&&RGM.pat2[open]&&RGM.pat2[open].b===b?RGM.pat2[open]:null,on=new Set();if(S)rgPatAll(S).forEach(k=>on.add(k));
-   const onD=D=>S&&S.cells&&S.cells[D]?new Set(S.cells[D]):on;
-   const inS=D=>!S||!S.d||!S.d.length||S.d.includes(D);
-   const grid=D=>{const g=RG[b+D];if(!g)return'';let t='';for(let r=0;r<13;r++)for(let c=0;c<13;c++){const l=g[r][c],k=r+','+c;t+=`<i class="${S?((inS(D)?onD(D).has(k):on.has(k)&&rgU(b,l)===S.a)?'pon':'poff'):''}" style="background:${l=='W'?'#fff':RGCOL[l]}"></i>`}
-    return`<div class="pnc${S&&!inS(D)?' hors':''}"><b>${D} BB${S&&inS(D)?' ✓':''}</b><div class="pncg">${t}</div></div>`};
-   if(!form)h+=`<div class="pnall">${all0.map(grid).join('')}</div>`;
-   const row=([x,i])=>{const c=rgPatCheck(x);return`<div class="pnp${open===i?' open':''}" data-pni="${i}"><span class="pnh">${rgPatEsc(x.h)}</span><span class="pna" style="background:${RGBC[x.a]||'#e9edf2'};color:${rgPatTxt(x.a)}">${rgPatLab(b,x.a)}</span><span class="pnd2">${rgPatDep(x)}</span>${c?`<span class="pnk ${c.ok?'ok':'ko'}">${c.ok?'✓':'✗'}</span>`:''}${open===i?`<div class="pnx">${c&&!c.ok?`<span class="pnerr">Ne colle pas : ${c.msg}</span>`:'<span></span>'}<button data-pnd="${i}">Supprimer</button></div>`:''}</div>`};
-   if(!form)h+=`<div class="pnlist">${L.length?`<div class="pnhint">${S?'Touche à nouveau pour tout revoir':'Touche un pattern pour le voir sur les tableaux'}</div>`+L.map(row).join(''):'<p class="muted" style="margin:6px 2px">Aucun pattern pour ce spot.</p>'}</div>`}
-  /* création en touchant les tableaux (son ask 16:05) : une seule action, puis il touche les mains de cette action sur un ou plusieurs tableaux */
-  if(b){if(form){const acts=rgPatActs(b),U=rgPatUnion(form.cells),n=U.length;
-    h+=`<div class="pnf2"><div class="pnf2t">Nouveau pattern</div><div class="pnacts">${(form.a&&!form.chg?acts.filter(([k])=>k===form.a):acts).map(([k])=>`<button data-pna="${k}" class="${form.a===k?'on':''}" style="background:${RGBC[k]};color:${rgPatTxt(k)}">${rgPatLab(b,k)}</button>`).join('')}${form.a&&!form.chg?'<button data-pn="chg" class="pnchg">Changer d’action</button>':''}</div>
-     <div class="pnhint">${form.a?(n?rgPatEsc(rgPatName(U))+' · '+Object.keys(form.cells).filter(D=>form.cells[D].length).sort((a,b)=>b-a).join(' · ')+' BB':'Touche les mains '+rgPatLab(b,form.a)+' sur un ou plusieurs tableaux'):'Choisis d’abord l’action'}</div>
-     <div class="pnfb"><button data-pn="annuler">Annuler</button><button data-pn="ok" class="pnok"${n?'':' disabled'}>Enregistrer</button></div></div>`;
-    h+=all0.map(D=>{const g=RG[b+D];if(!g)return'';const sel=new Set(form.cells[D]||[]);let t='';for(let r=0;r<13;r++)for(let c=0;c<13;c++){const l=g[r][c],k=r+','+c;
-      t+=`<i data-pc="${D}|${k}" class="${sel.has(k)?'pon':form.a&&rgU(b,l)!==form.a?'pno':''}" style="background:${l=='W'?'#fff':RGCOL[l]}">${rgHand(r,c)}</i>`}
-     return`<div class="pnbw"><b>${D} BB${sel.size?' · '+sel.size+' main'+(sel.size>1?'s':''):''}</b><div class="pnbg pnedit">${t}</div></div>`}).join('')}
-   else h+=`<button class="rgpadd" data-pn="add">+ Ajouter un pattern</button>`}
-  p.innerHTML=h+'</div>';{const A=p.querySelector('.pnall');if(A){const n=A.children.length,w=p.clientWidth;A.style.setProperty('--pnN',n<=3?n:(w>=560?n:(n===4?2:3)));const H=p.querySelector('.rgiph');A.style.setProperty('--pnTop',(H?H.offsetHeight:46)+'px')}}const inp=p.querySelector('.pnin');if(inp){inp.addEventListener('input',()=>{form.h=inp.value;const pos=inp.selectionStart;draw();const i2=p.querySelector('.pnin');i2.focus();try{i2.setSelectionRange(pos,pos)}catch(e){}})}};
- draw();document.body.appendChild(p);document.body.style.overflow='hidden';
- p.addEventListener('click',e=>{const t=e.target.closest('button,[data-pni],[data-pc]');if(!t)return;const D=t.dataset;const st=p.scrollTop,rd=()=>{draw();p.scrollTop=st};
-  if(D.pc&&form){if(!form.a){const hh=p.querySelector('.pnf2 .pnhint');if(hh){hh.classList.remove('flash');void hh.offsetWidth;hh.classList.add('flash')}return}
-   const[Dp,k]=D.pc.split('|'),[r,c]=k.split(',').map(Number),g=RG[RGPN.b+Dp];if(!g||rgU(RGPN.b,g[r][c])!==form.a)return;const A=form.cells[Dp]=form.cells[Dp]||[];const x=A.indexOf(k);if(x>=0)A.splice(x,1);else A.push(k);rd();return}
-  if(D.pn==='x'){save();p.remove();document.body.style.overflow='';return}
-  if(D.pnp!==undefined){RGPN.p=+D.pnp;RGPN.b='';form=null;open=-1;save();draw();return}
-  if(D.pnb){RGPN.b=D.pnb;form=null;open=-1;save();draw();return}
-  if(D.pntp!==undefined){RGPN.t=+D.pntp;open=-1;save();draw();return}
-  if(D.pn==='add'){form={a:'',cells:{}};open=-1;draw();p.scrollTop=0;return}
-  if(D.pn==='annuler'){form=null;draw();return}
-  if(D.pn==='chg'){form.chg=1;rd();return}
-  if(D.pna){if(form.a!==D.pna)form.cells={};form.a=D.pna;form.chg=0;rd();return}
-  if(D.pnt){const v=+D.pnt;form.d=form.d.includes(v)?form.d.filter(x=>x!==v):form.d.concat(v);draw();return}
-  if(D.pn==='ok'){const U=rgPatUnion(form.cells);if(!U.length||!form.a)return;const cells={};Object.keys(form.cells).forEach(k=>{if(form.cells[k].length)cells[k]=form.cells[k].slice()});
-   RGM.pat2.push({b:RGPN.b,h:rgPatName(U),a:form.a,d:Object.keys(cells).map(Number).sort((a,b)=>b-a),cells});open=RGM.pat2.length-1;form=null;save();draw();return}
-  if(D.pnd!==undefined){if(t.classList.contains('sure')){RGM.pat2.splice(+D.pnd,1);open=-1;save();draw()}else{t.classList.add('sure');t.textContent='Sûr ?'}return}
-  if(D.pni!==undefined){const i=+D.pni;open=open===i?-1:i;draw()}})}
-{const c0=rgPatCard;rgPatCard=function(){c0.apply(this,arguments);const s=document.querySelector('#rgpato small');if(s){const n=(RGM.pat2||[]).length;s.textContent=n?n+' pattern'+(n>1?'s':''):'Par position et par situation'}}}
-(function(){const s=document.createElement('style');s.textContent=`#rgimp .pnsel{display:grid;grid-template-columns:auto 1fr;gap:9px 10px;align-items:start;background:var(--card,#fff);border-radius:14px;padding:12px;margin:4px 0 12px}
-#rgimp .pnl{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--gold,#c9a227);padding-top:8px}
-#rgimp .pnpills{display:flex;flex-wrap:wrap;gap:6px}#rgimp .pnbr{flex-basis:100%;height:0}#rgimp .pnall{position:sticky;z-index:1;top:var(--pnTop,46px);display:grid;grid-template-columns:repeat(var(--pnN,2),1fr);gap:6px;background:var(--bg,#eef1f5);padding:6px 0}#rgimp .pnc{display:flex;flex-direction:column;gap:2px;min-width:0}#rgimp .pnc b{font-size:11px;font-weight:800;text-align:center;opacity:.8}#rgimp .pnc.hors b{opacity:.45}#rgimp .pncg{display:grid;grid-template-columns:repeat(13,1fr);gap:1px;padding:1px;background:#cfd6df;border-radius:4px;aspect-ratio:1}#rgimp .pncg i{display:block;min-height:0}#rgimp .pncg i.poff{opacity:.85}#rgimp .pncg i.pon{position:relative;z-index:1;box-shadow:0 0 0 1.5px #fff inset,0 0 0 1.5px #000;border-radius:1px}#rgimp .pnc.hors .pncg{outline:2px dashed rgba(127,127,127,.5);outline-offset:1px}#rgimp .pnlist{background:var(--card,#fff);border-radius:14px;padding:4px 12px;margin-top:6px}#rgimp .pnlist .pnp{background:transparent;padding:9px 2px;margin:0;border-top:1px solid var(--line,#e3e7ec);border-radius:0}#rgimp .pnlist .pnp:nth-child(2){border-top:0}#rgimp .pnlist .pnp.open{background:color-mix(in srgb,var(--gold,#f2c94c) 14%,transparent);border-radius:8px}#rgimp .pnhint{font-size:11.5px;opacity:.55;padding:6px 2px}@media(max-width:430px){#rgimp .pnsel{grid-template-columns:1fr;gap:5px}#rgimp .pnl{padding-top:4px}#rgimp .pnpills{margin-bottom:4px}#rgimp .pnpi{flex:0 1 auto}}#rgimp .pnsel{padding:12px 10px}#rgimp .pnpi{white-space:nowrap;padding:6px 9px!important;font-size:12.5px!important}#rgimp .pnpi{border:1px solid var(--line,#d5dbe3);background:transparent;color:inherit;border-radius:10px;padding:6px 11px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
-#rgimp .pnpi.on{background:var(--gold,#f2c94c);border-color:var(--gold,#f2c94c);color:#1b1b1b}
-#rgimp .pnbg{display:grid;grid-template-columns:repeat(13,1fr);gap:1px;padding:2px;background:#cfd6df;border-radius:6px}#rgimp .pnbg i{font-style:normal;font-size:clamp(7px,2.2vw,10px);font-weight:700;text-align:center;line-height:2.1;color:#13202c;opacity:.5;overflow:hidden;white-space:nowrap}#rgimp .pnbg i.pon{opacity:1;box-shadow:0 0 0 2px #13202c inset}
-#rgimp .pnd2{font-size:11px;font-weight:700;opacity:.55}#rgimp .pnf2{position:sticky;top:0;z-index:2;background:var(--card,#fff);border-radius:0 0 14px 14px;padding:10px 12px;margin:0 -2px 10px;box-shadow:0 4px 10px rgba(0,0,0,.1)}#rgimp .pnf2t{font-size:13px;font-weight:800;margin-bottom:7px}#rgimp .pnf2 .pnhint{font-size:12.5px;font-weight:700;opacity:.8;padding:7px 0 0}#rgimp .pnf2 .pnhint.flash{animation:pnfl .5s 2}@keyframes pnfl{50%{color:var(--ko,#d14)}}#rgimp .pnf2 .pnfb{margin-top:6px}#rgimp .pnacts .pnchg{background:transparent!important;color:inherit;opacity:.7;border:1px solid var(--line,#ccd)}#rgimp .pnbw{margin-bottom:12px}#rgimp .pnbw b{display:block;font-size:13px;font-weight:800;margin:0 2px 4px}#rgimp .pnedit i{opacity:1;cursor:pointer;user-select:none;-webkit-user-select:none}#rgimp .pnedit i.pno{opacity:.25}#rgimp .pnedit i.pon{opacity:1;box-shadow:0 0 0 2px #fff inset,0 0 0 2px #000;position:relative;z-index:1}
-#rgimp .pnlab{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;opacity:.6;margin:16px 0 7px}
-#rgimp .pnrow{display:flex;flex-wrap:wrap;gap:7px}#rgimp .pnb{flex:1 1 calc(33% - 7px);min-width:90px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 6px;border-radius:12px;border:1px solid var(--line,#d5dbe3);background:var(--card,#fff);color:inherit;font:inherit;cursor:pointer}
-#rgimp .pnb b{font-size:15px}#rgimp .pnb small{font-size:11px;opacity:.65}#rgimp .pnb.pns{flex-basis:100%;align-items:flex-start;padding:11px 12px}#rgimp .pnb.pns b{font-size:14px}
-#rgimp .pnb.on{border-color:#00819c;background:color-mix(in srgb,#00819c 12%,var(--card,#fff));box-shadow:0 0 0 1px #00819c inset}
-#rgimp .pnp{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin-bottom:7px;border-radius:12px;background:var(--card,#fff);cursor:pointer}
-#rgimp .pngrp{background:var(--card,#fff);border-radius:14px;padding:10px 10px 4px;margin-bottom:10px}#rgimp .pngt{font-size:14px;font-weight:800;margin:0 2px 8px}
-#rgimp .pngs{display:flex;flex-wrap:wrap;gap:8px}#rgimp .pngw{display:flex;flex-direction:column;align-items:center;gap:3px}#rgimp .pngw b{font-size:11px;opacity:.7}
-#rgimp .png{display:grid;grid-template-columns:repeat(13,8px);grid-auto-rows:8px;gap:1px;padding:2px;background:#cfd6df;border-radius:4px}#rgimp .png i{display:block;opacity:.5}#rgimp .png i.pon{opacity:1;box-shadow:0 0 0 1px #13202c inset}
-#rgimp .pnleg{margin-top:8px}#rgimp .pnleg .pnp{background:transparent;padding:7px 2px;margin:0;border-top:1px solid var(--line,#e3e7ec);border-radius:0}
-#rgimp .pnd{flex:none;width:100%;font-size:11px;font-weight:700;opacity:.55}#rgimp .pnh{font-size:16px;font-weight:800;min-width:60px}#rgimp .pna{padding:4px 10px;border-radius:8px;font-size:13px;font-weight:700}
-#rgimp .pnk{margin-left:auto;font-weight:800;font-size:15px}#rgimp .pnk.ok{color:#2a9d6a}#rgimp .pnk.ko{color:var(--ko,#d14)}
-#rgimp .pnx{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px}#rgimp .pnerr{color:var(--ko,#d14)}#rgimp .pnokm{opacity:.6}#rgimp .pnx button{border:0;background:none;color:var(--muted);font:inherit;font-weight:700;cursor:pointer}#rgimp .pnx button.sure{color:var(--ko,#d14)}
-#rgimp .pnf{background:var(--card,#fff);border-radius:12px;padding:12px;margin-top:6px}#rgimp .pnin{width:100%;box-sizing:border-box;font:inherit;font-size:16px;font-weight:700;padding:9px 11px;border-radius:10px;border:1px solid var(--line,#ccd);background:transparent;color:inherit}
-#rgimp .pnsub{font-size:12px;font-weight:700;opacity:.6;margin:10px 0 5px}#rgimp .pnacts,#rgimp .pndeps{display:flex;flex-wrap:wrap;gap:6px}
-#rgimp .pnacts button{border:2px solid transparent;border-radius:9px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;opacity:.55}#rgimp .pnacts button.on{opacity:1;border-color:var(--ink,#13202c)}
-#rgimp .pndeps button{border:1px solid var(--line,#ccd);background:transparent;color:inherit;border-radius:99px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}#rgimp .pndeps button.on{background:#00819c;border-color:#00819c;color:#fff}
-#rgimp .pnchk{margin-top:10px;font-size:13px;font-weight:700}#rgimp .pnchk.ok{color:#2a9d6a}#rgimp .pnchk.ko{color:var(--ko,#d14)}
-#rgimp .pnfb{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}#rgimp .pnfb button{border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:700;background:transparent;color:inherit;cursor:pointer}#rgimp .pnfb .pnok{background:#00819c;color:#fff}#rgimp .pnfb .pnok:disabled{opacity:.4}`;document.head.appendChild(s)})();
-/* ===== PAGES COURS SOUS LE MENU (son ask 15:54) =====
-   « Mes images mentales » et « Mes patterns » : plus de bandeau propre, le menu normal de l'app reste visible au-dessus (Cours en surbrillance) ;
-   toucher un onglet du menu ferme la page. */
-(function(){const fit=p=>{const H=document.querySelector('header');if(!H)return;if(H.getBoundingClientRect().top<0)window.scrollTo(0,0);
-  const t=Math.max(0,Math.round(H.getBoundingClientRect().bottom));p.style.top=t+'px';p.classList.add('rgsous');const A=p.querySelector('.pnall');if(A)A.style.setProperty('--pnTop','0px')};
- new MutationObserver(ms=>{const p=document.getElementById('rgimp');if(p)fit(p)}).observe(document.body,{childList:true,subtree:false});
- const fx=()=>{const p=document.getElementById('rgimp');if(p)fit(p)};document.addEventListener('click',()=>setTimeout(fx,0),true);addEventListener('resize',fx);
- document.addEventListener('click',e=>{const n=e.target.closest('header nav [data-tab], header [data-tab]');if(!n)return;const p=document.getElementById('rgimp');if(!p)return;
-  try{p.querySelector('[data-rgip="x"],[data-pn="x"],[data-rgpa="x"]')?.click()}catch(_){}document.getElementById('rgimp')?.remove();document.body.style.overflow=''},true);
- const s=document.createElement('style');s.textContent='#rgimp.rgsous{z-index:8}#rgimp.rgsous .rgiph{display:none}#rgimp.rgsous .rgipb{padding-top:12px}';document.head.appendChild(s)})();
+/* ===== MES IMAGES MENTALES + MES PATTERNS SUPPRIMÉS (son ask 15/12 16:18 : « ça fonctionne pas comme je veux, supprime totalement ») : pages, cartes Cours, encadré « Mon image », « Besoin d'aide ». Ses textes restent dans RGM (journal synchronisé) et ranges/images.json, patterns2.json du dépôt privé. ===== */
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
