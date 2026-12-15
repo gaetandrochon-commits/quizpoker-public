@@ -847,7 +847,7 @@ function rgFront(g,r,c){const l=g[r][c];return[[r-1,c],[r+1,c],[r,c-1],[r,c+1]].
    (on fait tourner toutes les ranges cochées ; préférence aux ranges en retard ou fragiles). */
 let RGB=null,RGlastQ=null;
 function rgBloc(pool){const now=Date.now();
- if(RGB&&pool.includes(RGB.id)){if(RGlastQ!=null){RGB.n++;if(RGlastQ<.75){RGB.err++;RGB.len=5}}/* sa règle 2026-12-13 : 2 mains si tout est bon, 5 max sur ce spot+tapis dès une erreur */RGlastQ=null;if(RGB.n<RGB.len)return RGB.id}
+ if(RGB&&pool.includes(RGB.id)){if(RGlastQ!=null){RGB.n++;if(RGlastQ<.75){RGB.err++;RGB.len=RGB.libre?Math.min(10,RGB.len+2):5}}/* sa règle 2026-12-13 : 2 mains si tout est bon, 5 max sur ce spot+tapis dès une erreur */RGlastQ=null;if(RGB.n<RGB.len)return RGB.id}
  RGlastQ=null;const prev=RGB&&RGB.id,hist=RGB?RGB.hist:[],bs=id=>id.replace(/\d+$/,'');
  // parcours : le 1er bloc préflop porte sur le spot le plus faible (% le plus bas sur ses 30 dernières mains, + mains à revoir)
  if(PC&&PC.step==='pre'&&!PC.faible){const sc=pool.map(id=>{const a=rgAcc(id),due=Object.entries(RGM.it).filter(([k,v])=>v.d<=now&&k.startsWith(id+'|')).length;return[id,(a.n>=5?100-a.p:25)+Math.min(30,2*due)+Math.random()]}).sort((x,y)=>y[1]-x[1]);
@@ -2169,6 +2169,11 @@ new MutationObserver(()=>setTimeout(rgPatCard,0)).observe(document.getElementByI
 #rgimp .rgpat{display:flex;gap:10px;align-items:flex-start;background:var(--card,#fff);border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer}#rgimp .rgpn{flex:none;width:22px;height:22px;border-radius:50%;background:color-mix(in srgb,#00819c 18%,transparent);color:#00819c;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
 #rgimp .rgpt{flex:1;min-width:0;font-size:14px;line-height:1.4}#rgimp .rgpat>button{flex:none;border:0;background:none;color:var(--muted);font-size:18px;line-height:1;padding:0 2px;cursor:pointer}#rgimp .rgpat>button.sure{font-size:11px;font-weight:700;color:var(--ko,#d14)}
 #rgimp .rgpadd{width:100%;margin-top:4px;padding:11px;border-radius:12px;border:1px dashed var(--line,#ccd);background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}`;document.head.appendChild(s)})();
+/* ===== RANGES EN JEU LIBRE : ROTATION COHÉRENTE (son retour 15/12 14:58 : « je reste beaucoup trop longtemps sur le même spot ») =====
+   Fini le mode Progressif (un spot jusqu'à 90 % sur 20 mains = parfois des dizaines de mains d'affilée). Jeu libre = blocs de 6 mains par range
+   (+2 par erreur, 10 max), puis on change de spot (rotation pondérée vers les ranges faibles ou peu jouées, jamais 2 fois le même spot de suite). Parcours inchangé. */
+RGauto=false;try{localStorage.setItem(RGMK+'.auto','0')}catch(e){}
+{const b0=rgBloc;rgBloc=function(pool){const av=RGB,id=b0.apply(this,arguments);try{if(RGB&&RGB!==av&&RGB.n===0&&!(PC&&PC.step&&PC.step!=='fin')){RGB.libre=1;RGB.len=6}}catch(e){}return id}}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
