@@ -2086,9 +2086,9 @@ function rgLadder(base,r,c,D){const ds=rgDepths(base),act=x=>{const g=RG[base+x]
  return`<div class="rgtapm"><div class="rgth">💡 À retenir</div><b>${lab(pick.u)}</b> ${t}</div>`}
 /* ===== MES IMAGES MENTALES (son ok 2026-12-15 14:01) : une phrase à lui par tableau (spot + tapis), écrite dans l'appli ;
    affichée sous la grille de la correction (Ranges, Préflop, Descente). Rangée dans RGM.img (donc dans son journal synchronisé, privé). Pré-remplie avec ce qu'il a décrit pour HU BB vs SB limp. ===== */
-RGM.img=RGM.img||{};if(!RGM.imgInit){RGM.imgInit=1;const P={hubb20:"2 crocodiles (lignes vertes, shove) mangent 3 serpents (lignes violettes, iso tierstack). Crêpe au milieu : 9x suités en iso/fold. Les top mains en iso/call.",
- hubb15:"Un gribouillis au milieu (plein d'actions mélangées). Sur les côtés, shove jusqu'à K6 et T5.",hubb10:"As, rois, dames : on shove tout. Au milieu, iso/call et iso/fold.",hubb8:"On shove tout ce qui est au-dessus de 96.",hubb6:"On shove tout ce qui est au-dessus de T5o."};
- for(const k in P)if(!RGM.img[k])RGM.img[k]=P[k];try{localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}}
+RGM.img=RGM.img||{};/* pré-remplissage : ses images décrites (fichier PRIVÉ ranges/images.json du dépôt de synchro, jamais dans le code public), 1 seule fois */
+(async()=>{try{if(RGM.imgInit||!(SY&&SY.token&&SY.repo))return;const r=await fetch(`https://api.github.com/repos/${SY.repo}/contents/ranges/images.json`,{cache:'no-store',headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github.raw'}});if(!r.ok)return;
+ const P=await r.json();RGM.img=RGM.img||{};for(const k in P)if(!RGM.img[k])RGM.img[k]=P[k];RGM.imgInit=1;localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}})();
 function rgImgBox(id){if(!id)return'';const t=(RGM.img||{})[id],esc2=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  return`<div class="rgimg${t?'':' vide'}" data-rgimg="${id}"><div class="rgimgh"><span>🧠 Mon image · ${rgNomId(id)}</span><span>✎</span></div>${t?`<div class="rgimgt">${esc2(t).replace(/\n/g,'<br>')}</div>`:`<div class="rgimgt">Touche pour écrire ton image de ce tableau.</div>`}</div>`}
 function rgImgEdit(id){document.getElementById('rgimm')?.remove();const m=document.createElement('div');m.id='rgimm';
