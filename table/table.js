@@ -2214,7 +2214,7 @@ function mvCoinFete(x,k,n){document.getElementById('mvcf')?.remove();const d=doc
    Création par formulaire (pas de code) ; chaque pattern est VÉRIFIÉ sur ses grilles (✓ juste partout / ✗ avec la main qui ne colle pas).
    RGM.pat2 [{b,h,a,d[]}], pré-rempli une fois depuis le fichier PRIVÉ ranges/patterns2.json (23 patterns vérifiés). ===== */
 const RGPOS=[['BTN','3-way',['btn']],['SB','3-way',['sbbb','sblimp']],['BB','3-way',['bbbtn','bbsb']],['SB','Heads-up',['husb']],['BB','Heads-up',['hubb']]];
-const RGSIT={btn:'Open (tout le monde se couche devant)',sbbb:'vs BB (le BTN se couche)',sblimp:'vs limp du BTN',bbbtn:'vs limp du BTN (la SB se couche)',bbsb:'vs limp de la SB (le BTN se couche)',husb:'vs BB',hubb:'vs limp de la SB'};
+const RGSIT={btn:'Open',sbbb:'vs BB',sblimp:'vs BTN limp',bbbtn:'vs BTN limp',bbsb:'vs SB limp',husb:'vs BB',hubb:'vs SB limp'}; // son format 15:22 : « vs X limp », sans parenthèses
 let RGPN=(()=>{try{return JSON.parse(localStorage.getItem('quizpoker.patnav'))||{p:-1,b:''}}catch(e){return{p:-1,b:''}}})();
 (async()=>{try{if(RGM.pat2||!(SY&&SY.token&&SY.repo))return;const r=await fetch(`https://api.github.com/repos/${SY.repo}/contents/ranges/patterns2.json`,{cache:'no-store',headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github.raw'}});if(!r.ok)return;
  const L=await r.json();if(!RGM.pat2){RGM.pat2=L;localStorage.setItem(RGMK,JSON.stringify(RGM))}}catch(e){}})();
@@ -2234,7 +2234,7 @@ rgPatPage=function(k){if(!RG){try{if(!k)rgLoad()}catch(e){}if((k||0)<25){setTime
   h+=`<div class="pnlab">1. Ta position</div><div class="pnrow">${RGPOS.map(([n,f],i)=>`<button class="pnb${RGPN.p===i?' on':''}" data-pnp="${i}"><b>${n}</b><small>${f}</small></button>`).join('')}</div>`;
   if(P&&bs.length>1)h+=`<div class="pnlab">2. La situation</div><div class="pnrow">${bs.map(x=>`<button class="pnb pns${b===x?' on':''}" data-pnb="${x}"><b>${RGSIT[x]}</b></button>`).join('')}</div>`;
   if(b){const L=RGM.pat2.map((x,i)=>[x,i]).filter(([x])=>x.b===b).sort((u,v)=>Math.max(...(v[0].d||[99]))-Math.max(...(u[0].d||[99])));
-   h+=`<div class="pnlab">${bs.length>1?'3':'2'}. Les patterns · ${RGSP[b][0]} ${RGSP[b][1]}</div>`;
+   h+=`<div class="pnlab">${bs.length>1?'3':'2'}. Les patterns · ${RGPOS[RGPN.p][0]} ${RGSIT[b]}</div>`;
    h+=L.length?L.map(([x,i])=>{const c=rgPatCheck(x);return`<div class="pnp${open===i?' open':''}" data-pni="${i}"><span class="pnd">${rgPatDep(x)}</span><span class="pnh">${rgPatEsc(x.h)}</span><span class="pna" style="background:${RGBC[x.a]||'#e9edf2'};color:${rgPatTxt(x.a)}">${rgPatLab(b,x.a)}</span>${c?`<span class="pnk ${c.ok?'ok':'ko'}">${c.ok?'✓':'✗'}</span>`:''}${open===i?`<div class="pnx">${c&&!c.ok?`<span class="pnerr">Ne colle pas : ${c.msg}</span>`:c?'<span class="pnokm">Vérifié sur tes tableaux.</span>':''}<button data-pnd="${i}">Supprimer</button></div>`:''}</div>`}).join(''):'<p class="muted">Aucun pattern pour ce spot.</p>';
    if(form){const acts=rgPatActs(b),ds=rgDepths(b),chk=form.h&&form.a?rgPatCheck({b,h:form.h,a:form.a,d:form.d}):null;
     h+=`<div class="pnf"><div class="pnlab" style="margin-top:0">Nouveau pattern</div><input class="pnin" placeholder="Mains : 99+, TT−, AK AQ, KQo…" value="${rgPatEsc(form.h||'')}">
