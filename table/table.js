@@ -3933,7 +3933,7 @@ html body:not(.fs-trav) #fsdem{display:none!important}html body.fsdemain #fstrav
   if(ok()||Date.now()-t0>2500){document.body.classList.remove('fsboot');return}setTimeout(go,40)};setTimeout(go,0)}catch(e){document.body.classList.remove('fsboot')}})();
 /* ===== PARCOURS « A » (son choix 16/12 18:14) : Quiz 1 · Coloriage 1 · Ranges 6 · Préflop 6 · Descente 1 série · Post-flop 4
    (Ranges et Préflop : +1 par erreur, max 8 ; plus de « Confirmation »). Les parcours déjà commencés gardent l'ancien déroulé. ===== */
-const PCA={pre:9,preMax:11,tp:6,max:8,duo:1,tb:6,tbMax:8};/* 16/12 18:26 : Ranges 9, Post-flop 6 */
+const PCA={pre:9,preMax:11,tp:8,max:10,duo:1,tb:6,tbMax:8};/* 16/12 18:31 : Préflop 8 (max 10) *//* 16/12 18:26 : Ranges 9, Post-flop 6 */
 {const s0=pcStart;pcStart=function(){const x=s0.apply(this,arguments);try{if(PC&&!PC.pre.n&&PC.step==='quiz'){PC.vA=1;PC.pre.max=PCA.pre;PC.pre.ko=0;if(PC.tb&&!PC.tb.n)PC.tb.max=PCA.tb;pcSave()}}catch(e){}return x}}
 function pcTpShow(){if(!pcOn('tp'))return;try{rgDuoSet(false);rgColSet(false);rgTpSet(true);RGmode='ranges';TBlast='ranges';localStorage.setItem('quizpoker.tbmode','ranges')}catch(e){}
  pcNav('[data-rgnav]');setTimeout(()=>{try{if(!pcOn('tp'))return;if(!RGd||RGd.duo){RGd=rgDeal();RGans=null}rgR();pcBar()}catch(e){console.warn(e)}},120)}
