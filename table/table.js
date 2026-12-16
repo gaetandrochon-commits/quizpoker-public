@@ -3653,14 +3653,15 @@ var FCdoneT=0;{const i2=fcInc;fcInc=function(k){const av=fcSt(k).lock;const x=i2
 {const t9=rTable;rTable=function(){const hold=document.getElementById('fcdone')||Date.now()-FCdoneT<2000;if(!hold)return t9.apply(this,arguments);const l=fcLocked;fcLocked=function(){return false};try{return t9.apply(this,arguments)}finally{fcLocked=l}}}
 /* ===== TICKET À GRATTER À CHAQUE DÉFI VALIDÉ (son choix A, 16/12 12:39 : « avec une pièce, ça gratte large pour aller vite, sans texte dessous ») =====
    Remplace les jackpots au hasard sur chaque bonne réponse (MV_JP mis à 0). Chaque défi validé en jeu libre = 1 ticket par-dessus la carte « Défi validé ».
-   Chances : mini 20 % (1 session), grand 0,8 % (10 sessions), méga 0,02 % (100 sessions), sinon perdu (≈ même gain moyen qu'avant). */
+   Chances : mini 10 % (1/3 de session, son choix 12:45 « 1 chance sur 10 », « montant moins important »), grand 0,8 % (10 sessions), méga 0,02 % (100 sessions), sinon perdu (≈ même gain moyen qu'avant). */
 setTimeout(()=>{try{MV_JP.forEach(j=>{j.p=0})}catch(e){}},0);
-window.FCTK=[{k:'mega',p:2e-4,x:100,t:'Méga jackpot'},{k:'grand',p:8e-3,x:10,t:'Grand jackpot'},{k:'mini',p:.2,x:1,t:'Mini jackpot'}];
+window.FCTK=[{k:'mega',p:2e-4,x:100,t:'Méga jackpot'},{k:'grand',p:8e-3,x:10,t:'Grand jackpot'},{k:'mini',p:.1,x:.33,t:'Mini jackpot'}];
 const FCTK_COIN='<svg viewBox="0 0 40 40" width="54" height="54"><defs><radialGradient id="fctkg" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff3c4"/><stop offset=".55" stop-color="#f2b84b"/><stop offset="1" stop-color="#b9780e"/></radialGradient></defs><circle cx="20" cy="20" r="18" fill="url(#fctkg)" stroke="#8a5a08" stroke-width="2"/><circle cx="20" cy="20" r="13" fill="none" stroke="#a86d0b" stroke-width="1.2" stroke-dasharray="2 2"/><text x="20" y="26" font-size="16" font-weight="800" text-anchor="middle" fill="#7a4d00" font-family="Georgia,serif">€</text></svg>';
 function fcTicket(k){try{if(FSOFF||document.getElementById('fctk'))return;
  const r=Math.random();let a=0;const j=window.FCTK.find(z=>(a+=z.p)>r)||null;const g=j?Math.max(100,mvNice(mvSessMoy()*j.x)):0;
- const o=document.createElement('div');o.id='fctk';o.innerHTML=`<div class="fctkt ${j?'win fctk-'+j.k:'lose'}"><div class="fctkin"><small>Ticket du casino</small>${j?`<b>${j.t.toUpperCase()}</b><em>+ ${mvFmt(g)}</em>`:`<b class="fctkl">PERDU</b><em>Pas cette fois</em>`}</div><canvas></canvas></div><div class="fctkc">${FCTK_COIN}</div>`;
- document.body.appendChild(o);const t=o.querySelector('.fctkt'),cv=o.querySelector('canvas'),coin=o.querySelector('.fctkc'),R=t.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
+ const o=document.createElement('div');o.id='fctk';const G=z=>mvFmt(Math.max(100,mvNice(mvSessMoy()*z.x))),F=z=>'1 / '+Math.round(1/z.p).toLocaleString('fr-FR');
+ o.innerHTML=`<div class="fctkt ${j?'win fctk-'+j.k:'lose'}"><div class="fctkh"><span>Ticket du casino</span><div class="fctkg">${window.FCTK.slice().reverse().map(z=>`<i class="g-${z.k}"><small>${z.t.replace(' jackpot','')}</small><b>${G(z)}</b><em>${F(z)}</em></i>`).join('')}</div></div><div class="fctkz"><div class="fctkin">${j?`<b>${j.t.toUpperCase()}</b><em>+ ${mvFmt(g)}</em>`:`<b class="fctkl">PERDU</b><em>Pas cette fois</em>`}</div><canvas></canvas></div></div><div class="fctkc">${FCTK_COIN}</div>`;
+ document.body.appendChild(o);const t=o.querySelector('.fctkt'),cv=o.querySelector('canvas'),coin=o.querySelector('.fctkc'),R=o.querySelector('.fctkz').getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
  cv.width=R.width*dpr;cv.height=R.height*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);
  const gr=c.createLinearGradient(0,0,R.width,R.height);gr.addColorStop(0,'#aeb6c0');gr.addColorStop(.5,'#d9dee4');gr.addColorStop(1,'#9aa3ad');c.fillStyle=gr;c.fillRect(0,0,R.width,R.height);
  c.strokeStyle='rgba(255,255,255,.25)';c.lineWidth=3;for(let x=-R.height;x<R.width;x+=12){c.beginPath();c.moveTo(x,0);c.lineTo(x+R.height,R.height);c.stroke()}
@@ -3682,7 +3683,12 @@ function fcTicket(k){try{if(FSOFF||document.getElementById('fctk'))return;
 {const d1=fcDone;fcDone=function(k){const r=d1.apply(this,arguments);try{if(document.getElementById('fcdone'))setTimeout(()=>fcTicket(k),250)}catch(e){}return r}}
 (function(){const st=document.createElement('style');st.textContent=`#fctk{position:fixed;inset:0;z-index:10050;background:rgba(3,6,10,.86);display:flex;align-items:center;justify-content:center;touch-action:none;animation:fcdIn .25s ease-out}
 #fctk.out{opacity:0;transition:opacity .3s}
-.fctkt{position:relative;width:min(320px,86vw);aspect-ratio:16/10;border-radius:16px;background:linear-gradient(135deg,#f8ebc2,#e3bb5c);border:3px dashed #7a1a2e;box-shadow:0 16px 40px rgba(0,0,0,.7);overflow:hidden;animation:fctkIn .45s cubic-bezier(.2,.9,.3,1.2) both}
+.fctkt{position:relative;width:min(320px,86vw);display:flex;flex-direction:column;border-radius:16px;background:linear-gradient(135deg,#f8ebc2,#e3bb5c);border:3px dashed #7a1a2e;box-shadow:0 16px 40px rgba(0,0,0,.7);overflow:hidden;animation:fctkIn .45s cubic-bezier(.2,.9,.3,1.2) both}
+.fctkh{background:linear-gradient(#7a1a2e,#5a1626);color:#f5e6c8;padding:8px 10px 9px;text-align:center}.fctkh>span{display:block;font:700 11px system-ui;letter-spacing:.14em;text-transform:uppercase;color:#e8c46a;margin-bottom:6px}
+.fctkg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.fctkg i{font-style:normal;border:1px solid rgba(232,196,106,.55);border-radius:8px;padding:4px 2px;display:flex;flex-direction:column;line-height:1.15}
+.fctkg small{font:700 10px system-ui;text-transform:uppercase;letter-spacing:.06em;opacity:.85}.fctkg b{font:800 13px system-ui;color:#f2c94c}.fctkg em{font:600 10px system-ui;font-style:normal;opacity:.7}
+.fctkg .g-mega{background:rgba(242,201,76,.12)}
+.fctkz{position:relative;aspect-ratio:16/8}
 .fctkin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#5a1626;text-align:center}
 .fctkin small{font:600 12px system-ui;opacity:.75;letter-spacing:.06em;text-transform:uppercase}.fctkin b{font:800 clamp(24px,8vw,32px) Georgia,serif}.fctkin em{font:800 18px system-ui;font-style:normal}
 .fctkin .fctkl{color:#7d6a5a}.lose .fctkin em{opacity:.65;font-weight:600;font-size:15px}
