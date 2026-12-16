@@ -3190,7 +3190,7 @@ setTimeout(()=>{try{if(FSOFF)return;if(typeof pcOn==='function'&&pcOn())return;i
    Noms des mains plus grands (7,5 px → ~10 px sur son téléphone), police condensée bien grasse, léger relief sous le texte blanc,
    cases vides plus sombres pour que les couleurs ressortent, coins un peu plus ronds. Couleurs des actions inchangées (il les connaît). */
 (function(){const s=document.createElement('style');s.textContent=`
-.cb .cbg i{font-size:clamp(9px,2.8vw,13px)!important;font-weight:800!important;letter-spacing:-.04em;font-family:"Roboto Condensed","Arial Narrow",system-ui,sans-serif;font-stretch:condensed;border-radius:5px!important}
+.cb .cbg i{font-size:clamp(9px,2.8vw,13px)!important;font-weight:800!important;letter-spacing:-.04em;font-family:"Roboto Condensed","Arial Narrow",system-ui,sans-serif;font-stretch:condensed;border-radius:1.5px!important}
 .cb .cbg i[style*="color:#fff"]{text-shadow:0 1px 1px rgba(0,0,0,.35)}
 .cb .cbg i.vide{background:#25303d!important;color:rgba(255,255,255,.5)!important;opacity:1!important;box-shadow:none!important}
 .cb .cbg .cbax{font-size:11px;font-weight:700;opacity:.6}
