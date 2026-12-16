@@ -3693,6 +3693,10 @@ function fcTicket(k){try{if(FSOFF||document.getElementById('fctk'))return;
 @keyframes fctkIn{from{transform:scale(.6) rotate(-6deg);opacity:0}}
 @keyframes fctkWin{0%{box-shadow:0 0 0 rgba(242,196,106,0)}40%{transform:scale(1.08);box-shadow:0 0 60px 20px rgba(242,196,106,.75)}100%{transform:scale(1.03);box-shadow:0 0 40px 10px rgba(242,196,106,.5)}}
 @keyframes fctkRay{to{transform:rotate(360deg)}}`;document.head.appendChild(st)})();
+/* ===== COLORIAGE LIBRE = MÊME TAILLE QUE LE PARCOURS (son retour 16/12 12:43 « saute au chargement, trop petit, le parcours est bien ») =====
+   Plus d'ajustement à la hauteur de l'écran (c'est lui qui faisait sauter et rétrécir la grille) : largeur fixe comme dans le parcours (368 px max), la page peut défiler un peu. */
+fsColFit=function(){try{document.querySelectorAll('#app .cb .cbg').forEach(x=>{if(x.style.maxWidth)x.style.removeProperty('max-width')})}catch(e){}};
+(function(){const st=document.createElement('style');st.textContent=`html body #app .cb .cbg{max-width:min(368px,100%)!important;margin-left:auto;margin-right:auto}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
