@@ -3759,6 +3759,28 @@ const pcActTxt=s=>{s=Math.round(s||0);const m=Math.floor(s/60),x=s%60;return m?m
    Un parcours commencé reste en attente là où il en est jusqu'à son retour (déjà gardé même appli fermée). ===== */
 (function(){const st=document.createElement('style');st.textContent=`[data-pc="stop"],[data-act="stop"]{display:none!important}`;document.head.appendChild(st);
  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pc="stop"],[data-act="stop"]');if(b){e.preventDefault();e.stopImmediatePropagation()}},true)})();
+/* ===== STATS : TABLEAU « RANGES TRAVAILLÉES » (son choix A, 16/12 13:45) =====
+   Une ligne par spot (ordre de la table), une colonne par tapis effectif. Case = mains jouées (tous les jeux préflop, 30 j)
+   + % juste en couleur. Contour blanc = tu galères (< 85 %) et tu l'as peu travaillée (< 15 mains). */
+function fsRgMatHTML(){const now=Date.now(),D=864e5,L=(typeof RGLOG!=='undefined'&&RGLOG)||[],by={};
+ L.forEach(x=>{if(!x||!x.id||now-x.t>30*D)return;const o=by[x.id]=by[x.id]||{n:0,k:0};o.n++;if(x.a===x.g)o.k++});
+ const ids=(typeof RG!=='undefined'&&RG&&typeof RG==='object'&&!Array.isArray(RG))?Object.keys(RG):'btn25 btn20 btn15 btn10 sbbb20 sbbb15 sbbb10 sblimp20 sblimp15 sblimp10 bbbtn20 bbbtn15 bbbtn10 bbsb20 bbsb15 bbsb10 bbsb7 husb20 husb15 husb10 husb8 husb6 hubb20 hubb15 hubb10 hubb8 hubb6'.split(' ');
+ const deps=[25,20,15,10,8,7,6],col=p=>p>=90?'#2f9e6a':p>=80?'#c9a227':p>=70?'#d9773a':'#c8453c';
+ let h=`<table class="fsrm"><tr><th></th>${deps.map(d=>`<th>${d}</th>`).join('')}</tr>`;
+ Object.keys(FSPN).forEach(b=>{h+=`<tr><td class="l">${FSPN[b].replace(' vs ','<br>vs ')}</td>`;deps.forEach(d=>{const id=b+d,o=by[id];
+  if(!ids.includes(id)&&!o){h+='<td><i class="e"></i></td>';return}
+  if(!o){h+='<td><i class="z">–</i></td>';return}
+  const p=Math.round(100*o.k/o.n),f=p<85&&o.n<15;h+=`<td><i class="${f?'f':''}" style="background:${col(p)}">${o.n}<small>${p} %</small></i></td>`});h+='</tr>'});
+ h+=`</table><div class="fsrml"><span><b style="background:#2f9e6a"></b>≥ 90 %</span><span><b style="background:#c9a227"></b>80-89</span><span><b style="background:#d9773a"></b>70-79</span><span><b style="background:#c8453c"></b>&lt; 70</span><span><b class="f"></b>galère + peu travaillée</span></div>`;
+ return`<div class="fs2c"><h3>Ranges travaillées<small>mains jouées et réussite · tapis effectif · 30 j</small></h3>${h}</div>`}
+{const s0=fsStat2HTML;fsStat2HTML=function(){let h=s0.apply(this,arguments);try{const k='<div class="fs2c"><h3>Régularité',i=h.indexOf(k),m=fsRgMatHTML();h=i<0?h+m:h.slice(0,i)+m+h.slice(i)}catch(e){}return h}}
+(function(){const st=document.createElement('style');st.textContent=`.fsrm{border-collapse:separate;border-spacing:3px;width:100%;table-layout:fixed;margin:4px -3px 0}
+.fsrm th{font-size:11px;font-weight:500;color:var(--muted,#888);text-align:center}.fsrm th:first-child,.fsrm td.l{width:27%}
+.fsrm td{padding:0}.fsrm td.l{font-size:11px;line-height:1.15;color:var(--ink,#ddd);text-align:left;padding-right:2px}
+.fsrm i{display:flex;flex-direction:column;justify-content:center;align-items:center;height:36px;border-radius:7px;font-style:normal;font-weight:700;font-size:13px;color:#fff;line-height:1.05}
+.fsrm i small{font-weight:400;font-size:9px;opacity:.9}.fsrm i.e{border:1px dashed rgba(255,255,255,.1)}.fsrm i.z{background:rgba(255,255,255,.07);color:rgba(255,255,255,.4)}
+.fsrm i.f{box-shadow:0 0 0 2px #fff inset}
+.fsrml{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:11px;color:var(--muted,#999);margin-top:10px}.fsrml b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.fsrml b.f{box-shadow:0 0 0 2px #fff inset;background:#333}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
