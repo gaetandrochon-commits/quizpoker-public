@@ -4004,9 +4004,12 @@ function fsFocus(){const now=Date.now(),D=864e5;let F={};try{F=JSON.parse(localS
   let mid=false;try{mid=(fcSt('fo').n||0)>0}catch(e){}if(mid||(ok<2&&now-F.t<5*D))return F.id}
  const WD={25:.6,20:1,15:1,10:.9,8:.7,7:.6,6:.5},WS={btn:1,sbbb:1,sblimp:.5,bbbtn:.6,bbsb:.7,husb:1,hubb:1},past=F.past||{};
  if(F.id)past[F.id]=now;
+ /* 16/12 22:01 (son oui) : priorité au groupe en travail (cadre doré = top 3 de l'algorithme du parcours, coloriages ratés, ♥ ciblées) */
+ const GRP=new Set();try{Object.keys(RG).map(id=>{const x=rgAcc(id),dd=Object.entries((RGM&&RGM.it)||{}).filter(([k,v])=>v&&v.d<=now&&k.startsWith(id+'|')).length;return[id,(x.n>=5?100-x.p:25)+Math.min(30,2*dd)]}).sort((x,y)=>y[1]-x[1]).slice(0,3).forEach(r=>GRP.add(r[0]));
+  Object.keys((typeof RGprio!=='undefined'&&RGprio)||{}).forEach(k=>GRP.add(k));Object.keys((RGM&&RGM.cib)||{}).forEach(k=>GRP.add(k))}catch(e){}
  let best=null,bs=-1;Object.keys(RG).forEach(id=>{const b=id.replace(/\d+$/,''),d=+id.slice(b.length),a=rgAcc(id),
   due=Object.entries((RGM&&RGM.it)||{}).filter(([k,v])=>v&&v.d<=now&&k.startsWith(id+'|')).length;
-  let sc=(WS[b]||.5)*(WD[d]||.5)*((a.n>=5?100-a.p:40)+Math.min(25,due));if(past[id]&&now-past[id]<5*D)sc*=.2;if(sc>bs){bs=sc;best=id}});
+  let sc=(WS[b]||.5)*(WD[d]||.5)*((a.n>=5?100-a.p:40)+Math.min(25,due));if(past[id]&&now-past[id]<5*D)sc*=.2;if(GRP.has(id))sc*=1.6;if(sc>bs){bs=sc;best=id}});
  Object.keys(past).forEach(k=>{if(now-past[k]>30*D)delete past[k]});
  try{localStorage.setItem('quizpoker.focus',JSON.stringify({id:best,t:now,past}))}catch(e){}return best}
 /* ===== JEU FOCUS (son idée 16/12 19:24) : 6e mini-jeu = Préflop à la table (son 19:29) sur la SEULE range focus (fsFocus, cadre noir dans Stats).
