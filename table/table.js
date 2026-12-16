@@ -3254,6 +3254,20 @@ body.fson.fs-trav #mvgo .mvpb,body.fson.fs-trav #mvgo .mvpt{display:none!importa
 body.fson.fs-trav #mvgo .mvga{font-size:22px!important;color:inherit!important;opacity:.35}
 #mvgo .fabdg{display:none}body.fson.fs-trav #mvgo .fabdg{display:block;flex:none;font-style:normal;font-size:11px;font-weight:700;color:#7fd99a;background:rgba(63,191,127,.12);padding:4px 9px;border-radius:999px;white-space:nowrap}
 `;document.head.appendChild(s)})();
+/* ===== COLORIAGE IDENTIQUE JEU LIBRE / PARCOURS + ÉTAPES VISIBLES PENDANT LE COLORIAGE DU PARCOURS (son 16/12 02:19) =====
+   - Boutons d'action dans leurs vraies couleurs (plus de filtre qui les ternissait), choisi = anneau blanc, partout pareil.
+   - Le coloriage du parcours (#pccol) cachait la barre et les étapes : les étapes en cercles sont posées en haut du coloriage. */
+{const b2=rgCbBoard;rgCbBoard=function(w,S){let h=b2.apply(this,arguments);try{if(w==='pc'&&typeof fsStpHTML==='function'){const st=fsStpHTML();if(st)h=`<div class="fsstpc">${st}</div>`+h}}catch(e){}return h}}
+(function(){const s=document.createElement('style');s.textContent=`
+.cb .cbpal button{filter:none!important}
+.fsstpc{display:flex!important;align-items:flex-start;margin:0 0 8px;padding:10px 8px 8px;border-radius:14px;background:rgba(255,255,255,.035)}
+.fsstpc>div{display:flex;flex-direction:column;align-items:center;gap:4px;width:52px;flex:none}
+.fsstpc b{position:relative;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;background:rgba(255,255,255,.08);color:rgba(255,255,255,.45)}
+.fsstpc .d b{background:#f2b84b;color:#1a1a1a}.fsstpc .c b{background:none}.fsstpc .c svg{position:absolute;inset:0;width:100%;height:100%}
+.fsstpc span{font-size:10px;opacity:.6;text-align:center;line-height:1.1;white-space:nowrap}.fsstpc .c span{opacity:1;color:#f2b84b;font-weight:700}
+.fsstpc hr{flex:1;border:0;height:2px;min-width:4px;background:rgba(255,255,255,.12);margin:14px -8px 0}.fsstpc hr.d{background:#f2b84b}
+.fsstpc .c b{box-shadow:inset 0 0 0 3px #f2b84b}
+`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
