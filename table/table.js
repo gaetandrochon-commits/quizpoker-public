@@ -3355,6 +3355,18 @@ var RGqRaw=null;
 {const q0=rgQ;rgQ=function(q){const c=q0(q);RGqRaw={c,r:q,t:Date.now()};return c}}
 function sgNote(q){try{const e=RGev;if(e&&e.a!==e.g)return 0;if(e&&e.self===1&&e.a===e.g)return 1;
  if(RGqRaw&&RGqRaw.c===q&&Date.now()-RGqRaw.t<1500)return RGqRaw.r}catch(x){}return q}
+/* ===== GLISSER DEPUIS LE CATALOGUE ET LES PAGES LONGUES (son retour 16/12 02:57 : « bloqué sur la page Cours ») =====
+   Le catalogue des ranges (#rgcat, ouvert depuis Cours) bloquait le glisser (body.pgon). Maintenant : glisser vers la droite = Jeux,
+   vers la gauche = retour à la liste Cours ; le catalogue se ferme. touch-action pan-y : le navigateur laisse toujours le geste horizontal à l'app. */
+(function(){if(FSOFF)return;const st=document.createElement('style');st.textContent='body.fson #app,body.fson #rgcat{touch-action:pan-y}';document.head.appendChild(st);
+ let S=null;const sx=el=>{for(let e=el;e&&e!==document.body;e=e.parentElement){if(e.scrollWidth>e.clientWidth+4){const o=getComputedStyle(e).overflowX;if(o==='auto'||o==='scroll')return true}}return false};
+ document.addEventListener('touchstart',e=>{S=null;if(e.touches.length!==1)return;const c=document.getElementById('rgcat');if(!c||document.getElementById('pccol'))return;
+  const t=e.target;if(!c.contains(t)||(t.closest&&t.closest('input,textarea,select,[contenteditable]'))||sx(t))return;const x=e.touches[0].clientX;if(x<16||x>innerWidth-16)return;
+  S={x,y:e.touches[0].clientY,t:Date.now()}},{passive:true});
+ document.addEventListener('touchend',e=>{if(!S)return;const s=S;S=null;const c=e.changedTouches[0],dx=c.clientX-s.x,dy=c.clientY-s.y;
+  if(Date.now()-s.t>900||Math.abs(dx)<60||Math.abs(dx)<1.5*Math.abs(dy))return;const cat=document.getElementById('rgcat');if(!cat)return;
+  cat.remove();document.body.classList.remove('pgon');const i=FS5.indexOf('list');try{fsGo(dx>0&&i>0?FS5[i-1]:'list')}catch(er){}scrollTo(0,0)},{passive:true});
+ document.addEventListener('touchcancel',()=>{S=null},{passive:true})})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
