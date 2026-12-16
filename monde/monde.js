@@ -546,6 +546,28 @@ function thumbTer(k,txt){const ck='ter|'+k+'|'+txt;if(THUMB[ck])return THUMB[ck]
   if(b==='D'||b==='E')add('cactus');else if(b==='K')add('roche');else if(b==='B'||b==='A'){}else if(b==='N'||b==='M'||b==='G'||(b==='F'&&rnd(n,9)<.5)){add('pin');add('tronc')}else{add('feuil');add('tronc')}}
  const v=G.vente(txt);v.position.set(0,Math.max(0,H(x0+4,z0+4)),0);v.rotation.y=.785;v.scale.multiplyScalar(1.3);o.add(v);sc.add(o);
  const ce=new THREE.Vector3(0,-.1,0),d=21;c.position.set(ce.x+d*.62,ce.y+d*.55,ce.z+d*.62);c.lookAt(ce);r.render(sc,c);g.dispose();return THUMB[ck]=r.domElement.toDataURL('image/png')}catch(e){console.warn(e);return''}}
+/* ===== CHANTIER (son ask 16/12 01:49) : 3 s d'animation quand un logement est amélioré (ex. tente → cabane) : poussière, échafaudage en bois, 2 ouvriers casqués au marteau, le bâtiment monte puis rebondit. Purement visuel. ===== */
+function ouvrier(sd,side){const g=G.perso(sd);const Y=M(0xf2c230,{roughness:.5});g.add(mesh(new THREE.SphereGeometry(.088,10,6,0,Math.PI*2,0,Math.PI/2),Y,0,.71,0));g.add(mesh(new THREE.CylinderGeometry(.1,.1,.012,12),Y,0,.715,.01));
+ g.add(mesh(new THREE.BoxGeometry(.205,.1,.125),M(0xff7a1a),0,.53,0));const aR=g.children[3];const hm=new THREE.Group();hm.position.set(0,-.25,.02);hm.add(mesh(new THREE.CylinderGeometry(.012,.012,.2,5),M(0x7a4e2c),0,0,.08).rotateX(Math.PI/2));hm.add(mesh(new THREE.BoxGeometry(.05,.05,.1),M(0x6b6f76,{metalness:.6}),0,0,.18).rotateY(Math.PI/2));aR.add(hm);
+ let ph=sd%7;g.userData.tape=d=>{ph+=d*(9+sd%3);aR.rotation.x=-1.2-Math.max(0,Math.sin(ph))*1.1;g.children[2].rotation.x=-.35};return g}
+function chantier(k,l,D=3.2){try{if(!scene||!world)return;const rd=roadK(k),[cx,cz]=lotPos(k,l,rd),y=H(cx,cz),find=()=>world.children.find(o=>!o.isInstancedMesh&&Math.abs(o.position.x-cx)<.05&&Math.abs(o.position.z-cz)<.05);
+ let tg=find();if(!tg)return;const bb=new THREE.Box3().setFromObject(tg),sz=bb.getSize(new THREE.Vector3()),w=Math.max(.9,Math.min(1.8,Math.max(sz.x,sz.z)+.1)),hgt=Math.max(.8,Math.min(2.2,sz.y+.2));
+ const S=new THREE.Group();S.position.set(cx,y,cz);scene.add(S);const W=M(0xb98a52,{roughness:.9}),W2=M(0x9a6c3c,{roughness:.9}),h2=w/2;
+ S.add(mesh(new THREE.BoxGeometry(w+.3,.04,w+.3),M(0x8a6a48,{roughness:1}),0,.02,0));
+ const sc=new THREE.Group();S.add(sc);for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]])sc.add(mesh(new THREE.BoxGeometry(.05,hgt,.05),W,a*h2,hgt/2,b*h2));
+ for(const yy of [hgt*.45,hgt*.9]){sc.add(mesh(new THREE.BoxGeometry(w+.08,.035,.06),W2,0,yy,h2));sc.add(mesh(new THREE.BoxGeometry(w+.08,.035,.06),W2,0,yy,-h2));sc.add(mesh(new THREE.BoxGeometry(.06,.035,w+.08),W2,h2,yy,0));sc.add(mesh(new THREE.BoxGeometry(.06,.035,w+.08),W2,-h2,yy,0))}
+ sc.add(mesh(new THREE.BoxGeometry(w*.9,.03,.22),W,0,hgt*.45,h2+.13));
+ {const d=Math.hypot(w,w);const x1=mesh(new THREE.BoxGeometry(.03,d*.62,.03),W2,0,hgt*.45,-h2);x1.rotation.z=Math.atan2(w,hgt*.9)*.0+Math.PI/4;sc.add(x1)}
+ sc.add(mesh(new THREE.BoxGeometry(.3,.12,.18),M(0xc98a4a),h2+.35,.06,-h2+.1));sc.add(mesh(new THREE.BoxGeometry(.28,.05,.16),M(0xd7a86a),h2+.36,.15,-h2+.12));
+ const o1=ouvrier(3,1),o2=ouvrier(22,-1);o1.position.set(-h2-.3,0,h2*.75);o1.rotation.y=Math.PI/2;o2.position.set(h2*.3,0,h2+.3);o2.rotation.y=Math.PI;[o1,o2].forEach(o=>{o.scale.setScalar(1.15);S.add(o)});
+ const dust=[],DM=new THREE.MeshStandardMaterial({color:0xd9c7a8,transparent:true,opacity:.8,roughness:1});
+ const puff=(n,r)=>{for(let i=0;i<n;i++){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(.07+Math.random()*.07,0),DM.clone());const a=Math.random()*6.28;m.position.set(Math.cos(a)*r*Math.random(),.1,Math.sin(a)*r*Math.random());m.userData.v=[Math.cos(a)*.6,.5+Math.random()*.6,Math.sin(a)*.6];m.userData.t=0;S.add(m);dust.push(m)}};puff(7,w*.55);
+ const t0=performance.now();let last=t0,pf=0;const step=now=>{const t=(now-t0)/1000,dt=Math.min(.05,(now-last)/1000);last=now;tg=find()||tg;
+  const q=Math.min(1,t/(D-.6));if(t<D-.6){tg.visible=true;tg.scale.set(1,Math.max(.02,q*q*(3-2*q)),1)}
+  o1.userData.tape(dt);o2.userData.tape(dt);if(t>pf&&t<D-.8){pf=t+.6;puff(1,w*.5)}
+  for(const m of dust){m.userData.t+=dt;m.position.x+=m.userData.v[0]*dt;m.position.y+=m.userData.v[1]*dt;m.position.z+=m.userData.v[2]*dt;m.scale.multiplyScalar(1+dt*.9);m.material.opacity=Math.max(0,.8-m.userData.t*.7)}
+  if(t>=D-.6){const e=(t-(D-.6))/.6;sc.position.y=-e*hgt*1.1;sc.visible=e<1;o1.visible=o2.visible=e<.5;const b=1+Math.sin(Math.min(1,e)*Math.PI)*.12;tg.scale.set(b,b,b)}
+  if(t<D)requestAnimationFrame(step);else{tg.scale.set(1,1,1);scene.remove(S);S.traverse(m=>{if(m.isMesh&&m.material!==DM&&dust.includes(m)){m.geometry.dispose();m.material.dispose()}})}};requestAnimationFrame(step)}catch(e){console.warn(e)}}
 let ready=null,picks=[];function pickOff(){picks.forEach(p=>p.el.remove());picks=[]}
 window.MV3D={
  prep(){if(!ready)ready=loadAll(()=>{});return ready},
@@ -558,5 +580,5 @@ window.MV3D={
  lotH(k,l){const [x,z]=lotPos(k,l,roadK(k));return H(x,z)}, lotEau(k,l){const [x,z]=lotPos(k,l,roadK(k));let m=H(x,z);for(const r of [1.2,2.3])for(let q=0;q<8;q++){const a=q*Math.PI/4;m=Math.min(m,H(x+Math.cos(a)*r,z+Math.sin(a)*r))}return m}, pickOff,_H:(x,z)=>H(x,z),roadK:k=>roadK(k),_cars:()=>cars.map(k=>[k.g.position.x,k.g.position.z,k.ch,k.dir]),_cam:()=>({cam,ctl}),
  jourNuit(){dnMode=(dnMode+1)%3;return['Auto','Jour','Nuit'][dnMode]},
  recentrer(){focus(mvE())},
- thumb,thumbTer};
+ thumb,thumbTer,chantier};
 }
