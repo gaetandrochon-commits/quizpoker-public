@@ -1578,7 +1578,7 @@ function mvTh(c){let u='';try{if(window.MV3D)u=MV3D.thumb(c)}catch(e){}if(u&&MVT
 function mvGoCard(){const g=document.getElementById('pcgo')||document.getElementById('pcres')||document.getElementById('fsres');let c=document.getElementById('mvgo');if(!g){if(c)c.remove();document.getElementById('mvnx2')?.remove();return}
  if(!c){c=document.createElement('button');c.type='button';c.id='mvgo';c.className='card';c.dataset.mvopen='1';g.after(c)}else if(c.previousElementSibling!==g)g.after(c);c.style.display='';
  let st={hab:0,recette:0,places:0,pot:0,moy:0},F={lo:0,hi:0,moy:0};try{mvLibreInit();st=mvStats();F=mvFourch(st)}catch(e){}const f=x=>x.toLocaleString('fr-FR'),n=mvCasN()||1;
- const h=`<span class="mvgi">${(u=>u?`<img src="${u}" alt="">`:MVI.coin)(mvTh(mvCC(n)))}</span><span class="mvgt"><b>Mon casino · ${MV_ITEM[mvCC(n)][0]}</b><small>${typeof mvCasPeut==='function'&&mvCasPeut()?'<b>Agrandissement possible</b>':'&nbsp;'}</small><small>≈ ${mvFmt(F.moy+MVGAIN.parcours)} par session</small>${mvBarre()}</span><span class="mvga">›</span>`;if(c.dataset.h!==h){c.innerHTML=h;c.dataset.h=h}
+ const h=`<span class="mvgi">${(u=>u?`<img src="${u}" alt="">`:MVI.coin)(mvTh(mvCC(n)))}</span><span class="mvgt"><b>Mon casino · ${MV_ITEM[mvCC(n)][0]}</b><small>${st.plein?`<b class="mvplein">Casino plein${typeof mvCasPeut==='function'&&mvCasPeut()?' · agrandis-le':' · des joueurs repartent'}</b>`:typeof mvCasPeut==='function'&&mvCasPeut()?'<b>Agrandissement possible</b>':'&nbsp;'}</small><small>≈ ${mvFmt(F.moy+MVGAIN.parcours)} par session</small>${mvBarre()}</span><span class="mvga">›</span>`;if(c.dataset.h!==h){c.innerHTML=h;c.dataset.h=h}
  let x=document.getElementById('mvnx2');const hx=mvProchains();if(!hx){if(x)x.remove()}else{if(!x){x=document.createElement('div');x.id='mvnx2';x.dataset.mvopen='1'}if(x.previousElementSibling!==c)c.after(x);if(x.dataset.h!==hx){x.innerHTML=hx;x.dataset.h=hx}}}
 /* BARRE DE PROGRESSION de l'île (son ask 12:03) : valeur / valeur max (île de Luca, jeu fini), échelle en puissance 0,5 (0,35 trop rapide au début, son avis 12:49) :
    lente au début, de plus en plus rapide, et un gratte-ciel pèse bien plus qu'une tente */
@@ -3509,6 +3509,16 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  const base=RGd.id.replace(/\d+$/,'');PC.duo.n++;if(D.ch.every((sid,i)=>D.ans[i]===rgU(base,RG[sid][RGd.r][RGd.c])))PC.duo.ok++;pcSave();pcBar()}catch(er){console.warn(er)}});
 {const d9=rgDeal;rgDeal=function(){const x=d9.apply(this,arguments);try{if(pcOn('duo')&&PC.duo.n>=PC.duo.max&&!PC.duo.fin){PC.duo.fin=1;RGduoRep=PC.duo.rep||{n:0};try{localStorage.setItem('quizpoker.rgduorep',JSON.stringify(RGduoRep))}catch(e){}
   pcSave();setTimeout(()=>{try{rgDuoSet(false);pcStep('table')}catch(e){console.warn(e)}},0)}}catch(e){}return x}}
+/* ===== TRAVAIL ALLÉGÉ (son ask 16/12 09:47) : plus de « constructions possibles » ; « Casino plein » signalé dans le bandeau ===== */
+(function(){const st=document.createElement('style');st.textContent=`html body.fson #mvnx2,html body.fson.fs-trav #mvnx2{display:none!important}
+#mvgo .mvplein{display:inline-block;color:#2a0d16!important;background:linear-gradient(#f5d27a,#d9a93a);border-radius:999px;padding:1px 9px;font-size:11.5px;animation:mvpl 1.6s ease-in-out infinite}
+@keyframes mvpl{50%{box-shadow:0 0 0 4px rgba(242,201,76,.25)}}
+body.fs-trav #pcgo:not(:has(.wait))::after{content:'Quiz · coloriage · 10 mains · descente · table · ~12 min'!important}
+#fstrav .farw{width:min(250px,38vh,70vw)!important}
+#fstrav .farw b{font-size:clamp(56px,11vh,84px)!important}
+#fstrav .farw span{font-size:14px!important}
+#fstrav .fak{margin-bottom:22px!important}
+#fstrav .fasub{margin-top:22px!important;font-size:16px!important}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
