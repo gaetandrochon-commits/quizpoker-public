@@ -3072,8 +3072,7 @@ fsTravHTML=function(){let n=0,r=0,run=false;try{n=pcJour();r=pcReste();run=pcOn(
   sl+=`<div class="fsl${done?' ok':''}${cur?' cur':''}"><i>${i+1}</i><b>${done?pcHm(L[i]):cur?stp:''}</b></div>`}
  const sub=run?`Étape : <b>${stp}</b>`:n>=PCOBJ?'Objectif du jour atteint':r>0?`Prochain à <b>${pcHm(Date.now()+r)}</b>`:`<b class="fsok">C'est l'heure !</b>`;
  return`<span class="fsk">Parcours du jour</span><h1 class="fsh1">${run?'Parcours en cours':n>=PCOBJ?'Objectif atteint ✓':`Encore ${rest} parcours`}</h1>
- <div class="fstd">${fsRing(n/PCOBJ,92,8)}<div class="fstn"><div><b>${n}</b><span>/${PCOBJ}</span></div><p>${sub}</p></div></div>
- <div class="fslots">${sl}</div>`};
+ <div class="fstd"><div class="fsrw">${fsRing(n/PCOBJ,160,10)}<div class="fstn"><div><b>${n}</b><span>/${PCOBJ}</span></div></div></div><p class="fsts">${sub}</p></div>`};
 (function(){const s=document.createElement('style');s.textContent=`
 body.fson.pgon #app{display:none!important}
 body.fs-trav #fsres{order:-1!important;flex:none}#fsres{display:none}body.fs-trav #fsres{display:block;background:none!important;box-shadow:none!important;border:0!important;padding:0 6px!important}
@@ -3136,6 +3135,17 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 .fshero.fsh2 b{font-size:40px!important}
 .fshero.fsh2 em{font-style:normal;opacity:.6;font-size:12px}
 .fshnote{margin:6px 0 0;font-size:11.5px;opacity:.55;line-height:1.35}
+`;document.head.appendChild(s)})();
+/* ===== TRAVAIL : PLUS DE CASES, L'ANNEAU FAIT LA PROGRESSION (son 16/12 01:26 : « des blocs écrasés au-dessus de Reprendre ») =====
+   La carte de l'anneau prend toute la place libre (pas de trou), anneau 160 px max, n/10 au centre. */
+(function(){const s=document.createElement('style');s.textContent=`
+#fstrav .fstd{flex:1;min-height:0;flex-direction:column;justify-content:center;gap:10px!important;margin:12px 0 4px!important;padding:12px!important}
+#fstrav .fsrw{position:relative;width:min(160px,calc(100% - 20px));aspect-ratio:1;flex:0 1 auto;min-height:0;max-height:100%}
+#fstrav .fsrw svg{width:100%!important;height:100%!important}
+#fstrav .fsrw .fstn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+#fstrav .fstn>div b{font-size:46px!important}
+#fstrav .fsts{margin:0;font-size:14px;opacity:.85;text-align:center}#fstrav .fsts b{color:#f2b84b}
+#fstrav .fslots{display:none!important}
 `;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
