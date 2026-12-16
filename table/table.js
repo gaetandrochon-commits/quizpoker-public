@@ -3175,10 +3175,10 @@ body.fs-jeux #fsjeux{flex:1 1 auto;height:auto!important;min-height:0!important;
    Tout est en un seul passage par geste, aucune boucle. */
 const FSGK='quizpoker.fsgame';
 function fsResume(k){try{if(k==='col'){if(typeof rgColSet==='function'&&!RGcolOn)rgColSet(true);RGmode='ranges';TBlast='ranges';localStorage.setItem('quizpoker.tbmode','ranges')}}catch(e){}fcGo(k)}
-function fsGameMem(){try{if(typeof view==='undefined'||view!=='table')return;if(typeof PC!=='undefined'&&PC&&PC.step==='fin')return;try{const L=PCH[PCH.length-1];if(L&&L.fin&&Date.now()-L.fin<5000)return}catch(e){}if(typeof pcOn==='function'&&pcOn()&&['pre','table','duo'].includes(PC.step))return;
+function fsGameMem(){try{if(typeof view==='undefined'||view!=='table')return;if(typeof PC!=='undefined'&&PC&&PC.step==='fin')return;try{const L=PCH[PCH.length-1];if(L&&L.fin&&Date.now()-L.fin<5000)return}catch(e){}if(typeof pcOn==='function'&&pcOn()&&['pre','table','duo','tp'].includes(PC.step))return;
  const k=fcGame();if(!k)return;if(document.querySelector('#app .fclock'))localStorage.removeItem(FSGK);else localStorage.setItem(FSGK,k)}catch(e){}}
 {const g2=fsGo;fsGo=function(s){try{
-  const v=typeof view!=='undefined'?view:'today',par=typeof pcOn==='function'&&pcOn()&&['pre','table','duo'].includes(PC.step);
+  const v=typeof view!=='undefined'?view:'today',par=typeof pcOn==='function'&&pcOn()&&['pre','table','duo','tp'].includes(PC.step);
   if(v==='table'&&!par)fsGameMem();
   if(s==='jeux'){
    if(v==='table'&&!par){try{localStorage.removeItem(FSGK)}catch(e){}return g2.apply(this,arguments)} // déjà dans un jeu → choix des jeux
@@ -3187,7 +3187,7 @@ function fsGameMem(){try{if(typeof view==='undefined'||view!=='table')return;if(
    if(v==='today'){if(!document.getElementById('pccol'))pcResume();return}
    const o=g2.apply(this,arguments);let n=0;const go=()=>{if(typeof view!=='undefined'&&view==='today'){pcResume();return}if(n++<15)setTimeout(go,30)};setTimeout(go,30);return o}
  }catch(e){}return g2.apply(this,arguments)}}
-{const h0=fsHd;fsHd=function(cur){try{if(view==='table'&&pcOn()&&['pre','table','duo'].includes(PC.step))cur='trav'}catch(e){}return h0.call(this,cur)}}
+{const h0=fsHd;fsHd=function(cur){try{if(view==='table'&&pcOn()&&['pre','table','duo','tp'].includes(PC.step))cur='trav'}catch(e){}return h0.call(this,cur)}}
 addEventListener('visibilitychange',()=>{if(document.visibilityState!=='hidden')return;fsGameMem();try{localStorage.setItem('quizpoker.fslastv',typeof view!=='undefined'&&view==='table'?'game':'other')}catch(e){}});
 addEventListener('pagehide',()=>{fsGameMem();try{localStorage.setItem('quizpoker.fslastv',typeof view!=='undefined'&&view==='table'?'game':'other')}catch(e){}});
 /* réouverture de l'appli : parcours en cours → déjà géré ; sinon, s'il était dans un jeu → on le remet dedans (une seule fois) */
@@ -3214,10 +3214,10 @@ setTimeout(()=>{try{if(FSOFF)return;if(typeof pcOn==='function'&&pcOn())return;i
    Étapes faites = pastille dorée ✓, étape en cours = petit anneau qui se remplit (ex. 4/10), à venir = numéro gris.
    Posé une seule fois après #pcbar, réécrit seulement si le contenu change (pas de boucle). */
 function fsStpHTML(){if(!PC||PC.step==='fin')return'';const col=PC.col||null,v3=!!(col&&col.v3)||PC.step==='color'||PC.step==='quiz'||PC.step==='duo'||!!PC.col2res||!(PC.pre&&PC.pre.n>0&&!col);/* 16/12 13:27 : pendant le quiz, le coloriage n'existe pas encore → afficher quand même les 6 étapes */
- const L=v3?[['q','Quiz'],['c1','Coloriage'],['pre','Préflop'],['c2','Confirmation'],['duo','Descente'],['tb','Post-flop']]:[['q','Quiz'],['pre','Préflop'],['tb','Post-flop']];
- const cur=PC.step==='quiz'?'q':PC.step==='duo'?'duo':PC.step==='color'?(col&&col.r2?'c2':'c1'):PC.step==='pre'?'pre':'tb',ci=L.findIndex(x=>x[0]===cur);
+ const L=PC.vA?[['q','Quiz'],['c1','Coloriage'],['pre','Ranges'],['tp','Préflop'],['duo','Descente'],['tb','Post-flop']]:v3?[['q','Quiz'],['c1','Coloriage'],['pre','Préflop'],['c2','Confirmation'],['duo','Descente'],['tb','Post-flop']]:[['q','Quiz'],['pre','Préflop'],['tb','Post-flop']];
+ const cur=PC.step==='quiz'?'q':PC.step==='duo'?'duo':PC.step==='tp'?'tp':PC.step==='color'?(col&&col.r2?'c2':'c1'):PC.step==='pre'?'pre':'tb',ci=L.findIndex(x=>x[0]===cur);
  const ring=(p,t)=>{const C=2*Math.PI*14;return`<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="none" stroke="rgba(255,255,255,.13)" stroke-width="3.5"/>${p>0?`<circle cx="17" cy="17" r="14" fill="none" stroke="#f2b84b" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${(C*Math.min(1,p)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 17 17)"/>`:''}</svg>${t?`<em>${t}</em>`:''}`};
- return L.map(([k,l],i)=>{let o;if(i<ci)o='✓';else if(i===ci){const pr=k==='pre'?[PC.pre.n,PC.pre.max]:k==='duo'&&PC.duo?[PC.duo.n,PC.duo.max]:k==='tb'?[PC.tb.n,PC.tb.max]:null;o=ring(pr?pr[0]/pr[1]:0,pr?pr[0]+'/'+pr[1]:'')}else o=i+1;
+ return L.map(([k,l],i)=>{let o;if(i<ci)o='✓';else if(i===ci){const pr=k==='pre'?[PC.pre.n,PC.pre.max]:k==='tp'&&PC.tp?[PC.tp.n,PC.tp.max]:k==='duo'&&PC.duo?[PC.duo.n,PC.duo.max]:k==='tb'?[PC.tb.n,PC.tb.max]:null;o=ring(pr?pr[0]/pr[1]:0,pr?pr[0]+'/'+pr[1]:'')}else o=i+1;
   return`<div class="${i<ci?'d':i===ci?'c':''}"><b>${o}</b><span>${l}</span></div>${i<L.length-1?`<hr class="${i<ci?'d':''}">`:''}`}).join('')}
 {const b1=pcBar;pcBar=function(){const o=b1.apply(this,arguments);try{const b=document.getElementById('pcbar');let e=document.getElementById('fsstp');
  if(!b||!pcOn()){if(e)e.remove();return o}
@@ -3390,7 +3390,7 @@ document.addEventListener('click',e=>{if(FSOFF||!(e.target.closest&&e.target.clo
    2) « Arrêter » dans le quiz d'un parcours arrête tout le parcours (avant : finissait le quiz et passait à la suite). Seul un parcours fini compte. */
 var PCpause=null;const PCPK='quizpoker.pcpause';
 {const s0=pcSave;pcSave=function(){if(!PC&&PCpause){try{localStorage.setItem(PCK,JSON.stringify(PCpause));localStorage.setItem(PCHK,JSON.stringify(PCH.slice(-500)))}catch(e){}return}return s0.apply(this,arguments)}}
-function pcPause(){if(window.PCduoGo||!(pcOn()&&['pre','table','duo','quiz','color'].includes(PC.step)))return;if(PC.step==='table'){try{pcRestore()}catch(e){}}PCpause=PC;PC=null;try{localStorage.setItem(PCPK,'1')}catch(e){}pcSave();document.getElementById('pcbar')?.remove();document.getElementById('fsstp')?.remove()}
+function pcPause(){if(window.PCduoGo||!(pcOn()&&['pre','table','duo','quiz','color','tp'].includes(PC.step)))return;if(PC.step==='table'){try{pcRestore()}catch(e){}}PCpause=PC;PC=null;try{localStorage.setItem(PCPK,'1')}catch(e){}pcSave();document.getElementById('pcbar')?.remove();document.getElementById('fsstp')?.remove()}
 function pcUnpause(){if(!PCpause)return false;if(!PC){PC=PCpause}PCpause=null;try{localStorage.removeItem(PCPK)}catch(e){}pcSave();return true}
 /* au rechargement de l'app, le parcours redevient actif (règle : il se rouvre tout seul) */
 try{localStorage.removeItem(PCPK)}catch(e){}
@@ -3869,8 +3869,8 @@ ftHTML=function(){let p=0;try{p=Math.max(0,Math.min(100,mvPct()))}catch(e){}cons
 /* ===== TRAVAIL : LE PARCOURS EN ILLUSTRATION (son choix A « chemin en S », 16/12 14:50) =====
    6 étapes en serpentin (3 en haut, 3 en bas) avec les vraies vignettes des jeux : Quiz · Coloriage · Préflop / Post-flop · Descente · Final.
    Pendant une session : faites = ✓ or, en cours = halo doré, à venir = grisées ; hors session toutes en couleur. */
-function fsCircHTML(){const S=[['q','Quiz'],['col','Coloriage'],['tp','Préflop'],['col','Confirmation'],['duo','Descente'],['tb','Post-flop']];let ci=-1;
- try{if(PC&&PC.step&&PC.step!=='fin'){const col=PC.col||null;ci=PC.step==='quiz'?0:PC.step==='color'?(col&&col.r2?3:1):PC.step==='pre'?2:PC.step==='duo'?4:5}}catch(e){}
+function fsCircHTML(){const old=!!(PC&&PC.step&&PC.step!=='fin'&&!PC.vA&&PC.col&&PC.col.v3);const S=old?[['q','Quiz'],['col','Coloriage'],['rg','Ranges'],['col','Confirmation'],['duo','Descente'],['tb','Post-flop']]:[['q','Quiz'],['col','Coloriage'],['rg','Ranges'],['tp','Préflop'],['duo','Descente'],['tb','Post-flop']];let ci=-1;
+ try{if(PC&&PC.step&&PC.step!=='fin'){const col=PC.col||null;ci=PC.step==='quiz'?0:PC.step==='color'?(col&&col.r2?3:1):PC.step==='pre'?2:PC.step==='tp'?3:PC.step==='duo'?4:5}}catch(e){}
  const P=[[16,24],[50,24],[84,24],[84,76],[50,76],[16,76]];
  const nd=S.map(([k,n],i)=>{const st=ci<0?'':i<ci?'d':i===ci?'c':'u';return`<div class="fcst ${st}" style="left:${P[i][0]}%;top:${P[i][1]}%"><div class="fcth">${k==='q'?'<b>?</b>':`<img src="${FCTH}${k}.webp" alt="">`}${st==='d'?'<em>✓</em>':''}</div><span>${n}</span></div>`}).join('');
  const prog=ci<0?0:ci;return`<svg viewBox="0 0 300 200" preserveAspectRatio="none"><path d="M48 48 L252 48 C300 48 300 152 252 152 L48 152" fill="none" stroke="rgba(231,184,79,.28)" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>${nd}`}
@@ -3923,6 +3923,24 @@ html body:not(.fs-trav) #fsdem{display:none!important}html body.fsdemain #fstrav
  {const g0=fsGo;fsGo=function(s){const r=g0.apply(this,arguments);try{sessionStorage.setItem(K,s)}catch(e){}return r}}
  setTimeout(()=>{try{if(FSOFF)return;const s=sessionStorage.getItem(K);if(!s||s==='trav'||!FS5.includes(s))return;if(typeof pcOn==='function'&&pcOn())return;
   if(typeof view!=='undefined'&&view==='table')return;if(typeof sess!=='undefined'&&sess&&!sess.over)return;if(fsCur()!==s)fsGo(s)}catch(e){}},1100)})();
+/* ===== PARCOURS « A » (son choix 16/12 18:14) : Quiz 1 · Coloriage 1 · Ranges 6 · Préflop 6 · Descente 1 série · Post-flop 4
+   (Ranges et Préflop : +1 par erreur, max 8 ; plus de « Confirmation »). Les parcours déjà commencés gardent l'ancien déroulé. ===== */
+const PCA={pre:6,tp:6,max:8,duo:1};
+{const s0=pcStart;pcStart=function(){const x=s0.apply(this,arguments);try{if(PC&&!PC.pre.n&&PC.step==='quiz'){PC.vA=1;PC.pre.max=PCA.pre;PC.pre.ko=0;pcSave()}}catch(e){}return x}}
+function pcTpShow(){if(!pcOn('tp'))return;try{rgDuoSet(false);rgColSet(false);rgTpSet(true);RGmode='ranges';TBlast='ranges';localStorage.setItem('quizpoker.tbmode','ranges')}catch(e){}
+ pcNav('[data-rgnav]');setTimeout(()=>{try{if(!pcOn('tp'))return;if(!RGd||RGd.duo){RGd=rgDeal();RGans=null}rgR();pcBar()}catch(e){console.warn(e)}},120)}
+function pcTpGo(){PC.tp={n:0,ok:0,max:PCA.tp,ko:0};PC.step='tp';RGB=null;RGq=[];RGd=null;RGans=null;pcSave();pcTpShow()}
+{const s0=pcStep;pcStep=function(s){try{if(PC&&PC.vA&&s==='table'){
+  if(PC.step==='pre'){pcTpGo();return}
+  if(PC.step==='tp'&&!PC.duo){try{rgTpSet(false)}catch(e){}if(PC.col&&PC.col.id&&RG&&RG[PC.col.id]){pcDuoGo();if(PC.duo){PC.duo.max=PCA.duo;pcSave();pcBar()}return}}
+ }}catch(e){console.warn(e)}return s0.apply(this,arguments)}}
+{const r0=rgRecord;rgRecord=function(q){const x=r0.apply(this,arguments);try{if(PC&&PC.vA){
+  if(pcOn('pre')){if(!(q>=.75))PC.pre.ko=(PC.pre.ko||0)+1;PC.pre.max=Math.min(PCA.max,PCA.pre+(PC.pre.ko||0));pcSave();pcBar()}
+  else if(pcOn('tp')&&!RGduoOn){const t=PC.tp;t.n++;if(q>=.75)t.ok++;else{t.ko++;t.max=Math.min(PCA.max,PCA.tp+t.ko)}pcSave();pcBar()}}}catch(e){}return x}}
+{const d0=rgDeal;rgDeal=function(){try{if(pcOn('tp')&&PC.tp.n>=PC.tp.max){setTimeout(()=>{try{pcStep('table')}catch(e){console.warn(e)}},0)}}catch(e){}return d0.apply(this,arguments)}}
+{const i0=fcInPc;fcInPc=function(){try{if(PC&&PC.step==='tp')return RGmode==='ranges'}catch(e){}return i0.apply(this,arguments)}}
+{const r0=pcResume;pcResume=function(){try{if(PCpause&&!PC&&PCpause.step==='tp')pcUnpause();if(pcOn('tp')){pcTpShow();return}}catch(e){}return r0.apply(this,arguments)}}
+{const e0=pcEnd;pcEnd=function(){let tp=null;try{if(PC&&PC.tp)tp={n:PC.tp.n,ok:PC.tp.ok}}catch(e){}const x=e0.apply(this,arguments);try{if(tp){const L=PCH[PCH.length-1];if(L&&!L.tp){L.tp=tp;try{localStorage.setItem('quizpoker.pch',JSON.stringify(PCH))}catch(e){}}}}catch(e){}return x}}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
