@@ -3597,6 +3597,12 @@ html body #fstrav{align-items:stretch!important;text-align:left!important;paddin
 #fstrav .fbseg i.r{animation:fbsr 1.4s ease-in-out infinite}@keyframes fbsr{50%{background:rgba(242,184,75,.35)}}`;document.head.appendChild(s)})();
 /* Cours : l'aperçu pendant le glissement était en flex (marges non fusionnées, +8 px) ; la vraie page est en bloc (son 16/12 10:57). */
 (function(){const s=document.createElement('style');s.textContent='#fsghost.g-list .gid-app{display:block!important}';document.head.appendChild(s)})();
+/* ===== OUVERTURE D'UN JEU SANS FLASH (son 16/12 11:00 « vérifie l'ensemble des pages ») =====
+   fcGo passe par plusieurs onglets internes : pendant ~100 ms on voyait la table post-flop ou un autre jeu. #app reste invisible jusqu'à ce que le bon jeu soit affiché (max 700 ms). */
+{const FCW={col:'[data-cbw="game"]',tp:'[data-rgtp="ans"]',rg:'[data-rg="ans"]',duo:'[data-rgduo="ans"]',tb:'[data-tb="ans"]'};
+ const g0=fcGo;fcGo=function(k){const sel=FCW[k];if(sel){document.body.classList.add('fcwait');const t0=Date.now();const f=()=>{const ok=document.querySelector(sel+',.fclock,.fcdone');if((ok&&ok.offsetParent!==null||document.querySelector('.fclock'))||Date.now()-t0>700){requestAnimationFrame(()=>document.body.classList.remove('fcwait'))}else requestAnimationFrame(f)};requestAnimationFrame(f)}
+  try{return g0.apply(this,arguments)}catch(e){document.body.classList.remove('fcwait');throw e}}}
+(function(){const s=document.createElement('style');s.textContent='body.fcwait #app{visibility:hidden!important}';document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
