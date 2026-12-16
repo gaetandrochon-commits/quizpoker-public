@@ -4620,3 +4620,24 @@ mvPct=function(){return Math.min(100,PRG.b+PRG.x)};
  try{Object.values(TB.st||{}).forEach(x=>tb+=(x.ok||0)+(x.ko||0));Object.entries(TB.js||{}).forEach(([d,e])=>{if(d>='2026-12-16')Object.values(e).forEach(x=>tb-=(x.ok||0)+(x.ko||0))});
   P.forEach(p=>{if(p&&p.fin&&p.fin<Date.parse('2026-12-15T23:00:00Z'))tb-=(p.tb&&p.tb.n)||0})}catch(e){tb=0}
  const n=Math.floor((Math.max(0,pre)+Math.max(0,tb))/5);PRG.ancien=n;PRG.b+=n*PRG_BLOC;PRG.v=3;localStorage.setItem(PRG_K,JSON.stringify(PRG))}catch(e){}})();
+
+/* ===== FORTUNE EN EUROS (son choix 16/12 14:23, « la baie ») : 100 % = 200 Md€ (île de Luca). Gains fixes = paliers de PROGRESSION AU TRAVAIL × 2 Md€ par % :
+   défi 2,8 M€ (sans faute 4 M€), parcours 16,5 M€ (24 M€), jackpot 10 sessions 40 M€, tickets 10 M€ / 100 M€ / 1 Md€.
+   Les cartes de pièces affichent ces montants. L'économie cachée de l'île continue à part. La page Travail lit window.prgSolde / prgDernier. ===== */
+const PRG_EUR=2e9;
+window.prgSolde=function(){return Math.round(mvPct()*PRG_EUR)};
+window.prgDernier=function(){const L=(PRG.log||[]).slice(-1)[0];return L?Math.round(L.v*PRG_EUR):0};
+function prgDepuis(t){return Math.round((PRG.log||[]).filter(z=>z.t>=t).reduce((a,z)=>a+z.v,0)*PRG_EUR)}
+/* parcours : la carte de fin affiche le gain réel en fortune (parcours + jackpot éventuel) */
+{const e0=pcEnd;pcEnd=function(){const t=Date.now();const x=e0.apply(this,arguments);try{const g=prgDepuis(t);if(g>0){if(MVlast)MVlast.x=g;else MVlast={x:g,a:[],reel:1}}}catch(e){}return x}}
+{const o0=pcObjFete;pcObjFete=function(b){return o0.call(this,Math.round(PRG_OBJ*PRG_EUR))}}
+/* défi : la carte de pièces affiche le gain fixe (sans faute compris) */
+fcPay=function(k){try{const ST=mvStats(),F=mvFourch(ST);const x=Math.round((MVGAIN.parcours+(F.moy||0))/3/1000)*1000||1000;const t=Date.now();
+ window.MVnoToast=1;try{mvGain(x,'· bloc '+FCN[k])}finally{window.MVnoToast=0}
+ setTimeout(()=>{try{const g=prgDepuis(t-50)||Math.round(PRG_BLOC*PRG_EUR);mvCoinFete(g,k,0);const s=document.querySelector('#mvcf small');if(s)s.textContent='Défi '+FCN[k]+' validé'}catch(e){}},500)}catch(e){console.warn(e)}};
+/* tickets : 10 M€ / 100 M€ / 1 Md€ */
+window.FCTK.forEach(z=>{z.x={mini:.1,grand:1,mega:10}[z.k]});
+{const t0=fcTicket;fcTicket=function(){const s=mvSessMoy;mvSessMoy=()=>1e8;try{return t0.apply(this,arguments)}finally{mvSessMoy=s}}}
+/* « pour ton casino » → « pour ta fortune » sur les cartes de gain */
+(function(){const f=()=>{document.querySelectorAll('#mvcf *,#pcfin *').forEach(e=>{if(e.childNodes.length&&[...e.childNodes].some(n=>n.nodeType===3&&/ton casino/.test(n.nodeValue)))e.childNodes.forEach(n=>{if(n.nodeType===3)n.nodeValue=n.nodeValue.replace('pour ton casino','pour ta fortune').replace('ton casino','ta fortune')})})};
+ new MutationObserver(m=>{if(m.some(r=>[...r.addedNodes].some(n=>n.id==='mvcf'||n.id==='pcfin'||(n.closest&&n.closest('#mvcf,#pcfin')))))f()}).observe(document.body,{childList:true,subtree:true})})();
