@@ -3196,6 +3196,29 @@ setTimeout(()=>{try{if(FSOFF)return;if(typeof pcOn==='function'&&pcOn())return;i
 .cb .cbg .cbax{font-size:11px;font-weight:700;opacity:.6}
 .cb .cbg{gap:2.5px!important}
 `;document.head.appendChild(s)})();
+/* ===== ÉTAPES DU PARCOURS EN CERCLES (son choix « C » 16/12 02:08) =====
+   Sous la fine barre « Travail ▸ … » : 5 cercles reliés Quiz · Coloriage · 10 mains · Final · Post-flop.
+   Étapes faites = pastille dorée ✓, étape en cours = petit anneau qui se remplit (ex. 4/10), à venir = numéro gris.
+   Posé une seule fois après #pcbar, réécrit seulement si le contenu change (pas de boucle). */
+function fsStpHTML(){if(!PC||PC.step==='fin')return'';const col=PC.col||null,v3=!!(col&&col.v3)||PC.step==='color';
+ const L=v3?[['q','Quiz'],['c1','Coloriage'],['pre','10 mains'],['c2','Final'],['tb','Post-flop']]:[['q','Quiz'],['pre','Préflop'],['tb','Post-flop']];
+ const cur=PC.step==='quiz'?'q':PC.step==='color'?(col&&col.r2?'c2':'c1'):PC.step==='pre'?'pre':'tb',ci=L.findIndex(x=>x[0]===cur);
+ const ring=(p,t)=>{const C=2*Math.PI*14;return`<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="none" stroke="rgba(255,255,255,.13)" stroke-width="3.5"/>${p>0?`<circle cx="17" cy="17" r="14" fill="none" stroke="#f2b84b" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${(C*Math.min(1,p)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 17 17)"/>`:''}</svg>${t?`<em>${t}</em>`:''}`};
+ return L.map(([k,l],i)=>{let o;if(i<ci)o='✓';else if(i===ci){const pr=k==='pre'?[PC.pre.n,PC.pre.max]:k==='tb'?[PC.tb.n,PC.tb.max]:null;o=ring(pr?pr[0]/pr[1]:0,pr?pr[0]+'/'+pr[1]:'')}else o=i+1;
+  return`<div class="${i<ci?'d':i===ci?'c':''}"><b>${o}</b><span>${l}</span></div>${i<L.length-1?`<hr class="${i<ci?'d':''}">`:''}`}).join('')}
+{const b1=pcBar;pcBar=function(){const o=b1.apply(this,arguments);try{const b=document.getElementById('pcbar');let e=document.getElementById('fsstp');
+ if(!b||!pcOn()){if(e)e.remove();return o}
+ const h=fsStpHTML();if(!e){e=document.createElement('div');e.id='fsstp'}if(b.nextElementSibling!==e)b.after(e);if(e.dataset.h!==h){e.innerHTML=h;e.dataset.h=h}}catch(x){}return o}}
+(function(){const s=document.createElement('style');s.textContent=`
+#fsstp{display:flex!important;align-items:flex-start;margin:6px 2px 10px;padding:10px 8px 8px;border-radius:14px;background:rgba(255,255,255,.035)}
+#fsstp>div{display:flex;flex-direction:column;align-items:center;gap:4px;width:52px;flex:none}
+#fsstp b{position:relative;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;background:rgba(255,255,255,.08);color:rgba(255,255,255,.45)}
+#fsstp .d b{background:#f2b84b;color:#1a1a1a}
+#fsstp .c b{background:none}#fsstp .c svg{position:absolute;inset:0;width:100%;height:100%}#fsstp .c em{position:relative;font-style:normal;font-size:9.5px;color:#f2b84b;letter-spacing:-.03em}
+#fsstp span{font-size:10px;opacity:.6;text-align:center;line-height:1.1;white-space:nowrap}#fsstp .c span{opacity:1;color:#f2b84b;font-weight:700}
+#fsstp hr{flex:1;border:0;height:2px;min-width:4px;background:rgba(255,255,255,.12);margin:14px -8px 0}#fsstp hr.d{background:#f2b84b}
+body.fs-trav #fsstp,body.fsquiz #fsstp{order:-3}
+`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
