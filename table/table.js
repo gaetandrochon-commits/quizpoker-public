@@ -3603,6 +3603,14 @@ html body #fstrav{align-items:stretch!important;text-align:left!important;paddin
  const g0=fcGo;fcGo=function(k){const sel=FCW[k];if(sel){document.body.classList.add('fcwait');const t0=Date.now();const f=()=>{const ok=document.querySelector(sel+',.fclock,.fcdone');if((ok&&ok.offsetParent!==null||document.querySelector('.fclock'))||Date.now()-t0>700){requestAnimationFrame(()=>document.body.classList.remove('fcwait'))}else requestAnimationFrame(f)};requestAnimationFrame(f)}
   try{return g0.apply(this,arguments)}catch(e){document.body.classList.remove('fcwait');throw e}}}
 (function(){const s=document.createElement('style');s.textContent='body.fcwait #app{visibility:hidden!important}';document.head.appendChild(s)})();
+/* ===== SON DE BONNE RÉPONSE PARTOUT (son 16/12 11:17 : « comme sur le jeu préflop, sur tous les jeux, surtout dans le parcours ») =====
+   Même petite note que le Préflop (rgDing) : Ranges, Descente (chaque tapis juste), Postflop, Coloriage à 100 %, quiz « Réussi ». Le Préflop table l'avait déjà. */
+document.addEventListener('click',ev=>{try{const t=ev.target.closest&&ev.target.closest('[data-rg="ans"],[data-rgduo="ans"],[data-tb="ans"],[data-act="res"],[data-cba="ok"]');if(!t||t.disabled)return;
+ if(t.matches('[data-rg="ans"]')){if(RGd&&!RGans&&!(RGd.duo)&&t.dataset.id==rgU(RGd.id.replace(/\d+$/,''),RG[RGd.id][RGd.r][RGd.c]))rgDing();return}
+ if(t.matches('[data-rgduo="ans"]')){const D=RGd&&RGd.duo;if(D&&D.ch&&D.ans.length<D.ch.length){const sid=D.ch[D.ans.length];if(t.dataset.id===rgU(sid.replace(/\d+$/,''),RG[sid][RGd.r][RGd.c]))rgDing()}return}
+ if(t.matches('[data-tb="ans"]')){if(TB&&TB.d&&!TB.ans){const sp=TBR.spots.find(x=>x.id===TB.d.spot);if(sp&&tbBonnes(sp,TB.d).includes(t.dataset.id))rgDing()}return}
+ if(t.matches('[data-act="res"]')){if(t.dataset.v==='1')rgDing();return}
+ if(t.matches('[data-cba="ok"]')){const w=t.closest('[data-cbw]');const S=w&&rgCbS(w.dataset.cbw);setTimeout(()=>{try{if(S&&S.res&&S.res.p>=100)rgDing()}catch(e){}},60)}}catch(e){}},true);
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
