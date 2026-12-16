@@ -4714,3 +4714,20 @@ window.FCTK.forEach(z=>{z.x={mini:.1,grand:1,mega:10}[z.k]});
 mvCoinFete=function(){};fcTicket=function(){};mvToast=function(){};pcObjFete=function(){};
 {const a0=prgAdd;prgAdd=function(v,q){q=String(q||'');if(/^ticket|^jackpot/.test(q))return;return a0.call(this,/^parcours|^défi/.test(q)?v*1.343:v,q)}}
 (function(){const s=document.createElement('style');s.textContent=`#pcfin .mvfin,#mvcf,#fctk,#mvjp,#pcfin .pcobj{display:none!important}`;document.head.appendChild(s)})();
+
+/* ===== PROGRESSION 3 ANS (son ask 16/12 15:20) : 10 parcours + 3 tours des 5 jeux chaque jour = 100 % en 3 ans ; tout sans faute = ×2 = 18 mois.
+   Parcours sans faute = ×2. Jeux : chaque tour du jour (1er, 2e, 3e défi de chaque jeu) compte double si les 5 défis de ce tour sont sans faute.
+   Pas de bonus par défi isolé. Recalcul du % déjà acquis avec ces valeurs (bonus seulement là où c'est connu). ===== */
+const PRG3_B=.0012383,PRG3_P=.0072748;
+function prgVal(q){q=String(q||'');return /^parcours sans faute/.test(q)?2*PRG3_P:/^parcours/.test(q)?PRG3_P:/^défi/.test(q)?PRG3_B:/^tour/.test(q)?5*PRG3_B:0}
+function prg3Pose(n,q){PRG.x+=n;(PRG.log=PRG.log||[]).push({t:Date.now(),v:+n.toFixed(7),q:String(q)});PRG.log=PRG.log.slice(-300);try{localStorage.setItem(PRG_K,JSON.stringify(PRG))}catch(e){}}
+{prgAdd=function(v,q){const n=prgVal(q);if(!n)return;prg3Pose(n,q);
+ const m=/^défi (sans faute )?(\w+)/.exec(String(q));if(m){try{const d=new Date().toDateString(),R=PRG.tours=PRG.tours&&PRG.tours.d===d?PRG.tours:{d,g:{},fait:[]};
+  (R.g[m[2]]=R.g[m[2]]||[]).push(m[1]?1:0);const n5=Math.min(...FCORD.map(k=>(R.g[k]||[]).length));
+  for(let i=0;i<Math.min(3,n5);i++){if(R.fait.includes(i))continue;R.fait.push(i);if(FCORD.every(k=>R.g[k][i]===1))prg3Pose(5*PRG3_B,'tour '+(i+1)+' sans faute')}
+  localStorage.setItem(PRG_K,JSON.stringify(PRG))}catch(e){}}}}
+/* recalcul une fois */
+(function(){try{if(PRG.v>=4)return;const t=PRG.t||Date.now(),P=(typeof PCH!=='undefined'&&PCH)||[],H=(typeof FCH!=='undefined'&&FCH)||[];
+ let b=0;P.forEach(p=>{if(p&&p.fin&&p.fin<t)b+=PRG3_P});H.forEach(h=>{if(h&&h.t1&&h.t1<t)b+=PRG3_B});b+=(PRG.ancien||0)*PRG3_B;
+ let x=0;(PRG.log||[]).forEach(z=>{z.v=+prgVal(z.q).toFixed(7);x+=z.v});PRG.log=(PRG.log||[]).filter(z=>z.v>0);
+ PRG.b3=[PRG.b,PRG.x];PRG.b=b;PRG.x=x;PRG.v=4;localStorage.setItem(PRG_K,JSON.stringify(PRG))}catch(e){}})();
