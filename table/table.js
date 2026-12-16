@@ -3423,18 +3423,19 @@ function fcProgHTML(){try{if(FSOFF||typeof view==='undefined'||view!=='table'||f
 #fcprog i.d{background:#f2b84b;color:#1a1a1a}
 #fcprog i.c{background:none;box-shadow:inset 0 0 0 2.5px #f2b84b;color:#f2b84b}
 @media (max-height:700px){#fcprog:has(.fcpgcol){display:none!important}}`;document.head.appendChild(st)})();
-/* ===== DÉFIS = BONNES RÉPONSES, DU PLUS DUR AU PLUS FACILE (son ask 16/12 09:06) =====
+/* ===== DÉFIS = BONNES RÉPONSES, PLUS FACILE QUAND ÇA COINCE (son ask 16/12 09:06) =====
    Tous les jeux libres comptent seulement les réussites : Préflop 10 mains justes, Ranges 3 bonnes réponses, Postflop 3 mains justes,
-   Descente 1 série sans faute, Coloriage 1 range à 100 %. Ranges / Préflop : le début du défi sert des mains dures (frontières, mains
-   qui changent selon le tapis, anciennes erreurs), puis de plus en plus faciles jusqu'à la fin. Révisions dues toujours servies d'abord. */
+   Descente 1 série sans faute, Coloriage 1 range à 100 %. Ranges / Préflop : difficulté normale, un peu plus facile à chaque erreur du défi en cours. Révisions dues toujours servies d'abord. */
 function fcQLab(k){const q=FCQ[k];return k==='col'?'1 range à 100 %':k==='duo'?q+' série'+(q>1?'s':'')+' sans faute':k==='rg'?q+' bonne'+(q>1?'s':'')+' réponse'+(q>1?'s':''):q+' main'+(q>1?'s':'')+' juste'+(q>1?'s':'')}
 {const d0=rgDeal;rgDeal=function(){let on=false;try{on=!FSOFF&&RGmode==='ranges'&&!RGduoOn&&!RGcolOn&&!fcInPc()&&!(typeof pcOn==='function'&&pcOn('pre'))}catch(e){}
- if(!on)return d0.apply(this,arguments);const k=RGtpOn?'tp':'rg',q=FCQ[k]||1,pr=Math.min(1,(fcSt(k).n||0)/Math.max(1,q-1)),a=window.RGfacP,b=RGdosP;
- window.RGfacP=.1+.85*pr;RGdosP=.85-.75*pr;const q0=(RGq||[]).slice(),L0=RGM.ln||{},ld={},now=Date.now();for(const z in L0)ld[z]=L0[z].d;let x;try{x=d0.apply(this,arguments)}finally{window.RGfacP=a;RGdosP=b}
- try{if(!x||x.duo||x.rev||!RG[x.id])return x;const it=RGM.it[x.id+'|'+x.r+','+x.c];if(q0.some(z=>z.id===x.id&&z.r===x.r&&z.c===x.c)||(it&&it.d<=now)||Object.keys(ld).some(z=>RGM.ln&&RGM.ln[z]&&RGM.ln[z].d!==ld[z]))return x;
-  const dur=rgDur(x.id,x.r,x.c),want=Math.random()<(.9-.8*pr);/* want = main dure voulue */if(dur===want)return x;
-  const c=[];for(let r=0;r<13;r++)for(let k2=0;k2<13;k2++){if(RGd&&RGd.id===x.id&&RGd.r===r&&RGd.c===k2)continue;if(rgDur(x.id,r,k2)===want)c.push([r,k2])}
+ if(!on)return d0.apply(this,arguments);const k=RGtpOn?'tp':'rg',ko=fcSt(k).ko||0,q0=(RGq||[]).slice(),L0=RGM.ln||{},ld={},now=Date.now();for(const z in L0)ld[z]=L0[z].d;const x=d0.apply(this,arguments);
+ /* 16/12 09:12 (son précision) : difficulté normale ; chaque erreur du défi en cours rend la suite un peu plus facile (15 % par erreur, max 75 %). Révisions dues jamais touchées. */
+ try{if(!ko||!x||x.duo||x.rev||!RG[x.id])return x;const it=RGM.it[x.id+'|'+x.r+','+x.c];if(q0.some(z=>z.id===x.id&&z.r===x.r&&z.c===x.c)||(it&&it.d<=now)||Object.keys(ld).some(z=>RGM.ln&&RGM.ln[z]&&RGM.ln[z].d!==ld[z]))return x;
+  if(!rgDur(x.id,x.r,x.c)||Math.random()>=Math.min(.75,.15*ko))return x;
+  const c=[];for(let r=0;r<13;r++)for(let k2=0;k2<13;k2++){if(RGd&&RGd.id===x.id&&RGd.r===r&&RGd.c===k2)continue;if(!rgDur(x.id,r,k2))c.push([r,k2])}
   if(!c.length)return x;const[r,k2]=c[Math.floor(Math.random()*c.length)];return{id:x.id,r,c:k2}}catch(e){return x}}}
+{const r0=rgRecord;rgRecord=function(q){const x=r0.apply(this,arguments);try{if(!FSOFF&&RGmode==='ranges'&&!RGduoOn&&!RGcolOn&&!fcInPc()&&!(typeof pcOn==='function'&&pcOn('pre'))){const e=RGev,bon=!!(e&&e.a===e.g&&e.self!==0&&q>0);if(!bon){const st=fcSt(RGtpOn?'tp':'rg');st.ko=(st.ko||0)+1;fcSave()}}}catch(e){}return x}}
+{const i2=fcInc;fcInc=function(k){const av=fcSt(k).lock;const x=i2.apply(this,arguments);try{if(!av&&fcSt(k).lock){fcSt(k).ko=0;fcSave()}}catch(e){}return x}}
 /* ===== TRAVAIL : CONSTRUCTION EN SIMPLE TEXTE (son ask 16/12 09:10) : plus de cadre ni de clic, seul « Mon casino » ouvre l'île ===== */
 {const m1=mvGoCard;mvGoCard=function(){const o=m1.apply(this,arguments);try{const x=document.getElementById('mvnx2');if(x&&x.dataset.mvopen)delete x.dataset.mvopen}catch(e){}return o}}
 (function(){const st=document.createElement('style');st.textContent=`body.fson #mvnx2{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;cursor:default!important;padding:6px 16px 0!important;margin:4px 6px 0!important}
