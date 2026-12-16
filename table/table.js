@@ -3830,11 +3830,11 @@ function ftFmt(v){const f=(x,d)=>x.toFixed(d).replace('.',',').replace(/,0+$/,''
  if(v>=1e9)return f(v/1e9,v<1e10?2:v<1e11?1:0)+' Md€';if(v>=1e6)return f(v/1e6,v<1e7?1:0)+' M€';if(v>=1e3)return f(v/1e3,0)+' k€';return Math.round(v)+' €'}
 function ftHTML(){const v=ftSolde(),R=window.FTRANG;let i=-1;while(i<R.length-1&&v>=R[i+1][0])i++;
  const nom=i>=0?R[i][1]:'Débutant',nx=R[i+1];let fill=0;
- if(i>=R.length-1)fill=100;else{const lo=i>=0?R[i][0]:0,hi=nx[0],fr=lo>0?Math.log(Math.max(v,lo)/lo)/Math.log(hi/lo):v/hi;fill=Math.max(0,(i+Math.min(1,Math.max(0,fr))))/(R.length-1)*100}
+ if(i>=R.length-1)fill=100;else{const lo=i>=0?R[i][0]:0,hi=nx[0],fr=(v-lo)/(hi-lo);fill=Math.max(0,(i+Math.min(1,Math.max(0,fr))))/(R.length-1)*100}
  const lad=R.map((r,k)=>`<div class="ftk${k<i?' d':k===i?' cur':''}"><i></i><span>${r[2]}</span></div>`).join('');
  return`<div class="fth"><div><div class="ftl">Ma fortune</div><div class="ftv">${ftFmt(v)}</div></div><div class="ftr"><div class="ftl ftg">Rang</div><div class="ftn">${nom}</div></div></div>
  <div class="ftlad"><div class="ftln"><u style="width:${fill.toFixed(1)}%"></u></div>${lad}</div>
- <div class="ftnx">${nx?`Prochain : <b>${nx[1]}</b> à ${ftFmt(nx[0])} · encore ${ftFmt(nx[0]-v)}`:'<b>Île de Luca atteinte</b> · jeu terminé'}</div>`}
+ <div class="ftnx"><span>Progression</span><i></i><b>${(p=>p<1?p.toFixed(2):p<10?p.toFixed(1):String(Math.floor(p)))(Math.min(100,v/2e11*100)).replace('.',',')} %</b></div>`}
 {const f0=mvGoCard;mvGoCard=function(){const o=f0.apply(this,arguments);try{const c=document.getElementById('mvgo');let d=document.getElementById('fsfort');if(!c){if(d)d.remove();return o}if(!d){d=document.createElement('div');d.id='fsfort';c.after(d)}else if(d.parentNode!==c.parentNode)c.after(d);const h=ftHTML();if(d.dataset.ft!==h){d.innerHTML=h;d.dataset.ft=h}}catch(e){}return o}}
 {const t0=fsTravHTML;fsTravHTML=function(){let h=t0.apply(this,arguments);try{let n=0;try{n=pcJour()}catch(e){}const N=typeof PCOBJ!=='undefined'?PCOBJ:10,r=Math.max(0,N-n);
   h=h.replace(/<p class="fbk">Aujourd'hui<\/p><div class="fbn">([\s\S]*?)<\/div>/,(a,b)=>`<div class="ftrow"><div><p class="fbk">Aujourd'hui</p><div class="fbn">${b}</div></div>${r?`<span class="ftpill">${r} restante${r>1?'s':''}</span>`:''}</div>`)}catch(e){}return h}}
@@ -3856,7 +3856,7 @@ html body #fsfort{display:block;margin:auto 2px 0;padding:16px 18px 14px;border-
 #fsfort .ftk{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;width:34px}#fsfort .ftk i{width:18px;height:18px;border-radius:50%;background:#141b26;border:2px solid #2a3442;box-sizing:border-box}
 #fsfort .ftk span{font-size:9.5px;color:#6f7782;white-space:nowrap}#fsfort .ftk.d i{background:#e7b84f;border-color:#e7b84f}#fsfort .ftk.d span{color:#c9a95f}
 #fsfort .ftk.cur i{background:radial-gradient(circle at 35% 30%,#fff2c4,#e7b84f 60%,#a8741c);border-color:#ffe29a;box-shadow:0 0 10px rgba(242,196,90,.7)}#fsfort .ftk.cur span{color:#f2c45a;font-weight:700}
-#fsfort .ftnx{margin-top:10px;font-size:12px;color:#7d8794}#fsfort .ftnx b{color:#f2c45a}`;document.head.appendChild(st)})();
+#fsfort .ftnx{display:flex;align-items:baseline;gap:6px;margin-top:12px;font-size:13px;color:#9aa3ae}#fsfort .ftnx i{flex:1;border-bottom:2px dotted rgba(231,184,79,.35);transform:translateY(-3px)}#fsfort .ftnx b{font-size:15px}#fsfort .ftnx b{color:#f2c45a}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
