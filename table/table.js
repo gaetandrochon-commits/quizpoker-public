@@ -3916,6 +3916,13 @@ html body #fsfort{margin-top:0!important}`;document.head.appendChild(st)})();
 document.head.insertAdjacentHTML('beforeend',`<style>html body.fsdemain #pcgo{display:none!important}
 #fsdem{text-align:center;padding:14px 10px 4px;display:flex;flex-direction:column;gap:4px}#fsdem b{color:#f2b84b;font-family:Fraunces,Georgia,serif;font-size:19px;font-weight:700}#fsdem span{font-size:15px;opacity:.75}
 html body:not(.fs-trav) #fsdem{display:none!important}html body.fsdemain #fstrav#fstrav{border-radius:22px!important;border-bottom:1px solid rgba(255,255,255,.08)!important;padding-bottom:18px!important;box-shadow:0 14px 30px rgba(0,0,0,.35)}</style>`);
+/* ===== MÊME PAGE APRÈS UN RECHARGEMENT (son ask 16/12 16:32) ===== */
+(function(){/* rechargement : on revient sur la même page (sessionStorage = survit au rechargement, pas à une nouvelle ouverture de l'appli) */
+ const K='quizpoker.fspage';const mem=()=>{try{if(FSOFF)return;const v=typeof view!=='undefined'?view:'';if(v==='table')return;sessionStorage.setItem(K,fsCur())}catch(e){}};
+ addEventListener('pagehide',mem);addEventListener('beforeunload',mem);addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')mem()});
+ {const g0=fsGo;fsGo=function(s){const r=g0.apply(this,arguments);try{sessionStorage.setItem(K,s)}catch(e){}return r}}
+ setTimeout(()=>{try{if(FSOFF)return;const s=sessionStorage.getItem(K);if(!s||s==='trav'||!FS5.includes(s))return;if(typeof pcOn==='function'&&pcOn())return;
+  if(typeof view!=='undefined'&&view==='table')return;if(typeof sess!=='undefined'&&sess&&!sess.over)return;if(fsCur()!==s)fsGo(s)}catch(e){}},1100)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
