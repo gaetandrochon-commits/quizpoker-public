@@ -3513,7 +3513,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 (function(){const st=document.createElement('style');st.textContent=`html body.fson #mvnx2,html body.fson.fs-trav #mvnx2{display:none!important}
 #mvgo .mvplein{display:inline-block;color:#2a0d16!important;background:linear-gradient(#f5d27a,#d9a93a);border-radius:999px;padding:1px 9px;font-size:11.5px;animation:mvpl 1.6s ease-in-out infinite}
 @keyframes mvpl{50%{box-shadow:0 0 0 4px rgba(242,201,76,.25)}}
-body.fs-trav #pcgo:not(:has(.wait))::after{content:'Quiz · coloriage · 10 mains · descente · table · ~12 min'!important}
+body.fs-trav #pcgo::after,body.fs-trav #fsres::after{content:none!important;display:none!important}
 #fstrav .farw{width:min(150px,22vh,44vw)!important}
 #fstrav .farw b{font-size:clamp(40px,7vh,52px)!important}
 #fstrav .farw span{font-size:12px!important}
