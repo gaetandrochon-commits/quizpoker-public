@@ -3529,6 +3529,11 @@ body.fs-trav #mvgo .mvgt>small:empty,body.fs-trav #mvgo .mvpt{display:none!impor
 body.fs-trav #fstrav{flex:none!important;margin-top:auto!important;padding-bottom:26px!important}
 html body.fson.fs-trav #mvgo{margin-top:auto!important;margin-bottom:6px!important}
 body.fs-trav #mvgo .mvpb{margin-top:4px!important}body.fs-trav #mvgo .mvga{font-size:20px!important}`;document.head.appendChild(st)})();
+/* ===== STATS : PLUS DE SAUT PENDANT LA LECTURE (son 16/12 09:57 : « ça me fait remonter, ça ferme ce que j'ouvre ») =====
+   Cause : la synchro en arrière-plan (toutes les minutes) redessinait toute la page. Sur Stats, ce redessin est sauté ; les nouvelles données s'affichent au prochain passage. */
+try{if(typeof pullData==='function'){const p0=pullData;pullData=function(){window.FSbg=(window.FSbg||0)+1;let r;try{r=p0.apply(this,arguments)}catch(e){window.FSbg--;throw e}Promise.resolve(r).finally(()=>{window.FSbg=Math.max(0,window.FSbg-1)});return r}}
+ if(typeof loadPublic==='function'){const l0=loadPublic;loadPublic=function(){window.FSbg=(window.FSbg||0)+1;let r;try{r=l0.apply(this,arguments)}catch(e){window.FSbg--;throw e}Promise.resolve(r).finally(()=>{window.FSbg=Math.max(0,window.FSbg-1)});return r}}
+ {const r0=render;render=function(){if(window.FSbg&&typeof view!=='undefined'&&view==='stats'&&location.hash!=='#synchro')return;return r0.apply(this,arguments)}}}catch(e){}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
