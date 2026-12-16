@@ -4021,7 +4021,7 @@ document.addEventListener('click',e=>{if(!RGfoOn||Date.now()-FOgo<2500)return;co
  const b=F.replace(/\d+$/,''),dp=F.slice(b.length),f0=RGF,du0=fcDues,q0=RGq;RGF={s:[b],b:[dp]};fcDues=function(){return du0().filter(([k])=>k.split('|')[0]===F)};RGq=(q0||[]).filter(z=>z.id===F);let x=null;
  try{for(let i=0;i<6;i++){x=d0.apply(this,arguments);if(!x||x.id===F)break}}finally{const kept=RGq;RGF=f0;fcDues=du0;RGq=(q0||[]).filter(z=>z.id!==F).concat(kept)}return x}}
 {const i0=fcInc;fcInc=function(k,ok){if(k==='tp'&&fcFoOn())return;return i0.apply(this,arguments)}}
-{const r0=rgRecord;rgRecord=function(q){const d=RGd,on=fcFoOn();const x=r0.apply(this,arguments);try{if(on&&d&&!d.duo){const e=RGev;if(e&&e.a===e.g&&e.self!==0&&q>0)fcInc('fo',true)}}catch(err){}return x}}
+{const r0=rgRecord;rgRecord=function(q){const d=RGd,on=fcFoOn();const x=r0.apply(this,arguments);try{if(on&&d&&!d.duo){const e=RGev;if(e&&e.a===e.g&&e.self!==0&&q>0)fcInc('fo',true);else{const s=fcSt('fo');s.ko=(s.ko||0)+1;fcSave()}}}catch(err){}return x}}
 /* progression du défi : barre au lieu de 50 ronds */
 {const p0=fcProgHTML;fcProgHTML=function(){try{if(!FSOFF&&typeof view!=='undefined'&&view==='table'&&fcGame()==='fo'&&!fcLocked('fo')){const n=Math.min(fcSt('fo').n||0,50),F=fsFocus(),b=F.replace(/\d+$/,''),nm=((typeof FSPN!=='undefined'&&FSPN[b])||b)+' · '+F.slice(b.length)+' BB';
  return`<div class="fcfo"><div><b>Focus</b><span>${nm}</span><em>${n} / 50</em></div><i><u style="width:${n*2}%"></u></i></div>`}}catch(e){}return p0.apply(this,arguments)}}
@@ -4030,6 +4030,9 @@ document.addEventListener('click',e=>{if(!RGfoOn||Date.now()-FOgo<2500)return;co
 #fcprog .fcfo div{display:flex;align-items:baseline;gap:8px;font-size:13px}#fcprog .fcfo b{font-weight:800;letter-spacing:.02em}#fcprog .fcfo span{flex:1;color:var(--muted,#aaa)}#fcprog .fcfo em{font-style:normal;font-weight:800;color:#f2b84b}
 #fsjeux .fsmini:has(.fsmi:nth-child(6)){gap:3px}.fsmini:has(.fsmi:nth-child(6)) .fsmi{width:54px}.fsmini:has(.fsmi:nth-child(6)) .fsmr{width:54px;height:54px}.fsmini:has(.fsmi:nth-child(6)) .fsmr svg{width:54px;height:54px}.fsmini:has(.fsmi:nth-child(6)) .fsmr img{width:40px;height:40px}.fsmini:has(.fsmi:nth-child(6)) .fsmi small{font-size:10px}
 #fcprog .fcfo i{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:6px;overflow:hidden}#fcprog .fcfo u{display:block;height:100%;background:#f2b84b;border-radius:3px}`;document.head.appendChild(st)})();
+/* ===== 3 DÉFIS FAITS = BLOQUÉ JUSQU'À MINUIT (son ask 16/12 19:33 : un vrai stop, pas de pousse à en faire plus) ===== */
+{const i0=fcInc;fcInc=function(k,ok){const x=i0.apply(this,arguments);try{const s=fcSt(k),now=Date.now();if(s.lock>now&&(fcToday()[k]||0)>=FCOBJ){const m=new Date(now);m.setHours(24,0,0,0);if(s.lock<+m){s.lock=+m;fcSave();fcBar()}}}catch(e){}return x}}
+{const j0=fsJeuxHTML;fsJeuxHTML=function(){return j0.apply(this,arguments).replace(/(Revien[st]) à 0:00/g,'$1 à minuit')}}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
