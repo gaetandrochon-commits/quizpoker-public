@@ -2634,7 +2634,7 @@ function fcStatsHTML(){const c=fcToday(),days=[];for(let i=13;i>=0;i--){const d=
  return`<div class="card" id="fcstats"><div style="display:flex;justify-content:space-between;align-items:baseline"><h3 style="margin:0">Flashcards</h3><span class="muted" style="font-size:13px">Sessions aujourd'hui <b style="color:${fcSess(c)>=FCOBJ?'#2f8f5b':'var(--ink)'}">${fcSess(c)}/${FCOBJ}</b></span></div>
  <div class="fcsg">${FCORD.map(k=>{const H=FCH.filter(h=>h.g===k).slice(-10),p=H.reduce((a,h)=>a+h.n,0)?Math.round(100*H.reduce((a,h)=>a+h.ok,0)/H.reduce((a,h)=>a+h.n,0)):null;return`<div><span class="fcti">${fcIco(k)}</span><b>${FCN[k]}</b><small>${c[k]||0} bloc${(c[k]||0)>1?'s':''} aujourd'hui${p!=null?` · ${p} % (10 derniers)`:''}</small></div>`}).join('')}</div>
  <div class="fcdays">${days.map(d=>{const P=per[d],p=P.n?Math.round(100*P.ok/P.n):null,s=ses(d);return`<div title="${d}"><i style="height:${p==null?0:Math.max(6,p*.5)}px;background:${p==null?'transparent':p>=90?'#2f8f5b':p>=70?'var(--gold,#e0a81e)':'#e0574f'}"></i><b class="${s>=FCOBJ?'ok':''}">${P.n?s:'·'}</b><small>${d.split('-')[2]}</small></div>`}).join('')}</div>
- <p class="muted" style="font-size:12px;margin:6px 0 0">Barres = % de réussite du jour (révisions non comptées) · chiffre = sessions complètes (les 5 jeux).</p></div>`}
+ <p class="muted" style="font-size:12px;margin:6px 0 0">Barres = % de réussite du jour (révisions non comptées) · chiffre = sessions complètes (tous les jeux).</p></div>`}
 new MutationObserver(()=>{try{if(typeof view==='undefined'||view!=='stats')return;const app=document.getElementById('app');if(!app||document.getElementById('fcstats'))return;
  const w=document.createElement('div');w.innerHTML=fcStatsHTML();const pc=document.getElementById('pcstats');pc?pc.after(w.firstChild):app.prepend(w.firstChild)}catch(e){}}).observe(document.documentElement,{childList:true,subtree:true});
 document.head.insertAdjacentHTML('beforeend',`<style id="fcstyle">
@@ -4073,6 +4073,9 @@ function foPick(F){const g=RG[F];if(!g)return null;const now=Date.now(),L=((type
  try{if(x&&x.id===F&&!x.rev&&!x.duo&&!q0.includes(x.r+','+x.c)){const it=RGM.it[F+'|'+x.r+','+x.c];if(!(it&&it.d<=now)){const z=foPick(F);if(z){x.r=z[0];x.c=z[1]}}}
   if(x&&x.id===F){FOlast.push(RG[F][x.r][x.c]);if(FOlast.length>4)FOlast.shift()}}catch(e){console.warn(e)}return x}}
 {const i0=fcInc;fcInc=function(k){const x=i0.apply(this,arguments);if(k==='fo'){try{const n=Math.min(fcSt('fo').n||0,50),e=document.querySelector('#fcprog .fcfo');if(e){e.querySelector('em').textContent=n+' / 50';e.querySelector('u').style.width=(n*2)+'%'}}catch(_){}}return x}}
+/* ===== JEUX : PAS DE « TOUT EST FAIT » TANT QUE FOCUS EST JOUABLE (son report 16/12 20:41) ===== */
+{const t0=fcTiles;fcTiles=function(){return t0.apply(this,arguments).replace(/ à 0:00/g,' à minuit')}}
+{const j0=fsJeuxHTML;fsJeuxHTML=function(){let h=j0.apply(this,arguments);try{if(!fcLocked('fo')&&(fcToday().fo||0)<FCOBJ)h=h.replace("Tout est fait pour aujourd'hui","À toi de jouer")}catch(e){}return h}}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
