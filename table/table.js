@@ -3463,6 +3463,36 @@ body .cb .cbpal button:not(.cbgom){filter:saturate(1.45) brightness(1.12)!import
  document.addEventListener('input',e=>{if(ed(e.target))keep()});
  if(typeof fsColFit==='function'){const c0=fsColFit;fsColFit=function(){if(document.body.classList.contains('fstype'))return;return c0.apply(this,arguments)}}
  const st=document.createElement('style');st.textContent='body.fstype #fshd{display:none!important}';document.head.appendChild(st)})();
+/* ===== RÉGLAGES DES JEUX SUR LA PAGE JEUX (son ask 16/12 09:31-09:35 « va-y ») =====
+   Dans les jeux : plus de cœur (priorités / spots joués), de filtres de spots, de Facile/Difficile/Auto, ni des modes du coloriage.
+   Page Jeux : bouton rond « réglages » en haut à droite → choix du jeu → le jeu s'ouvre en mode réglages (body.fsreg : ces boutons
+   réapparaissent, bandeau « Réglages · X » + Terminé ; un jeu fini s'ouvre quand même, et rien n'y est compté). */
+const FSREG_SVG='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>';
+{const l0=fcLocked;fcLocked=function(k){if(document.body&&document.body.classList.contains('fsreg'))return false;return l0.apply(this,arguments)}}
+function fsRegEnd(back){document.body.classList.remove('fsreg');document.getElementById('fsregbar')?.remove();if(back){try{fsGo('jeux')}catch(e){}}}
+function fsRegOpen(k){document.getElementById('fsregs')?.remove();document.body.classList.add('fsreg');try{fcGo(k)}catch(e){}
+ let b=document.getElementById('fsregbar');if(!b){b=document.createElement('div');b.id='fsregbar';document.body.appendChild(b)}b.innerHTML=`<span>Réglages · <b>${FCN[k]}</b></span><button type="button" data-fsreg="fin">Terminé</button>`}
+{const fm3=fsMount;fsMount=function(){const o=fm3.apply(this,arguments);try{const app=document.getElementById('app');if(!app)return o;const on=!FSOFF&&typeof view!=='undefined'&&view==='today'&&fsCur()==='jeux'&&!fsQuiz();
+ if(on){if(!document.getElementById('fsregb')){const d=document.createElement('div');d.id='fsregb';d.innerHTML=`<button type="button" data-fsreg="menu" aria-label="Réglages des jeux">${FSREG_SVG}</button>`;document.body.appendChild(d)}}else document.getElementById('fsregb')?.remove();
+ if(document.body.classList.contains('fsreg')&&typeof view!=='undefined'&&view!=='table')fsRegEnd(false)}catch(e){}return o}}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-fsreg],#fsregs');if(!t)return;const a=t.dataset&&t.dataset.fsreg;
+ if(t.id==='fsregs'&&e.target===t){t.remove();return}if(!a)return;e.preventDefault();e.stopPropagation();
+ if(a==='menu'){document.getElementById('fsregs')?.remove();const o=document.createElement('div');o.id='fsregs';
+  o.innerHTML=`<div class="fsrgs"><h3>Réglages des jeux</h3><p>Priorités, spots, difficulté…</p>${FCORD.map(k=>`<button type="button" data-fsreg="g:${k}">${fcIco(k)}<span>${FCN[k]}</span><i>›</i></button>`).join('')}</div>`;document.body.appendChild(o);return}
+ if(a.startsWith('g:')){fsRegOpen(a.slice(2));return}if(a==='fin')fsRegEnd(true)},true);
+(function(){const st=document.createElement('style');st.textContent=`
+body:not(.fsreg) .rgcibb,body:not(.fsreg) .rgtpniv,body:not(.fsreg) [data-tbfil],body:not(.fsreg) .tchipf,body:not(.fsreg) .tauto,body:not(.fsreg) .rgcolmd,body:not(.fsreg) [data-rgcolmd],body:not(.fsreg) .cb .cbniv,body:not(.fsreg) [data-cbniv]{display:none!important}
+#fsregb{position:fixed!important;top:calc(46px + env(safe-area-inset-top));right:12px;z-index:60;width:auto!important;margin:0!important;padding:0!important;background:none!important}
+#fsregb button{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#f2c94c;display:grid;place-items:center;cursor:pointer}
+#fsregs{position:fixed;inset:0;z-index:9980;background:rgba(3,6,10,.6);display:flex;align-items:flex-end}
+#fsregs .fsrgs{width:100%;background:var(--card,#152030);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:fsrgIn .22s ease-out}
+#fsregs h3{margin:0;font:700 20px Fraunces,Georgia,serif;color:#f2c94c}#fsregs p{margin:2px 0 10px;font-size:13px;opacity:.6}
+#fsregs button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:rgba(255,255,255,.04);color:inherit;border-radius:14px;padding:8px 12px;margin:6px 0;font:600 15px system-ui;cursor:pointer;text-align:left}
+#fsregs button img{width:48px;height:36px;border-radius:7px;object-fit:cover}#fsregs button span{flex:1}#fsregs button i{font-style:normal;opacity:.5;font-size:20px}
+#fsregbar{position:fixed;left:10px;right:10px;bottom:calc(var(--fshh,60px) + 10px);z-index:70;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px 10px 16px;border-radius:16px;background:#2a0d16;border:1.5px solid #d9b25a;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:14px}
+#fsregbar b{color:#f2c94c}#fsregbar button{border:0;border-radius:999px;padding:8px 18px;font:800 14px system-ui;background:linear-gradient(#f5d27a,#d9a93a);color:#2a1a05;cursor:pointer}
+body.fsreg #fcprog{display:none!important}
+@keyframes fsrgIn{from{transform:translateY(40px);opacity:0}}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
