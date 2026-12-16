@@ -1001,7 +1001,8 @@ addEventListener('pagehide',rgCurSave);addEventListener('resize',()=>{try{flRend
    ou par l'adresse #parcours (clic sur la notification). État : localStorage quizpoker.pc ; historique quizpoker.pch. */
 var PC=null;const PCK='quizpoker.pc',PCHK='quizpoker.pch';let PCH=[];try{PC=JSON.parse(localStorage.getItem(PCK));PCH=JSON.parse(localStorage.getItem(PCHK))||[]}catch(e){}
 /* son retour 15/12 11:28 (session en cours remise à 0) : avant, une session commencée il y a plus de 3 h était jetée au chargement. Maintenant elle reste toute la journée (jetée seulement si commencée un autre jour ET il y a plus de 8 h) */
-if(PC&&(PC.step==='fin'||(new Date(PC.t).toDateString()!==new Date().toDateString()&&Date.now()-PC.t>8*3600e3)))PC=null;
+/* + son 16/12 01:01 : jamais avant 8 h du matin */
+if(PC&&(PC.step==='fin'||(new Date(PC.t).toDateString()!==new Date().toDateString()&&Date.now()-PC.t>8*3600e3&&new Date().getHours()>=8)))PC=null;
 /* 2 fenêtres de l'app ouvertes (ex. ouverte depuis une notification) : on garde la même session partout, une vieille fenêtre n'écrase plus la session en cours */
 addEventListener('storage',e=>{if(e.key!==PCK)return;try{PC=e.newValue?JSON.parse(e.newValue):null;pcBar()}catch(x){}});
 const pcOn=s=>PC&&PC.step===(s||PC.step)&&PC.step!=='fin';
@@ -2803,7 +2804,7 @@ body.fchomev #app{display:flex;flex-direction:column}body.fchomev #app>*{order:5
    Jeux = paquet de cartes (vraies captures) + contour de progression vers les 3 sessions du jour sur chaque jeu (son idée 23:44). */
 const FS5=['stats','cas','trav','jeux','list'],FS5N={stats:'Stats',trav:'Travail',jeux:'Jeux',cas:'Casino',list:'Cours'};
 let FSsub='trav',FSsel=null;
-const fsQuiz=()=>{try{return view==='today'&&typeof sess!=='undefined'&&sess&&!sess.over}catch(e){return false}};
+const fsQuiz=()=>{try{return view==='today'&&typeof sess!=='undefined'&&sess&&!sess.over&&!window.FSaway}catch(e){return false}};
 function fsCur(){const v=typeof view!=='undefined'?view:'today';return v==='stats'?'stats':v==='list'?'list':v==='table'?'jeux':FSsub}
 function fsGo(s){if(!FS5.includes(s))return;fsMemo.c={};const v=typeof view!=='undefined'?view:'today';
  if(s==='stats'||s==='list'){if(v!==s)fcView(s)}else{FSsub=s;try{localStorage.setItem('quizpoker.fs',s)}catch(e){}if(v!=='today')fcView('today')}
@@ -3015,6 +3016,81 @@ document.head.insertAdjacentHTML('beforeend',`<style id="cbcompact">
 #app .rgcolw .rgcolm{margin:0!important;padding-right:62px}#app .rgcolw .rgcolm button{padding:5px 10px!important;font-size:12px!important}
 body.fs-jeux #app .trues.tbpf,#app .trues.tbpf:has(+.rgcolw){min-height:0!important;height:0;margin:0!important}
 </style>`);
+/* ===== PASSE DE FINITION DES 5 PAGES (son ask 16/12 00:59 : « plein de petits problèmes éparpillés ») ===== */
+/* bouton Travailler : texte à jour (le parcours commence par un coloriage) */
+{const b0=pcBtn;pcBtn=function(){return String(b0.apply(this,arguments)).replace('1 question · préflop · table · ~10 min','Quiz · coloriage · 10 mains · table · ~10 min')}}
+/* Travail : statut sous l'anneau, toujours présent */
+{const t0=fsTravHTML;fsTravHTML=function(){let h=t0.apply(this,arguments);try{if(!/class="fsnx"/.test(h)&&!pcOn())h+=`<p class="fsnx fsok">${pcJour()>=PCOBJ?'Objectif du jour atteint':'C\'est l\'heure !'}</p>`}catch(e){}return h}}
+/* Stats : courbe 14 jours sur TOUTES tes réponses (préflop du journal + post-flop), jours vides en gris */
+{const s0=fsStatHTML;fsStatHTML=function(){const T0=TMLOG;try{const ext=(RGLOG||[]).map(x=>({t:x.t,g:'rg',ok:x.a===x.g})).concat((TMLOG||[]).filter(x=>x.g==='tb'));TMLOG=ext;return s0.apply(this,arguments)}catch(e){return s0.apply(this,arguments)}finally{TMLOG=T0}}}
+/* Coloriage : la grille prend toute la place disponible au-dessus du menu (calcul direct, une seule fois par affichage, jamais en boucle) */
+function fsColFit(){try{if(typeof view==='undefined'||view!=='table')return;const g=document.querySelector('#app .cb .cbg'),cb=g&&g.closest('.cb'),hd=document.getElementById('fshd');if(!g||!hd||document.querySelector('#app .cb .cbr'))return;
+ const app=document.getElementById('app'),free=Math.min(hd.getBoundingClientRect().top-8-cb.getBoundingClientRect().bottom,innerHeight-2-(app.getBoundingClientRect().bottom+(parseFloat(getComputedStyle(document.body).paddingBottom)||0))),w=g.getBoundingClientRect().width,nw=Math.max(220,Math.min(600,cb.getBoundingClientRect().width,Math.floor(w+free*.97)));
+ const cur=parseFloat(g.style.getPropertyValue('max-width'))||0;if(Math.abs(nw-(cur||w))>3)g.style.setProperty('max-width',nw+'px','important')}catch(e){}}
+{let t=0;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(fsColFit,80)}).observe(document.documentElement,{childList:true,subtree:true});addEventListener('resize',()=>setTimeout(fsColFit,80))}
+document.head.insertAdjacentHTML('beforeend',`<style id="fsfin">
+/* Travail */
+body.fs-trav .fsbig svg{inset:0;margin:auto;width:min(100%,270px)!important;height:min(100%,270px)!important}
+.fsnx{margin:2px 0 6px!important}.fsnx.fsok{color:#e0a52a;font-weight:800;opacity:1}
+/* Casino */
+.fsisl img{max-width:170px!important;max-height:170px!important;image-rendering:auto}
+.fsval{background:var(--card,#152230);border-radius:16px;padding:10px 14px;margin-top:4px}.fsval .mvpb{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.14);margin:8px 0 4px;overflow:hidden}
+.fsval .mvpb i{display:block;height:100%;min-width:3px;border-radius:3px;background:linear-gradient(90deg,#f2b84b,#ffd77a)}.fsval .mvpt{font-size:11.5px;opacity:.7;font-weight:600}
+body.fs-cas #mvnx2{border:0!important;border-radius:16px!important;background:var(--card,#152230)!important;box-shadow:none!important;margin:8px 0 0!important}
+/* Jeux : image entière, texte centré dans la carte */
+.fssc{display:flex;flex-direction:column}.fssc img{height:auto!important;aspect-ratio:600/512;object-fit:cover;object-position:top center;flex:none}
+.fsfr .fsb{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+/* Stats */
+body.fs-stats #fcstats .fcdays,body.fs-stats #fcstats .fcdays+p{display:none!important}
+body.fs-stats #fcstats .fcsg{grid-template-columns:repeat(5,1fr);gap:6px}body.fs-stats #fcstats .fcsg div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+body.fs-stats #fcstats .fcsg .fcti{width:52px;height:40px;border-radius:10px;overflow:hidden}body.fs-stats #fcstats .fcsg b{font-size:11.5px}body.fs-stats #fcstats .fcsg small{font-size:10px;line-height:1.2}
+.fsbars i:not(.g){opacity:.7}
+/* Coloriage : libellés d'action sans coupure */
+.cb .cbpal button{word-break:normal!important;overflow-wrap:normal!important;font-size:10px!important;letter-spacing:-.01em!important}
+</style>`);
+/* ===== PARCOURS : JAMAIS PERDU, JEUX LIBRES À CÔTÉ, PAGE TRAVAIL MODERNE (son retour 16/12 01:01) =====
+   - Fin du quiz → le coloriage du parcours s'affiche vraiment (avant : la page Travail passait par-dessus, « 0 parcours » en grand).
+   - Pendant le quiz ou le coloriage, le menu du bas reste utilisable : on part jouer ailleurs, rien n'est perdu ; « Reprendre le travail » ramène exactement où il en était.
+   - Page Travail : petit anneau + 10 cases du jour (fini l'anneau géant). */
+window.FSaway=false;
+{const g0=fsGo;fsGo=function(s){try{const inQ=typeof sess!=='undefined'&&sess&&!sess.over&&typeof view!=='undefined'&&view==='today';const col=document.getElementById('pccol');
+ if(s==='trav'&&(col||(inQ&&!window.FSaway)))return; // déjà sur le travail en cours
+ if(inQ)window.FSaway=true;if(col){col.remove()}}catch(e){}return g0.apply(this,arguments)}}
+{const r0=pcResume;pcResume=function(){window.FSaway=false;FSsub='trav';const o=r0.apply(this,arguments);setTimeout(()=>{try{fsMount();if(PC&&PC.step==='quiz'&&typeof sess!=='undefined'&&sess&&!sess.over&&typeof render==='function')render()}catch(e){}},0);return o}}
+{const s0=start;start=function(){window.FSaway=false;return s0.apply(this,arguments)}}
+{const b0=pcBar;pcBar=function(){const o=b0.apply(this,arguments);try{const app=document.getElementById('app');if(!app)return o;let g=document.getElementById('fsres');
+ if(window.FSaway&&view==='today'&&sess&&!sess.over&&pcOn('quiz')){if(!g){g=document.createElement('div');g.id='fsres';g.className='card';g.innerHTML='<button class="pcgo" data-pc="resume">▶ Reprendre le travail<small>Quiz</small></button>';app.appendChild(g)}
+  [...app.children].forEach(c=>{if(c.id!=='pcbar'&&!/^f[cs]/.test(c.id)&&c.style.display!=='none')c.style.display='none'})}
+ else if(g)g.remove()}catch(e){}return o}}
+/* à l'ouverture de l'appli : parcours en cours → on le rouvre là où il en était (le quiz, l'index le rouvre déjà tout seul) */
+setTimeout(()=>{try{if(pcOn()&&PC.step!=='quiz'&&view==='today')pcResume()}catch(e){}},900);
+fsTravHTML=function(){let n=0,r=0,run=false;try{n=pcJour();r=pcReste();run=pcOn()}catch(e){}const rest=Math.max(0,PCOBJ-n);
+ const d0=new Date();d0.setHours(0,0,0,0);let L=[];try{L=PCH.filter(p=>p.fin>=+d0).map(p=>p.fin)}catch(e){}
+ const stp={quiz:'Quiz',color:'Coloriage',pre:'10 mains',table:'Table'}[run&&PC?PC.step:'']||'En cours';
+ let sl='';for(let i=0;i<Math.max(PCOBJ,n+(run?1:0));i++){const done=i<n,cur=!done&&run&&i===n;
+  sl+=`<div class="fsl${done?' ok':''}${cur?' cur':''}"><i>${i+1}</i><b>${done?pcHm(L[i]):cur?stp:''}</b></div>`}
+ const sub=run?`Étape : <b>${stp}</b>`:n>=PCOBJ?'Objectif du jour atteint':r>0?`Prochain à <b>${pcHm(Date.now()+r)}</b>`:`<b class="fsok">C'est l'heure !</b>`;
+ return`<span class="fsk">Parcours du jour</span><h1 class="fsh1">${run?'Parcours en cours':n>=PCOBJ?'Objectif atteint ✓':`Encore ${rest} parcours`}</h1>
+ <div class="fstd">${fsRing(n/PCOBJ,92,8)}<div class="fstn"><div><b>${n}</b><span>/${PCOBJ}</span></div><p>${sub}</p></div></div>
+ <div class="fslots">${sl}</div>`};
+(function(){const s=document.createElement('style');s.textContent=`
+body.fson.pgon #app{display:none!important}
+body.fs-trav #fsres{order:-1!important;flex:none}#fsres{display:none}body.fs-trav #fsres{display:block;background:none!important;box-shadow:none!important;border:0!important;padding:0 6px!important}
+body.fs-trav #fsres .pcgo{width:100%;border-radius:22px!important;padding:18px!important;font-size:20px!important;background:linear-gradient(135deg,#0f8aa0,#0b5566)!important;color:#fff!important;box-shadow:0 16px 34px rgba(15,138,160,.3)!important}
+#fstrav .fsbig,#fstrav .fsnx{display:none!important}
+#fstrav .fsh1{font-size:30px!important;line-height:1.1!important;margin:4px 0 0!important}
+#fstrav .fstd{display:flex;align-items:center;gap:16px;margin:14px 0 14px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+#fstrav .fstd svg{width:92px;height:92px;flex:none}
+#fstrav .fstn>div{font-family:Fraunces,Georgia,serif;line-height:1}#fstrav .fstn>div b{font-size:44px;font-weight:600}#fstrav .fstn>div span{font-size:20px;opacity:.5;margin-left:2px}
+#fstrav .fstn p{margin:6px 0 0;font-size:14px;opacity:.85}#fstrav .fstn p b{color:#f2b84b}
+#fstrav .fslots{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:minmax(0,1fr);gap:8px;margin-bottom:4px}
+#fstrav .fsl{position:relative;border-radius:14px;background:rgba(255,255,255,.035);border:1px dashed rgba(255,255,255,.12);display:flex;flex-direction:column;justify-content:space-between;padding:7px 6px;min-height:0;overflow:hidden}
+#fstrav .fsl i{font-style:normal;font-size:12px;opacity:.45;font-weight:600}
+#fstrav .fsl b{font-size:11px;font-weight:600;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fstrav .fsl.ok{background:linear-gradient(160deg,rgba(242,184,75,.30),rgba(242,184,75,.10));border:1px solid rgba(242,184,75,.45)}#fstrav .fsl.ok i{opacity:.8;color:#f2b84b}
+#fstrav .fsl.cur{border:1.5px solid #f2b84b;background:rgba(242,184,75,.06);animation:fslp 2s ease-in-out infinite}#fstrav .fsl.cur b{color:#f2b84b}
+@keyframes fslp{50%{box-shadow:0 0 0 3px rgba(242,184,75,.15)}}
+`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
