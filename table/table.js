@@ -3147,6 +3147,13 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 #fstrav .fsts{margin:0;font-size:14px;opacity:.85;text-align:center}#fstrav .fsts b{color:#f2b84b}
 #fstrav .fslots{display:none!important}
 `;document.head.appendChild(s)})();
+/* ===== JEUX : LA PAGE NE PEUT PLUS DÉPASSER L'ÉCRAN (son 16/12 01:26 : « sur la page jeu le menu s'enfonce, ça scroll ») =====
+   CSS seul, aucune mesure : #app a la même hauteur fixe que Travail et coupe verticalement tout ce qui dépasserait
+   (texte plus gros sur son téléphone, cartes inclinées…). Le document ne peut donc jamais être plus haut que l'écran. */
+(function(){const s=document.createElement('style');s.textContent=`
+body.fs-jeux #app{display:flex!important;flex-direction:column;height:calc(var(--fsvh,100dvh) - var(--fshh,60px) - 24px)!important;max-height:calc(var(--fsvh,100dvh) - var(--fshh,60px) - 24px)!important;padding-bottom:6px!important;min-height:0!important;box-sizing:border-box;overflow-x:visible;overflow-y:clip}
+body.fs-jeux #fsjeux{flex:1 1 auto;height:auto!important;min-height:0!important;max-height:100%;overflow-y:clip;overflow-x:visible}
+`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
