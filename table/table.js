@@ -3211,7 +3211,7 @@ setTimeout(()=>{try{if(FSOFF)return;if(typeof pcOn==='function'&&pcOn())return;i
    Étapes faites = pastille dorée ✓, étape en cours = petit anneau qui se remplit (ex. 4/10), à venir = numéro gris.
    Posé une seule fois après #pcbar, réécrit seulement si le contenu change (pas de boucle). */
 function fsStpHTML(){if(!PC||PC.step==='fin')return'';const col=PC.col||null,v3=!!(col&&col.v3)||PC.step==='color'||PC.step==='quiz'||PC.step==='duo'||!!PC.col2res||!(PC.pre&&PC.pre.n>0&&!col);/* 16/12 13:27 : pendant le quiz, le coloriage n'existe pas encore → afficher quand même les 6 étapes */
- const L=v3?[['q','Quiz'],['c1','Coloriage'],['pre','Préflop'],['c2','Final'],['duo','Descente'],['tb','Post-flop']]:[['q','Quiz'],['pre','Préflop'],['tb','Post-flop']];
+ const L=v3?[['q','Quiz'],['c1','Coloriage'],['pre','Préflop'],['c2','Confirmation'],['duo','Descente'],['tb','Post-flop']]:[['q','Quiz'],['pre','Préflop'],['tb','Post-flop']];
  const cur=PC.step==='quiz'?'q':PC.step==='duo'?'duo':PC.step==='color'?(col&&col.r2?'c2':'c1'):PC.step==='pre'?'pre':'tb',ci=L.findIndex(x=>x[0]===cur);
  const ring=(p,t)=>{const C=2*Math.PI*14;return`<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="none" stroke="rgba(255,255,255,.13)" stroke-width="3.5"/>${p>0?`<circle cx="17" cy="17" r="14" fill="none" stroke="#f2b84b" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${(C*Math.min(1,p)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 17 17)"/>`:''}</svg>${t?`<em>${t}</em>`:''}`};
  return L.map(([k,l],i)=>{let o;if(i<ci)o='✓';else if(i===ci){const pr=k==='pre'?[PC.pre.n,PC.pre.max]:k==='duo'&&PC.duo?[PC.duo.n,PC.duo.max]:k==='tb'?[PC.tb.n,PC.tb.max]:null;o=ring(pr?pr[0]/pr[1]:0,pr?pr[0]+'/'+pr[1]:'')}else o=i+1;
@@ -3866,7 +3866,7 @@ ftHTML=function(){let p=0;try{p=Math.max(0,Math.min(100,mvPct()))}catch(e){}cons
 /* ===== TRAVAIL : LE PARCOURS EN ILLUSTRATION (son choix A « chemin en S », 16/12 14:50) =====
    6 étapes en serpentin (3 en haut, 3 en bas) avec les vraies vignettes des jeux : Quiz · Coloriage · Préflop / Post-flop · Descente · Final.
    Pendant une session : faites = ✓ or, en cours = halo doré, à venir = grisées ; hors session toutes en couleur. */
-function fsCircHTML(){const S=[['q','Quiz'],['col','Coloriage'],['tp','Préflop'],['col','Final'],['duo','Descente'],['tb','Post-flop']];let ci=-1;
+function fsCircHTML(){const S=[['q','Quiz'],['col','Coloriage'],['tp','Préflop'],['col','Confirmation'],['duo','Descente'],['tb','Post-flop']];let ci=-1;
  try{if(PC&&PC.step&&PC.step!=='fin'){const col=PC.col||null;ci=PC.step==='quiz'?0:PC.step==='color'?(col&&col.r2?3:1):PC.step==='pre'?2:PC.step==='duo'?4:5}}catch(e){}
  const P=[[16,24],[50,24],[84,24],[84,76],[50,76],[16,76]];
  const nd=S.map(([k,n],i)=>{const st=ci<0?'':i<ci?'d':i===ci?'c':'u';return`<div class="fcst ${st}" style="left:${P[i][0]}%;top:${P[i][1]}%"><div class="fcth">${k==='q'?'<b>?</b>':`<img src="${FCTH}${k}.webp" alt="">`}${st==='d'?'<em>✓</em>':''}</div><span>${n}</span></div>`}).join('');
