@@ -2571,10 +2571,10 @@ const fcHeure=t=>{const d=new Date(t);return d.getHours()+':'+String(d.getMinute
  return{id,r,c,rev:1}}catch(e){console.warn(e)}return x}}
 /* coloriage en jeu libre : 3 essais, puis range prioritaire si pas 100 % */
 {const n0=rgColNew;rgColNew=function(){const x=n0.apply(this,arguments);try{RGcol.n=1;rgColSave()}catch(e){}return x}}
-function fcColFin(S,p){const n=S.n||1;if(p>=100&&n===1&&RGprio[S.id]){delete RGprio[S.id];fcPrioSave()}if(p<100&&n>=3){RGprio[S.id]=Date.now();fcPrioSave()}}
+function fcColFin(S,p){const n=S.n||1;/* son règle 16/12 16:17 : moins de 90 % au 1er essai = range rabâchée partout ; 90 % ou plus au 1er essai = libérée */if(n===1&&p<90){RGprio[S.id]=Date.now();fcPrioSave()}if(p>=90&&n===1&&RGprio[S.id]){delete RGprio[S.id];fcPrioSave()}if(p<100&&n>=3){RGprio[S.id]=Date.now();fcPrioSave()}}
 {const b0=rgCbBoard;rgCbBoard=function(w,S){let h=b0.apply(this,arguments);try{if(w==='game'&&S&&S.res){const n=S.n||1,fin=S.res.p>=100||n>=3;
   if(!fin)h=h.replace(/<button data-cba="next"[^>]*>[^<]*<\/button>/,`<button data-cba="gagain" class="cbmain">Recommencer (essai ${n+1}/3)</button>`);
-  else if(S.res.p<100)h=h.replace('<div class="cbr">','<div class="fcprio">⚠️ Range prioritaire : elle reviendra en coloriage et en parcours jusqu\'à ce que tu la réussisses du premier coup.</div><div class="cbr">');
+  else if(RGprio[S.id])h=h.replace('<div class="cbr">','<div class="fcprio">⚠️ Range prioritaire : elle reviendra en coloriage et en parcours jusqu\'à ce que tu la fasses à 90 % ou plus du premier coup.</div><div class="cbr">');
   if(RGprio[S.id]&&!S.res)h=h;}
  if(w==='game'&&S&&!S.res&&(S.n||1)>1)h=h.replace(/(<b>[^<]*BB)<\/b>/,`$1 · essai ${S.n}/3</b>`);
  if(S&&RGprio[S.id]&&!S.res)h=h.replace('<span class="cbpos">','<span class="fcprb">Prioritaire</span><span class="cbpos">')}catch(e){}return h}}
@@ -3903,6 +3903,11 @@ html body #fsfort{margin-top:0!important}`;document.head.appendChild(st)})();
  const idle=f=>(window.requestIdleCallback?requestIdleCallback(f,{timeout:4000}):setTimeout(f,1500));
  setTimeout(()=>idle(()=>{try{fsGhostCSS()}catch(e){}try{fill()}catch(e){}}),2500);
  addEventListener('pagehide',()=>{snapNow()});})();
+/* ===== COLORIAGE LIBRE : ON OUVRE SUR UNE GRILLE NEUVE (son ask 16/12 16:16) =====
+   le résultat du dernier coloriage n'est plus réaffiché à l'ouverture : essai raté avec essais restants → même range, grille vide ; sinon nouvelle range */
+{const g0=fcGo;fcGo=function(k){try{if(k==='col'&&typeof RGcol!=='undefined'&&RGcol&&RGcol.res&&!(typeof fcLocked==='function'&&fcLocked('col'))){
+  if(RGcol.res.p<100&&(RGcol.n||1)<3&&RGcol.id){RGcol.n=(RGcol.n||1)+1;RGcol.k=Array(169).fill('');RGcol.res=null;RGcol.gom=0;RGcol.t0=Date.now();rgColSave()}else rgColNew()}}catch(e){}
+ return g0.apply(this,arguments)}}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
