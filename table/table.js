@@ -2543,7 +2543,7 @@ const fcSt=k=>FCS[k]=FCS[k]||{n:0,ok:0,t0:0,lock:0};
 function fcGame(){try{if(RGmode==='ranges'&&RGcolOn)return'col'}catch(e){}return flGame()}
 function fcInPc(){try{if(!PC||!PC.step||PC.step==='fin')return false;if(PC.step==='quiz'||PC.step==='color')return true;return PC.step==='pre'?RGmode==='ranges':RGmode!=='ranges'}catch(e){return false}}
 function fcDues(){const now=Date.now();try{return Object.entries(RGM.it).filter(([k,v])=>v.d<=now&&RG&&RG[k.split('|')[0]])}catch(e){return[]}}
-function fcLocked(k){const s=fcSt(k);if(s.lock&&s.lock<=Date.now()){s.lock=0;fcSave()}if(!s.lock)return false;if((k==='rg'||k==='tp')&&fcDues().length)return false;return true}
+function fcLocked(k){const s=fcSt(k);if(s.lock&&s.lock<=Date.now()){s.lock=0;fcSave()}if(!s.lock)return false;return true} /* 16/12 03:43 : plus rouvert par les révisions (sinon le bloc ne finissait jamais) */
 function fcInc(k,ok){const s=fcSt(k),now=Date.now();if(s.lock>now)return;if(!s.n)s.t0=now;s.n++;if(ok)s.ok++;
  if(s.n>=FCQ[k]){FCH.push({g:k,t0:s.t0,t1:now,n:s.n,ok:s.ok});s.n=0;s.ok=0;s.lock=now+FCCD}fcSave();fcBar()}
 const fcDay=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
@@ -2552,7 +2552,7 @@ const fcSess=c=>Math.min(...FCORD.map(k=>c[k]||0));
 const fcLeft=ms=>{const m=Math.max(1,Math.ceil(ms/60e3));return m>=60?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'):m+' min'};
 const fcHeure=t=>{const d=new Date(t);return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
 /* comptage : préflop = chaque nouvelle main répondue (pas les révisions), Descente = série, Postflop = main entière */
-{const r0=rgRecord;rgRecord=function(q){const d=RGd;const x=r0.apply(this,arguments);try{if(d&&!d.rev&&!fcInPc()&&!(typeof pcOn==='function'&&pcOn('pre'))&&!RGduoOn&&RGmode==='ranges'&&!RGcolOn)fcInc(RGtpOn?'tp':'rg',q>=1)}catch(e){}return x}}
+{const r0=rgRecord;rgRecord=function(q){const d=RGd;const x=r0.apply(this,arguments);try{if(d&&!fcInPc()&&!(typeof pcOn==='function'&&pcOn('pre'))&&!RGduoOn&&RGmode==='ranges'&&!RGcolOn){const e=RGev,bon=!!(e&&e.a===e.g&&e.self!==0&&q>0);/* 16/12 03:43 : révisions comprises ; Ranges = 3 BONNES réponses */if(RGtpOn)fcInc('tp',bon);else if(bon)fcInc('rg',true)}}catch(e){}return x}}
 {const a0=flAdd;flAdd=function(k,win){const x=a0.apply(this,arguments);try{if((k==='duo'||k==='tb')&&!fcInPc())fcInc(k,!!win)}catch(e){}return x}}
 /* révisions dues d'abord (Ranges et Préflop, jeu libre) : groupées par range pour ne pas sauter de spot en spot */
 {const d0=rgDeal;rgDeal=function(){const x=d0.apply(this,arguments);try{if(!x||x.duo||RGduoOn||RGcolOn||(typeof pcOn==='function'&&pcOn('pre'))||fcInPc())return x;
@@ -2596,7 +2596,7 @@ function fcGo(k){fcFab(0);fcView('table');
  let n=0;const tr=()=>{const b=document.querySelector('#app '+FCSEL[k]);if(b){if(fcGame()!==k||!b.classList.contains('on'))b.click();scrollTo(0,0)}else if(n++<20)setTimeout(tr,60)};setTimeout(tr,60)}
 function fcNav(t){fcFab(0);fcView(t);scrollTo(0,0)}
 function fcTiles(){const c=fcToday(),du=fcDues().length;return FCORD.map(k=>{const s=fcSt(k),lk=fcLocked(k),rev=(k==='rg'||k==='tp')&&s.lock>Date.now()&&du;
- const sub=lk?`Fait ✓ · revient à ${fcHeure(s.lock)}`:rev?`${du} révision${du>1?'s':''}`:s.n?`${s.n}/${FCQ[k]}`:k==='col'?'1 range · 3 essais':`${FCQ[k]} ${k==='duo'?(FCQ.duo>1?'séries':'série'):(k==='tb'||k==='tp')?'mains':'questions'}`;
+ const sub=lk?`Fait ✓ · revient à ${fcHeure(s.lock)}`:rev?`${du} révision${du>1?'s':''}`:s.n?`${s.n}/${FCQ[k]}`:k==='col'?'1 range · 3 essais':`${FCQ[k]} ${k==='duo'?(FCQ.duo>1?'séries':'série'):(k==='tb'||k==='tp')?'mains':'bonnes réponses'}`;
  return`<button class="fct${lk?' lk':''}${rev?' rev':''}" data-fcgo="${k}" style="--d:${FCORD.indexOf(k)*35}ms"><span class="fcti">${fcIco(k)}</span><span class="fctn">${FCN[k]}<small>${sub}</small></span>${lk?`<span class="fctm">${fcLeft(s.lock-Date.now())}</span>`:`<span class="fctc">${'●'.repeat(Math.min(FCOBJ,c[k]||0))}${'○'.repeat(Math.max(0,FCOBJ-(c[k]||0)))}</span>`}</button>`}).join('')}
 function fcFab(on){const r=document.getElementById('fcsheet');if(!r)return;if(on){r.querySelector('.fcsl').innerHTML=fcTiles();const c=fcToday(),du=fcDues().length;
  r.querySelector('.fcsh').innerHTML=`<b>Flashcards</b><span>Sessions aujourd'hui <b>${fcSess(c)}/${FCOBJ}</b>${du?` · ${du} révision${du>1?'s':''} à faire`:''}</span>`}
@@ -2693,7 +2693,7 @@ function fcRoll(){if(FCroll)return;const av=FCORD.filter(k=>!fcLocked(k));if(!av
  const land=()=>{const[ax,ay]=FCANG[k],nx=ax+360*Math.ceil((rx-ax)/360+1),ny=ay+360*Math.ceil((ry-ay)/360+1);
   const cx=W/2-S/2,cy=H*.38-S/2;w.style.transition='transform .55s cubic-bezier(.2,.9,.3,1.15)';cube.style.transition='transform .55s cubic-bezier(.2,.9,.3,1.1)';
   w.style.transform=`translate(${cx}px,${cy}px) scale(1.5)`;cube.style.transform=`rotateX(${nx}deg) rotateY(${ny}deg)`;
-  setTimeout(()=>{try{navigator.vibrate&&navigator.vibrate([20,40,30])}catch(e){}const lb=ov.querySelector('.fdlab');lb.innerHTML=`<b>${FCN[k]}</b><small>${k==='col'?'1 range · 3 essais':FCQ[k]+' '+(k==='duo'?(FCQ.duo>1?'séries':'série'):(k==='tb'||k==='tp')?'mains':'questions')}</small>`;lb.style.top=(H*.38+S)+'px';ov.classList.add('done')},560);
+  setTimeout(()=>{try{navigator.vibrate&&navigator.vibrate([20,40,30])}catch(e){}const lb=ov.querySelector('.fdlab');lb.innerHTML=`<b>${FCN[k]}</b><small>${k==='col'?'1 range · 3 essais':FCQ[k]+' '+(k==='duo'?(FCQ.duo>1?'séries':'série'):(k==='tb'||k==='tp')?'mains':'bonnes réponses')}</small>`;lb.style.top=(H*.38+S)+'px';ov.classList.add('done')},560);
   setTimeout(()=>{ov.classList.add('out');fcGo(k);setTimeout(()=>{ov.remove();FCroll=0},350)},1700)};
  requestAnimationFrame(step)}
 addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('#fcfab,[data-fclist]');if(!t)return;ev.preventDefault();ev.stopImmediatePropagation();
@@ -2750,7 +2750,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>#fcfab{background:none!impo
    Sous la carte « Mon casino », un carrousel horizontal de bannières (une par jeu) ; un jeu fait est grisé avec son
    compte à rebours. La barre du bas = Stats · Casino (pile de jetons, ramène à l'accueil) · Cours. */
 function fcCarHTML(){const du=fcDues().length,c=fcToday();return FCORD.slice().sort((a,b)=>(fcLocked(a)?1:0)-(fcLocked(b)?1:0)).map(k=>{const s=fcSt(k),l=fcLocked(k),rev=(k==='rg'||k==='tp')&&s.lock>Date.now()&&du;
- const sub=l?`Revient dans <b data-fcleft="${s.lock}">${fcLeft(s.lock-Date.now())}</b>`:rev?`<b>${du} révision${du>1?'s':''}</b> à faire`:s.n?`En cours · ${s.n}/${FCQ[k]}`:k==='col'?'1 range · 3 essais':`${FCQ[k]} ${k==='duo'?(FCQ.duo>1?'séries':'série'):(k==='tb'||k==='tp')?'mains':'questions'}`;
+ const sub=l?`Revient dans <b data-fcleft="${s.lock}">${fcLeft(s.lock-Date.now())}</b>`:rev?`<b>${du} révision${du>1?'s':''}</b> à faire`:s.n?`En cours · ${s.n}/${FCQ[k]}`:k==='col'?'1 range · 3 essais':`${FCQ[k]} ${k==='duo'?(FCQ.duo>1?'séries':'série'):(k==='tb'||k==='tp')?'mains':'bonnes réponses'}`;
  return`<button class="fcb${l?' lk':''}" data-fcgo="${k}"><span class="fcbi">${fcIco(k)}</span><span class="fcbt"><b>${FCN[k]}</b><small>${sub}</small></span><span class="fcbd">${'●'.repeat(Math.min(FCOBJ,c[k]||0))}${'○'.repeat(Math.max(0,FCOBJ-(c[k]||0)))}</span>${l?'<span class="fcbl">✓</span>':''}</button>`}).join('')}
 function fcCar(){try{if(typeof view==='undefined'||view!=='today')return;const go=document.getElementById('mvgo');if(!go)return;let c=document.getElementById('fcca');
  if(!c){go.insertAdjacentHTML('afterend','<div id="fcca" style=""><div class="fcch"><b>Flashcards</b><span></span></div><div class="fccs"></div></div>');c=document.getElementById('fcca')}
@@ -2783,7 +2783,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 const FCTH='https://raw.githubusercontent.com/gaetandrochon-commits/quizpoker-public/main/jeux/';
 fcIco=k=>`<img class="fcth" src="${FCTH}${k}.webp" alt="" loading="lazy">`;
 fcCarHTML=function(){const du=fcDues().length;return'<div class="fcl">'+FCORD.map(k=>{const s=fcSt(k),l=fcLocked(k),rev=(k==='rg'||k==='tp')&&s.lock>Date.now()&&du;
- const q=k==='col'?'1 range · 3 essais':`${FCQ[k]} ${k==='duo'?(FCQ.duo>1?'séries':'série'):(k==='tb'||k==='tp')?'mains':'questions'}`,sub=rev?`${du} révision${du>1?'s':''} à faire`:s.n&&!l?`En cours · ${s.n}/${FCQ[k]}`:q;
+ const q=k==='col'?'1 range · 3 essais':`${FCQ[k]} ${k==='duo'?(FCQ.duo>1?'séries':'série'):(k==='tb'||k==='tp')?'mains':'bonnes réponses'}`,sub=rev?`${du} révision${du>1?'s':''} à faire`:s.n&&!l?`En cours · ${s.n}/${FCQ[k]}`:q;
  return`<button class="fclr${l?' lk':''}" data-fcgo="${k}"><span class="fcli2">${fcIco(k)}</span><span class="fcln"><b>${FCN[k]}</b><small>${sub}</small></span>${l?`<span class="fclt">⏳ <b data-fcleft="${s.lock}">${fcLeft(s.lock-Date.now())}</b></span>`:'<span class="fclg">Jouer</span>'}</button>`}).join('')+'</div>'};
 document.head.insertAdjacentHTML('beforeend',`<style>
 body.fchomev #app{display:flex;flex-direction:column}body.fchomev #app>*{order:5}body.fchomev #pcbar{order:0}body.fchomev #pcgo,body.fchomev #pcres{order:1}body.fchomev #fcca{order:2}body.fchomev #mvgo{order:3}body.fchomev #mvnx2{order:4}#fcca{margin:0 0 14px!important}#fcca .fcch{padding:0 4px 8px!important}#fcca .fccs{display:block!important;overflow:visible!important;padding:0!important}
@@ -2814,7 +2814,7 @@ const FSIMG=k=>FCTH+k+'-g.webp';
 function fsRing(p,sz,w,col){const r=(sz-w)/2,C=2*Math.PI*r;return`<svg class="fsrg" viewBox="0 0 ${sz} ${sz}" width="${sz}" height="${sz}"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="${w}"/>${p>0?`<circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${col||'#f2b84b'}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(C*Math.min(1,p)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${sz/2} ${sz/2})"/>`:''}</svg>`}
 function fsHd(cur){return FS5.map(s=>`<button data-fs="${s}" class="${s===cur?'on':''}">${FS5N[s]}</button>`).join('')}
 function fsSub(k){const s=fcSt(k),du=fcDues().length;if(fcLocked(k))return`Fait ✓ · revient à ${fcHeure(s.lock)}`;if((k==='rg'||k==='tp')&&s.lock>Date.now()&&du)return`${du} révision${du>1?'s':''}`;
- if(s.n)return`${s.n}/${FCQ[k]} · en cours`;return k==='col'?'1 range · 3 essais':`${FCQ[k]} ${k==='duo'?(FCQ.duo>1?'séries':'série'):(k==='tb'||k==='tp')?'mains':'questions'}`}
+ if(s.n)return`${s.n}/${FCQ[k]} · en cours`;return k==='col'?'1 range · 3 essais':`${FCQ[k]} ${k==='duo'?(FCQ.duo>1?'séries':'série'):(k==='tb'||k==='tp')?'mains':'bonnes réponses'}`}
 /* --- Travail --- */
 function fsTravHTML(){let n=0,r=0,run=false;try{n=pcJour();r=pcReste();run=pcOn()}catch(e){}const rest=Math.max(0,PCOBJ-n);
  const st=[['q','Quiz'],['col','Coloriage'],['tp','10 mains'],['tb','Table']].map(([k,l])=>`<div class="fsst"><span>${k==='q'?'<i>?</i>':`<img src="${FCTH}${k}.webp" alt="">`}</span>${l}</div>`).join('');
@@ -3371,6 +3371,23 @@ function sgNote(q){try{const e=RGev;if(e&&e.a!==e.g)return 0;if(e&&e.self===1&&e
    Dès que le parcours est fini, la page Travail s'ouvre sous la carte « Travail terminé » ; OK la ferme et on reste sur Travail. */
 {const eT=pcEnd;pcEnd=function(){const on=!!PC;const x=eT.apply(this,arguments);if(on&&!FSOFF)setTimeout(()=>{try{window.FSaway=0;fsGo('trav')}catch(e){}},60);return x}}
 document.addEventListener('click',e=>{if(FSOFF||!(e.target.closest&&e.target.closest('#pcfin [data-pc="close"]')))return;setTimeout(()=>{try{if(!(typeof view!=='undefined'&&view==='today'&&fsCur()==='trav'))fsGo('trav')}catch(er){}},0)});
+/* ===== PARCOURS EN PAUSE PENDANT LES JEUX LIBRES + ARRÊTER = ARRÊTER (son retour 16/12 03:40) =====
+   1) Un jeu libre lancé pendant l'étape préflop / post-flop d'un parcours = le VRAI jeu libre (pas de bandeau, pas de table du parcours).
+      Le parcours est mis de côté (PCpause), jamais perdu : il reste enregistré (pcSave l'écrit toujours), et Travail le reprend tel quel.
+   2) « Arrêter » dans le quiz d'un parcours arrête tout le parcours (avant : finissait le quiz et passait à la suite). Seul un parcours fini compte. */
+var PCpause=null;const PCPK='quizpoker.pcpause';
+{const s0=pcSave;pcSave=function(){if(!PC&&PCpause){try{localStorage.setItem(PCK,JSON.stringify(PCpause));localStorage.setItem(PCHK,JSON.stringify(PCH.slice(-500)))}catch(e){}return}return s0.apply(this,arguments)}}
+function pcPause(){if(!(pcOn()&&['pre','table'].includes(PC.step)))return;if(PC.step==='table'){try{pcRestore()}catch(e){}}PCpause=PC;PC=null;try{localStorage.setItem(PCPK,'1')}catch(e){}pcSave();document.getElementById('pcbar')?.remove();document.getElementById('fsstp')?.remove()}
+function pcUnpause(){if(!PCpause)return false;if(!PC){PC=PCpause}PCpause=null;try{localStorage.removeItem(PCPK)}catch(e){}pcSave();return true}
+/* au rechargement de l'app, le parcours redevient actif (règle : il se rouvre tout seul) */
+try{localStorage.removeItem(PCPK)}catch(e){}
+{const g0=fcGo;fcGo=function(){try{pcPause()}catch(e){}return g0.apply(this,arguments)}}
+if(typeof fsResume==='function'){const r0=fsResume;fsResume=function(){try{pcPause()}catch(e){}return r0.apply(this,arguments)}}
+{const f0=fsGo;fsGo=function(t){if(t==='trav'&&PCpause){const st=PCpause.step;pcUnpause();const x=f0.apply(this,arguments);if(st==='table'){try{pcStep('table')}catch(e){}}return x}return f0.apply(this,arguments)}}
+{const p0=pcStart;pcStart=function(){if(PCpause){const st=PCpause.step;pcUnpause();if(st==='table')pcStep('table');else pcResume();return}return p0.apply(this,arguments)}}
+{const r0=pcResume;pcResume=function(){if(PCpause&&!PC){const st=PCpause.step;pcUnpause();if(st==='table'){pcStep('table');return}}if(pcOn('table')&&!PC.tbPrev){pcStep('table');return}return r0.apply(this,arguments)}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act="stop"]');if(!b||!pcOn('quiz'))return;e.stopImmediatePropagation();e.preventDefault();
+ try{sess=null;saveSess()}catch(er){}pcStop();try{fsGo('trav')}catch(er){try{render()}catch(e2){}}},true);
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
