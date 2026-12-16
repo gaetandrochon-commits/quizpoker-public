@@ -3715,6 +3715,8 @@ fsColFit=function(){try{document.querySelectorAll('#app .cb .cbg').forEach(x=>{i
 .fctkin em{font-variant-numeric:tabular-nums}
 .fctkpc{position:fixed;top:-60px;z-index:10055;pointer-events:none;animation:fctkFall 1.2s linear forwards}
 @keyframes fctkFall{to{transform:translateY(calc(100vh + 120px)) rotate(540deg)}}@keyframes fctkPop{0%{transform:scale(.6)}100%{transform:scale(1)}}`;document.head.appendChild(st)})();
+/* ===== JEUX : PLUS DE TROU EN HAUT (son retour 16/12 12:58, capture) : la rangée du haut (boutons de jeux, filtres) est vide depuis que les réglages sont sur la page Jeux ; elle gardait ~50 px. Masquée hors mode Réglages ===== */
+(function(){const st=document.createElement('style');st.textContent=`html body.fson:not(.fsreg) #app>.trues.tbpf{display:none!important}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
