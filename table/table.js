@@ -2286,10 +2286,10 @@ function rgCbBoard(w,S){const id=S.id,g=RG[id],base=id.replace(/\d+$/,''),R=S.re
  const RK='AKQJT98765432';let t='<span></span>'+RK.split('').map(x=>`<span class="cbax">${x}</span>`).join('');
  const grid=rv=>{let t='<span></span>'+RK.split('').map(x=>`<span class="cbax">${x}</span>`).join('');
  for(let r=0;r<13;r++){t+=`<span class="cbax">${RK[r]}</span>`;for(let c=0;c<13;c++){const i=r*13+c,bad=R&&(S.k[i]||'fold')!==truth(i),k=R?(rv===1?S.k[i]:truth(i)):S.k[i];
-   const cl=(k?'':'vide')+(R&&rv>0&&bad?' bad':'')+(R&&rv===2&&!bad?' okc':'');
+   const cl=(k?'':'vide')+(R&&(rv===1||rv===2)&&bad?' bad':'')+(R&&rv===2&&!bad?' okc':'');
    t+=`<i data-i="${i}" class="${cl}"${k?` style="background:${RGBC[k]};color:${rgCbTxt(k)}"`:''}>${rgHand(r,c)}</i>`}}
   return`<div class="cbg${R?' res rv'+rv:''}" data-cbg="${w}">${t}</div>`};
- h+=R?`<div class="cbtabs"><button type="button" data-cbv="2" class="on">Correction</button><button type="button" data-cbv="1">Mes réponses</button></div>${grid(2)}${grid(1)}`:grid(0);
+ {const dv=R&&R.e?'2':'3',tb=(v,l)=>`<button type="button" data-cbv="${v}" class="${v===dv?'on':''}">${l}</button>`;h+=R?`<div class="cbtabs cbt3">${tb('3','Correction officielle')}${tb('2','Mes corrections')}${tb('1','Mes erreurs')}</div><div class="cbgs cbs${dv}">${grid(3)}${grid(2)}${grid(1)}</div>`:grid(0)}
  if(R){const er=[];for(let i=0;i<169;i++){const a=truth(i),m=S.k[i]||'fold';if(a!==m)er.push([rgHand(Math.floor(i/13),i%13),a,m])}
   if(er.length)h+=`<div class="cberr">${er.slice(0,12).map(([hd,a,m])=>`<div><b>${hd}</b><span class="cbch" style="background:${RGBC[a]};color:${rgCbTxt(a)}">${lab(a)}</span><span class="cbtu">tu as mis ${lab(m)}</span></div>`).join('')}${er.length>12?`<div class="muted">+ ${er.length-12} autres erreurs (voir la grille)</div>`:''}</div>`}
  if(R)h+=`<div class="cbr"><div class="cbp ${R.p>=100?'ok':''}">${R.p} %</div><div>${R.e?`<b>${R.e} erreur${R.e>1?'s':''}</b> · marquée${R.e>1?'s':''} d'une petite croix rouge`:'<b>Parfait !</b> Aucune erreur.'}</div></div>${rgMnBox(id)}<div class="cbb"><button data-cba="next" class="cbmain">${w==='pc'?'Continuer':'Range suivante'}</button></div>`;
@@ -3110,12 +3110,13 @@ body.fson.fs-trav #fstrav .fsl{padding:5px 5px}body.fson.fs-trav #fstrav .fsl b{
    Onglets Correction (par défaut : la vraie range en couleurs pleines) / Mes réponses (ce qu'il a peint).
    Erreurs : fin cadre rouge + petite croix dans le coin, rien d'autre (pas de grisé, pas d'agrandissement, pas de halo). */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cbv]');if(!b)return;const cb=b.closest('.cb');if(!cb)return;e.stopPropagation();
- cb.classList.toggle('cbv1',b.dataset.cbv==='1');cb.querySelectorAll('[data-cbv]').forEach(x=>x.classList.toggle('on',x===b))},true);
+ const gs=cb.querySelector('.cbgs');if(gs)gs.className='cbgs cbs'+b.dataset.cbv;cb.querySelectorAll('[data-cbv]').forEach(x=>x.classList.toggle('on',x===b))},true);
 (function(){const s=document.createElement('style');s.textContent=`
 .cb .cbtabs{display:flex;gap:4px;margin:2px auto 8px;padding:3px;border-radius:12px;background:rgba(255,255,255,.06);max-width:320px}
 .cb .cbtabs button{flex:1;border:0;border-radius:9px;padding:7px 6px;font:inherit;font-size:13px;font-weight:700;background:transparent;color:inherit;opacity:.65;cursor:pointer}
 .cb .cbtabs button.on{background:rgba(255,255,255,.14);opacity:1}
-.cb .cbg.rv1{display:none!important}.cb.cbv1 .cbg.rv1{display:grid!important}.cb.cbv1 .cbg.rv2{display:none!important}
+.cb .cbgs>.cbg{display:none!important}.cb .cbgs.cbs1>.cbg.rv1,.cb .cbgs.cbs2>.cbg.rv2,.cb .cbgs.cbs3>.cbg.rv3{display:grid!important}
+.cb .cbt3{max-width:400px}.cb .cbt3 button{font-size:12px;padding:7px 4px}
 .cb .cbg.res i{position:relative}
 .cb .cbg.res i.okc,.cb .cbg.rv2 i.okc{opacity:1!important}
 .cb .cberr{display:none!important}
