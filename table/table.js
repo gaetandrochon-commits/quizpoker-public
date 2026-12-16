@@ -2419,7 +2419,7 @@ function rgCatPage(k){if(!RG){try{if(!k)rgLoad()}catch(e){}if((k||0)<30){setTime
  let h=`<div class="rgcb"><div class="rgcsel"><div class="pnl">Position</div><div class="pnpills">${RGCATP.map(([nm],i)=>`<button class="pnpi${RGcat.p===i?' on':''}" data-catp="${i}">${nm}</button>`+(i===2?'<span class="pnbr"></span>':'')).join('')}</div>
   <div class="pnl">Spot</div><div class="pnpills">${P[1].map(x=>`<button class="pnpi${b===x?' on':''}" data-catb="${x}">${RGCPOS[x][1]}</button>`).join('')}</div></div>
   <div class="rgcleg">${leg}</div>
-  <div class="rgcall" style="--n:${n<=3?n:n===4?2:3}">${ds.map(D=>`<button class="rgcc${RGcat.sel===b+D?' on':''}" data-catsel="${b+D}"><b>${D} BB${RGM.img&&RGM.img[b+D]?' 🧠':''}</b><span class="rgcg">${rgCatGrid(b+D)}</span></button>`).join('')}</div>`;
+  <div class="rgcall" style="--n:${n<=3?n:n===4?2:3}">${ds.map(D=>`<button class="rgcc${RGcat.sel===b+D?' on':''}" data-catsel="${b+D}"><b>${D} BB</b><span class="rgcg">${rgCatGrid(b+D)}</span></button>`).join('')}</div>`;
  if(RGcat.sel){const id=RGcat.sel;h+=`<div class="rgcbig" id="rgcbig"><div class="rgcbt"><b>${RGCPOS[b].join(' ')} · ${id.match(/\d+$/)[0]} BB</b><button data-catsel="">✕</button></div><div class="rgcg big">${rgCatGrid(id,1)}</div>${rgMnBox(id)}</div>`}
  else h+=`<p class="rgchint">Touche un tableau pour le voir en grand avec ton image mentale.</p>`;
  p.innerHTML=h+'</div>'}
@@ -3973,6 +3973,8 @@ function pcTpGo(){PC.tp={n:0,ok:0,max:PCA.tp,ko:0};PC.step='tp';RGB=null;RGq=[];
  {const i0=fcInc;fcInc=function(){const x=i0.apply(this,arguments);setTimeout(()=>sync(false),300);return x}}
  {const e0=pcEnd;pcEnd=function(){const x=e0.apply(this,arguments);setTimeout(()=>sync(false),300);return x}}
 })();
+/* ===== CATALOGUE : UN TOUCHER SUR LE MENU LE FERME (son ask 16/12 18:54 : « Cours » depuis le catalogue = retour à la liste des cours) ===== */
+{const g0=fsGo;fsGo=function(s){try{const c=document.getElementById('rgcat');if(c&&!document.getElementById('pccol')){c.remove();document.body.classList.remove('pgon');scrollTo(0,0)}}catch(e){}return g0.apply(this,arguments)}}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
