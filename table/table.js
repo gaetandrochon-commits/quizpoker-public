@@ -3029,7 +3029,7 @@ body.fs-jeux #app .trues.tbpf,#app .trues.tbpf:has(+.rgcolw){min-height:0!import
 {const s0=fsStatHTML;fsStatHTML=function(){const T0=TMLOG;try{const ext=(RGLOG||[]).map(x=>({t:x.t,g:'rg',ok:x.a===x.g})).concat((TMLOG||[]).filter(x=>x.g==='tb'));TMLOG=ext;return s0.apply(this,arguments)}catch(e){return s0.apply(this,arguments)}finally{TMLOG=T0}}}
 /* Coloriage : la grille prend toute la place disponible au-dessus du menu (calcul direct, une seule fois par affichage, jamais en boucle) */
 function fsColFit(){try{if(typeof view==='undefined'||view!=='table')return;const g=document.querySelector('#app .cb .cbg'),cb=g&&g.closest('.cb'),hd=document.getElementById('fshd');if(!g||!hd)return;if(document.querySelector('#app .cb .cbr')){const W=window.FScbW;if(W)document.querySelectorAll('#app .cb .cbg').forEach(x=>{if(x.style.maxWidth!==W+'px')x.style.setProperty('max-width',W+'px','important')});return}
- const app=document.getElementById('app'),free=Math.min(hd.getBoundingClientRect().top-8-cb.getBoundingClientRect().bottom,innerHeight-2-(app.getBoundingClientRect().bottom+(parseFloat(getComputedStyle(document.body).paddingBottom)||0))),w=g.getBoundingClientRect().width,nw=Math.max(220,Math.min(600,cb.getBoundingClientRect().width,Math.floor(w+free*.97)));
+ const app=document.getElementById('app'),free=Math.min(hd.getBoundingClientRect().top-8-cb.getBoundingClientRect().bottom,innerHeight-2-(app.getBoundingClientRect().bottom+(parseFloat(getComputedStyle(document.body).paddingBottom)||0))),w=g.getBoundingClientRect().width,cw=cb.getBoundingClientRect().width,nw=Math.max(Math.min(cw,300),Math.min(600,cw,Math.floor(w+free*.97)));
  const cur=parseFloat(g.style.getPropertyValue('max-width'))||0;if(Math.abs(nw-(cur||w))>3)g.style.setProperty('max-width',nw+'px','important');window.FScbW=Math.round(parseFloat(g.style.maxWidth)||w)}catch(e){}}
 {let t=0;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(fsColFit,80)}).observe(document.documentElement,{childList:true,subtree:true});addEventListener('resize',()=>setTimeout(fsColFit,80))}
 document.head.insertAdjacentHTML('beforeend',`<style id="fsfin">
@@ -3630,6 +3630,9 @@ html body #mvgo .mvgt>small.mvpl{display:flex!important;align-items:baseline;jus
 html body #mvgo .mvgt>small.mvpl>span{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:#e6d3d8;opacity:.85}
 html body #mvgo .mvgt>small.mvpl>b.mvpc{display:inline!important;font-size:17px!important;font-weight:800;color:#f2c46a!important;letter-spacing:0}
 html body #mvgo .mvpb{display:block!important;height:5px!important;border-radius:3px;margin-top:7px!important}`;document.head.appendChild(st)})();
+/* ===== COLORIAGE : GRILLE JAMAIS MINUSCULE (son retour 16/12 12:21 « le tableau est devenu tout petit ») =====
+   Plancher 300 px (au lieu de 220) et recalcul après la fermeture du clavier / tout changement de hauteur visible. */
+(function(){const re=()=>setTimeout(()=>{try{fsColFit()}catch(e){}},450);document.addEventListener('focusout',re);if(window.visualViewport)visualViewport.addEventListener('resize',re);document.addEventListener('visibilitychange',re)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
