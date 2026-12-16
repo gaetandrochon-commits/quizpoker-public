@@ -3640,6 +3640,13 @@ document.addEventListener('focusout',e=>{const t=e.target;if(!t||!t.closest||!t.
 /* ===== PLUS DE FLAMMES DE SÉRIE (son ask 16/12 12:30 « ça surcharge pour rien ») : flamme, objectif de série et sa fête masqués partout ; les jackpots restent ===== */
 (function(){const st=document.createElement('style');st.textContent=`#flfix,#flobf,#flobm{display:none!important}
 html body.flon #app .trues,html body.flon #app .trues.tbpf{padding-right:0!important}html body.flon #app .rgf{margin-right:0!important}`;document.head.appendChild(st)})();
+/* ===== DÉFI VALIDÉ : COMPTE À REBOURS SUR LA CARTE RETOURNÉE (son ask 16/12 12:32 « même visuel que la page Jeux ») =====
+   La carte qui se retourne = le dos bordeaux à losanges de la page Jeux, cadre or, médaillon avec ♠ et le temps restant qui défile (fsCdFill). */
+{const d0=fcDone;fcDone=function(k){const r=d0.apply(this,arguments);try{const o=document.getElementById('fcdone'),c=o&&o.querySelector('.fcdb'),s=fcSt(k);if(c&&s.lock){c.className='fcdb fsbkA';
+ c.innerHTML=`<div class="fr"><div class="med"><span class="sp">♠</span><b data-fscd="${s.lock}">·</b><small>avant de rejouer</small></div></div>`;const l=o.querySelector('.fcdl');if(l)l.textContent='Tu peux t\'arrêter là, la carte revient à '+fcHeure(s.lock);fsCdFill()}}catch(e){}return r}}
+(function(){const lat=`url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22"><path d="M11 0L22 11L11 22L0 11Z" fill="none" stroke="#d9a441" stroke-opacity=".35" stroke-width="1"/><circle cx="11" cy="11" r="1.6" fill="#d9a441" fill-opacity=".45"/></svg>')}")`;const st=document.createElement('style');st.textContent=`#fcdone .fcdb.fsbkA{position:relative;width:min(170px,44vw);aspect-ratio:5/7;border:0;border-radius:16px;padding:0;background:${lat},radial-gradient(circle at 50% 40%,#7a1a2e,#3a0c17)!important;color:#f5e6c8}
+#fcdone .fcdb.fsbkA .fr{inset:9px;border-radius:12px}#fcdone .fcdb.fsbkA .med{width:82%;background:radial-gradient(circle,#4a0f1d,#2a0810);color:#f5e6c8;font:inherit;border:3px solid #d9a441;aspect-ratio:1;border-radius:50%}
+#fcdone .fcdb.fsbkA .med b{font-size:clamp(22px,7vw,28px)}#fcdone .fcdb.fsbkA .med small{font-size:9.5px}#fcdone .fcdb.fsbkA .sp{font-size:22px;width:auto;border:0;background:none;aspect-ratio:auto}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
