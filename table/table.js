@@ -2469,7 +2469,11 @@ var RGspD=null,RGspK=null;
 new MutationObserver(()=>{try{if(typeof RGd==='undefined'||!RGd||RGd===RGspD)return;const card=document.querySelector('#app .rgcard');if(!card)return;
  const id=RGd.id;if(!id)return;const base=id.replace(/\d+$/,''),prev=RGspK;RGspD=RGd;RGspK=id;if(!prev||prev===id)return;
  const sp=prev.replace(/\d+$/,'')!==base;
- if(card.classList.contains('rgtpc')){const c2=sp?'rgtpsp':'rgtpbb';card.classList.remove('rgtpsp','rgtpbb');void card.offsetWidth;card.classList.add(c2);setTimeout(()=>card.classList.remove(c2),1300);return}
+ if(card.classList.contains('rgtpc')){/* plus visible (son retour 16/12 13:00 « je me fais trop avoir ») : bandeau doré au centre de la table + secousse + tapis qui clignote */
+  const c2=sp?'rgtpsp':'rgtpbb';card.classList.remove('rgtpsp','rgtpbb','rgtpx');void card.offsetWidth;card.classList.add(c2,'rgtpx');card.querySelector('.rgtpchp')?.remove();
+  const pb=+(prev.match(/\d+$/)||[0])[0],nb=+(id.match(/\d+$/)||[0])[0],t=document.createElement('div');t.className='rgtpchp'+(sp?'':' bb');
+  t.innerHTML=sp?`<small>Nouveau spot</small><b>${(card.querySelector('.rgspot')||{}).textContent||''}</b>`:`<small>Tapis changé</small><b>${pb} → ${nb} BB</b>`;(card.querySelector('.tfelt')||card).appendChild(t);
+  try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}setTimeout(()=>{card.classList.remove(c2,'rgtpx');t.remove()},1700);return}
  const cls=sp?'rgchsp':'rgchbb';card.classList.remove('rgchsp','rgchbb');void card.offsetWidth;card.classList.add(cls);
  if(cls==='rgchsp'&&!card.querySelector('.rgchp')){const t=document.createElement('div');t.className='rgchp';t.textContent='Nouveau spot';card.appendChild(t)}
  else if(cls==='rgchbb'&&!card.querySelector('.rgchp')){const t=document.createElement('div');t.className='rgchp bb';t.textContent='Autre tapis';card.appendChild(t)}
@@ -3719,6 +3723,15 @@ fsColFit=function(){try{document.querySelectorAll('#app .cb .cbg').forEach(x=>{i
 @keyframes fctkFall{to{transform:translateY(calc(100vh + 120px)) rotate(540deg)}}@keyframes fctkPop{0%{transform:scale(.6)}100%{transform:scale(1)}}`;document.head.appendChild(st)})();
 /* ===== JEUX : PLUS DE TROU EN HAUT (son retour 16/12 12:58, capture) : la rangée du haut (boutons de jeux, filtres) est vide depuis que les réglages sont sur la page Jeux ; elle gardait ~50 px. Masquée hors mode Réglages ===== */
 (function(){const st=document.createElement('style');st.textContent=`html body.fson:not(.fsreg) #app>.trues.tbpf{display:none!important}`;document.head.appendChild(st)})();
+/* ===== PRÉFLOP TABLE : CHANGEMENT DE SPOT / TAPIS BIEN VISIBLE + TAPIS EFFECTIF PLUS GROS (son retour 16/12 13:00) ===== */
+(function(){const st=document.createElement('style');st.textContent=`#app .rgtpc .tpot .teff{font-size:1.25em;font-weight:800;color:#ffd77a}
+#app .rgtpc.rgtpx{animation:rgchCard .8s ease-out}
+#app .rgtpc.rgtpbb .teff{animation:rgtpEffX 1.5s ease-out!important}
+#app .rgtpchp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;background:rgba(20,10,4,.88);border:2px solid #f2c94c;border-radius:16px;padding:8px 18px;text-align:center;color:#fff;pointer-events:none;animation:rgtpChp 1.7s ease-out forwards;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+#app .rgtpchp small{display:block;font:800 11px system-ui;letter-spacing:.12em;text-transform:uppercase;color:#f2c94c}
+#app .rgtpchp b{display:block;font:800 20px system-ui;white-space:nowrap}#app .rgtpchp.bb{border-color:#4fb3c9}#app .rgtpchp.bb small{color:#7fd3e6}
+@keyframes rgtpChp{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}22%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0}}
+@keyframes rgtpEffX{0%,100%{transform:scale(1)}20%,60%{transform:scale(1.3);color:#fff;text-shadow:0 0 12px #f2c94c}40%{transform:scale(1.1)}}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
