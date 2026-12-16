@@ -4053,6 +4053,10 @@ window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('
 #fsfot{position:fixed;left:50%;bottom:215px;transform:translate(-50%,10px);background:rgba(20,28,38,.96);color:#fff;font:600 13px system-ui;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:.2s;z-index:99;width:max-content;max-width:86vw;text-align:center}#fsfot.on{opacity:1;transform:translate(-50%,0)}`;document.head.appendChild(st)})();
 /* ===== MINUIT AUSSI POUR LES DÉFIS FAITS AVANT LA MISE À JOUR (bug 16/12 20:23 : 3 défis faits, verrou de 3 h expiré → plus de compteur) ===== */
 {const l0=fcLocked;fcLocked=function(k){try{if(k!=='fo'||Date.now()>=(window.FODEB||0)){const s=fcSt(k);if(s&&(fcToday()[k]||0)>=FCOBJ){const m=new Date();m.setHours(24,0,0,0);if(!s.lock||s.lock<+m){s.lock=+m;s.n=0;fcSave()}return true}}}catch(e){}return l0.apply(this,arguments)}}
+/* ===== OUVERTURE DE FOCUS SANS FLASH (son report 16/12 20:28) : #app caché jusqu'à ce que la barre Focus + les boutons soient là (max 2,5 s) ===== */
+{const g0=fcGo;fcGo=function(k){if(k!=='fo')return g0.apply(this,arguments);document.body.classList.add('fcwait');const t0=Date.now();
+ const f=()=>{const ok=document.querySelector('#fcprog .fcfo')&&document.querySelector('#app [data-rgtp="ans"]');if(ok||(fcLocked('fo')&&document.querySelector('#app .fclock'))||Date.now()-t0>2500){requestAnimationFrame(()=>document.body.classList.remove('fcwait'))}else requestAnimationFrame(f)};
+ try{const x=g0.apply(this,arguments);requestAnimationFrame(f);return x}catch(e){document.body.classList.remove('fcwait');throw e}}}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
