@@ -4032,3 +4032,16 @@ mvEvoVal=function(){const ST=mvStats(),F=mvFourch(ST);return{e:MVS.e,hab:mvJoueu
 {const iJ=mvInfo;mvInfo=function(k,ST){ST=ST||mvStats();if(k==='hab'||k==='mise'||k==='rec'){const j=mvJoueurs(ST),pc=Math.round(ST.passants||0),hb=Math.max(0,j-pc),mo=Math.round(ST.moy||0),F=mvFourch(ST),bo=Math.round((F.b-1)*100);
   return`<b>${MVI.coin}${f0(j)} joueurs × ${mvFmt(mo)} = ${mvFmt(j*mo)} par session</b><p>À chaque session de travail finie, <b>${f0(j)} personnes</b> viennent jouer dans ton casino : ${f0(hb)} habitant${hb>1?'s':''} de ton île et ${f0(pc)} joueur${pc>1?'s':''} de passage. Chacun mise en moyenne <b>${mvFmt(mo)}</b>.</p><p>Pour gagner plus : des logements (plus d'habitants, et les beaux logements misent plus) et un casino plus grand (plus de places, joueurs de passage plus riches).</p><p class="mvdim">Chaque session varie un peu (affluence et chance)${bo>0?`, + ${bo} % de bonus régularité aujourd'hui`:', + 1,5 % de bonus par session déjà faite dans la journée'}.</p>`}
  return iJ.apply(this,arguments)}}
+
+/* ===== AMÉLIORATIONS LOGIQUES + CHANTIER (son ask 16/12 01:57 : « on ne transforme pas une tente en cabane dans la vraie vie ») =====
+   Une amélioration = un vrai geste sur le MÊME bâtiment, avec son verbe : tente → campement (planter d'autres tentes), cabane → chalet (agrandir),
+   maisonnette → maison (ajouter un étage), maison → villa (agrandir), villa → villa avec piscine (creuser une piscine, seulement là où elle est permise),
+   petit immeuble → appartements → immeuble (surélever). Le reste ne s'améliore pas : on vend et on construit autre chose.
+   Chaque amélioration lance l'animation de chantier 3D (MV3D.chantier, ~3 s). ===== */
+['t','c','y','θ','h','k','v','a','e','ι','o','i','S','M','P','κ','ψ','ω'].forEach(c=>{delete MV_UPG[c]});
+Object.assign(MV_UPG,{t:'y',c:'k',θ:'h',h:'v',v:'κ',ι:'o',o:'i'});
+const MV_UPV={t:'Planter d’autres tentes',c:'Agrandir en chalet',θ:'Ajouter un étage',h:'Agrandir en villa',v:'Creuser une piscine',ι:'Surélever',o:'Surélever'};
+mvUpgOf=(function(u0){return function(k,l){const u=u0.apply(this,arguments);try{if(u&&!u.eq&&typeof mvZoneOk==='function'&&!mvZoneOk(u.n,k))return null}catch(e){}return u}})(mvUpgOf);
+{const pV=mvPanel;mvPanel=function(){const x=pV.apply(this,arguments);try{const pp=document.querySelector('#mv #mvpop');if(pp&&MVpop&&MVpop.t==='lot'){const c=(MVS.lots[MVpop.k]||[])[MVpop.l],vb=MV_UPV[c];
+ if(vb)pp.querySelectorAll('[data-mvupg],[data-mvupglk],[data-mvmanque]').forEach(b=>{b.innerHTML=b.innerHTML.replace('Améliorer',vb)})}}catch(e){}return x}}
+mvUpg=(function(g0){return function(k,l){const c0=(MVS.lots[k]||[])[l],e0=MVS.e;const r=g0.apply(this,arguments);try{const c1=(MVS.lots[k]||[])[l];if(c1&&c1!==c0&&MVS.e<e0&&window.MV3D&&MV3D.chantier)setTimeout(()=>{try{MV3D.refresh(true);MV3D.chantier(k,l)}catch(e){}},60)}catch(e){}return r}})(mvUpg);
