@@ -3409,6 +3409,20 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 #fcdone .fcdrv{border:0;background:none;color:inherit;opacity:.6;text-decoration:underline;font-size:13px;padding:8px;cursor:pointer}
 @keyframes fcdIn{from{opacity:0}to{opacity:1}}
 @keyframes fcdFlip{0%{transform:rotateY(180deg) scale(.85);filter:brightness(1.6)}60%{transform:rotateY(-8deg) scale(1.03)}100%{transform:rotateY(0) scale(1)}}`;document.head.appendChild(st)})();
+/* ===== PROGRESSION DU DÉFI EN RONDS SUR LES JEUX LIBRES (son choix A 16/12 08:59) =====
+   En haut de chaque jeu libre : un rond par main / bonne réponse / série à faire (FCQ), or ✓ = fait, anneau or = en cours. Jamais pendant le parcours. */
+function fcProgHTML(){try{if(FSOFF||typeof view==='undefined'||view!=='table'||fcInPc())return'';const k=fcGame();if(!k||!FCQ[k]||fcLocked(k))return'';
+ const n=Math.min(fcSt(k).n||0,FCQ[k]),q=FCQ[k];let h='';for(let i=1;i<=q;i++)h+=i<=n?'<i class="d">✓</i>':i===n+1?`<i class="c">${i}</i>`:`<i>${i}</i>`;
+ return`<div class="fcpg${q<=3?' fcpg3':''}${k==='col'?' fcpgcol':''}">${h}</div>`}catch(e){return''}}
+{const fm=fsMount;fsMount=function(){const o=fm.apply(this,arguments);try{const app=document.getElementById('app'),h=fcProgHTML();if(app){if(h){const el=fsPut(app,'fcprog',h,'pre');if(app.firstElementChild!==el)app.prepend(el)}else document.getElementById('fcprog')?.remove()}}catch(e){}return o}}
+(function(){const st=document.createElement('style');st.textContent=`
+#fcprog{margin:4px 0 6px}
+#fcprog .fcpg{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:6px 10px;border-radius:14px;background:rgba(255,255,255,.04)}
+#fcprog .fcpg3{justify-content:center;gap:18px}
+#fcprog i{width:22px;height:22px;flex:none;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center;font:800 10px system-ui;font-style:normal;color:rgba(255,255,255,.4)}
+#fcprog i.d{background:#f2b84b;color:#1a1a1a}
+#fcprog i.c{background:none;box-shadow:inset 0 0 0 2.5px #f2b84b;color:#f2b84b}
+@media (max-height:700px){#fcprog:has(.fcpgcol){display:none!important}}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
