@@ -3304,7 +3304,7 @@ fsStatHTML=function(){return`<span class="fsk">Ma progression</span><h1 class="f
 function fsStat2HTML(){const now=Date.now(),D=864e5,T=(typeof TMLOG!=='undefined'&&TMLOG)||[],L=(typeof RGLOG!=='undefined'&&RGLOG)||[],pct=(a,b)=>b?Math.round(100*a/b):null,col=p=>p==null?'':p<70?'#e5484d':p<90?'#f2b84b':'#3fbf7f';
  const sec=(t,sm,b)=>`<div class="fs2c"><h3>${t}${sm?`<small>${sm}</small>`:''}</h3>${b}</div>`;
  /* par jeu, 7 j */
- const G=[['rg','Ranges'],['tp','Préflop'],['duo','Descente'],['tb','Postflop'],['col','Coloriage']].map(([k,l])=>{const E=T.filter(x=>x.g===k&&now-x.t<7*D);let p=null;
+ const G=[['rg','Ranges'],['tp','Préflop'],['duo','Descente'],['tb','Postflop']].map(([k,l])=>{const E=T.filter(x=>x.g===k&&now-x.t<7*D);let p=null;
   if(k==='col'){const v=E.map(x=>+x.ok).filter(x=>!isNaN(x));p=v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null}else p=pct(E.filter(x=>x.ok).length,E.length);
   return`<div><b style="color:${col(p)}">${p==null?'–':p+'%'}</b><span>${l}</span><small>${E.length} ${k==='col'?'grille'+(E.length>1?'s':''):'rép.'}</small></div>`}).join('');
  let h=sec('Par jeu','7 derniers jours',`<div class="fs2g">${G}</div>`);
@@ -3315,16 +3315,13 @@ function fsStat2HTML(){const now=Date.now(),D=864e5,T=(typeof TMLOG!=='undefined
  const fr=Object.entries(by).filter(([,o])=>o.e>0).sort((a,b)=>b[1].e-a[1].e||a[1].n-b[1].n).slice(0,3);
  h+=sec('Ranges les plus fragiles','tous les jeux · 30 j',fr.length?fr.map(([id,o],i)=>`<div class="fs2f"><em>${i+1}</em><span>${lab(id)}</span><b>${o.e} erreur${o.e>1?'s':''}</b>${o.n?`<small>${pct(o.n-Math.min(o.n,o.e),o.n)} % juste</small>`:''}</div>`).join(''):'<p class="fs2m">Pas encore assez d\'erreurs pour en tirer quelque chose.</p>');
  /* préflop par spot, tous tapis confondus */
- const sp=Object.keys(FSPN).map(b=>{const E=R30.filter(x=>x.id.replace(/\d+$/,'')===b),p=pct(E.filter(x=>x.a===x.g).length,E.length);return E.length?`<div class="fs2r"><span>${FSPN[b]}</span><div class="fs2b"><i style="width:${p}%;background:${col(p)}"></i></div><b>${p} %</b><small>${E.length}</small></div>`:''}).join('');
- h+=sec('Préflop par spot','tous tapis · 30 j',sp||'<p class="fs2m">Aucune main préflop sur 30 jours.</p>');
+ const sp=Object.keys(FSPN).map(b=>{const E=R30.filter(x=>x.id.replace(/\d+$/,'')===b);return[b,pct(E.filter(x=>x.a===x.g).length,E.length),E.length]}).filter(x=>x[2]>=5).sort((a,b)=>a[1]-b[1]).slice(0,3).map(([b,p,n])=>`<div class="fs2r"><span>${FSPN[b]}</span><div class="fs2b"><i style="width:${p}%;background:${col(p)}"></i></div><b>${p} %</b><small>${n}</small></div>`).join('');
+ h+=sec('Préflop : à retravailler','3 spots les moins maîtrisés · tous tapis · 30 j',sp||'<p class="fs2m">Pas encore assez de mains préflop.</p>');
  /* post-flop : 3 spots les plus fragiles */
  const st={},d0=new Date(now-30*D).toLocaleDateString('sv-SE');try{Object.entries((TB&&TB.js)||{}).forEach(([d,e])=>{if(d<d0)return;Object.entries(e).forEach(([k,x])=>{const y=st[k]=st[k]||{ok:0,ko:0};y.ok+=x.ok;y.ko+=x.ko})})}catch(e){}
  const nm=k=>{try{const s=TBR&&TBR.spots.find(x=>x.id===k);if(s)return(s.rue?s.rue+' · ':'')+(s.titre||s.nom||k)}catch(e){}return k};
  const pf=Object.entries(st).filter(([,x])=>x.ok+x.ko>=3).map(([k,x])=>[k,pct(x.ok,x.ok+x.ko),x.ok+x.ko]).sort((a,b)=>a[1]-b[1]).slice(0,3);
  h+=sec('Post-flop : à retravailler','3 spots les plus fragiles · 30 j',pf.length?pf.map(([k,p,n])=>`<div class="fs2r"><span>${nm(k)}</span><div class="fs2b"><i style="width:${p}%;background:${col(p)}"></i></div><b>${p} %</b><small>${n}</small></div>`).join(''):'<p class="fs2m">Pas encore assez de mains post-flop.</p>');
- /* coloriage au 1er essai */
- let cl=[];try{cl=((RGcol&&RGcol.log)||[]).filter(x=>x.ess===1).slice(-14)}catch(e){}
- h+=sec('Coloriage · 1er essai',cl.length?cl.length+' derniers':'',cl.length?`<div class="fs2s">${cl.map(x=>`<i style="height:${Math.max(6,x.p)}%;background:${col(x.p)}" title="${x.p} %"></i>`).join('')}</div><div class="fs2sl"><span>plus ancien</span><span>dernier : <b>${cl[cl.length-1].p} %</b></span></div>`:'<p class="fs2m">Aucun coloriage encore.</p>');
  /* régularité 4 semaines */
  const days=[];for(let i=27;i>=0;i--){const a=new Date();a.setHours(0,0,0,0);a.setDate(a.getDate()-i);const b=+a+D;days.push([T.filter(x=>x.t>=+a&&x.t<b).length+L.filter(x=>x.t>=+a&&x.t<b&&!T.length).length,i===0])}
  const mx=Math.max(1,...days.map(x=>x[0]));const act=days.filter(x=>x[0]).length;
@@ -3340,7 +3337,7 @@ body.fs-stats:not(.fssync) #app>*:not(#fsstat):not(#pcstats):not(#fsstat2){displ
 #fsstat2{display:block}#fsstat .fshero,#fsstat .fsbars,#fsstat .fsbl,#fsstat .fspills,#fsstat .fsweak,#fsstat .fshnote{display:none!important}
 .fs2c{background:rgba(255,255,255,.04);border-radius:16px;padding:14px;margin:12px 0}
 .fs2c h3{margin:0 0 10px;font-size:15px}.fs2c h3 small{font-weight:500;opacity:.5;font-size:12px;margin-left:6px}
-.fs2g{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center}.fs2g b{display:block;font:600 20px Fraunces,Georgia,serif}.fs2g span{display:block;font-size:11px;opacity:.8}.fs2g small{font-size:10px;opacity:.45}
+.fs2g{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center}.fs2g b{display:block;font:600 20px Fraunces,Georgia,serif}.fs2g span{display:block;font-size:11px;opacity:.8}.fs2g small{font-size:10px;opacity:.45}
 .fs2f{display:grid;grid-template-columns:22px 1fr auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;padding:6px 0;border-top:1px solid rgba(255,255,255,.06)}.fs2f:first-of-type{border-top:0}
 .fs2f em{grid-row:1/3;font-style:normal;font:600 20px Fraunces,Georgia,serif;color:#e5484d}.fs2f span{font-size:14px;font-weight:600}.fs2f b{font-size:13px;color:#e5484d;text-align:right}.fs2f small{grid-column:2/4;font-size:11.5px;opacity:.5}
 .fs2r{display:grid;grid-template-columns:minmax(0,1fr) 70px 40px 26px;align-items:center;gap:8px;font-size:13px;margin:7px 0}.fs2r span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fs2r b{text-align:right}.fs2r small{opacity:.4;font-size:10.5px;text-align:right}
