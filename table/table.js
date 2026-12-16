@@ -4571,3 +4571,24 @@ setTimeout(()=>{try{const a=mvAuto();if(a.length)try{mvPanel()}catch(e){}}catch(
 /* ===== PLUS D'ACCÈS À L'ÎLE (son ask 16/12 12:59 : « on retire l'accès, on garde juste Ma progression ») : mvOpen ne fait plus rien, boutons d'entrée masqués. Les gains et achats continuent en coulisse. ===== */
 mvOpen=function(){};
 (function(){const s=document.createElement('style');s.textContent=`[data-mvopen],[data-mvnav],[data-mvcasopen]{display:none!important}`;document.head.appendChild(s)})();
+
+/* ===== PROGRESSION AU TRAVAIL (son ask 16/12 14:06) : sans l'île, le % avance avec le travail, jamais en arrière.
+   Calibrage : 10 parcours + 3 tours des 5 jeux par jour = 100 % en 2 ans ; tout sans faute = environ 18 mois.
+   Parcours = 1,175 × les 5 jeux (+17,5 %). Sans faute = +45 % sur l'élément. Jackpots = petits coups de pouce.
+   Point de départ = son % actuel (figé au premier chargement). L'économie de l'île continue en coulisse. ===== */
+const PRG_K='quizpoker.prog',PRG_BLOC=.0013829,PRG_PARC=.0081245,PRG_SF=.45,PRG_JP={mini:.005,grand:.05,mega:.5},PRG_OBJ=.02;
+var PRG=(function(){try{const o=JSON.parse(localStorage.getItem(PRG_K)||'null');if(o&&typeof o.b==='number')return o}catch(e){}
+ let b=0;try{b=Math.min(100,100*Math.pow(Math.max(0,mvValMax())/mvMax(),.5))||0}catch(e){}const o={b,x:0,t:Date.now(),log:[]};try{localStorage.setItem(PRG_K,JSON.stringify(o))}catch(e){}return o})();
+function prgAdd(v,quoi){if(!(v>0))return;PRG.x+=v;(PRG.log=PRG.log||[]).push({t:Date.now(),v:+v.toFixed(6),q:quoi});PRG.log=PRG.log.slice(-300);try{localStorage.setItem(PRG_K,JSON.stringify(PRG))}catch(e){}}
+mvPct=function(){return Math.min(100,PRG.b+PRG.x)};
+/* parcours fini : sans faute = quiz, préflop, post-flop, descente justes et coloriage à 100 % du 1er coup */
+{const e0=pcEnd;pcEnd=function(){let on=false,sf=false,obj=false;try{if(PC){on=true;const q=PC.q||{},p=PC.pre||{},t=PC.tb||{},d=PC.duo;
+ sf=q.ok===q.n&&p.ok===p.n&&t.ok===t.n&&(!d||d.ok===d.n)&&(PC.colDeb==null||PC.colDeb>=100);obj=pcJour()===PCOBJ-1}}catch(e){}
+ const x=e0.apply(this,arguments);try{if(on){prgAdd(PRG_PARC*(sf?1+PRG_SF:1),sf?'parcours sans faute':'parcours');if(obj)prgAdd(PRG_OBJ,'jackpot 10 sessions')}}catch(e){}return x}}
+/* erreurs des jeux libres Postflop et Descente (Ranges/Préflop table ont déjà fcSt(k).ko) */
+{const a0=flAdd;flAdd=function(k,win){const x=a0.apply(this,arguments);try{if((k==='duo'||k==='tb')&&!win&&!fcInPc()&&!fcSt(k).lock){const s=fcSt(k);s.ko=(s.ko||0)+1;fcSave()}}catch(e){}return x}}
+/* défi validé */
+{const i0=fcInc;fcInc=function(k){let av=0,ko=0;try{const s=fcSt(k);av=s.lock>Date.now();ko=s.ko||0}catch(e){}const x=i0.apply(this,arguments);
+ try{if(!av&&fcSt(k).lock>Date.now()){let sf=ko===0;if(k==='col'){const L=((RGcol&&RGcol.log)||[]).filter(z=>!z.pc).slice(-1)[0];sf=!!(L&&L.ess===1&&L.p>=100)}prgAdd(PRG_BLOC*(sf?1+PRG_SF:1),(sf?'défi sans faute ':'défi ')+k)}}catch(e){}return x}}
+/* ticket gagnant */
+{const m0=mvGain;mvGain=function(g,why){const x=m0.apply(this,arguments);try{const w=String(why||''),j=/ticket/i.test(w)&&(/méga/i.test(w)?'mega':/grand/i.test(w)?'grand':/mini/i.test(w)?'mini':'');if(j)prgAdd(PRG_JP[j],'ticket '+j)}catch(e){}return x}}
