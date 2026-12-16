@@ -3295,6 +3295,61 @@ setInterval(fsCdFill,1000);{const f0=fsMount;fsMount=function(){const o=f0.apply
 .fsbkA .nm{margin-top:12px;font:600 22px Fraunces,Georgia,serif;color:#fff;text-align:center}
 .fsbkA .tm{font-size:13px;color:#d9a441}
 `;document.head.appendChild(s)})();
+/* ===== PAGE STATS « B · PAR JEU » (son choix 16/12 02:32) =====
+   Ordre : titre · graphique à 3 courbes (#pcstats, JAMAIS modifié) · par jeu (7 j) · ranges les plus fragiles (tous jeux, 30 j, top 3)
+   · préflop par spot (tous tapis confondus, ordre BTN → SB vs BB → SB vs BTN limp → BB… → HU) · post-flop : 3 spots les plus fragiles
+   · coloriage au 1er essai · régularité 4 semaines. Les anciennes tuiles/détails sont masqués (sauf la page #synchro). */
+const FSPN={btn:'BTN',sbbb:'SB vs BB',sblimp:'SB vs BTN limp',bbbtn:'BB vs BTN limp',bbsb:'BB vs SB limp',husb:'HU SB',hubb:'HU BB'};
+fsStatHTML=function(){return`<span class="fsk">Ma progression</span><h1 class="fsh1">Mes stats</h1>`};
+function fsStat2HTML(){const now=Date.now(),D=864e5,T=(typeof TMLOG!=='undefined'&&TMLOG)||[],L=(typeof RGLOG!=='undefined'&&RGLOG)||[],pct=(a,b)=>b?Math.round(100*a/b):null,col=p=>p==null?'':p<70?'#e5484d':p<90?'#f2b84b':'#3fbf7f';
+ const sec=(t,sm,b)=>`<div class="fs2c"><h3>${t}${sm?`<small>${sm}</small>`:''}</h3>${b}</div>`;
+ /* par jeu, 7 j */
+ const G=[['rg','Ranges'],['tp','Préflop'],['duo','Descente'],['tb','Postflop'],['col','Coloriage']].map(([k,l])=>{const E=T.filter(x=>x.g===k&&now-x.t<7*D);let p=null;
+  if(k==='col'){const v=E.map(x=>+x.ok).filter(x=>!isNaN(x));p=v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null}else p=pct(E.filter(x=>x.ok).length,E.length);
+  return`<div><b style="color:${col(p)}">${p==null?'–':p+'%'}</b><span>${l}</span><small>${E.length} ${k==='col'?'grille'+(E.length>1?'s':''):'rép.'}</small></div>`}).join('');
+ let h=sec('Par jeu','7 derniers jours',`<div class="fs2g">${G}</div>`);
+ /* ranges les plus fragiles (toutes les erreurs préflop de tous les jeux + erreurs de coloriage au 1er essai), 30 j */
+ const R30=L.filter(x=>x.id&&now-x.t<30*D),by={};R30.forEach(x=>{const o=by[x.id]=by[x.id]||{n:0,e:0};o.n++;if(x.a!==x.g)o.e++});
+ try{((RGcol&&RGcol.log)||[]).filter(x=>x.ess===1&&now-x.t<30*D&&x.id).forEach(x=>{const o=by[x.id]=by[x.id]||{n:0,e:0};o.e+=(x.e||0)})}catch(e){}
+ const lab=id=>{const b=id.replace(/\d+$/,'');return(FSPN[b]||b)+' · '+id.slice(b.length)+' BB'};
+ const fr=Object.entries(by).filter(([,o])=>o.e>0).sort((a,b)=>b[1].e-a[1].e||a[1].n-b[1].n).slice(0,3);
+ h+=sec('Ranges les plus fragiles','tous les jeux · 30 j',fr.length?fr.map(([id,o],i)=>`<div class="fs2f"><em>${i+1}</em><span>${lab(id)}</span><b>${o.e} erreur${o.e>1?'s':''}</b>${o.n?`<small>${pct(o.n-Math.min(o.n,o.e),o.n)} % juste</small>`:''}</div>`).join(''):'<p class="fs2m">Pas encore assez d\'erreurs pour en tirer quelque chose.</p>');
+ /* préflop par spot, tous tapis confondus */
+ const sp=Object.keys(FSPN).map(b=>{const E=R30.filter(x=>x.id.replace(/\d+$/,'')===b),p=pct(E.filter(x=>x.a===x.g).length,E.length);return E.length?`<div class="fs2r"><span>${FSPN[b]}</span><div class="fs2b"><i style="width:${p}%;background:${col(p)}"></i></div><b>${p} %</b><small>${E.length}</small></div>`:''}).join('');
+ h+=sec('Préflop par spot','tous tapis · 30 j',sp||'<p class="fs2m">Aucune main préflop sur 30 jours.</p>');
+ /* post-flop : 3 spots les plus fragiles */
+ const st={},d0=new Date(now-30*D).toLocaleDateString('sv-SE');try{Object.entries((TB&&TB.js)||{}).forEach(([d,e])=>{if(d<d0)return;Object.entries(e).forEach(([k,x])=>{const y=st[k]=st[k]||{ok:0,ko:0};y.ok+=x.ok;y.ko+=x.ko})})}catch(e){}
+ const nm=k=>{try{const s=TBR&&TBR.spots.find(x=>x.id===k);if(s)return(s.rue?s.rue+' · ':'')+(s.titre||s.nom||k)}catch(e){}return k};
+ const pf=Object.entries(st).filter(([,x])=>x.ok+x.ko>=3).map(([k,x])=>[k,pct(x.ok,x.ok+x.ko),x.ok+x.ko]).sort((a,b)=>a[1]-b[1]).slice(0,3);
+ h+=sec('Post-flop : à retravailler','3 spots les plus fragiles · 30 j',pf.length?pf.map(([k,p,n])=>`<div class="fs2r"><span>${nm(k)}</span><div class="fs2b"><i style="width:${p}%;background:${col(p)}"></i></div><b>${p} %</b><small>${n}</small></div>`).join(''):'<p class="fs2m">Pas encore assez de mains post-flop.</p>');
+ /* coloriage au 1er essai */
+ let cl=[];try{cl=((RGcol&&RGcol.log)||[]).filter(x=>x.ess===1).slice(-14)}catch(e){}
+ h+=sec('Coloriage · 1er essai',cl.length?cl.length+' derniers':'',cl.length?`<div class="fs2s">${cl.map(x=>`<i style="height:${Math.max(6,x.p)}%;background:${col(x.p)}" title="${x.p} %"></i>`).join('')}</div><div class="fs2sl"><span>plus ancien</span><span>dernier : <b>${cl[cl.length-1].p} %</b></span></div>`:'<p class="fs2m">Aucun coloriage encore.</p>');
+ /* régularité 4 semaines */
+ const days=[];for(let i=27;i>=0;i--){const a=new Date();a.setHours(0,0,0,0);a.setDate(a.getDate()-i);const b=+a+D;days.push([T.filter(x=>x.t>=+a&&x.t<b).length+L.filter(x=>x.t>=+a&&x.t<b&&!T.length).length,i===0])}
+ const mx=Math.max(1,...days.map(x=>x[0]));const act=days.filter(x=>x[0]).length;
+ h+=sec('Régularité',`${act} jour${act>1?'s':''} actif${act>1?'s':''} sur 28`,`<div class="fs2h">${days.map(([v,t])=>`<i class="${t?'t':''}" style="opacity:${v?Math.min(1,.3+.7*v/mx):.08}"></i>`).join('')}</div>`);
+ return h}
+{const f1=fsMount;fsMount=function(){const o=f1.apply(this,arguments);try{if(!FSOFF&&typeof view!=='undefined'&&view==='stats'){const app=document.getElementById('app');if(app)fsPut(app,'fsstat2',fsMemo('stat2',8000,fsStat2HTML))}
+ document.body.classList.toggle('fssync',location.hash==='#synchro')}catch(e){}return o}}
+(function(){const s=document.createElement('style');s.textContent=`
+body.fs-stats:not(.fssync) #app{display:flex!important;flex-direction:column}
+body.fs-stats:not(.fssync) #app>*{order:9}
+body.fs-stats:not(.fssync) #app>#fsstat{order:0}body.fs-stats:not(.fssync) #app>#pcstats{order:1}body.fs-stats:not(.fssync) #app>#fsstat2{order:2}
+body.fs-stats:not(.fssync) #app>*:not(#fsstat):not(#pcstats):not(#fsstat2){display:none!important}
+#fsstat2{display:block}#fsstat .fshero,#fsstat .fsbars,#fsstat .fsbl,#fsstat .fspills,#fsstat .fsweak,#fsstat .fshnote{display:none!important}
+.fs2c{background:rgba(255,255,255,.04);border-radius:16px;padding:14px;margin:12px 0}
+.fs2c h3{margin:0 0 10px;font-size:15px}.fs2c h3 small{font-weight:500;opacity:.5;font-size:12px;margin-left:6px}
+.fs2g{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center}.fs2g b{display:block;font:600 20px Fraunces,Georgia,serif}.fs2g span{display:block;font-size:11px;opacity:.8}.fs2g small{font-size:10px;opacity:.45}
+.fs2f{display:grid;grid-template-columns:22px 1fr auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;padding:6px 0;border-top:1px solid rgba(255,255,255,.06)}.fs2f:first-of-type{border-top:0}
+.fs2f em{grid-row:1/3;font-style:normal;font:600 20px Fraunces,Georgia,serif;color:#e5484d}.fs2f span{font-size:14px;font-weight:600}.fs2f b{font-size:13px;color:#e5484d;text-align:right}.fs2f small{grid-column:2/4;font-size:11.5px;opacity:.5}
+.fs2r{display:grid;grid-template-columns:minmax(0,1fr) 70px 40px 26px;align-items:center;gap:8px;font-size:13px;margin:7px 0}.fs2r span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fs2r b{text-align:right}.fs2r small{opacity:.4;font-size:10.5px;text-align:right}
+.fs2b{height:6px;border-radius:3px;background:rgba(255,255,255,.1)}.fs2b i{display:block;height:100%;border-radius:3px}
+.fs2s{display:flex;align-items:flex-end;gap:4px;height:70px}.fs2s i{flex:1;border-radius:4px 4px 0 0;opacity:.85;max-width:26px}
+.fs2sl{display:flex;justify-content:space-between;font-size:11px;opacity:.5;margin-top:6px}
+.fs2h{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.fs2h i{aspect-ratio:1;border-radius:5px;background:#f2b84b}.fs2h i.t{box-shadow:0 0 0 2px #fff}
+.fs2m{margin:0;font-size:13px;opacity:.55}
+`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
@@ -3928,15 +3983,3 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-sg]');if
 .sgtile.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}.sgn{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.sgtile.on .sgn{color:var(--gold)}
 .sgp{font-size:24px;font-weight:800;line-height:1.15}.sgs{font-size:11.5px;color:var(--muted);min-height:14px}`;document.head.appendChild(st)})();
 try{if(view==='stats')rgR()}catch(e){console.error(e)}
-
-/* ===== CHIFFRES DU HAUT DE L'ÎLE COHÉRENTS (son ask 16/12 01:29 : « 12 personnes × 144 € ≠ 3 600 € ») =====
-   Le compteur de personnes montre les JOUEURS d'une session (habitants + joueurs de passage), pas seulement les habitants.
-   Recette affichée = joueurs × mise moyenne (exactement le produit). La vraie recette d'une session varie un peu (chance ±, bonus régularité du jour) : dit dans l'info. Économie inchangée. */
-function mvJoueurs(ST){return Math.round(ST.clients||0)}
-function mvRecBase(ST){return mvJoueurs(ST)*Math.round(ST.moy||0)}
-{const pJ=mvPanel;mvPanel=function(){const x=pJ.apply(this,arguments);try{const hd=document.querySelector('#mv #mvhud');if(hd&&!MVVIS){const ST=mvStats(),h=hd.querySelector('[data-mvinfo="hab"] em'),r=hd.querySelector('[data-mvinfo="rec"] em'),m=hd.querySelector('[data-mvinfo="mise"] em');
- if(h)h.textContent=f0(mvJoueurs(ST));if(m)m.textContent=mvK(Math.round(ST.moy||0));if(r)r.textContent=mvK(mvRecBase(ST))}}catch(e){}return x}}
-mvEvoVal=function(){const ST=mvStats(),F=mvFourch(ST);return{e:MVS.e,hab:mvJoueurs(ST),mise:Math.round(ST.moy||0),rec:mvRecBase(ST),jour:mvJour(F.moy||0)}};
-{const iJ=mvInfo;mvInfo=function(k,ST){ST=ST||mvStats();if(k==='hab'||k==='mise'||k==='rec'){const j=mvJoueurs(ST),pc=Math.round(ST.passants||0),hb=Math.max(0,j-pc),mo=Math.round(ST.moy||0),F=mvFourch(ST),bo=Math.round((F.b-1)*100);
-  return`<b>${MVI.coin}${f0(j)} joueurs × ${mvFmt(mo)} = ${mvFmt(j*mo)} par session</b><p>À chaque session de travail finie, <b>${f0(j)} personnes</b> viennent jouer dans ton casino : ${f0(hb)} habitant${hb>1?'s':''} de ton île et ${f0(pc)} joueur${pc>1?'s':''} de passage. Chacun mise en moyenne <b>${mvFmt(mo)}</b>.</p><p>Pour gagner plus : des logements (plus d'habitants, et les beaux logements misent plus) et un casino plus grand (plus de places, joueurs de passage plus riches).</p><p class="mvdim">Chaque session varie un peu (affluence et chance)${bo>0?`, + ${bo} % de bonus régularité aujourd'hui`:', + 1,5 % de bonus par session déjà faite dans la journée'}.</p>`}
- return iJ.apply(this,arguments)}}
