@@ -1932,7 +1932,7 @@ function rgTpTable(d){const base=d.id.replace(/\d+$/,''),S=RGTP_SC[base],D=rgDep
  return`<div class="ttab rgtpt"><div class="trail"><div class="tfelt"><div class="tpot">${S.hu?'Heads-up':'3-way'} · Pot <b>${tbFmt(pot)} BB</b><span class="teff">Eff. ${D} BB</span></div></div></div>${seats}${myb}</div>`}
 function rgTpHtml(orig){const d=RGd,base=d.id.replace(/\d+$/,''),g=RG[d.id],good=rgU(base,g[d.r][d.c]),used=new Set(g.join('').split('').map(L=>rgU(base,L)));
  const lab=u=>u=='fold'?RGFOLD[base]:(RGU.find(x=>x[0]==u)||[0,u])[1],L=RGtpNiv?RGU:RGU.filter(([u])=>used.has(u)),A=RGans;
- let h=`<div class="card rgcard rgtpc${RGSP[base][0]=='HU'?' hu':''}"><div class="rgtph"><span class="rgspot">${RGSP[base][1]}</span><button class="rgtpniv" data-rgtp="niv">${RGtpNiv?'Difficile':'Facile'}</button></div>${rgTpTable(d)}
+ let h=`<div class="card rgcard rgtpc${RGSP[base][0]=='HU'?' hu':''}"><div class="rgtph"><span class="rgspot"><em class="rgtpf">${RGSP[base][0]=='HU'?'HU':'3W'}</em> ${RGSP[base][1]}</span><button class="rgtpniv" data-rgtp="niv">${RGtpNiv?'Difficile':'Facile'}</button></div>${rgTpTable(d)}
   <div class="rgbtn">${L.map(([u])=>`<button data-rgtp="ans" data-id="${u}" class="${A?(u==good?'good':u==A?'bad':'dim'):''}"${A&&u!=good&&u!=A?' hidden':''}${A?' disabled':''} style="background:${RGBC[u]};color:${['lcs','ob','ic','it','oc'].includes(u)?'#fff':'#13202c'}">${lab(u)}${A&&u==good?' ✓':A&&u==A?' ✗':''}</button>`).join('')}</div>`;
  if(A){const i=orig.indexOf('<div class="rgres');if(i>=0){let t=orig.slice(i);t=t.replace(/<\/div>\s*$/,'');h+=t}}
  return h+`</div>`}
@@ -3740,6 +3740,7 @@ fsColFit=function(){try{document.querySelectorAll('#app .cb .cbg').forEach(x=>{i
 #app .rgtpc.rgtpx{animation:rgchCard .8s ease-out}
 #app .rgtpc.rgtpbb .teff{animation:rgtpEffX 1.5s ease-out!important}
 #app .rgtpchp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;background:rgba(20,10,4,.88);border:2px solid #f2c94c;border-radius:16px;padding:8px 18px;text-align:center;color:#fff;pointer-events:none;animation:rgtpChp 1.7s ease-out forwards;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+#app .rgspot .rgtpf{font-style:normal;font-weight:800;font-size:.72em;padding:1px 6px;border-radius:6px;margin-right:4px;vertical-align:2px;background:#13406b;color:#fff}#app .rgtpc:not(.hu) .rgspot .rgtpf{background:none;box-shadow:inset 0 0 0 1.5px #3fb7c9;color:#7fd3e6}
 #app .rgtpchp small{display:block;font:800 11px system-ui;letter-spacing:.12em;text-transform:uppercase;color:#f2c94c}
 #app .rgtpchp b{display:block;font:800 20px system-ui;white-space:nowrap}#app .rgtpchp.bb{border-color:#4fb3c9}#app .rgtpchp.bb small{color:#7fd3e6}
 @keyframes rgtpChp{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}22%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0}}
