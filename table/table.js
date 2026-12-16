@@ -3651,6 +3651,48 @@ html body.flon #app .trues,html body.flon #app .trues.tbpf{padding-right:0!impor
    Tant que la carte « Défi validé » est affichée (et pendant son apparition), l'écran du jeu n'est pas remplacé par l'écran « bloc terminé ». */
 var FCdoneT=0;{const i2=fcInc;fcInc=function(k){const av=fcSt(k).lock;const x=i2.apply(this,arguments);try{if(!av&&fcSt(k).lock)FCdoneT=Date.now()}catch(e){}return x}}
 {const t9=rTable;rTable=function(){const hold=document.getElementById('fcdone')||Date.now()-FCdoneT<2000;if(!hold)return t9.apply(this,arguments);const l=fcLocked;fcLocked=function(){return false};try{return t9.apply(this,arguments)}finally{fcLocked=l}}}
+/* ===== TICKET À GRATTER À CHAQUE DÉFI VALIDÉ (son choix A, 16/12 12:39 : « avec une pièce, ça gratte large pour aller vite, sans texte dessous ») =====
+   Remplace les jackpots au hasard sur chaque bonne réponse (MV_JP mis à 0). Chaque défi validé en jeu libre = 1 ticket par-dessus la carte « Défi validé ».
+   Chances : mini 20 % (1 session), grand 0,8 % (10 sessions), méga 0,02 % (100 sessions), sinon perdu (≈ même gain moyen qu'avant). */
+setTimeout(()=>{try{MV_JP.forEach(j=>{j.p=0})}catch(e){}},0);
+window.FCTK=[{k:'mega',p:2e-4,x:100,t:'Méga jackpot'},{k:'grand',p:8e-3,x:10,t:'Grand jackpot'},{k:'mini',p:.2,x:1,t:'Mini jackpot'}];
+const FCTK_COIN='<svg viewBox="0 0 40 40" width="54" height="54"><defs><radialGradient id="fctkg" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff3c4"/><stop offset=".55" stop-color="#f2b84b"/><stop offset="1" stop-color="#b9780e"/></radialGradient></defs><circle cx="20" cy="20" r="18" fill="url(#fctkg)" stroke="#8a5a08" stroke-width="2"/><circle cx="20" cy="20" r="13" fill="none" stroke="#a86d0b" stroke-width="1.2" stroke-dasharray="2 2"/><text x="20" y="26" font-size="16" font-weight="800" text-anchor="middle" fill="#7a4d00" font-family="Georgia,serif">€</text></svg>';
+function fcTicket(k){try{if(FSOFF||document.getElementById('fctk'))return;
+ const r=Math.random();let a=0;const j=window.FCTK.find(z=>(a+=z.p)>r)||null;const g=j?Math.max(100,mvNice(mvSessMoy()*j.x)):0;
+ const o=document.createElement('div');o.id='fctk';o.innerHTML=`<div class="fctkt ${j?'win fctk-'+j.k:'lose'}"><div class="fctkin"><small>Ticket du casino</small>${j?`<b>${j.t.toUpperCase()}</b><em>+ ${mvFmt(g)}</em>`:`<b class="fctkl">PERDU</b><em>Pas cette fois</em>`}</div><canvas></canvas></div><div class="fctkc">${FCTK_COIN}</div>`;
+ document.body.appendChild(o);const t=o.querySelector('.fctkt'),cv=o.querySelector('canvas'),coin=o.querySelector('.fctkc'),R=t.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
+ cv.width=R.width*dpr;cv.height=R.height*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);
+ const gr=c.createLinearGradient(0,0,R.width,R.height);gr.addColorStop(0,'#aeb6c0');gr.addColorStop(.5,'#d9dee4');gr.addColorStop(1,'#9aa3ad');c.fillStyle=gr;c.fillRect(0,0,R.width,R.height);
+ c.strokeStyle='rgba(255,255,255,.25)';c.lineWidth=3;for(let x=-R.height;x<R.width;x+=12){c.beginPath();c.moveTo(x,0);c.lineTo(x+R.height,R.height);c.stroke()}
+ c.fillStyle='rgba(90,22,38,.55)';c.font='700 46px Georgia,serif';c.textAlign='center';c.textBaseline='middle';c.fillText('♠',R.width/2,R.height/2);
+ c.globalCompositeOperation='destination-out';c.strokeStyle=c.fillStyle='#000';c.lineCap='round';c.lineJoin='round';c.lineWidth=74;
+ let last=null,n=0,done=false;const pos=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+ const mvc=e=>{coin.style.transform=`translate(${e.clientX-27}px,${e.clientY-27}px)`};mvc({clientX:R.left+R.width*.8,clientY:R.bottom-10});
+ const pct=()=>{const d=c.getImageData(0,0,cv.width,cv.height).data;let z=0,m=0;for(let i=3;i<d.length;i+=4*24){m++;if(d[i]<40)z++}return z/m};
+ const reveal=()=>{if(done)return;done=true;cv.classList.add('fctkoff');coin.classList.add('fctkoff');try{navigator.vibrate&&navigator.vibrate(j?[40,50,40,50,160]:20)}catch(e){}
+  if(j){t.classList.add('fctkgo');MVS.jp=MVS.jp||{};MVS.jp[j.k]=(MVS.jp[j.k]||0)+1;window.MVnoToast=1;try{mvGain(g,'· '+j.t.toLowerCase()+' (ticket '+(FCN[k]||k)+')')}finally{window.MVnoToast=0}
+   setTimeout(()=>{try{mvJackpotFete(Object.assign({g:k},j),g)}catch(e){}},900);setTimeout(close,1600)}else setTimeout(close,1300)};
+ const close=()=>{o.classList.add('out');setTimeout(()=>{o.remove();const b=document.querySelector('#fcdone .fcdb');if(b){b.style.animation='none';void b.offsetWidth;b.style.animation=''}},300)};
+ const draw=e=>{const p=pos(e);c.beginPath();if(last){c.moveTo(last[0],last[1]);c.lineTo(p[0],p[1])}else{c.arc(p[0],p[1],37,0,7)}last?c.stroke():c.fill();last=p;if(++n%5===0&&pct()>.33)reveal()};
+ cv.addEventListener('pointerdown',e=>{if(done)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}last=null;mvc(e);draw(e)});
+ cv.addEventListener('pointermove',e=>{mvc(e);if(done||!(e.buttons||e.pressure>0||e.pointerType==='touch'))return;draw(e)});
+ cv.addEventListener('pointerup',()=>{last=null;if(!done&&pct()>.22)reveal()});
+ ['touchstart','touchmove','touchend'].forEach(ev=>o.addEventListener(ev,e=>{e.stopPropagation()},{passive:true}));
+ o.addEventListener('click',e=>{if(done&&!j)close()})}catch(e){console.warn(e)}}
+{const d1=fcDone;fcDone=function(k){const r=d1.apply(this,arguments);try{if(document.getElementById('fcdone'))setTimeout(()=>fcTicket(k),250)}catch(e){}return r}}
+(function(){const st=document.createElement('style');st.textContent=`#fctk{position:fixed;inset:0;z-index:10050;background:rgba(3,6,10,.86);display:flex;align-items:center;justify-content:center;touch-action:none;animation:fcdIn .25s ease-out}
+#fctk.out{opacity:0;transition:opacity .3s}
+.fctkt{position:relative;width:min(320px,86vw);aspect-ratio:16/10;border-radius:16px;background:linear-gradient(135deg,#f8ebc2,#e3bb5c);border:3px dashed #7a1a2e;box-shadow:0 16px 40px rgba(0,0,0,.7);overflow:hidden;animation:fctkIn .45s cubic-bezier(.2,.9,.3,1.2) both}
+.fctkin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#5a1626;text-align:center}
+.fctkin small{font:600 12px system-ui;opacity:.75;letter-spacing:.06em;text-transform:uppercase}.fctkin b{font:800 clamp(24px,8vw,32px) Georgia,serif}.fctkin em{font:800 18px system-ui;font-style:normal}
+.fctkin .fctkl{color:#7d6a5a}.lose .fctkin em{opacity:.65;font-weight:600;font-size:15px}
+.fctkt canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:none;transition:opacity .45s}
+.fctkoff{opacity:0!important;pointer-events:none}
+.fctkc{position:fixed;left:0;top:0;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5));transition:opacity .3s;z-index:2}
+.fctkgo{animation:fctkWin 1.2s ease-out both}.fctkgo::after{content:'';position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent,rgba(255,236,160,.55),transparent 30%);animation:fctkRay 1.6s linear infinite;pointer-events:none}
+@keyframes fctkIn{from{transform:scale(.6) rotate(-6deg);opacity:0}}
+@keyframes fctkWin{0%{box-shadow:0 0 0 rgba(242,196,106,0)}40%{transform:scale(1.08);box-shadow:0 0 60px 20px rgba(242,196,106,.75)}100%{transform:scale(1.03);box-shadow:0 0 40px 10px rgba(242,196,106,.5)}}
+@keyframes fctkRay{to{transform:rotate(360deg)}}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
