@@ -1578,7 +1578,7 @@ function mvTh(c){let u='';try{if(window.MV3D)u=MV3D.thumb(c)}catch(e){}if(u&&MVT
 function mvGoCard(){const g=document.getElementById('pcgo')||document.getElementById('pcres')||document.getElementById('fsres');let c=document.getElementById('mvgo');if(!g){if(c)c.remove();document.getElementById('mvnx2')?.remove();return}
  if(!c){c=document.createElement('button');c.type='button';c.id='mvgo';c.className='card';c.dataset.mvopen='1';g.after(c)}else if(c.previousElementSibling!==g)g.after(c);c.style.display='';
  let st={hab:0,recette:0,places:0,pot:0,moy:0},F={lo:0,hi:0,moy:0};try{mvLibreInit();st=mvStats();F=mvFourch(st)}catch(e){}const f=x=>x.toLocaleString('fr-FR'),n=mvCasN()||1;
- const h=`<span class="mvgi">${(u=>u?`<img src="${u}" alt="">`:MVI.coin)(mvTh(mvCC(n)))}</span><span class="mvgt"><b>Mon casino · ${MV_ITEM[mvCC(n)][0]}</b><small>${st.plein?`<b class="mvplein">Casino plein${typeof mvCasPeut==='function'&&mvCasPeut()?' · agrandis-le':' · des joueurs repartent'}</b>`:typeof mvCasPeut==='function'&&mvCasPeut()?'<b>Agrandissement possible</b>':''}</small><small>≈ ${mvFmt(F.moy+MVGAIN.parcours)} par session</small>${mvBarre()}</span><span class="mvga">›</span>`;if(c.dataset.h!==h){c.innerHTML=h;c.dataset.h=h}
+ const h=`<span class="mvgi">${(u=>u?`<img src="${u}" alt="">`:MVI.coin)(mvTh(mvCC(n)))}</span><span class="mvgt"><b>${MV_ITEM[mvCC(n)][0]}</b><small>${st.plein?`<b class="mvplein">Casino plein${typeof mvCasPeut==='function'&&mvCasPeut()?' · agrandis-le':' · des joueurs repartent'}</b>`:typeof mvCasPeut==='function'&&mvCasPeut()?'<b>Agrandissement possible</b>':''}</small><small>≈ ${mvFmt(F.moy+MVGAIN.parcours)} par session</small>${mvBarre()}</span><span class="mvga">›</span>`;if(c.dataset.h!==h){c.innerHTML=h;c.dataset.h=h}
  let x=document.getElementById('mvnx2');const hx=mvProchains();if(!hx){if(x)x.remove()}else{if(!x){x=document.createElement('div');x.id='mvnx2';x.dataset.mvopen='1'}if(x.previousElementSibling!==c)c.after(x);if(x.dataset.h!==hx){x.innerHTML=hx;x.dataset.h=hx}}}
 /* BARRE DE PROGRESSION de l'île (son ask 12:03) : valeur / valeur max (île de Luca, jeu fini), échelle en puissance 0,5 (0,35 trop rapide au début, son avis 12:49) :
    lente au début, de plus en plus rapide, et un gratte-ciel pèse bien plus qu'une tente */
@@ -3578,6 +3578,22 @@ var TMHID=(()=>{try{return JSON.parse(localStorage.getItem('quizpoker.hid'))||[]
  setInterval(()=>{try{if(document.visibilityState!=='visible')return;const on=[...document.querySelectorAll(sel)].some(e=>e.offsetParent!==null);const n=Date.now();
   if(!on&&!off)off=n;else if(on&&off){if(n-off>1500){TMHID.push([off,n]);try{localStorage.setItem('quizpoker.hid',JSON.stringify(TMHID.slice(-40)))}catch(e){}}off=0}}catch(e){}},500)})();
 {let last=null;const r0=rgR;rgR=function(){const x=r0.apply(this,arguments);try{if(RGd&&RGd.duo&&RGd!==last){last=RGd;if(!RGd.duo.ans||!RGd.duo.ans.length)TMduo=Date.now()}}catch(e){}return x}}
+/* ===== PAGE TRAVAIL « B · BARRE DE LA JOURNÉE » (son choix 16/12 10:41) =====
+   Aligné à gauche : « Aujourd'hui », gros « 3 / 10 », « sessions de travail », 10 segments (faits = or, en cours / prochain = contour), puis le bouton.
+   Le bandeau casino montre seulement le nom du casino (« Mon casino » faisait « débile »). */
+fsTravHTML=function(){let n=0,run=false;try{n=pcJour();run=pcOn()}catch(e){}const N=typeof PCOBJ!=='undefined'?PCOBJ:10;
+ let seg='';for(let i=0;i<N;i++)seg+=`<i class="${i<n?'d':i===n?'c'+(run?' r':''):''}"></i>`;
+ const sub=n>=N?'Objectif du jour atteint ✓':run?'Session en cours':'sessions de travail';
+ return`<p class="fbk">Aujourd'hui</p><div class="fbn">${n}<span> / ${N}</span></div><p class="fbs${n>=N?' ok':''}">${sub}</p><div class="fbseg">${seg}</div>`};
+try{if(fsMemo.c)delete fsMemo.c.trav}catch(e){}
+(function(){const s=document.createElement('style');s.textContent=`
+html body #fstrav{align-items:stretch!important;text-align:left!important;padding:0 6px!important}
+#fstrav .fbk{margin:0;font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:700;opacity:.45}
+#fstrav .fbn{font:600 64px/1 Fraunces,Georgia,serif;margin:10px 0 4px}#fstrav .fbn span{font-size:26px;opacity:.4}
+#fstrav .fbs{margin:0;font-size:14px;opacity:.6}#fstrav .fbs.ok{opacity:1;color:#f2b84b;font-weight:700}
+#fstrav .fbseg{display:flex;gap:5px;margin:20px 0 0}#fstrav .fbseg i{flex:1;height:8px;border-radius:4px;background:#1f2933}
+#fstrav .fbseg i.d{background:#f2b84b}#fstrav .fbseg i.c{background:transparent;box-shadow:inset 0 0 0 1.5px #f2b84b}
+#fstrav .fbseg i.r{animation:fbsr 1.4s ease-in-out infinite}@keyframes fbsr{50%{background:rgba(242,184,75,.35)}}`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
