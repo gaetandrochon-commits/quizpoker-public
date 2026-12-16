@@ -2169,7 +2169,7 @@ function pcColShow(){if(!PC||PC.step!=='color'||!PC.col)return;if(!RG){try{rgLoa
  const draw=()=>{const R=C.res;let cells='';for(let r=0;r<13;r++)for(let c=0;c<13;c++){const i=r*13+c,l=R?g[r][c]:C.c[i],bad=R&&C.c[i]!==g[r][c];
    cells+=`<i data-i="${i}" class="${bad?'bad':''}" style="background:${l=='W'?'#fff':RGCOL[l]};color:${txt(l)}">${rgHand(r,c)}</i>`}
   o.innerHTML=`<div class="pcch"><b>Coloriage</b><span>${rgNomId(id)}</span></div>
-   ${R?`<div class="pccr"><div class="pccp ${R.p>=100?'ok':''}">${R.p} %</div><div>${R.e?`<b>${R.e} erreur${R.e>1?'s':''}</b> · en surbrillance avec la bonne action`:'<b>Parfait !</b> Aucune erreur.'}</div></div>`
+   ${R?`<div class="pccr"><div class="pccp ${R.p>=100?'ok':''}">${R.p} %</div><div>${R.e?`<b>${R.e} erreur${R.e>1?'s':''}</b> · marquée${R.e>1?'s':''} d'une petite croix rouge`:'<b>Parfait !</b> Aucune erreur.'}</div></div>`
      :`<div class="pccpal">${acts.map(l=>`<button data-l="${l}" class="${l===cur?'on':''}" style="background:${l=='W'?'#fff':RGCOL[l]};color:${txt(l)}">${lab(l)}</button>`).join('')}</div><div class="pcchint">Glisse le doigt sur la grille pour colorier.</div>`}
    <div class="pccg${R?' res':''}">${cells}</div>${R?rgMnBox(id):''}
    <div class="pccb">${R?'<button data-a="go" class="main">Continuer</button>':'<button data-a="raz">Tout effacer</button><button data-a="ok" class="main">Valider</button>'}</div>`;
@@ -2228,7 +2228,7 @@ function rgColHTML(){if(!RG){rgLoad();return'<div class="card"><p class="muted" 
   if(b)h+=`<div class="rgcolp">${rgDepths(b).map(D=>`<button data-rgcold="${D}" class="${(RGcol.pick.d||rgDepths(b)[0])===D?'on':''}">${D} BB</button>`).join('')}</div>`}
  h+=`<div class="pcch"><b>${rgColNom(base)} · ${id.match(/\d+$/)[0]} BB</b></div>`;
  let cells='';for(let r=0;r<13;r++)for(let c=0;c<13;c++){const i=r*13+c,l=R?g[r][c]:RGcol.c[i],bad=R&&RGcol.c[i]!==g[r][c];cells+=`<i data-i="${i}" class="${bad?'bad':''}" style="background:${l=='W'?'#fff':RGCOL[l]};color:${rgColTxt(l)}">${rgHand(r,c)}</i>`}
- h+=R?`<div class="pccr"><div class="pccp ${R.p>=100?'ok':''}">${R.p} %</div><div>${R.e?`<b>${R.e} erreur${R.e>1?'s':''}</b> · en surbrillance avec la bonne action`:'<b>Parfait !</b> Aucune erreur.'}</div></div>`
+ h+=R?`<div class="pccr"><div class="pccp ${R.p>=100?'ok':''}">${R.p} %</div><div>${R.e?`<b>${R.e} erreur${R.e>1?'s':''}</b> · marquée${R.e>1?'s':''} d'une petite croix rouge`:'<b>Parfait !</b> Aucune erreur.'}</div></div>`
   :`<div class="pccpal">${acts.map(l=>`<button data-rgcoll="${l}" class="${l===cur?'on':''}" style="background:${l=='W'?'#fff':RGCOL[l]};color:${rgColTxt(l)}">${lab(l)}</button>`).join('')}</div><div class="pcchint">Glisse le doigt sur la grille pour colorier.</div>`;
  h+=`<div class="pccg${R?' res':''}" data-rgcolg>${cells}</div>${R?rgMnBox(id):''}<div class="pccb">${R?'<button data-rgcola="next" class="main">Range suivante</button>':'<button data-rgcola="raz">Tout effacer</button><button data-rgcola="ok" class="main">Valider</button>'}</div></div>`;
  return h}
@@ -2284,14 +2284,15 @@ function rgCbBoard(w,S){const id=S.id,g=RG[id],base=id.replace(/\d+$/,''),R=S.re
  if(!R){h+=`<div class="cbniv"><button data-cbniv="0" class="${RGcolNiv?'':'on'}">Facile</button><button data-cbniv="1" class="${RGcolNiv?'on':''}">Difficile</button></div>
   <div class="cbpal">${acts.map(k=>`<button data-cbk="${k}" class="${!S.gom&&S.cur===k?'on':''}" style="background:${RGBC[k]};color:${rgCbTxt(k)}">${lab(k)}</button>`).join('')}<button data-cbk="" class="cbgom${S.gom?' on':''}">🧽 Gommer</button></div>`}
  const RK='AKQJT98765432';let t='<span></span>'+RK.split('').map(x=>`<span class="cbax">${x}</span>`).join('');
- const rv=R?2:0;
+ const grid=rv=>{let t='<span></span>'+RK.split('').map(x=>`<span class="cbax">${x}</span>`).join('');
  for(let r=0;r<13;r++){t+=`<span class="cbax">${RK[r]}</span>`;for(let c=0;c<13;c++){const i=r*13+c,bad=R&&(S.k[i]||'fold')!==truth(i),k=R?(rv===1?S.k[i]:truth(i)):S.k[i];
    const cl=(k?'':'vide')+(R&&rv>0&&bad?' bad':'')+(R&&rv===2&&!bad?' okc':'');
    t+=`<i data-i="${i}" class="${cl}"${k?` style="background:${RGBC[k]};color:${rgCbTxt(k)}"`:''}>${rgHand(r,c)}</i>`}}
-  h+=`<div class="cbg${R?' res rv'+rv:''}" data-cbg="${w}">${t}</div>`;
+  return`<div class="cbg${R?' res rv'+rv:''}" data-cbg="${w}">${t}</div>`};
+ h+=R?`<div class="cbtabs"><button type="button" data-cbv="2" class="on">Correction</button><button type="button" data-cbv="1">Mes réponses</button></div>${grid(2)}${grid(1)}`:grid(0);
  if(R){const er=[];for(let i=0;i<169;i++){const a=truth(i),m=S.k[i]||'fold';if(a!==m)er.push([rgHand(Math.floor(i/13),i%13),a,m])}
   if(er.length)h+=`<div class="cberr">${er.slice(0,12).map(([hd,a,m])=>`<div><b>${hd}</b><span class="cbch" style="background:${RGBC[a]};color:${rgCbTxt(a)}">${lab(a)}</span><span class="cbtu">tu as mis ${lab(m)}</span></div>`).join('')}${er.length>12?`<div class="muted">+ ${er.length-12} autres erreurs (voir la grille)</div>`:''}</div>`}
- if(R)h+=`<div class="cbr"><div class="cbp ${R.p>=100?'ok':''}">${R.p} %</div><div>${R.e?`<b>${R.e} erreur${R.e>1?'s':''}</b> · en surbrillance avec la bonne action`:'<b>Parfait !</b> Aucune erreur.'}</div></div>${rgMnBox(id)}<div class="cbb"><button data-cba="next" class="cbmain">${w==='pc'?'Continuer':'Range suivante'}</button></div>`;
+ if(R)h+=`<div class="cbr"><div class="cbp ${R.p>=100?'ok':''}">${R.p} %</div><div>${R.e?`<b>${R.e} erreur${R.e>1?'s':''}</b> · marquée${R.e>1?'s':''} d'une petite croix rouge`:'<b>Parfait !</b> Aucune erreur.'}</div></div>${rgMnBox(id)}<div class="cbb"><button data-cba="next" class="cbmain">${w==='pc'?'Continuer':'Range suivante'}</button></div>`;
  else h+=`<div class="cbb"><button data-cba="fill" class="cbsec">Remplir le reste en ${RGFOLD[base]}</button><button data-cba="raz" class="cbsec">Réinitialiser</button><button data-cba="ok" class="cbmain">Valider mes réponses</button></div>`;
  return h+'</div>'}
 {const n0=rgColNew;rgColNew=function(){const x=n0.apply(this,arguments);RGcol.k=Array(169).fill('');RGcol.res=null;RGcol.gom=0;rgColSave();return x}}
@@ -3024,9 +3025,9 @@ body.fs-jeux #app .trues.tbpf,#app .trues.tbpf:has(+.rgcolw){min-height:0!import
 /* Stats : courbe 14 jours sur TOUTES tes réponses (préflop du journal + post-flop), jours vides en gris */
 {const s0=fsStatHTML;fsStatHTML=function(){const T0=TMLOG;try{const ext=(RGLOG||[]).map(x=>({t:x.t,g:'rg',ok:x.a===x.g})).concat((TMLOG||[]).filter(x=>x.g==='tb'));TMLOG=ext;return s0.apply(this,arguments)}catch(e){return s0.apply(this,arguments)}finally{TMLOG=T0}}}
 /* Coloriage : la grille prend toute la place disponible au-dessus du menu (calcul direct, une seule fois par affichage, jamais en boucle) */
-function fsColFit(){try{if(typeof view==='undefined'||view!=='table')return;const g=document.querySelector('#app .cb .cbg'),cb=g&&g.closest('.cb'),hd=document.getElementById('fshd');if(!g||!hd||document.querySelector('#app .cb .cbr'))return;
+function fsColFit(){try{if(typeof view==='undefined'||view!=='table')return;const g=document.querySelector('#app .cb .cbg'),cb=g&&g.closest('.cb'),hd=document.getElementById('fshd');if(!g||!hd)return;if(document.querySelector('#app .cb .cbr')){const W=window.FScbW;if(W)document.querySelectorAll('#app .cb .cbg').forEach(x=>{if(x.style.maxWidth!==W+'px')x.style.setProperty('max-width',W+'px','important')});return}
  const app=document.getElementById('app'),free=Math.min(hd.getBoundingClientRect().top-8-cb.getBoundingClientRect().bottom,innerHeight-2-(app.getBoundingClientRect().bottom+(parseFloat(getComputedStyle(document.body).paddingBottom)||0))),w=g.getBoundingClientRect().width,nw=Math.max(220,Math.min(600,cb.getBoundingClientRect().width,Math.floor(w+free*.97)));
- const cur=parseFloat(g.style.getPropertyValue('max-width'))||0;if(Math.abs(nw-(cur||w))>3)g.style.setProperty('max-width',nw+'px','important')}catch(e){}}
+ const cur=parseFloat(g.style.getPropertyValue('max-width'))||0;if(Math.abs(nw-(cur||w))>3)g.style.setProperty('max-width',nw+'px','important');window.FScbW=Math.round(parseFloat(g.style.maxWidth)||w)}catch(e){}}
 {let t=0;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(fsColFit,80)}).observe(document.documentElement,{childList:true,subtree:true});addEventListener('resize',()=>setTimeout(fsColFit,80))}
 document.head.insertAdjacentHTML('beforeend',`<style id="fsfin">
 /* Travail */
@@ -3106,6 +3107,22 @@ body.fson.fs-trav #fstrav .fsl{padding:5px 5px}body.fson.fs-trav #fstrav .fsl b{
    En changeant de page, les cartes ajoutées « un peu après » (catalogue des ranges, bandeau casino, barre du parcours) arrivaient 1-2 images plus tard → petit saut.
    Maintenant elles sont posées tout de suite, avant que l'écran soit redessiné. Un seul passage par changement de page (pas de boucle). */
 {const g1=fsGo;fsGo=function(s){const o=g1.apply(this,arguments);try{if(typeof pcBar==='function')pcBar();if(typeof view!=='undefined'){if(view==='list'&&typeof rgCatCard==='function')rgCatCard();if(view==='today'&&typeof mvGoCard==='function')mvGoCard()}fsMount()}catch(e){}return o}}
+/* ===== CORRECTION DU COLORIAGE LISIBLE (son 16/12 01:18 : « trop zoomé, trop grisé, entouré en rouge c'est trop ») =====
+   Onglets Correction (par défaut : la vraie range en couleurs pleines) / Mes réponses (ce qu'il a peint).
+   Erreurs : fin cadre rouge + petite croix dans le coin, rien d'autre (pas de grisé, pas d'agrandissement, pas de halo). */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cbv]');if(!b)return;const cb=b.closest('.cb');if(!cb)return;e.stopPropagation();
+ cb.classList.toggle('cbv1',b.dataset.cbv==='1');cb.querySelectorAll('[data-cbv]').forEach(x=>x.classList.toggle('on',x===b))},true);
+(function(){const s=document.createElement('style');s.textContent=`
+.cb .cbtabs{display:flex;gap:4px;margin:2px auto 8px;padding:3px;border-radius:12px;background:rgba(255,255,255,.06);max-width:320px}
+.cb .cbtabs button{flex:1;border:0;border-radius:9px;padding:7px 6px;font:inherit;font-size:13px;font-weight:700;background:transparent;color:inherit;opacity:.65;cursor:pointer}
+.cb .cbtabs button.on{background:rgba(255,255,255,.14);opacity:1}
+.cb .cbg.rv1{display:none!important}.cb.cbv1 .cbg.rv1{display:grid!important}.cb.cbv1 .cbg.rv2{display:none!important}
+.cb .cbg.res i{position:relative}
+.cb .cbg.res i.okc,.cb .cbg.rv2 i.okc{opacity:1!important}
+.cb .cberr{display:none!important}
+.cb .cbg.res i.bad{transform:none!important;z-index:auto!important;font-weight:inherit!important;box-shadow:inset 0 0 0 2px #ff2b4a!important}
+.cb .cbg.res i.bad::after{display:block!important;content:'✕'!important;position:absolute;top:1px;right:1px;width:9px;height:9px;border-radius:50%;background:#ff2b4a;color:#fff!important;font-size:7px!important;line-height:9px!important;text-align:center;text-shadow:none!important;font-weight:900}
+`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
