@@ -3367,6 +3367,10 @@ function sgNote(q){try{const e=RGev;if(e&&e.a!==e.g)return 0;if(e&&e.self===1&&e
   if(Date.now()-s.t>900||Math.abs(dx)<60||Math.abs(dx)<1.5*Math.abs(dy))return;const cat=document.getElementById('rgcat');if(!cat)return;
   cat.remove();document.body.classList.remove('pgon');const i=FS5.indexOf('list');try{fsGo(dx>0&&i>0?FS5[i-1]:'list')}catch(er){}scrollTo(0,0)},{passive:true});
  document.addEventListener('touchcancel',()=>{S=null},{passive:true})})();
+/* ===== FIN DU PARCOURS : RETOUR SUR LA PAGE TRAVAIL (son ask 16/12 03:31 : « ça me laisse sur ce jeu-là ») =====
+   Dès que le parcours est fini, la page Travail s'ouvre sous la carte « Travail terminé » ; OK la ferme et on reste sur Travail. */
+{const eT=pcEnd;pcEnd=function(){const on=!!PC;const x=eT.apply(this,arguments);if(on&&!FSOFF)setTimeout(()=>{try{window.FSaway=0;fsGo('trav')}catch(e){}},60);return x}}
+document.addEventListener('click',e=>{if(FSOFF||!(e.target.closest&&e.target.closest('#pcfin [data-pc="close"]')))return;setTimeout(()=>{try{if(!(typeof view!=='undefined'&&view==='today'&&fsCur()==='trav'))fsGo('trav')}catch(er){}},0)});
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
