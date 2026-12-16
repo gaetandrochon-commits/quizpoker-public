@@ -3611,6 +3611,8 @@ document.addEventListener('click',ev=>{try{const t=ev.target.closest&&ev.target.
  if(t.matches('[data-tb="ans"]')){if(TB&&TB.d&&!TB.ans){const sp=TBR.spots.find(x=>x.id===TB.d.spot);if(sp&&tbBonnes(sp,TB.d).includes(t.dataset.id))rgDing()}return}
  if(t.matches('[data-act="res"]')){if(t.dataset.v==='1')rgDing();return}
  if(t.matches('[data-cba="ok"]')){const w=t.closest('[data-cbw]');const S=w&&rgCbS(w.dataset.cbw);setTimeout(()=>{try{if(S&&S.res&&S.res.p>=100)rgDing()}catch(e){}},60)}}catch(e){}},true);
+/* Coloriage : texte NOIR sur les cases claires (orange open/fold, jaune, beige, gris clair, rose, or) — son 16/12 11:24 « ça ressortirait mieux » */
+(function(){const s=document.createElement('style');s.textContent='body .cb .cbg i[style*="#ecc94b"],body .cb .cbg i[style*="#e08238"],body .cb .cbg i[style*="#f5e08e"],body .cb .cbg i[style*="#9aa2ae"],body .cb .cbg i[style*="#e88ab8"],body .cb .cbg i[style*="#b8983a"],body .cb .cbpal button[style*="#ecc94b"],body .cb .cbpal button[style*="#e08238"],body .cb .cbpal button[style*="#f5e08e"],body .cb .cbpal button[style*="#9aa2ae"],body .cb .cbpal button[style*="#e88ab8"],body .cb .cbpal button[style*="#b8983a"]{color:#141414!important;text-shadow:none!important}';document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
