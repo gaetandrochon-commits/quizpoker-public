@@ -687,7 +687,7 @@ async function tbPublier(){if(!SY.token||!SY.repo||tbPubBusy)return;tbPubBusy=tr
     if(st.contenu!==h){pub.updatedAt=Date.now();await tbPutP('contenu.json',enc(JSON.stringify(pub)),'Contenu public');st.contenu=h;localStorage.setItem(PK,JSON.stringify(st))}
     // la Table : code + règles (ce que cet appareil a chargé)
     let code=null;try{code=JSON.parse(localStorage.getItem('quizpoker.table.code'))}catch(e){}
-    const files=[['table/table.js',code&&code.js],['table/table.css',code&&code.css],['table/regles.json',TBR&&JSON.stringify(TBR)]];
+    const files=[]; /* 16/12 : l'appli ne publie PLUS le code ni les règles de la Table (elle republiait une vieille copie gardée sur l'appareil et écrasait le code à jour). Claude les publie directement. */
     for(const [f,t] of files){if(!t)continue;const u8=enc(t),v=await tbHash(u8);if(st[f]!==v){await tbPutP(f,u8,'Table');st[f]=v;localStorage.setItem(PK,JSON.stringify(st))}}
     st.err='';st.at=Date.now()}catch(e){st.err=String(e.message||e)}finally{try{localStorage.setItem(PK,JSON.stringify(st))}catch(e){}tbPubBusy=false}}
 if(typeof pushData==='function'&&!pushData._tb){const p0=pushData;pushData=async function(){const r=await p0.apply(this,arguments);clearTimeout(tbPubT);tbPubT=setTimeout(tbPublier,4000);return r};pushData._tb=1}
