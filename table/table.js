@@ -3595,6 +3595,8 @@ html body #fstrav{align-items:stretch!important;text-align:left!important;paddin
 #fstrav .fbseg{display:flex;gap:5px;margin:20px 0 0}#fstrav .fbseg i{flex:1;height:8px;border-radius:4px;background:#1f2933}
 #fstrav .fbseg i.d{background:#f2b84b}#fstrav .fbseg i.c{background:transparent;box-shadow:inset 0 0 0 1.5px #f2b84b}
 #fstrav .fbseg i.r{animation:fbsr 1.4s ease-in-out infinite}@keyframes fbsr{50%{background:rgba(242,184,75,.35)}}`;document.head.appendChild(s)})();
+/* Cours : l'aperçu pendant le glissement était en flex (marges non fusionnées, +8 px) ; la vraie page est en bloc (son 16/12 10:57). */
+(function(){const s=document.createElement('style');s.textContent='#fsghost.g-list .gid-app{display:block!important}';document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
