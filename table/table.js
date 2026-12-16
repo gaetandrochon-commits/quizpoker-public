@@ -1096,7 +1096,7 @@ new MutationObserver(()=>{pcBar();pcStatsMount();try{typeof mvGoCard==='function
 .pcgo{width:100%;border:0;border-radius:12px;background:#00819c;color:#fff;font-weight:800;font-size:17px;padding:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}.pcgo.wait{background:#c9d1da;color:#56657a;cursor:default}.pcgo.wait .pccd{font-variant-numeric:tabular-nums}.pcgo small{font-weight:500;font-size:12px;opacity:.85}.pcinfo{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin:0 0 10px;color:var(--muted)}.pcinfo b{color:var(--ink)}.pcinfo .ok b{color:#2f8f5b}.pclk{display:block;margin:8px auto 0;background:none;border:0;color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline}
 #pcstats .pcleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin:6px 0 4px;color:var(--muted)}#pcstats .pcleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.pctab{width:100%;font-size:12px;border-collapse:collapse;margin-top:6px}.pctab td,.pctab th{padding:3px 4px;text-align:left;border-bottom:1px solid var(--line)}
 #pcfin{position:fixed;inset:0;background:rgba(15,42,67,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:20px}#pcfin .card{max-width:360px;width:100%}`;document.head.appendChild(st)}
-function pcHash(){if(/parcours/.test(location.hash+location.search)){try{history.replaceState(null,'',location.pathname)}catch(e){}setTimeout(pcStart,400)}}
+function pcHash(){if(/parcours/.test(location.hash+location.search)){try{history.replaceState(null,'',location.pathname)}catch(e){}setTimeout(()=>pcStart(),400)}}
 window.addEventListener('hashchange',pcHash);pcHash();setTimeout(pcBar,0);setInterval(()=>{const g=document.getElementById('pcgo');if(!g)return;const c=g.querySelector('.pccd'),r=pcReste();if(c&&r>0){c.textContent=pcMs(r);return}if(c||Date.now()%30000<1000){const k=g.querySelector('.pclk[data-pc^=push]');g.innerHTML=pcInfo()+pcBtn()+(k?k.outerHTML:'')}},1000);
 
 /* Rappels (notifications) : abonnement web push de cet appareil, rangé dans notif/abonnements/<appareil>.json du dépôt privé.
@@ -3922,7 +3922,7 @@ html body #fsfort{margin-top:0!important}`;document.head.appendChild(st)})();
   if(RGcol.res.p<100&&(RGcol.n||1)<3&&RGcol.id){RGcol.n=(RGcol.n||1)+1;RGcol.k=Array(169).fill('');RGcol.res=null;RGcol.gom=0;RGcol.t0=Date.now();rgColSave()}else rgColNew()}}catch(e){}
  return g0.apply(this,arguments)}}
 /* ===== TRAVAIL : 10/10 → « REVIENS DEMAIN » (son ask 16/12 16:28) : le bouton laisse la place au message, pas d'11e parcours ===== */
-{const t0=fsTravHTML;fsTravHTML=function(){let h=t0.apply(this,arguments);try{if(pcJour()>=PCOBJ&&!pcOn()){document.body.classList.add('fsdemain');h+='<div id="fsdem"><b>Objectif atteint ✓</b><span>Reviens demain pour faire le parcours</span></div>'}else document.body.classList.remove('fsdemain')}catch(e){}return h}}
+{const t0=fsTravHTML;fsTravHTML=function(){let h=t0.apply(this,arguments);try{if(pcJour()>=PCOBJ&&!pcOn()){document.body.classList.add('fsdemain');h+='<div id="fsdem"><b>Parcours terminés pour aujourd\'hui ✓</b><span>Reviens demain</span></div>'}else document.body.classList.remove('fsdemain')}catch(e){}return h}}
 document.head.insertAdjacentHTML('beforeend',`<style>html body.fsdemain #pcgo{display:none!important}
 #fsdem{text-align:center;padding:14px 10px 4px;display:flex;flex-direction:column;gap:4px}#fsdem b{color:#f2b84b;font-family:Fraunces,Georgia,serif;font-size:19px;font-weight:700}#fsdem span{font-size:15px;opacity:.75}
 html body:not(.fs-trav) #fsdem{display:none!important}html body.fsdemain #fstrav#fstrav{border-radius:22px!important;border-bottom:1px solid rgba(255,255,255,.08)!important;padding-bottom:18px!important;box-shadow:0 14px 30px rgba(0,0,0,.35)}</style>`);
@@ -4081,6 +4081,9 @@ function foPick(F){const g=RG[F];if(!g)return null;const now=Date.now(),L=((type
 /* ===== 8/8 = PARCOURS BLOQUÉ + SYNCHRO IMMÉDIATE (son report 16/12 21:24 : notif reçue à 8/8, le 8e parcours n'était pas encore envoyé au serveur) ===== */
 {const s0=pcStart;pcStart=function(){try{if(pcJour()>=PCOBJ&&!(PC&&PC.step&&PC.step!=='fin')&&!(typeof PCpause!=='undefined'&&PCpause)){try{fsGo('trav')}catch(e){}return}}catch(e){}return s0.apply(this,arguments)}}
 {const e0=pcEnd;pcEnd=function(){const x=e0.apply(this,arguments);try{clearTimeout(rgSyT);setTimeout(rgSync,1500)}catch(e){}return x}}
+/* parcours lancé par erreur à 8/8 (ancienne version, clic sur notif) : s'il n'a encore aucune réponse, on l'annule et on revient sur Travail */
+function pcTrop(){try{if(PC&&PC.step&&PC.step!=='fin'&&!(PC.q&&PC.q.n)&&!(PC.pre&&PC.pre.n)&&!(PC.tb&&PC.tb.n)&&!(PC.col&&PC.col.res)&&pcJour()>=PCOBJ&&Date.now()-PC.t<6*3600e3){PC=null;try{localStorage.removeItem('quizpoker.pc')}catch(e){}document.getElementById('pccol')?.remove();document.getElementById('pcfin')?.remove();document.body.classList.remove('pcwait');try{fsMemo.c={}}catch(e){}try{pcBar()}catch(e){}try{fsGo('trav')}catch(e){}}}catch(e){}}
+setTimeout(pcTrop,900);setTimeout(pcTrop,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(pcTrop,600)});
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
