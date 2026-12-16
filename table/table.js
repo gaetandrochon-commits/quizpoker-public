@@ -4304,4 +4304,4 @@ mvUpg=(function(g0){return function(k,l){const c0=(MVS.lots[k]||[])[l],e0=MVS.e;
 mvProchains=(function(p0){return function(){try{if(MVVIS)return p0.apply(this,arguments);const ST=mvStats(),n=mvCasN()||1;if(!(ST.plein||ST.pot>ST.places)||!MV_CAS[n+1])return p0.apply(this,arguments);
  const c=mvCC(n+1),p=MV_ITEM[c][1],e=MVS.e,u=mvTh(c),im=u?`<img src="${u}" alt="">`:`<i class="mvpq">${MVI.coin}</i>`;
  const bas=p<=e?`<em><span>tu peux l'agrandir</span><span class="pk">${mvFmt(p)}</span></em>`:`<u><s style="width:${Math.min(100,e/p*100).toFixed(1)}%"></s></u><em><span>il manque ${mvFmt(p-e)}</span><span>${mvFmt(p)}</span></em>`;
- return`<div class="mvsol"><span>Casino plein : agrandis-le</span><b>${MVI.coin}${mvFmt(e)}</b></div><div class="mvpx ${p<=e?'ok':'nx'}">${im}<div class="mvpm"><b>${MV_ITEM[c][0]}</b>${bas}</div></div>`}catch(x){return p0.apply(this,arguments)}}})(mvProchains);
+ return`<div class="mvsol"><span>Constructions possibles</span><b>${MVI.coin}${mvFmt(e)}</b></div><div class="mvpx ${p<=e?'ok':'nx'}">${im}<div class="mvpm"><b>${MV_ITEM[c][0]}</b>${bas}</div></div>`}catch(x){return p0.apply(this,arguments)}}})(mvProchains);
