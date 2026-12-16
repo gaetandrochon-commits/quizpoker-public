@@ -2534,7 +2534,7 @@ function rgColSrs(id,k){const g=RG[id],base=id.replace(/\d+$/,''),now=Date.now()
    jusqu'à ce qu'il la réussisse du 1er coup.
    Page unique : la page Travailler (l'île) ; en bas Stats et Cours + un bouton central qui déploie tous les jeux,
    grisés avec leur minuteur quand ils sont bloqués. Le menu du haut est caché (toujours là pour la logique). */
-var FCQ={tp:5,rg:3,tb:3,col:1,duo:1},FCN={col:'Coloriage',tp:'Préflop',tb:'Postflop',rg:'Ranges',duo:'Descente'},FCORD=['col','tp','tb','rg','duo'],FCCD=3*3600e3,FCOBJ=3;
+var FCQ={tp:10,rg:3,tb:3,col:1,duo:1},FCN={col:'Coloriage',tp:'Préflop',tb:'Postflop',rg:'Ranges',duo:'Descente'},FCORD=['col','tp','tb','rg','duo'],FCCD=3*3600e3,FCOBJ=3;
 var FCS={},FCH=[],RGprio={};
 try{FCS=JSON.parse(localStorage.getItem('quizpoker.fc'))||{}}catch(e){}try{FCH=JSON.parse(localStorage.getItem('quizpoker.fch'))||[]}catch(e){}try{RGprio=JSON.parse(localStorage.getItem('quizpoker.prio'))||{}}catch(e){}
 const fcSave=()=>{try{localStorage.setItem('quizpoker.fc',JSON.stringify(FCS));localStorage.setItem('quizpoker.fch',JSON.stringify(FCH.slice(-1500)))}catch(e){}};
@@ -2596,7 +2596,7 @@ function fcGo(k){fcFab(0);fcView('table');
  let n=0;const tr=()=>{const b=document.querySelector('#app '+FCSEL[k]);if(b){if(fcGame()!==k||!b.classList.contains('on'))b.click();scrollTo(0,0)}else if(n++<20)setTimeout(tr,60)};setTimeout(tr,60)}
 function fcNav(t){fcFab(0);fcView(t);scrollTo(0,0)}
 function fcTiles(){const c=fcToday(),du=fcDues().length;return FCORD.map(k=>{const s=fcSt(k),lk=fcLocked(k),rev=(k==='rg'||k==='tp')&&s.lock>Date.now()&&du;
- const sub=lk?`Fait ✓ · revient à ${fcHeure(s.lock)}`:rev?`${du} révision${du>1?'s':''}`:s.n?`${s.n}/${FCQ[k]}`:k==='col'?'1 range · 3 essais':`${FCQ[k]} ${k==='duo'?(FCQ.duo>1?'séries':'série'):k==='tb'?'mains':'questions'}`;
+ const sub=lk?`Fait ✓ · revient à ${fcHeure(s.lock)}`:rev?`${du} révision${du>1?'s':''}`:s.n?`${s.n}/${FCQ[k]}`:k==='col'?'1 range · 3 essais':`${FCQ[k]} ${k==='duo'?(FCQ.duo>1?'séries':'série'):(k==='tb'||k==='tp')?'mains':'questions'}`;
  return`<button class="fct${lk?' lk':''}${rev?' rev':''}" data-fcgo="${k}" style="--d:${FCORD.indexOf(k)*35}ms"><span class="fcti">${fcIco(k)}</span><span class="fctn">${FCN[k]}<small>${sub}</small></span>${lk?`<span class="fctm">${fcLeft(s.lock-Date.now())}</span>`:`<span class="fctc">${'●'.repeat(Math.min(FCOBJ,c[k]||0))}${'○'.repeat(Math.max(0,FCOBJ-(c[k]||0)))}</span>`}</button>`}).join('')}
 function fcFab(on){const r=document.getElementById('fcsheet');if(!r)return;if(on){r.querySelector('.fcsl').innerHTML=fcTiles();const c=fcToday(),du=fcDues().length;
  r.querySelector('.fcsh').innerHTML=`<b>Flashcards</b><span>Sessions aujourd'hui <b>${fcSess(c)}/${FCOBJ}</b>${du?` · ${du} révision${du>1?'s':''} à faire`:''}</span>`}
@@ -2693,7 +2693,7 @@ function fcRoll(){if(FCroll)return;const av=FCORD.filter(k=>!fcLocked(k));if(!av
  const land=()=>{const[ax,ay]=FCANG[k],nx=ax+360*Math.ceil((rx-ax)/360+1),ny=ay+360*Math.ceil((ry-ay)/360+1);
   const cx=W/2-S/2,cy=H*.38-S/2;w.style.transition='transform .55s cubic-bezier(.2,.9,.3,1.15)';cube.style.transition='transform .55s cubic-bezier(.2,.9,.3,1.1)';
   w.style.transform=`translate(${cx}px,${cy}px) scale(1.5)`;cube.style.transform=`rotateX(${nx}deg) rotateY(${ny}deg)`;
-  setTimeout(()=>{try{navigator.vibrate&&navigator.vibrate([20,40,30])}catch(e){}const lb=ov.querySelector('.fdlab');lb.innerHTML=`<b>${FCN[k]}</b><small>${k==='col'?'1 range · 3 essais':FCQ[k]+' '+(k==='duo'?(FCQ.duo>1?'séries':'série'):k==='tb'?'mains':'questions')}</small>`;lb.style.top=(H*.38+S)+'px';ov.classList.add('done')},560);
+  setTimeout(()=>{try{navigator.vibrate&&navigator.vibrate([20,40,30])}catch(e){}const lb=ov.querySelector('.fdlab');lb.innerHTML=`<b>${FCN[k]}</b><small>${k==='col'?'1 range · 3 essais':FCQ[k]+' '+(k==='duo'?(FCQ.duo>1?'séries':'série'):(k==='tb'||k==='tp')?'mains':'questions')}</small>`;lb.style.top=(H*.38+S)+'px';ov.classList.add('done')},560);
   setTimeout(()=>{ov.classList.add('out');fcGo(k);setTimeout(()=>{ov.remove();FCroll=0},350)},1700)};
  requestAnimationFrame(step)}
 addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('#fcfab,[data-fclist]');if(!t)return;ev.preventDefault();ev.stopImmediatePropagation();
@@ -2750,7 +2750,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>#fcfab{background:none!impo
    Sous la carte « Mon casino », un carrousel horizontal de bannières (une par jeu) ; un jeu fait est grisé avec son
    compte à rebours. La barre du bas = Stats · Casino (pile de jetons, ramène à l'accueil) · Cours. */
 function fcCarHTML(){const du=fcDues().length,c=fcToday();return FCORD.slice().sort((a,b)=>(fcLocked(a)?1:0)-(fcLocked(b)?1:0)).map(k=>{const s=fcSt(k),l=fcLocked(k),rev=(k==='rg'||k==='tp')&&s.lock>Date.now()&&du;
- const sub=l?`Revient dans <b data-fcleft="${s.lock}">${fcLeft(s.lock-Date.now())}</b>`:rev?`<b>${du} révision${du>1?'s':''}</b> à faire`:s.n?`En cours · ${s.n}/${FCQ[k]}`:k==='col'?'1 range · 3 essais':`${FCQ[k]} ${k==='duo'?(FCQ.duo>1?'séries':'série'):k==='tb'?'mains':'questions'}`;
+ const sub=l?`Revient dans <b data-fcleft="${s.lock}">${fcLeft(s.lock-Date.now())}</b>`:rev?`<b>${du} révision${du>1?'s':''}</b> à faire`:s.n?`En cours · ${s.n}/${FCQ[k]}`:k==='col'?'1 range · 3 essais':`${FCQ[k]} ${k==='duo'?(FCQ.duo>1?'séries':'série'):(k==='tb'||k==='tp')?'mains':'questions'}`;
  return`<button class="fcb${l?' lk':''}" data-fcgo="${k}"><span class="fcbi">${fcIco(k)}</span><span class="fcbt"><b>${FCN[k]}</b><small>${sub}</small></span><span class="fcbd">${'●'.repeat(Math.min(FCOBJ,c[k]||0))}${'○'.repeat(Math.max(0,FCOBJ-(c[k]||0)))}</span>${l?'<span class="fcbl">✓</span>':''}</button>`}).join('')}
 function fcCar(){try{if(typeof view==='undefined'||view!=='today')return;const go=document.getElementById('mvgo');if(!go)return;let c=document.getElementById('fcca');
  if(!c){go.insertAdjacentHTML('afterend','<div id="fcca" style=""><div class="fcch"><b>Flashcards</b><span></span></div><div class="fccs"></div></div>');c=document.getElementById('fcca')}
@@ -2783,7 +2783,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 const FCTH='https://raw.githubusercontent.com/gaetandrochon-commits/quizpoker-public/main/jeux/';
 fcIco=k=>`<img class="fcth" src="${FCTH}${k}.webp" alt="" loading="lazy">`;
 fcCarHTML=function(){const du=fcDues().length;return'<div class="fcl">'+FCORD.map(k=>{const s=fcSt(k),l=fcLocked(k),rev=(k==='rg'||k==='tp')&&s.lock>Date.now()&&du;
- const q=k==='col'?'1 range · 3 essais':`${FCQ[k]} ${k==='duo'?(FCQ.duo>1?'séries':'série'):k==='tb'?'mains':'questions'}`,sub=rev?`${du} révision${du>1?'s':''} à faire`:s.n&&!l?`En cours · ${s.n}/${FCQ[k]}`:q;
+ const q=k==='col'?'1 range · 3 essais':`${FCQ[k]} ${k==='duo'?(FCQ.duo>1?'séries':'série'):(k==='tb'||k==='tp')?'mains':'questions'}`,sub=rev?`${du} révision${du>1?'s':''} à faire`:s.n&&!l?`En cours · ${s.n}/${FCQ[k]}`:q;
  return`<button class="fclr${l?' lk':''}" data-fcgo="${k}"><span class="fcli2">${fcIco(k)}</span><span class="fcln"><b>${FCN[k]}</b><small>${sub}</small></span>${l?`<span class="fclt">⏳ <b data-fcleft="${s.lock}">${fcLeft(s.lock-Date.now())}</b></span>`:'<span class="fclg">Jouer</span>'}</button>`}).join('')+'</div>'};
 document.head.insertAdjacentHTML('beforeend',`<style>
 body.fchomev #app{display:flex;flex-direction:column}body.fchomev #app>*{order:5}body.fchomev #pcbar{order:0}body.fchomev #pcgo,body.fchomev #pcres{order:1}body.fchomev #fcca{order:2}body.fchomev #mvgo{order:3}body.fchomev #mvnx2{order:4}#fcca{margin:0 0 14px!important}#fcca .fcch{padding:0 4px 8px!important}#fcca .fccs{display:block!important;overflow:visible!important;padding:0!important}
@@ -2814,7 +2814,7 @@ const FSIMG=k=>FCTH+k+'-g.webp';
 function fsRing(p,sz,w,col){const r=(sz-w)/2,C=2*Math.PI*r;return`<svg class="fsrg" viewBox="0 0 ${sz} ${sz}" width="${sz}" height="${sz}"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="${w}"/>${p>0?`<circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${col||'#f2b84b'}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(C*Math.min(1,p)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${sz/2} ${sz/2})"/>`:''}</svg>`}
 function fsHd(cur){return FS5.map(s=>`<button data-fs="${s}" class="${s===cur?'on':''}">${FS5N[s]}</button>`).join('')}
 function fsSub(k){const s=fcSt(k),du=fcDues().length;if(fcLocked(k))return`Fait ✓ · revient à ${fcHeure(s.lock)}`;if((k==='rg'||k==='tp')&&s.lock>Date.now()&&du)return`${du} révision${du>1?'s':''}`;
- if(s.n)return`${s.n}/${FCQ[k]} · en cours`;return k==='col'?'1 range · 3 essais':`${FCQ[k]} ${k==='duo'?(FCQ.duo>1?'séries':'série'):k==='tb'?'mains':'questions'}`}
+ if(s.n)return`${s.n}/${FCQ[k]} · en cours`;return k==='col'?'1 range · 3 essais':`${FCQ[k]} ${k==='duo'?(FCQ.duo>1?'séries':'série'):(k==='tb'||k==='tp')?'mains':'questions'}`}
 /* --- Travail --- */
 function fsTravHTML(){let n=0,r=0,run=false;try{n=pcJour();r=pcReste();run=pcOn()}catch(e){}const rest=Math.max(0,PCOBJ-n);
  const st=[['q','Quiz'],['col','Coloriage'],['tp','10 mains'],['tb','Table']].map(([k,l])=>`<div class="fsst"><span>${k==='q'?'<i>?</i>':`<img src="${FCTH}${k}.webp" alt="">`}</span>${l}</div>`).join('');
