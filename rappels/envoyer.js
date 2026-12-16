@@ -8,8 +8,14 @@ const api=(p,o={})=>fetch('https://api.github.com/repos/'+R+'/contents/'+p,Objec
 const lire=async p=>{const j=await api(p);return j&&j.content?{v:JSON.parse(Buffer.from(j.content,'base64').toString()),sha:j.sha}:null};
 (async()=>{try{
  const VV=await lire('notif/vapid.json');if(!VV){console.log('Lecture du dépôt privé refusée : vérifier DATA_TOKEN');process.exit(1)}const V=VV.v;wp.setVapidDetails('https://github.com/gaetandrochon-commits',V.publicKey,V.privateKey);
- let dernier=0;for(const f of (await api('ranges/journal'))||[])if(f.name.endsWith('.json')){const j=await lire('ranges/journal/'+f.name);for(const p of (j&&j.v.parcours)||[])dernier=Math.max(dernier,p.fin||0)}
- const now=Date.now(),ech=dernier+3600e3;if(now<ech){console.log('OK, compteur en cours');return}
+ let dernier=0;const jeux={};for(const f of (await api('ranges/journal'))||[])if(f.name.endsWith('.json')){const j=await lire('ranges/journal/'+f.name);for(const p of (j&&j.v.parcours)||[])dernier=Math.max(dernier,p.fin||0);for(const h of (j&&j.v.flashcards&&j.v.flashcards.h)||[])jeux[h.g]=Math.max(jeux[h.g]||0,h.t1||0)}
+ const now=Date.now();
+ /* JEUX LIBRES (son ask 16/12 09:52) : UNE notif quand les 5 jeux libres sont tous redevenus disponibles (3 h après le dernier défi validé), seulement s'ils sont tous en attente. */
+ try{const T=Math.max(...['col','tp','tb','rg','duo'].map(k=>(jeux[k]||0)+3*3600e3));const EJ=await lire('notif/etat.json'),ej=EJ?EJ.v:{};
+  if(now>=T&&now-T<3*3600e3&&(ej.jeux||0)<T){for(const f of (await api('notif/abonnements'))||[])if(f.name.endsWith('.json')){const a=await lire('notif/abonnements/'+f.name);if(!a||!a.v.sub||a.v.off)continue;
+    try{await wp.sendNotification(a.v.sub,JSON.stringify({title:'🃏 Jeux libres prêts',body:'Les 5 défis sont de nouveau disponibles.',url:'/',tag:'jeux'}),{TTL:3000,urgency:'high'})}catch(e){console.log('Envoi refusé',e.statusCode||'')}}
+   await api('notif/etat.json',{method:'PUT',body:JSON.stringify({message:'Rappels : jeux libres',content:Buffer.from(JSON.stringify(Object.assign({},ej,{jeux:T}))).toString('base64'),...(EJ?{sha:EJ.sha}:{})})});console.log('OK, rappel jeux envoyé')}}catch(e){console.log('Erreur jeux',e.name)}
+ const ech=dernier+3600e3;if(now<ech){console.log('OK, compteur en cours');return}
  const slot=ech+Math.floor((now-ech)/3600e3)*3600e3,E=await lire('notif/etat.json'),etat=E?E.v:{};
  if((etat.envoye||0)>=slot){console.log('OK, déjà envoyé pour ce créneau');return}
  const pa=Date.parse(new Date(now).toLocaleString('en-US',{timeZone:'Europe/Paris'})+' UTC'),minuit=now-(pa%864e5);let nb=0;
@@ -17,5 +23,5 @@ const lire=async p=>{const j=await api(p);return j&&j.content?{v:JSON.parse(Buff
  const relance=now-ech>=3600e3;
  for(const f of (await api('notif/abonnements'))||[])if(f.name.endsWith('.json')){const a=await lire('notif/abonnements/'+f.name);if(!a||!a.v.sub||a.v.off)continue;
   try{await wp.sendNotification(a.v.sub,JSON.stringify({title:'⏰ Au travail',body:(relance?'Toujours là ? ':'Compteur fini, ')+"ta mémoire t'attend : session "+(nb+1)+'/10 du jour (10 min).',url:'/#parcours',tag:'parcours'}),{TTL:3000,urgency:'high'})}catch(e){console.log('Envoi refusé',e.statusCode||'')}}
- await api('notif/etat.json',{method:'PUT',body:JSON.stringify({message:'Rappels : envoi',content:Buffer.from(JSON.stringify({envoye:now})).toString('base64'),...(E?{sha:E.sha}:{})})});console.log('OK, rappel envoyé');
+ await api('notif/etat.json',{method:'PUT',body:JSON.stringify({message:'Rappels : envoi',content:Buffer.from(JSON.stringify(Object.assign({},etat,{envoye:now}))).toString('base64'),...(E?{sha:E.sha}:{})})});console.log('OK, rappel envoyé');
 }catch(e){console.log('Erreur',e.name);process.exit(1)}})();
