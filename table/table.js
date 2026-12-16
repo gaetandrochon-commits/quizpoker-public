@@ -3451,6 +3451,18 @@ window.PCwT=0;
 /* ===== COLORIAGE : COULEURS PLUS VIVES (son ask 16/12 09:23, capture spinpro en modèle) : mêmes teintes, plus saturées et lumineuses, grille ET boutons ===== */
 (function(){const st=document.createElement('style');st.textContent=`body .cb .cbg i:not(.vide){filter:saturate(1.45) brightness(1.12)!important}
 body .cb .cbpal button:not(.cbgom){filter:saturate(1.45) brightness(1.12)!important}`;document.head.appendChild(st)})();
+/* ===== ÉCRIRE EN BAS DE PAGE SANS QUE ÇA SAUTE (son retour 16/12 09:28, image mentale sous le coloriage) =====
+   Pendant la saisie : le menu du bas (qui remontait au-dessus du clavier et cachait le texte) est masqué, la hauteur des pages
+   et la taille de la grille restent figées (le clavier ne les recalcule plus), et la zone de saisie reste visible. */
+(function(){let vh='';const ed=t=>t&&t.matches&&t.matches('textarea,input[type=text],input:not([type]),[contenteditable]');
+ const keep=()=>{const t=document.activeElement;if(!document.body.classList.contains('fstype')||!ed(t))return;try{const r=t.getBoundingClientRect(),vv=window.visualViewport,H=vv?vv.height:innerHeight;if(r.bottom>H-12||r.top<8)t.scrollIntoView({block:'center'})}catch(e){}};
+ document.addEventListener('focusin',e=>{if(FSOFF||!ed(e.target))return;vh=document.documentElement.style.getPropertyValue('--fsvh');document.body.classList.add('fstype');setTimeout(keep,350)});
+ document.addEventListener('focusout',e=>{if(!ed(e.target))return;setTimeout(()=>{if(!ed(document.activeElement)){document.body.classList.remove('fstype');try{fsVh()}catch(er){}}},150)});
+ addEventListener('resize',()=>{if(document.body.classList.contains('fstype')&&vh)document.documentElement.style.setProperty('--fsvh',vh);setTimeout(keep,60)});
+ if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(keep,60));
+ document.addEventListener('input',e=>{if(ed(e.target))keep()});
+ if(typeof fsColFit==='function'){const c0=fsColFit;fsColFit=function(){if(document.body.classList.contains('fstype'))return;return c0.apply(this,arguments)}}
+ const st=document.createElement('style');st.textContent='body.fstype #fshd{display:none!important}';document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
