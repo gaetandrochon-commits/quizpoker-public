@@ -4090,8 +4090,14 @@ function foPick(F){const g=RG[F];if(!g)return null;const now=Date.now(),L=((type
 /* parcours lancé par erreur à 8/8 (ancienne version, clic sur notif) : s'il n'a encore aucune réponse, on l'annule et on revient sur Travail */
 function pcTrop(){try{if(pcJour()<PCOBJ)return;/* 16/12 23:25 : à 8/8, tout parcours en cours OU en pause est annulé (un seul parcours à la fois, donc forcément commencé après le 8e) */
  if(typeof PCpause!=='undefined'&&PCpause){PCpause=null;try{localStorage.removeItem(PCPK)}catch(e){}}
- if(PC&&PC.step&&PC.step!=='fin'){PC=null;try{localStorage.removeItem('quizpoker.pc')}catch(e){}document.getElementById('pccol')?.remove();document.getElementById('pcfin')?.remove();document.getElementById('pcbar')?.remove();document.body.classList.remove('pcwait');try{fsMemo.c={}}catch(e){}try{pcBar()}catch(e){}try{fsGo('trav')}catch(e){}}}catch(e){}}
+ try{if(typeof sess!=='undefined'&&sess&&!sess.over&&!(PC&&PC.step&&PC.step!=='fin')){sess=null;saveSess();try{fsMemo.c={}}catch(e){}try{fsGo('trav')}catch(e){}}}catch(e){}
+ if(PC&&PC.step&&PC.step!=='fin'){PC=null;try{localStorage.removeItem('quizpoker.pc')}catch(e){}try{sess=null;saveSess()}catch(e){}document.getElementById('pccol')?.remove();document.getElementById('pcfin')?.remove();document.getElementById('pcbar')?.remove();document.body.classList.remove('pcwait');try{fsMemo.c={}}catch(e){}try{pcBar()}catch(e){}try{fsGo('trav')}catch(e){}}}catch(e){}}
 setTimeout(pcTrop,900);setTimeout(pcTrop,2500);setInterval(pcTrop,5000);{const r9=pcResume;pcResume=function(){try{if(pcJour()>=PCOBJ){pcTrop();return}}catch(e){}return r9.apply(this,arguments)}}document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(pcTrop,600)});
+/* ===== SORTIE DE SECOURS : adresse du site + #sortir (son blocage 16/12 23:26) : annule le parcours en cours / en pause et le quiz, retour Travail ===== */
+function pcSortir(){try{if(!/sortir/.test(location.hash))return;PC=null;try{localStorage.removeItem('quizpoker.pc')}catch(e){}if(typeof PCpause!=='undefined'){PCpause=null;try{localStorage.removeItem(PCPK)}catch(e){}}
+ try{sess=null;saveSess()}catch(e){}document.getElementById('pccol')?.remove();document.getElementById('pcfin')?.remove();document.getElementById('pcbar')?.remove();document.body.classList.remove('pcwait');
+ try{history.replaceState(null,'',location.pathname)}catch(e){}try{fsMemo.c={}}catch(e){}try{pcBar()}catch(e){}try{fsGo('trav')}catch(e){}}catch(e){}}
+pcSortir();setTimeout(pcSortir,800);window.addEventListener('hashchange',pcSortir);
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
