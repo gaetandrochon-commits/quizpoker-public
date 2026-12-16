@@ -3923,6 +3923,14 @@ html body:not(.fs-trav) #fsdem{display:none!important}html body.fsdemain #fstrav
  {const g0=fsGo;fsGo=function(s){const r=g0.apply(this,arguments);try{sessionStorage.setItem(K,s)}catch(e){}return r}}
  setTimeout(()=>{try{if(FSOFF)return;const s=sessionStorage.getItem(K);if(!s||s==='trav'||!FS5.includes(s))return;if(typeof pcOn==='function'&&pcOn())return;
   if(typeof view!=='undefined'&&view==='table')return;if(typeof sess!=='undefined'&&sess&&!sess.over)return;if(fsCur()!==s)fsGo(s)}catch(e){}},1100)})();
+/* son 16/12 18:23 : au rechargement, Travail s'affichait d'abord puis la bonne page → on cache la page le temps d'aller directement au bon endroit */
+(function(){try{if(FSOFF)return;if(typeof pcOn==='function'&&pcOn())return;if(typeof sess!=='undefined'&&sess&&!sess.over)return;
+ const pg=sessionStorage.getItem('quizpoker.fspage'),gk=localStorage.getItem('quizpoker.fsgame'),game=localStorage.getItem('quizpoker.fslastv')==='game'&&gk&&FCSEL[gk]&&!(typeof fcLocked==='function'&&fcLocked(gk));
+ const tgt=game?'game':(pg&&pg!=='trav'&&FS5.includes(pg)?pg:'');if(!tgt)return;
+ document.head.insertAdjacentHTML('beforeend','<style>body.fsboot #app,body.fsboot #fsghost,body.fsboot #fsfort,body.fsboot #fscirc{visibility:hidden!important}</style>');document.body.classList.add('fsboot');
+ const t0=Date.now(),ok=()=>tgt==='game'?(typeof view!=='undefined'&&view==='table'&&!!document.querySelector('#app [data-rgtp="ans"],#app [data-rg="ans"],#app [data-rgduo],#app .cbg,#app .tacts,#app .fclock')):fsCur()===tgt;
+ let did=0;const go=()=>{try{if(!did){did=1;if(tgt==='game')fsResume(gk);else fsGo(tgt)}}catch(e){did=0}
+  if(ok()||Date.now()-t0>2500){document.body.classList.remove('fsboot');return}setTimeout(go,40)};setTimeout(go,0)}catch(e){document.body.classList.remove('fsboot')}})();
 /* ===== PARCOURS « A » (son choix 16/12 18:14) : Quiz 1 · Coloriage 1 · Ranges 6 · Préflop 6 · Descente 1 série · Post-flop 4
    (Ranges et Préflop : +1 par erreur, max 8 ; plus de « Confirmation »). Les parcours déjà commencés gardent l'ancien déroulé. ===== */
 const PCA={pre:6,tp:6,max:8,duo:1};
