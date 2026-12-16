@@ -3526,6 +3526,7 @@ body.fs-trav #mvgo .mvgi{width:34px!important;height:34px!important;border-radiu
 body.fs-trav #mvgo .mvgt>b{font-size:13.5px!important}
 body.fs-trav #mvgo small{font-size:11.5px!important}
 body.fs-trav #mvgo .mvgt>small:empty,body.fs-trav #mvgo .mvpt{display:none!important}
+#mvgo .mvgt>small:has(.mvplein){display:none!important}
 body.fs-trav #fstrav{flex:none!important;margin-top:auto!important;padding-bottom:26px!important}
 html body.fson.fs-trav #mvgo{margin-top:auto!important;margin-bottom:6px!important}
 body.fs-trav #mvgo .mvpb{margin-top:4px!important}body.fs-trav #mvgo .mvga{font-size:20px!important}`;document.head.appendChild(st)})();
