@@ -3393,8 +3393,7 @@ if(typeof fsResume==='function'){const r0=fsResume;fsResume=function(){try{pcPau
 {const f0=fsGo;fsGo=function(t){if(t==='trav'&&PCpause){const st=PCpause.step;pcUnpause();const x=f0.apply(this,arguments);if(st==='table'){try{pcStep('table')}catch(e){}}return x}return f0.apply(this,arguments)}}
 {const p0=pcStart;pcStart=function(){if(PCpause){const st=PCpause.step;pcUnpause();if(st==='table')pcStep('table');else pcResume();return}return p0.apply(this,arguments)}}
 {const r0=pcResume;pcResume=function(){if(PCpause&&!PC){const st=PCpause.step;pcUnpause();if(st==='table'){pcStep('table');return}}if(pcOn('table')&&!PC.tbPrev){pcStep('table');return}return r0.apply(this,arguments)}}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act="stop"]');if(!b||!pcOn('quiz'))return;e.stopImmediatePropagation();e.preventDefault();
- try{sess=null;saveSess()}catch(er){}pcStop();try{fsGo('trav')}catch(er){try{render()}catch(e2){}}},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act="stop"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault()},true);/* 16/12 13:28 : plus d'arrêt du parcours (son ask) */
 /* ===== DÉFI VALIDÉ : LA CARTE SE RETOURNE (son choix B 16/12 08:49, sur tous les jeux libres) =====
    À la fin d'un bloc (Ranges, Préflop, Postflop, Descente, Coloriage) : voile + dos de carte bordeaux qui se retourne avec ✓,
    « Défi validé ! », ce qui a été fait, « tu peux t'arrêter là », bouton « Voir les autres jeux » et lien « Revoir la correction ». */
@@ -3756,6 +3755,10 @@ fsColFit=function(){try{document.querySelectorAll('#app .cb .cbg').forEach(x=>{i
 {const e9=pcEnd;pcEnd=function(){const a=PC&&PC.act;const x=e9.apply(this,arguments);try{const L=PCH[PCH.length-1];if(a&&L&&!L.act){L.act=a;localStorage.setItem(PCHK,JSON.stringify(PCH.slice(-500)))}}catch(e){}return x}}
 const pcActTxt=s=>{s=Math.round(s||0);const m=Math.floor(s/60),x=s%60;return m?m+' min'+(x?' '+String(x).padStart(2,'0'):''):x+' s'};
 {const f9=pcFin;pcFin=function(r){const x=f9.apply(this,arguments);try{if(r&&r.act){const p=document.querySelector('#pcfin .card p');if(p)p.innerHTML=p.innerHTML.replace(/^\d+ min/,'⏱ '+pcActTxt(r.act))}}catch(e){}return x}}
+/* ===== PLUS AUCUN BOUTON « ARRÊTER » DANS LE PARCOURS (son ask 16/12 13:28) : le ✕ de la barre du parcours et « ■ Arrêter » du quiz sont retirés.
+   Un parcours commencé reste en attente là où il en est jusqu'à son retour (déjà gardé même appli fermée). ===== */
+(function(){const st=document.createElement('style');st.textContent=`[data-pc="stop"],[data-act="stop"]{display:none!important}`;document.head.appendChild(st);
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pc="stop"],[data-act="stop"]');if(b){e.preventDefault();e.stopImmediatePropagation()}},true)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
