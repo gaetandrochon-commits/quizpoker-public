@@ -91,7 +91,7 @@ function tbMain(hole,board){
   if(!fd&&!oesd&&!gutshot&&niveau===0&&oc)tir.push(oc===2?'2 overcards':'1 overcard');
   if(m111&&niveau===0)tir.push('méthode 1-1-1');
   const texte=txt+(tir.length?' + '+tir.join(', '):'');
-  return Object.assign({},B,{force,niveau,paire,kicker,as:h.includes(14),hauteur:hi,fd,oesd,gutshot,tirage:fd||oesd||gutshot,monster,oc,bdfd,bdsd,m111,ppBoardDouble,texteMain:texte,texteBoard:B.texte});
+  return Object.assign({},B,{force,niveau,paire,kicker,as:h.includes(14),hauteur:hi,fd,oesd,gutshot,tirage:fd||oesd||gutshot,monster,oc,bdfd,bdsd,m111,ppBoardDouble,ppMain:pp,texteMain:texte,texteBoard:B.texte});
 }
 /* conditions des règles : petit langage sûr (pas d'eval) */
 function tbEval(expr,vars){
