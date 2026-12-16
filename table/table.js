@@ -3573,6 +3573,10 @@ var TMHID=(()=>{try{return JSON.parse(localStorage.getItem('quizpoker.hid'))||[]
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')hide();else{try{const h=+localStorage.getItem('quizpoker.hidT');localStorage.removeItem('quizpoker.hidT');if(h){TMHID.push([h,Date.now()]);sv()}}catch(e){}}});
  addEventListener('pagehide',hide)})();
 {const a0=tmAdd;tmAdd=function(o){try{if(o&&o.ms>0){const n=Date.now(),s0=n-o.ms;let h=0;TMHID.forEach(([a,b])=>{const x=Math.max(a,s0),y=Math.min(b,n);if(y>x)h+=y-x});if(h>0){o.ms=Math.max(0,o.ms-h);o.h=Math.round(h)}}}catch(e){}return a0.apply(this,arguments)}}
+/* Hors du jeu dans l'appli (autre page, autre écran) = pas du temps de réflexion : ces intervalles s'ajoutent aux intervalles cachés (son 16/12 10:30). */
+(function(){let off=0;const sel='[data-rg="ans"],[data-rgtp="ans"],[data-rgduo="ans"],[data-tb="ans"],[data-cbg]';
+ setInterval(()=>{try{if(document.visibilityState!=='visible')return;const on=[...document.querySelectorAll(sel)].some(e=>e.offsetParent!==null);const n=Date.now();
+  if(!on&&!off)off=n;else if(on&&off){if(n-off>1500){TMHID.push([off,n]);try{localStorage.setItem('quizpoker.hid',JSON.stringify(TMHID.slice(-40)))}catch(e){}}off=0}}catch(e){}},500)})();
 {let last=null;const r0=rgR;rgR=function(){const x=r0.apply(this,arguments);try{if(RGd&&RGd.duo&&RGd!==last){last=RGd;if(!RGd.duo.ans||!RGd.duo.ans.length)TMduo=Date.now()}}catch(e){}return x}}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
