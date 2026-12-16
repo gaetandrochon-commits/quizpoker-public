@@ -1025,7 +1025,7 @@ function pcStop(){pcRestore();PC=null;pcSave();document.getElementById('pcbar')?
 {const d0=rgDeal;rgDeal=function(){if(pcOn('pre')&&PC.pre.n>=PC.pre.max){pcStep('table');RGB=null}return d0.apply(this,arguments)}}
 {const j0=tbJour;tbJour=function(rue,ok){j0.apply(this,arguments);if(pcOn('table')){PC.tb.n++;if(ok)PC.tb.ok++;else PC.tb.max=Math.min(8,PC.tb.max+1);pcSave();pcBar()}}}
 {const n0=tbNext;tbNext=function(){if(pcOn('table')&&PC.tb.n>=PC.tb.max){clearTimeout(tbT);tbWin=false;pcEnd();return}return n0.apply(this,arguments)}}
-const PCOBJ=10;function pcJour(){const d0=new Date();d0.setHours(0,0,0,0);return PCH.filter(p=>p.fin>=+d0).length}
+const PCOBJ=8;/* 10 → 8 (son choix 16/12 18:26) */function pcJour(){const d0=new Date();d0.setHours(0,0,0,0);return PCH.filter(p=>p.fin>=+d0).length}
 function pcReste(){const last=PCH.length?PCH[PCH.length-1].fin:0;return last+3600e3-Date.now()}
 const pcHm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 function pcInfo(){const n=pcJour(),r=pcReste();return`<div class="pcinfo"><span class="${n>=PCOBJ?'ok':''}">Aujourd'hui <b>${n}/${PCOBJ}</b>${n>=PCOBJ?' ✓':''}</span><span>${r>0?`Prochain à <b>${pcHm(Date.now()+r)}</b> (${Math.ceil(r/60e3)} min)`:'<b>C\'est l\'heure !</b>'}</span></div>`}
@@ -3933,8 +3933,8 @@ html body:not(.fs-trav) #fsdem{display:none!important}html body.fsdemain #fstrav
   if(ok()||Date.now()-t0>2500){document.body.classList.remove('fsboot');return}setTimeout(go,40)};setTimeout(go,0)}catch(e){document.body.classList.remove('fsboot')}})();
 /* ===== PARCOURS « A » (son choix 16/12 18:14) : Quiz 1 · Coloriage 1 · Ranges 6 · Préflop 6 · Descente 1 série · Post-flop 4
    (Ranges et Préflop : +1 par erreur, max 8 ; plus de « Confirmation »). Les parcours déjà commencés gardent l'ancien déroulé. ===== */
-const PCA={pre:6,tp:6,max:8,duo:1};
-{const s0=pcStart;pcStart=function(){const x=s0.apply(this,arguments);try{if(PC&&!PC.pre.n&&PC.step==='quiz'){PC.vA=1;PC.pre.max=PCA.pre;PC.pre.ko=0;pcSave()}}catch(e){}return x}}
+const PCA={pre:9,preMax:11,tp:6,max:8,duo:1,tb:6,tbMax:8};/* 16/12 18:26 : Ranges 9, Post-flop 6 */
+{const s0=pcStart;pcStart=function(){const x=s0.apply(this,arguments);try{if(PC&&!PC.pre.n&&PC.step==='quiz'){PC.vA=1;PC.pre.max=PCA.pre;PC.pre.ko=0;if(PC.tb&&!PC.tb.n)PC.tb.max=PCA.tb;pcSave()}}catch(e){}return x}}
 function pcTpShow(){if(!pcOn('tp'))return;try{rgDuoSet(false);rgColSet(false);rgTpSet(true);RGmode='ranges';TBlast='ranges';localStorage.setItem('quizpoker.tbmode','ranges')}catch(e){}
  pcNav('[data-rgnav]');setTimeout(()=>{try{if(!pcOn('tp'))return;if(!RGd||RGd.duo){RGd=rgDeal();RGans=null}rgR();pcBar()}catch(e){console.warn(e)}},120)}
 function pcTpGo(){PC.tp={n:0,ok:0,max:PCA.tp,ko:0};PC.step='tp';RGB=null;RGq=[];RGd=null;RGans=null;pcSave();pcTpShow()}
@@ -3943,9 +3943,10 @@ function pcTpGo(){PC.tp={n:0,ok:0,max:PCA.tp,ko:0};PC.step='tp';RGB=null;RGq=[];
   if(PC.step==='tp'&&!PC.duo){try{rgTpSet(false)}catch(e){}if(PC.col&&PC.col.id&&RG&&RG[PC.col.id]){pcDuoGo();if(PC.duo){PC.duo.max=PCA.duo;pcSave();pcBar()}return}}
  }}catch(e){console.warn(e)}return s0.apply(this,arguments)}}
 {const r0=rgRecord;rgRecord=function(q){const x=r0.apply(this,arguments);try{if(PC&&PC.vA){
-  if(pcOn('pre')){if(!(q>=.75))PC.pre.ko=(PC.pre.ko||0)+1;PC.pre.max=Math.min(PCA.max,PCA.pre+(PC.pre.ko||0));pcSave();pcBar()}
+  if(pcOn('pre')){if(!(q>=.75))PC.pre.ko=(PC.pre.ko||0)+1;PC.pre.max=Math.min(PCA.preMax,PCA.pre+(PC.pre.ko||0));pcSave();pcBar()}
   else if(pcOn('tp')&&!RGduoOn){const t=PC.tp;t.n++;if(q>=.75)t.ok++;else{t.ko++;t.max=Math.min(PCA.max,PCA.tp+t.ko)}pcSave();pcBar()}}}catch(e){}return x}}
 {const d0=rgDeal;rgDeal=function(){try{if(pcOn('tp')&&PC.tp.n>=PC.tp.max){setTimeout(()=>{try{pcStep('table')}catch(e){console.warn(e)}},0)}}catch(e){}return d0.apply(this,arguments)}}
+{const j0=tbJour;tbJour=function(){const x=j0.apply(this,arguments);try{if(PC&&PC.vA&&pcOn('table')){PC.tb.max=Math.min(PCA.tbMax,PCA.tb+Math.max(0,PC.tb.n-PC.tb.ok));pcSave();pcBar()}}catch(e){}return x}}
 {const i0=fcInPc;fcInPc=function(){try{if(PC&&PC.step==='tp')return RGmode==='ranges'}catch(e){}return i0.apply(this,arguments)}}
 {const r0=pcResume;pcResume=function(){try{if(PCpause&&!PC&&PCpause.step==='tp')pcUnpause();if(pcOn('tp')){pcTpShow();return}}catch(e){}return r0.apply(this,arguments)}}
 {const e0=pcEnd;pcEnd=function(){let tp=null;try{if(PC&&PC.tp)tp={n:PC.tp.n,ok:PC.tp.ok}}catch(e){}const x=e0.apply(this,arguments);try{if(tp){const L=PCH[PCH.length-1];if(L&&!L.tp){L.tp=tp;try{localStorage.setItem('quizpoker.pch',JSON.stringify(PCH))}catch(e){}}}}catch(e){}return x}}
@@ -4717,7 +4718,7 @@ mvOpen=function(){};
    Calibrage : 10 parcours + 3 tours des 5 jeux par jour = 100 % en 2 ans ; tout sans faute = environ 18 mois.
    Parcours = 1,175 × les 5 jeux (+17,5 %). Sans faute = +45 % sur l'élément. Jackpots = petits coups de pouce.
    Point de départ = son % actuel (figé au premier chargement). L'économie de l'île continue en coulisse. ===== */
-const PRG_K='quizpoker.prog',PRG_BLOC=.0013829,PRG_PARC=.0081245,PRG_SF=.45,PRG_JP={mini:.005,grand:.05,mega:.5},PRG_OBJ=.02;
+const PRG_K='quizpoker.prog',PRG_BLOC=.0013829,PRG_PARC=.0101556,/* ×10/8 : 8 parcours/jour valent les 10 d avant (son 16/12 18:26) */PRG_SF=.45,PRG_JP={mini:.005,grand:.05,mega:.5},PRG_OBJ=.02;
 var PRG=(function(){try{const o=JSON.parse(localStorage.getItem(PRG_K)||'null');if(o&&typeof o.b==='number')return o}catch(e){}
  let b=0;try{b=Math.min(100,100*Math.pow(Math.max(0,mvValMax())/mvMax(),.5))||0}catch(e){}const o={b,x:0,t:Date.now(),log:[]};try{localStorage.setItem(PRG_K,JSON.stringify(o))}catch(e){}return o})();
 function prgAdd(v,quoi){if(!(v>0))return;PRG.x+=v;(PRG.log=PRG.log||[]).push({t:Date.now(),v:+v.toFixed(6),q:quoi});PRG.log=PRG.log.slice(-300);try{localStorage.setItem(PRG_K,JSON.stringify(PRG))}catch(e){}}
