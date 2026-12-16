@@ -1590,7 +1590,7 @@ function mvProchains(){try{if(MVVIS)return'';const e=MVS.e,n=mvCasN()||1,TER='<s
  /* améliorations de bâtiments (son ask 2026-12-15 : « ça fait partie des constructions possibles ») : une par type (Cabane → Maison…) */
  {const vu={};for(const k in MVS.lots){const T=MVS.lots[k]||[];for(let l=0;l<T.length;l++){let u=null;try{u=mvUpgOf(k,l)}catch(e){}if(!u||!u.ok||vu[u.c])continue;vu[u.c]=1;L.push({n:MV_ITEM[u.c][0]+' → '+MV_ITEM[u.n][0],p:u.prix,im:()=>th(u.n)})}}}
  /* plus aucune place libre (son île pleine, 15:33) : le prochain terrain à acheter compte aussi */
- const libre=mvLad().some(c=>mvCatOf(c)==='hab'&&mvDebloque(c)&&mvPlaces(c,false).length);if(!libre){const t=(mvAchetables()||[]).filter(x=>x.prix>0).sort((a,b)=>a.prix-b.prix)[0];if(t)L.push({n:'Nouveau terrain',p:t.prix,im:()=>`<i class="mvpq">${TER}</i>`})}
+ const libre=mvLad().some(c=>mvCatOf(c)==='hab'&&mvDebloque(c)&&mvPlaces(c,false).length);if(!libre){const t=(mvAchetables()||[]).filter(x=>x.prix>0).sort((a,b)=>a.prix-b.prix)[0];if(t)L.push({n:'Nouveau terrain',p:t.prix,im:()=>{const ck='ter|'+t.k+'|'+mvFmt(t.prix);let u='';try{if(window.MV3D&&MV3D.thumbTer)u=MV3D.thumbTer(t.k,mvFmt(t.prix))}catch(e){}if(u&&MVTC[ck]!==u){MVTC[ck]=u;try{localStorage.setItem('quizpoker.mvthumb',JSON.stringify(MVTC))}catch(e){}}u=u||MVTC[ck];return u?`<img src="${u}" alt="">`:`<i class="mvpq">${TER}</i>`}})}
  if(!L.length)return'';L.sort((a,b)=>a.p-b.p);const ok=L.filter(x=>x.p<=e),A=ok[ok.length-1],up=L.filter(x=>x.p>e),B=up[0],C=A?(B?null:ok[ok.length-2]):up[1];
  const t=(x,cl,lab,bas)=>`<div class="mvpx ${cl}">${x.im()}<div class="mvpm"><b>${x.n}</b>${bas}</div></div>`;
  const jg=x=>{const p=Math.min(100,e/x.p*100);return`<u><s style="width:${p.toFixed(1)}%"></s></u><em><span>il manque ${mvFmt(x.p-e)}</span><span>${mvFmt(x.p)}</span></em>`};
@@ -3983,3 +3983,47 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-sg]');if
 .sgtile.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}.sgn{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.sgtile.on .sgn{color:var(--gold)}
 .sgp{font-size:24px;font-weight:800;line-height:1.15}.sgs{font-size:11.5px;color:var(--muted);min-height:14px}`;document.head.appendChild(st)})();
 try{if(view==='stats')rgR()}catch(e){console.error(e)}
+/* terrains : juste « Terrain à vendre » (son ask 16/12 01:35 : « ville-campagne » n'a pas de sens, tout est collé) */
+{const aT=mvAchetables;mvAchetables=function(){const r=aT.apply(this,arguments);try{(r||[]).forEach(x=>{if(x&&x.nom!==undefined)x.nom='Terrain à vendre'})}catch(e){}return r}}
+
+/* ===== JACKPOTS (son ask 15/12 19:14-19:16) =====
+   - Bonus des 10 sessions de travail du jour = « Jackpot » = 10 sessions de recette (avant : 5).
+   - Jeu libre : 10 bonnes réponses d'affilée = 1/6 d'une session (avant 1/5) ; PAS de pièces par bonne réponse.
+   - Jeu libre : jackpots au hasard sur chaque bonne réponse (hors session de travail) :
+     mini 1/100 (= 1 session), grand 1/1 000 (= 10 sessions), méga 1/10 000 (= 100 sessions). Compteurs dans MVS.jp. ===== */
+const MV_JP=[{k:'mega',p:1e-4,x:100,t:'Méga jackpot'},{k:'grand',p:1e-3,x:10,t:'Grand jackpot'},{k:'mini',p:1e-2,x:1,t:'Mini jackpot'}];
+Object.defineProperty(MVGAIN,'serie',{get:()=>Math.max(20,mvNice(mvSessMoy()/6)),set:()=>{},configurable:true});
+Object.defineProperty(MVGAIN,'objectif',{get:()=>Math.max(1000,mvNice(mvSessMoy()*10)),set:()=>{},configurable:true});
+/* par jour : 10 sessions × régularité moyenne (10,675) + Jackpot du jour (10 sessions) */
+mvJour=function(m){const x=Math.round(m*20.675);return typeof mvNice==="function"?mvNice(x):x};
+{const o0=pcObjFete;pcObjFete=function(){const r=o0.apply(this,arguments);try{const d=document.querySelector('#pcfin .pcobj');if(d){const t=d.querySelector('.pcot');if(t)t.textContent='Jackpot !';const s=d.querySelector('.pcob small');if(s)s.textContent='Jackpot'}}catch(e){}return r}}
+{const p5=mvPanel;mvPanel=function(){const r=p5.apply(this,arguments);try{document.querySelectorAll('#mv .mvdim').forEach(p=>{if(/série de 10/.test(p.textContent))p.innerHTML=`10 sessions avec les bonus (régularité et Jackpot du jour). En plus, en jeu libre : <b>+${mvFmt(MVGAIN.serie)}</b> par série de 10 bonnes réponses, et des jackpots au hasard.`})}catch(e){}return r}}
+function mvJackpotFete(j,x){document.getElementById('mvjp')?.remove();const d=document.createElement('div');d.id='mvjp';
+ const C='<svg viewBox="0 0 20 20" width="22" height="22"><circle cx="10" cy="10" r="9" fill="#f2b84b" stroke="#c98a12" stroke-width="1.5"/><text x="10" y="14" font-size="10" font-weight="800" text-anchor="middle" fill="#7a4d00">€</text></svg>';
+ const n=j.k==='mega'?7:j.k==='grand'?5:3;
+ d.innerHTML=`<div class="pcobj mvjpc mvjp-${j.k}"><div class="mvjpco">${C.repeat(n)}</div><div class="pcot">${j.t} !</div><div class="pcos">Jeu libre · ${FLN[j.g]||''}</div><div class="pcob"><small>Gagné</small><b>+0</b></div></div>`;
+ document.body.appendChild(d);const b=d.querySelector('.pcob b'),t0=performance.now()+500,D=j.k==='mini'?900:1600;const stp=t=>{const q=Math.max(0,Math.min(1,(t-t0)/D)),e=1-Math.pow(1-q,3);b.textContent='+'+mvFmt(Math.round(x*e));if(q<1)requestAnimationFrame(stp);else b.classList.add('mvpop')};requestAnimationFrame(stp);
+ const f=document.createElement('div');f.className='pcconf';const K=['#f2b84b','#00a2c0','#e0577f','#6ac46a','#ffffff','#f47230'],N=j.k==='mega'?140:j.k==='grand'?90:40;
+ for(let i=0;i<N;i++){const s=document.createElement('i');s.style.left=Math.random()*100+'%';s.style.background=K[i%K.length];s.style.animationDelay=(Math.random()*1.2)+'s';s.style.animationDuration=(2.2+Math.random()*1.6)+'s';s.style.setProperty('--dx',(Math.random()*160-80)+'px');s.style.setProperty('--r',(Math.random()*900-450)+'deg');if(i%3==0)s.style.borderRadius='50%';f.appendChild(s)}
+ document.body.appendChild(f);setTimeout(()=>f.remove(),5200);try{navigator.vibrate&&navigator.vibrate(j.k==='mini'?[60,60,120]:[80,60,80,60,80,60,240])}catch(e){}
+ const fin=()=>{d.classList.add('out');setTimeout(()=>d.remove(),400)};d.addEventListener('click',fin);setTimeout(fin,j.k==='mini'?3200:5200)}
+{const a1=flAdd;flAdd=function(k,win){const before=FL[k]?FL[k].c:0,x=a1.apply(this,arguments);try{if(win&&!(PC&&PC.step&&PC.step!=='fin')){const r=Math.random();let a=0;const j=MV_JP.find(z=>(a+=z.p)>r);
+  MVS.jp=MVS.jp||{};if(j){const g=Math.max(100,mvNice(mvSessMoy()*j.x));MVS.jp[j.k]=(MVS.jp[j.k]||0)+1;window.MVnoToast=1;try{mvGain(g,'· '+j.t.toLowerCase()+' ('+(FLN[k]||k)+')')}finally{window.MVnoToast=0}
+   const f=FL[k],serie=f&&f.c>0&&f.c%10===0;setTimeout(()=>mvJackpotFete(Object.assign({g:k},j),g),serie?3200:200)}}}catch(e){console.warn(e)}return x}}
+(function(){const s=document.createElement('style');s.textContent=`#mvjp{position:fixed;left:50%;top:calc(90px + env(safe-area-inset-top));transform:translateX(-50%);z-index:99998;width:min(300px,calc(100% - 40px));animation:mvcfin .3s ease-out;transition:opacity .4s,transform .4s}
+#mvjp.out{opacity:0;transform:translate(-50%,-12px)}#mvjp .mvjpc{margin:0;box-shadow:0 12px 34px rgba(0,0,0,.4),0 0 0 2px #e9b440 inset}
+#mvjp .mvjpco{display:flex;justify-content:center;gap:2px;animation:pcotrk .9s .1s cubic-bezier(.2,1.6,.4,1) both}
+#mvjp .pcos{font-size:12px;opacity:.75}#mvjp.mvjp-grand .pcot,#mvjp .mvjp-grand .pcot{font-size:22px}#mvjp .mvjp-mega .pcot{font-size:25px}
+#mvjp .mvjp-mega{background:linear-gradient(160deg,#fff7d6,#ffd25a 45%,#e0577f)}`;document.head.appendChild(s)})();
+
+/* ===== CHIFFRES DU HAUT DE L'ÎLE COHÉRENTS (son ask 16/12 01:29 : « 12 personnes × 144 € ≠ 3 600 € ») =====
+   Le compteur de personnes montre « habitants +joueurs de passage » (ex. 12 +13) : (12+13) × mise = recette. v2 16/12 01:40 après sa remarque (il voyait encore 12 : le bloc avait été écrasé par un autre fil).
+   Recette affichée = joueurs × mise moyenne (exactement le produit). La vraie recette d'une session varie un peu (chance ±, bonus régularité du jour) : dit dans l'info. Économie inchangée. */
+function mvJoueurs(ST){return Math.round(ST.clients||0)}
+function mvRecBase(ST){return mvJoueurs(ST)*Math.round(ST.moy||0)}
+{const pJ=mvPanel;mvPanel=function(){const x=pJ.apply(this,arguments);try{const hd=document.querySelector('#mv #mvhud');if(hd&&!MVVIS){const ST=mvStats(),h=hd.querySelector('[data-mvinfo="hab"] em'),r=hd.querySelector('[data-mvinfo="rec"] em'),m=hd.querySelector('[data-mvinfo="mise"] em');
+ if(h){const pc=Math.round(ST.passants||0),hb=Math.max(0,mvJoueurs(ST)-pc);h.innerHTML=f0(hb)+(pc?'<small> +'+f0(pc)+'</small>':'')}if(m)m.textContent=mvK(Math.round(ST.moy||0));if(r)r.textContent=mvK(mvRecBase(ST))}}catch(e){}return x}}
+mvEvoVal=function(){const ST=mvStats(),F=mvFourch(ST);return{e:MVS.e,hab:mvJoueurs(ST),mise:Math.round(ST.moy||0),rec:mvRecBase(ST),jour:mvJour(F.moy||0)}};
+{const iJ=mvInfo;mvInfo=function(k,ST){ST=ST||mvStats();if(k==='hab'||k==='mise'||k==='rec'){const j=mvJoueurs(ST),pc=Math.round(ST.passants||0),hb=Math.max(0,j-pc),mo=Math.round(ST.moy||0),F=mvFourch(ST),bo=Math.round((F.b-1)*100);
+  return`<b>${MVI.coin}${f0(j)} joueurs × ${mvFmt(mo)} = ${mvFmt(j*mo)} par session</b><p>À chaque session de travail finie, <b>${f0(j)} personnes</b> viennent jouer dans ton casino : ${f0(hb)} habitant${hb>1?'s':''} de ton île et ${f0(pc)} joueur${pc>1?'s':''} de passage. Chacun mise en moyenne <b>${mvFmt(mo)}</b>.</p><p>Pour gagner plus : des logements (plus d'habitants, et les beaux logements misent plus) et un casino plus grand (plus de places, joueurs de passage plus riches).</p><p class="mvdim">Chaque session varie un peu (affluence et chance)${bo>0?`, + ${bo} % de bonus régularité aujourd'hui`:', + 1,5 % de bonus par session déjà faite dans la journée'}.</p>`}
+ return iJ.apply(this,arguments)}}
