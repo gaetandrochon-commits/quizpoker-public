@@ -584,7 +584,7 @@ function chantier(k,l,D=3.2){try{if(!scene||!world)return;const rd=roadK(k),[cx,
 let ready=null,picks=[];function pickOff(){picks.forEach(p=>p.el.remove());picks=[]}
 window.MV3D={
  prep(){if(!ready)ready=loadAll(()=>{});return ready},
- async mount(el,prog){if(!ren){init(el);ready=ready||loadAll(prog)}else{el.prepend(ren.domElement);wrap=el;resize()}await ready;const E=build();focus(E);lastN=MVS.ver;running=true;tPrev=performance.now();requestAnimationFrame(loop);return E},
+ async mount(el,prog){if(!ren){init(el);ready=ready||loadAll(prog)}else{el.prepend(ren.domElement);wrap=el;resize()}await ready;const E=build();focus(E);lastN=MVS.ver;running=true;tPrev=performance.now();requestAnimationFrame(loop);try{const K='quizpoker.mvvu',vu=+localStorage.getItem(K)||Date.now();localStorage.setItem(K,Date.now());(MVS.rec||[]).filter(r=>r.t>vu&&r.l>=0&&!String(r.k).startsWith('~')).slice(-3).forEach((r,i)=>setTimeout(()=>chantier(r.k,r.l),900+i*3600))}catch(e){}return E},
  scrL(k,l){const L=mvE().lots[k]||[],[pi,pj]=k.split(',').map(Number),rd=roadK(k);const [x,z]=lotPos(k,l,rd);v3.set(x,H(x,z)+.3,z).project(cam);const r=ren.domElement.getBoundingClientRect();return[r.left+(v3.x+1)/2*r.width,r.top+(1-v3.y)/2*r.height]},
  scr(k){const [i,j]=k.split(',').map(Number),x=-HALF+i*8+4,z=-HALF+j*8+4;v3.set(x,Math.max(0,H(x,z))+1.4,z).project(cam);const r=ren.domElement.getBoundingClientRect();return[r.left+(v3.x+1)/2*r.width,r.top+(1-v3.y)/2*r.height]},
  stop(){running=false;labels.forEach(l=>l.el.remove());labels=[]},

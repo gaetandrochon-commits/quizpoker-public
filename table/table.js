@@ -4340,3 +4340,52 @@ mvProchains=(function(p0){return function(){try{if(MVVIS)return p0.apply(this,ar
  const c=mvCC(n+1),p=MV_ITEM[c][1],e=MVS.e,u=mvTh(c),im=u?`<img src="${u}" alt="">`:`<i class="mvpq">${MVI.coin}</i>`;
  const bas=p<=e?`<em><span>tu peux l'agrandir</span><span class="pk">${mvFmt(p)}</span></em>`:`<u><s style="width:${Math.min(100,e/p*100).toFixed(1)}%"></s></u><em><span>il manque ${mvFmt(p-e)}</span><span>${mvFmt(p)}</span></em>`;
  return`<div class="mvsol"><span>Constructions possibles</span><b>${MVI.coin}${mvFmt(e)}</b></div><div class="mvpx ${p<=e?'ok':'nx'}">${im}<div class="mvpm"><b>${MV_ITEM[c][0]}</b>${bas}</div></div>`}catch(x){return p0.apply(this,arguments)}}})(mvProchains);
+
+/* ===== ÎLE 100 % AUTOMATIQUE (son ask 16/12 11:07-11:16) =====
+   « On achète systématiquement le 1er truc possible tout le temps (terrain, bâtiment, amélioration ; casino en priorité s'il est plein),
+   et tous les bâtiments peuvent s'améliorer entre eux en payant la différence. » But : finir comme l'île de Luca (100 %).
+   - mvAuto() : boucle d'achats, appelée à chaque gain (mvAchete, appelé par mvGain) et au chargement.
+   - Échelle des logements = tous les logements de la boutique triés par prix ; un logement monte au suivant AUTORISÉ à cet endroit
+     (biome MV_OK, zonage mvZoneOk, débloqué par le niveau du casino) en payant la différence. Pas de vente.
+   - Casino plein et niveau suivant existant : on garde l'argent pour l'agrandir (rien d'autre n'est acheté).
+   - L'île de Luca = « jeu fini » : sur chaque emplacement, le logement le plus cher autorisé (tours torsadées au centre, manoirs ailleurs).
+   - Plus de boutons Acheter / Améliorer / Vendre / boutique : tout est automatique. ===== */
+function mvEchelle(){return mvLad().filter(c=>mvCatOf(c)==='hab'&&c!=='e'&&MV_HAB[c]).sort((a,b)=>MV_ITEM[a][1]-MV_ITEM[b][1])}
+function mvOkIci(n,k,l,deb){try{if(!MV_OK[n]||!MV_OK[n].has(mvBioK(k)))return false;if(typeof mvZoneOk==='function'&&!mvZoneOk(n,k))return false;if(deb&&!mvDebloque(n))return false;if(typeof mvBordEau==='function'&&mvBordEau(k,l))return false;return true}catch(e){return false}}
+function mvSuivant(c,k,l){const E=mvEchelle(),p=MV_ITEM[c][1];return E.find(n=>MV_ITEM[n][1]>p&&mvOkIci(n,k,l,true))||null}
+function mvCandidats(){const ST=mvStats(),n=mvCasN()||1,C=[];
+ if(MV_CAS[n+1]){const pr=MV_ITEM[mvCC(n+1)][1];if(ST.plein||ST.pot>ST.places)return[{t:'cas',p:pr,nom:MV_ITEM[mvCC(n+1)][0],c:mvCC(n+1),prio:1}];C.push({t:'cas',p:pr,nom:MV_ITEM[mvCC(n+1)][0],c:mvCC(n+1)})}
+ const ck=mvCasK();for(const k in MVS.lots){if(k===ck||k.startsWith('~'))continue;(MVS.lots[k]||[]).forEach((c,l)=>{if(!c||!MV_HAB[c])return;const s=mvSuivant(c,k,l);if(s)C.push({t:'upg',k,l,c:s,de:c,p:MV_ITEM[s][1]-MV_ITEM[c][1],nom:MV_ITEM[c][0]+' → '+MV_ITEM[s][0]})})}
+ const neuf=mvEchelle().find(c=>mvDebloque(c)&&mvPlaces(c,false).length);if(neuf)C.push({t:'new',c:neuf,p:MV_ITEM[neuf][1],nom:MV_ITEM[neuf][0]});
+ else{const t=(mvAchetables()||[]).sort((a,b)=>a.prix-b.prix)[0];if(t)C.push({t:'ter',k:t.k,p:t.prix,nom:'Terrain'})}
+ return C.sort((a,b)=>a.p-b.p)}
+let MVautoT=0;function mvAuto(){const a=[];if(MVVIS)return a;const T0=performance.now();let reste=false;try{for(let it=0;it<3000;it++){if(performance.now()-T0>120){reste=true;break}const C=mvCandidats(),x=C[0];if(!x||MVS.e<x.p)break;
+  if(x.t==='cas'){const n=mvCasN()||1,m=n+1,k=mvCasK(),L=MVS.lots[k];let rb=0;MVS.e-=x.p;if(m>=4){L.forEach(c=>{if(c&&!/\d/.test(c))rb+=MV_ITEM[c][1]});L.fill('')}else L.forEach((c,l)=>{if(/\d/.test(c||''))L[l]=''});L[4]=mvCC(m);MVS.e+=rb;MVS.cnt[mvCC(m)]=1;mvRec(k,m>=4?-1:4)}
+  else if(x.t==='upg'){MVS.e-=x.p;MVS.lots[x.k][x.l]=x.c;MVS.cnt[x.c]=(MVS.cnt[x.c]||0)+1;mvRec(x.k,x.l)}
+  else if(x.t==='new'){const p=mvPlaces(x.c,false)[0];if(!p)break;MVS.e-=x.p;MVS.cnt[x.c]=(MVS.cnt[x.c]||0)+1;mvPoser(x.c,p)}
+  else if(x.t==='ter'){MVS.e-=x.p;MVS.own.push(x.k);MVS.lots[x.k]=MVS.lots[x.k]||new Array(9).fill('');mvRec(x.k,-1)}
+  a.push(x.nom)}
+ if(a.length){MVS.v=mvValeur();MVS.ver=(MVS.ver||0)+1;mvSave()}}catch(e){console.warn(e)}
+ if(reste&&!MVautoT)MVautoT=setTimeout(()=>{MVautoT=0;const b=mvAuto();if(b.length){try{window.MV3D&&MV3D.refresh()}catch(e){}try{mvPanel()}catch(e){}}},60);return a}
+mvAchete=mvAuto;
+/* prochain achat automatique (ligne en bas de l'île + bandeau des constructions) */
+function mvProchain(){try{return mvCandidats()[0]||null}catch(e){return null}}
+mvProchains=function(){try{if(MVVIS)return'';const x=mvProchain();if(!x)return'';const e=MVS.e,c=x.t==='ter'?'':x.c,u=c?mvTh(c):'',im=u?`<img src="${u}" alt="">`:`<i class="mvpq">${MVI.coin}</i>`;
+ return`<div class="mvsol"><span>Prochain achat automatique</span><b>${MVI.coin}${mvFmt(e)}</b></div><div class="mvpx nx">${im}<div class="mvpm"><b>${x.nom}</b><u><s style="width:${Math.min(100,e/x.p*100).toFixed(1)}%"></s></u><em><span>il manque ${mvFmt(Math.max(0,x.p-e))}</span><span>${mvFmt(x.p)}</span></em></div></div>`}catch(e){return''}};
+{const pA=mvPanel;mvPanel=function(){const r=pA.apply(this,arguments);try{const m=document.getElementById('mv');if(m&&!MVVIS){let d=m.querySelector('#mvauto');const x=mvProchain();
+ if(!x){d&&d.remove();return r}if(!d){d=document.createElement('div');d.id='mvauto';m.appendChild(d)}const p=Math.min(100,MVS.e/x.p*100);
+ d.innerHTML=`<small>Prochain</small><b>${x.nom}</b><u><s style="width:${p.toFixed(1)}%"></s></u><em>il manque ${mvFmt(Math.max(0,x.p-MVS.e))}</em>`}}catch(e){}return r}}
+/* l'île de Luca = le jeu fini : le logement le plus cher autorisé partout */
+mvLuca=(function(L0){return function(){const L=L0.apply(this,arguments),ck=mvCasK(),E=mvEchelle().slice().reverse();for(const k in L.lots){if(k===ck||k.startsWith('~'))continue;
+ L.lots[k]=L.lots[k].map((c,l)=>{if(!c||!MV_HAB[c])return c;return E.find(n=>mvOkIci(n,k,l,false))||c})}L.cnt=mvCntDe(L.lots);return L}})(mvLuca);
+MVMAX=0;
+(function(){const s=document.createElement('style');s.textContent=`#mv #mvpop [data-mvupg],#mv #mvpop [data-mvupglk],#mv #mvpop [data-mvsell],#mv #mvpop [data-mvsellko],#mv #mvpop [data-mvmanque],#mv #mvpop [data-mvcas],#mv #mvpop .mvgo,#mv #mvstrip,#mv .mvbar,#mv [data-mvshop],#mv #mvnx,#mv [data-mv="nx"]{display:none!important}
+#mvauto{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:4;padding:7px 12px 8px;border-radius:12px;background:rgba(13,22,35,.82);color:#fff;font:12px system-ui;pointer-events:none}
+#mvauto small{opacity:.65;text-transform:uppercase;letter-spacing:.04em;font-size:10px;margin-right:6px}#mvauto b{font-size:13px}#mvauto u{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.18);margin:5px 0 3px;overflow:hidden}#mvauto s{display:block;height:100%;background:#f2b84b}#mvauto em{font-style:normal;opacity:.75;font-size:11px}`;document.head.appendChild(s)})();
+setTimeout(()=>{try{const a=mvAuto();if(a.length)try{mvPanel()}catch(e){}}catch(e){}},1500);
+{const gA=mvGain;mvGain=function(){const r=gA.apply(this,arguments);try{const a=mvAuto();if(a.length){try{window.MV3D&&MV3D.refresh()}catch(e){}try{mvPanel()}catch(e){}}if(Array.isArray(r))r.push(...a)}catch(e){}return r}}
+/* fiche d'un bâtiment en lecture seule (son ask 16/12 11:19-11:20) : nom, valeur, personnes, mise, prochain bâtiment ; plus de Pivoter / Déplacer / Vendre / Améliorer */
+{const pI=mvPanel;mvPanel=function(){const r=pI.apply(this,arguments);try{const pp=document.querySelector('#mv #mvpop');if(!pp||MVVIS||!MVpop)return r;const X='<button type="button" class="mvx" data-mvpopx aria-label="Fermer">✕</button>',R=(a,b)=>`<div class="mvdl"><span>${a}</span><i></i><b>${b}</b></div>`,th=c=>{const u=mvTh(c);return u?`<img src="${u}" alt="">`:''};
+ if(MVpop.t==='lot'){const c=(MVS.lots[MVpop.k]||[])[MVpop.l];if(!c||!MV_ITEM[c]||/\d/.test(c))return r;const H=MV_HAB[c],s=H?mvSuivant(c,MVpop.k,MVpop.l):null;
+  pp.innerHTML=X+`<div class="mvmini">${th(c)}<div><small>Bâtiment</small><b>${MV_ITEM[c][0]}</b></div></div><div class="mvcard mvdlc">${R('Valeur',mvFmt(MV_ITEM[c][1]))+(H?R('Personnes',f0(H[0]))+R('Mise moyenne',mvFmt(H[1])):'')}</div>`+(s?`<div class="mvupg">${th(s)}<div style="flex:1"><small>Prochain (automatique)</small><b>${MV_ITEM[s][0]}</b><div class="mvcag"><span>coût : ${mvFmt(MV_ITEM[s][1]-MV_ITEM[c][1])}</span></div></div></div>`:'')}
+ else if(MVpop.t==='ter'){const x=(mvAchetables()||[]).find(a=>a.k===MVpop.k);if(x)pp.innerHTML=X+`<div class="mvmini"><div><small>Terrain à vendre</small><b>${mvFmt(x.prix)}</b></div></div><p class="mvdim" style="margin:6px 2px 0">Acheté automatiquement quand il n'y aura plus de place sur ton île.</p>`}}catch(e){}return r}}
