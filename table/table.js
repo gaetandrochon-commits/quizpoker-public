@@ -3954,6 +3954,25 @@ function pcTpGo(){PC.tp={n:0,ok:0,max:PCA.tp,ko:0};PC.step='tp';RGB=null;RGq=[];
 /* ===== TRAVAIL : LE MOT « PARCOURS » (son choix A, 16/12 18:37) : « Parcours du jour », « 5 / 8 parcours », « N restants », bouton « Lancer le parcours » ===== */
 {const t0=fsTravHTML;fsTravHTML=function(){let h=t0.apply(this,arguments);try{h=h.replace(`<p class="fbk">Aujourd'hui</p>`,'<p class="fbk">Parcours du jour</p>').replace(/(<div class="fbn">\d+<span> \/ \d+)(<\/span>)/,'$1 parcours$2').replace(/(\d+) restante(s?)</,'$1 restant$2<')}catch(e){}return h}}
 {const b0=pcBar;pcBar=function(){const o=b0.apply(this,arguments);try{const b=document.querySelector('#pcgo .pcgo');const t=b&&b.firstChild;if(t&&t.nodeType===3&&/Travailler/.test(t.nodeValue))t.nodeValue='▶ Lancer le parcours'}catch(e){}return o}}
+/* ===== NOTIFICATIONS À JOUR + PASTILLE SUR L'ICÔNE (son ask 16/12 18:40) =====
+   - les notifications « parcours » / « jeux » déjà faites disparaissent toutes seules (à l'ouverture, après chaque défi ou parcours) ;
+   - quand l'appli passe en arrière-plan et qu'il reste des jeux à faire : une notification SILENCIEUSE « N jeux à faire » (tag jeux)
+     → Android affiche la pastille sur l'icône ; elle est retirée dès que ce n'est plus vrai. + navigator.setAppBadge si dispo. */
+(function(){if(typeof Notification==='undefined'||!('serviceWorker' in navigator))return;
+ const jeux=()=>{try{const c=fcToday();if(fcSess(c)>=FCOBJ)return 0;return FCORD.filter(k=>!fcLocked(k)&&(c[k]||0)<FCOBJ).length}catch(e){return 0}};
+ const parcDu=()=>{try{return !pcOn()&&pcJour()<PCOBJ&&pcReste()<=0}catch(e){return false}};
+ let busy=0;const sync=async(fond)=>{if(busy)return;busy=1;try{if(Notification.permission!=='granted')return;const reg=await navigator.serviceWorker.ready;const n=jeux(),pd=parcDu();
+   const L=await reg.getNotifications();for(const x of L){if(x.tag==='jeux'&&(n===0||!fond))x.close();else if(x.tag==='parcours'&&!pd)x.close()}
+   if(fond&&n>0)await reg.showNotification(`🃏 ${n} jeu${n>1?'x':''} à faire`,{body:'Tes défis du jour t\'attendent.',tag:'jeux',silent:true,renotify:false,icon:'contenu/icone-192.png',badge:'contenu/badge.png',data:{url:'/'}});
+   try{const b=n+(pd?1:0);if(navigator.setAppBadge){b?navigator.setAppBadge(b):navigator.clearAppBadge()}}catch(e){}
+  }catch(e){}finally{busy=0}};
+ window.fsNotifSync=sync;
+ setTimeout(()=>sync(false),2000);
+ document.addEventListener('visibilitychange',()=>{sync(document.visibilityState==='hidden')});
+ addEventListener('pagehide',()=>sync(true));
+ {const i0=fcInc;fcInc=function(){const x=i0.apply(this,arguments);setTimeout(()=>sync(false),300);return x}}
+ {const e0=pcEnd;pcEnd=function(){const x=e0.apply(this,arguments);setTimeout(()=>sync(false),300);return x}}
+})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
