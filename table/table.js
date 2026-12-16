@@ -3123,6 +3123,20 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 .cb .cbg.res i.bad{transform:none!important;z-index:auto!important;font-weight:inherit!important;box-shadow:none!important;outline:1px solid rgba(255,43,74,.55)!important;outline-offset:0;z-index:1!important}
 .cb .cbg.res i.bad::after{display:block!important;content:'✕'!important;position:absolute;top:1px;right:1px;width:9px;height:9px;border-radius:50%;background:#ff2b4a;color:#fff!important;font-size:7px!important;line-height:9px!important;text-align:center;text-shadow:none!important;font-weight:900}
 `;document.head.appendChild(s)})();
+/* ===== EN-TÊTE STATS COHÉRENT (son 16/12 01:23 : « 83 % cette semaine, ça représente quoi ? ça colle pas au détail ») =====
+   Avant : un seul % mélangeant préflop + post-flop, compté juste/faux sur 7 jours → différent des tuiles du bas (notes Range sue/Hésité/Raté, période choisie).
+   Maintenant : 2 chiffres Préflop / Post-flop sur 7 jours, calculés EXACTEMENT comme les tuiles du détail (sgPre / sgTable). */
+{const h0=fsStatHTML;fsStatHTML=function(){let out=h0.apply(this,arguments);try{let P=null,T=null;const per=TB.per;try{TB.per=7;P=sgPre();T=sgTable()}finally{TB.per=per}
+ const f=x=>x&&x.p!=null?`${x.p}<small>%</small>`:'–';
+ const hero=`<div class="fshero fsh2"><div><b>${f(P)}</b><span>Préflop<br><em>${P?P.n:0} mains</em></span></div><div><b>${f(T)}</b><span>Post-flop<br><em>${T?T.n:0} décisions</em></span></div></div><p class="fshnote">7 derniers jours, même calcul que le détail en bas (« Raté » sur une bonne réponse compte 25 %)</p>`;
+ out=out.replace(/<div class="fshero">[\s\S]*?<\/span><\/div>/,hero).replace('<div class="fsbars">','<p class="fshnote" style="margin:10px 0 4px">% de bonnes réponses par jour (préflop + post-flop)</p><div class="fsbars">')}catch(e){}return out}}
+(function(){const s=document.createElement('style');s.textContent=`
+.fshero.fsh2{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}
+.fshero.fsh2>div{display:flex;align-items:center;gap:8px}
+.fshero.fsh2 b{font-size:40px!important}
+.fshero.fsh2 em{font-style:normal;opacity:.6;font-size:12px}
+.fshnote{margin:6px 0 0;font-size:11.5px;opacity:.55;line-height:1.35}
+`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
