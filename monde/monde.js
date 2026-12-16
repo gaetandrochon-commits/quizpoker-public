@@ -572,7 +572,7 @@ function chantier(k,l,D=3.2){try{if(!scene||!world)return;const rd=roadK(k),[cx,
  sc.add(mesh(new THREE.BoxGeometry(w*.9,.03,.22),W,0,hgt*.45,h2+.13));
  {const d=Math.hypot(w,w);const x1=mesh(new THREE.BoxGeometry(.03,d*.62,.03),W2,0,hgt*.45,-h2);x1.rotation.z=Math.atan2(w,hgt*.9)*.0+Math.PI/4;sc.add(x1)}
  sc.add(mesh(new THREE.BoxGeometry(.3,.12,.18),M(0xc98a4a),h2+.35,.06,-h2+.1));sc.add(mesh(new THREE.BoxGeometry(.28,.05,.16),M(0xd7a86a),h2+.36,.15,-h2+.12));
- const o1=ouvrier(3,1),o2=ouvrier(22,-1);o1.position.set(-h2-.3,0,h2*.75);o1.rotation.y=Math.PI/2;o2.position.set(h2*.3,0,h2+.3);o2.rotation.y=Math.PI;[o1,o2].forEach(o=>{o.scale.setScalar(1.25);S.add(o)});
+ const o1=ouvrier(3,1),o2=ouvrier(22,-1);o1.position.set(-h2-.3,0,h2*.75);o1.rotation.y=Math.PI/2;o2.position.set(h2*.3,0,h2+.3);o2.rotation.y=Math.PI;/* pas d'ouvriers (son ask 16/12 02:13 : « trop Playmobil ») */;
  const dust=[],DM=new THREE.MeshStandardMaterial({color:0xd9c7a8,transparent:true,opacity:.8,roughness:1});
  const puff=(n,r)=>{for(let i=0;i<n;i++){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(.07+Math.random()*.07,0),DM.clone());const a=Math.random()*6.28;m.position.set(Math.cos(a)*r*Math.random(),.1,Math.sin(a)*r*Math.random());m.userData.v=[Math.cos(a)*.6,.5+Math.random()*.6,Math.sin(a)*.6];m.userData.t=0;S.add(m);dust.push(m)}};puff(7,w*.55);
  const t0=performance.now();let last=t0,pf=0;const step=now=>{const t=(now-t0)/1000,dt=Math.min(.05,(now-last)/1000);last=now;tg=find()||tg;
