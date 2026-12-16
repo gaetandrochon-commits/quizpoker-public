@@ -547,9 +547,22 @@ function thumbTer(k,txt){const ck='ter|'+k+'|'+txt;if(THUMB[ck])return THUMB[ck]
  const v=G.vente(txt);v.position.set(0,Math.max(0,H(x0+4,z0+4)),0);v.rotation.y=.785;v.scale.multiplyScalar(1.3);o.add(v);sc.add(o);
  const ce=new THREE.Vector3(0,-.1,0),d=21;c.position.set(ce.x+d*.62,ce.y+d*.55,ce.z+d*.62);c.lookAt(ce);r.render(sc,c);g.dispose();return THUMB[ck]=r.domElement.toDataURL('image/png')}catch(e){console.warn(e);return''}}
 /* ===== CHANTIER (son ask 16/12 01:49) : 3 s d'animation quand un logement est amélioré (ex. tente → cabane) : poussière, échafaudage en bois, 2 ouvriers casqués au marteau, le bâtiment monte puis rebondit. Purement visuel. ===== */
-function ouvrier(sd,side){const g=G.perso(sd);const Y=M(0xf2c230,{roughness:.5});g.add(mesh(new THREE.SphereGeometry(.088,10,6,0,Math.PI*2,0,Math.PI/2),Y,0,.71,0));g.add(mesh(new THREE.CylinderGeometry(.1,.1,.012,12),Y,0,.715,.01));
- g.add(mesh(new THREE.BoxGeometry(.205,.1,.125),M(0xff7a1a),0,.53,0));const aR=g.children[3];const hm=new THREE.Group();hm.position.set(0,-.25,.02);hm.add(mesh(new THREE.CylinderGeometry(.012,.012,.2,5),M(0x7a4e2c),0,0,.08).rotateX(Math.PI/2));hm.add(mesh(new THREE.BoxGeometry(.05,.05,.1),M(0x6b6f76,{metalness:.6}),0,0,.18).rotateY(Math.PI/2));aR.add(hm);
- let ph=sd%7;g.userData.tape=d=>{ph+=d*(9+sd%3);aR.rotation.x=-1.2-Math.max(0,Math.sin(ph))*1.1;g.children[2].rotation.x=-.35};return g}
+function ouvrier(sd,side){/* v2 (son 02:05 « on dirait des Playmobil ») : proportions d'adulte (petite tête, corps fin), gilet orange à bandes, casque à visière, bottes */
+ const g=new THREE.Group(),K=M([0xe0b08a,0xc48a62,0x8d5a3b][sd%3],{roughness:.7}),PA=M(sd%2?0x3a4250:0x5a4a38,{roughness:.9}),SH=M(sd%2?0x8a99a8:0x6f7f8f,{roughness:.85}),VE=M(0xf06a14,{roughness:.6}),RF=M(0xd8dde2,{metalness:.5,roughness:.3}),BT=M(0x3b2a1c,{roughness:.8}),HE=M(sd%2?0xf2f2ee:0xf2c230,{roughness:.45});
+ const cap=(r,l,m)=>new THREE.Mesh(new THREE.CapsuleGeometry(r,l,4,8),m);
+ const leg=x=>{const p=new THREE.Group();p.position.set(x,.4,0);const a=cap(.028,.3,PA);a.position.y=-.18;p.add(a);p.add(mesh(new THREE.BoxGeometry(.06,.045,.1),BT,0,-.38,.018));g.add(p);return p};
+ const lL=leg(-.04),lR=leg(.04);
+ const to=cap(.058,.17,SH);to.position.y=.56;g.add(to);g.add(mesh(new THREE.BoxGeometry(.125,.2,.1),VE,0,.565,0));
+ for(const y of [.5,.6])g.add(mesh(new THREE.BoxGeometry(.128,.018,.103),RF,0,y,0));
+ g.add(mesh(new THREE.BoxGeometry(.13,.03,.11),M(0x4a3520),0,.43,0));
+ g.add(mesh(new THREE.CylinderGeometry(.022,.025,.04,8),K,0,.69,0));
+ const hd=new THREE.Mesh(new THREE.SphereGeometry(.048,14,12),K);hd.scale.set(.92,1.08,.95);hd.position.y=.74;g.add(hd);
+ g.add(mesh(new THREE.SphereGeometry(.054,14,8,0,Math.PI*2,0,Math.PI/2),HE,0,.758,0));{const br=mesh(new THREE.CylinderGeometry(.062,.064,.008,16),HE,0,.76,.012);g.add(br)}
+ const arm=x=>{const p=new THREE.Group();p.position.set(x,.655,0);const a=cap(.02,.2,SH);a.position.y=-.12;p.add(a);p.add(mesh(new THREE.SphereGeometry(.022,8,6),K,0,-.25,0));g.add(p);return p};
+ const aL=arm(-.083),aR=arm(.083);aL.rotation.z=.08;aR.rotation.z=-.08;
+ const hm=new THREE.Group();hm.position.set(0,-.25,0);hm.add(mesh(new THREE.CylinderGeometry(.008,.009,.16,6),M(0x7a4e2c),0,0,.07).rotateX(Math.PI/2));hm.add(mesh(new THREE.BoxGeometry(.028,.028,.07),M(0x55595f,{metalness:.7,roughness:.35}),0,0,.15).rotateY(Math.PI/2));aR.add(hm);
+ g.traverse(m=>{if(m.isMesh)m.castShadow=true});
+ let ph=sd%7;g.userData.tape=d=>{ph+=d*(7+sd%3);const s=Math.max(0,Math.sin(ph));aR.rotation.x=-.9-s*1.0;aL.rotation.x=-.55;lL.rotation.x=.12;lR.rotation.x=-.12;g.rotation.x=0;to.rotation.x=-s*.06};return g}
 function chantier(k,l,D=3.2){try{if(!scene||!world)return;const rd=roadK(k),[cx,cz]=lotPos(k,l,rd),y=H(cx,cz),find=()=>world.children.find(o=>!o.isInstancedMesh&&Math.abs(o.position.x-cx)<.05&&Math.abs(o.position.z-cz)<.05);
  let tg=find();if(!tg)return;const bb=new THREE.Box3().setFromObject(tg),sz=bb.getSize(new THREE.Vector3()),w=Math.max(.9,Math.min(1.8,Math.max(sz.x,sz.z)+.1)),hgt=Math.max(.8,Math.min(2.2,sz.y+.2));
  const S=new THREE.Group();S.position.set(cx,y,cz);scene.add(S);const W=M(0xb98a52,{roughness:.9}),W2=M(0x9a6c3c,{roughness:.9}),h2=w/2;
@@ -559,7 +572,7 @@ function chantier(k,l,D=3.2){try{if(!scene||!world)return;const rd=roadK(k),[cx,
  sc.add(mesh(new THREE.BoxGeometry(w*.9,.03,.22),W,0,hgt*.45,h2+.13));
  {const d=Math.hypot(w,w);const x1=mesh(new THREE.BoxGeometry(.03,d*.62,.03),W2,0,hgt*.45,-h2);x1.rotation.z=Math.atan2(w,hgt*.9)*.0+Math.PI/4;sc.add(x1)}
  sc.add(mesh(new THREE.BoxGeometry(.3,.12,.18),M(0xc98a4a),h2+.35,.06,-h2+.1));sc.add(mesh(new THREE.BoxGeometry(.28,.05,.16),M(0xd7a86a),h2+.36,.15,-h2+.12));
- const o1=ouvrier(3,1),o2=ouvrier(22,-1);o1.position.set(-h2-.3,0,h2*.75);o1.rotation.y=Math.PI/2;o2.position.set(h2*.3,0,h2+.3);o2.rotation.y=Math.PI;[o1,o2].forEach(o=>{o.scale.setScalar(1.15);S.add(o)});
+ const o1=ouvrier(3,1),o2=ouvrier(22,-1);o1.position.set(-h2-.3,0,h2*.75);o1.rotation.y=Math.PI/2;o2.position.set(h2*.3,0,h2+.3);o2.rotation.y=Math.PI;[o1,o2].forEach(o=>{o.scale.setScalar(1.25);S.add(o)});
  const dust=[],DM=new THREE.MeshStandardMaterial({color:0xd9c7a8,transparent:true,opacity:.8,roughness:1});
  const puff=(n,r)=>{for(let i=0;i<n;i++){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(.07+Math.random()*.07,0),DM.clone());const a=Math.random()*6.28;m.position.set(Math.cos(a)*r*Math.random(),.1,Math.sin(a)*r*Math.random());m.userData.v=[Math.cos(a)*.6,.5+Math.random()*.6,Math.sin(a)*.6];m.userData.t=0;S.add(m);dust.push(m)}};puff(7,w*.55);
  const t0=performance.now();let last=t0,pf=0;const step=now=>{const t=(now-t0)/1000,dt=Math.min(.05,(now-last)/1000);last=now;tg=find()||tg;

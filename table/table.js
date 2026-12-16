@@ -4057,3 +4057,8 @@ mvUpgOf=(function(u0){return function(k,l){const u=u0.apply(this,arguments);try{
 {const pV=mvPanel;mvPanel=function(){const x=pV.apply(this,arguments);try{const pp=document.querySelector('#mv #mvpop');if(pp&&MVpop&&MVpop.t==='lot'){const c=(MVS.lots[MVpop.k]||[])[MVpop.l],vb=MV_UPV[c];
  if(vb)pp.querySelectorAll('[data-mvupg],[data-mvupglk],[data-mvmanque]').forEach(b=>{b.innerHTML=b.innerHTML.replace('Améliorer',vb)})}}catch(e){}return x}}
 mvUpg=(function(g0){return function(k,l){const c0=(MVS.lots[k]||[])[l],e0=MVS.e;const r=g0.apply(this,arguments);try{const c1=(MVS.lots[k]||[])[l];if(c1&&c1!==c0&&MVS.e<e0&&window.MV3D&&MV3D.chantier)setTimeout(()=>{try{MV3D.refresh(true);MV3D.chantier(k,l)}catch(e){}},60)}catch(e){}return r}})(mvUpg);
+
+/* ===== LOGEMENTS RENTABLES DANS L'ORDRE (son ask 16/12 02:05 : « le campement rapporte plus que la cabane, pas normal ») =====
+   Mise par habitant revue pour que chaque logement plus cher rapporte plus (habitants × mise croissant avec le prix),
+   et que chaque amélioration rapporte toujours plus. Nombre d'habitants par logement inchangé (tente 1, cabane 2…). */
+{const MZ={t:30,y:30,c:60,a:70,θ:80,h:90,k:110,v:150,e:400,ι:70,κ:200,o:75,M:450,i:80,P:130,S:100,ψ:116,ω:124};for(const c in MZ)if(MV_HAB[c])MV_HAB[c][1]=MZ[c]}
