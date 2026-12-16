@@ -3435,6 +3435,10 @@ function fcQLab(k){const q=FCQ[k];return k==='col'?'1 range à 100 %':k==='duo'?
   const dur=rgDur(x.id,x.r,x.c),want=Math.random()<(.9-.8*pr);/* want = main dure voulue */if(dur===want)return x;
   const c=[];for(let r=0;r<13;r++)for(let k2=0;k2<13;k2++){if(RGd&&RGd.id===x.id&&RGd.r===r&&RGd.c===k2)continue;if(rgDur(x.id,r,k2)===want)c.push([r,k2])}
   if(!c.length)return x;const[r,k2]=c[Math.floor(Math.random()*c.length)];return{id:x.id,r,c:k2}}catch(e){return x}}}
+/* ===== TRAVAIL : CONSTRUCTION EN SIMPLE TEXTE (son ask 16/12 09:10) : plus de cadre ni de clic, seul « Mon casino » ouvre l'île ===== */
+{const m1=mvGoCard;mvGoCard=function(){const o=m1.apply(this,arguments);try{const x=document.getElementById('mvnx2');if(x&&x.dataset.mvopen)delete x.dataset.mvopen}catch(e){}return o}}
+(function(){const st=document.createElement('style');st.textContent=`body.fson #mvnx2{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;cursor:default!important;padding:6px 16px 0!important;margin:4px 6px 0!important}
+body.fson #mvnx2 .mvsol{border-bottom:0!important;padding-bottom:2px!important}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
