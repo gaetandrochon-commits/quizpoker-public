@@ -3388,6 +3388,27 @@ if(typeof fsResume==='function'){const r0=fsResume;fsResume=function(){try{pcPau
 {const r0=pcResume;pcResume=function(){if(PCpause&&!PC){const st=PCpause.step;pcUnpause();if(st==='table'){pcStep('table');return}}if(pcOn('table')&&!PC.tbPrev){pcStep('table');return}return r0.apply(this,arguments)}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act="stop"]');if(!b||!pcOn('quiz'))return;e.stopImmediatePropagation();e.preventDefault();
  try{sess=null;saveSess()}catch(er){}pcStop();try{fsGo('trav')}catch(er){try{render()}catch(e2){}}},true);
+/* ===== DÉFI VALIDÉ : LA CARTE SE RETOURNE (son choix B 16/12 08:49, sur tous les jeux libres) =====
+   À la fin d'un bloc (Ranges, Préflop, Postflop, Descente, Coloriage) : voile + dos de carte bordeaux qui se retourne avec ✓,
+   « Défi validé ! », ce qui a été fait, « tu peux t'arrêter là », bouton « Voir les autres jeux » et lien « Revoir la correction ». */
+function fcDoneTxt(k){return k==='col'?'1 range coloriée':k==='rg'?FCQ.rg+' bonnes réponses':k==='duo'?FCQ.duo+' série'+(FCQ.duo>1?'s':''):FCQ[k]+' mains'}
+function fcDone(k){if(FSOFF)return;document.getElementById('fcdone')?.remove();const s=fcSt(k),o=document.createElement('div');o.id='fcdone';
+ o.innerHTML=`<div class="fcdc"><div class="fcdb"><span>✓</span></div></div><h2>Défi validé !</h2><p>${FCN[k]} · ${fcDoneTxt(k)}</p><p class="fcdl">Tu peux t'arrêter là, la carte revient à ${fcHeure(s.lock)}</p><button class="fcdgo" data-fcd="go">Voir les autres jeux</button><button class="fcdrv" data-fcd="rv">Revoir la correction</button>`;
+ document.body.appendChild(o);try{navigator.vibrate&&navigator.vibrate([15,40,25])}catch(e){}}
+{const i1=fcInc;fcInc=function(k){const av=fcSt(k).lock;const x=i1.apply(this,arguments);try{if(!av&&fcSt(k).lock)setTimeout(()=>fcDone(k),650)}catch(e){}return x}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#fcdone [data-fcd]');if(!b)return;e.preventDefault();e.stopPropagation();document.getElementById('fcdone')?.remove();
+ if(b.dataset.fcd==='go'){try{localStorage.removeItem('quizpoker.fsgame')}catch(er){}try{fsGo('jeux')}catch(er){}}},true);
+(function(){const st=document.createElement('style');st.textContent=`
+#fcdone{position:fixed;inset:0;z-index:9990;background:rgba(3,6,10,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:calc(130px + env(safe-area-inset-top)) 20px 20px;text-align:center;animation:fcdIn .25s ease-out;color:#e8edf2}
+#fcdone .fcdc{perspective:900px;margin-bottom:10px}
+#fcdone .fcdb{width:min(150px,38vw);aspect-ratio:5/7;border-radius:14px;border:3px solid #d9b25a;background:repeating-linear-gradient(45deg,#5a1626 0 8px,#6b1f33 8px 16px);display:flex;align-items:center;justify-content:center;box-shadow:0 14px 40px rgba(0,0,0,.7);animation:fcdFlip .7s cubic-bezier(.2,.8,.2,1) both}
+#fcdone .fcdb span{width:44%;aspect-ratio:1;border-radius:50%;background:#2a0d16;border:2px solid #d9b25a;color:#f2c94c;display:flex;align-items:center;justify-content:center;font:800 clamp(24px,8vw,34px) Georgia,serif}
+#fcdone h2{margin:4px 0 0;font:700 26px Fraunces,Georgia,serif;color:#f2c94c}
+#fcdone p{margin:0;font-size:14px;opacity:.85}#fcdone .fcdl{opacity:.65;font-size:13px;margin-bottom:10px}
+#fcdone .fcdgo{border:0;border-radius:999px;padding:12px 28px;font:800 15px system-ui;background:linear-gradient(#f5d27a,#d9a93a);color:#2a1a05;cursor:pointer}
+#fcdone .fcdrv{border:0;background:none;color:inherit;opacity:.6;text-decoration:underline;font-size:13px;padding:8px;cursor:pointer}
+@keyframes fcdIn{from{opacity:0}to{opacity:1}}
+@keyframes fcdFlip{0%{transform:rotateY(180deg) scale(.85);filter:brightness(1.6)}60%{transform:rotateY(-8deg) scale(1.03)}100%{transform:rotateY(0) scale(1)}}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
