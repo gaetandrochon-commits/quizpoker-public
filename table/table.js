@@ -276,7 +276,7 @@ function tbNew(){
   // une fois sur deux : je vise la règle précise (action + type de main) où je me trompe le plus
   // règle à fréquence imposée (champ « freq » dans regles.json, ex. monster draw en 2A : son choix)
   let force=-1;if(!apres&&!versT)(tbRegles(spot).regles||[]).forEach((r,i)=>{if(force<0&&r.freq&&Math.random()<r.freq)force=i});
-  const cible=force>=0?force:!apres&&!versT&&Math.random()<.5?tbRegleCible(spot):-1;
+  const cible=force>=0?force:!apres&&!versT&&Math.random()<.7?tbRegleCible(spot):-1;/* 16/12 22:25 : .5 → .7 (son « focus sur mes erreurs ») */
   // flop : 15 % des donnes sur board monotone (3-flush) pour tester les petits pièges (son choix)
   const piege=!spot.turn&&!apres&&!versT&&Math.random()<.15;
   for(let k=0,K=force>=0?4000:800;k<K;k++){
@@ -2544,7 +2544,7 @@ function rgColSrs(id,k){const g=RG[id],base=id.replace(/\d+$/,''),now=Date.now()
    jusqu'à ce qu'il la réussisse du 1er coup.
    Page unique : la page Travailler (l'île) ; en bas Stats et Cours + un bouton central qui déploie tous les jeux,
    grisés avec leur minuteur quand ils sont bloqués. Le menu du haut est caché (toujours là pour la logique). */
-var FCQ={tp:10,rg:3,tb:3,col:1,duo:1},FCN={col:'Coloriage',tp:'Préflop',tb:'Postflop',rg:'Ranges',duo:'Descente'},FCORD=['col','tp','tb','rg','duo'],FCCD=3*3600e3,FCOBJ=3;
+var FCQ={tp:10,rg:3,tb:5,col:1,duo:1},FCN={col:'Coloriage',tp:'Préflop',tb:'Postflop',rg:'Ranges',duo:'Descente'},FCORD=['col','tp','tb','rg','duo'],FCCD=3*3600e3,FCOBJ=3;
 var FCS={},FCH=[],RGprio={};
 try{FCS=JSON.parse(localStorage.getItem('quizpoker.fc'))||{}}catch(e){}try{FCH=JSON.parse(localStorage.getItem('quizpoker.fch'))||[]}catch(e){}try{RGprio=JSON.parse(localStorage.getItem('quizpoker.prio'))||{}}catch(e){}
 const fcSave=()=>{try{localStorage.setItem('quizpoker.fc',JSON.stringify(FCS));localStorage.setItem('quizpoker.fch',JSON.stringify(FCH.slice(-1500)))}catch(e){}};
@@ -3943,7 +3943,7 @@ html body:not(.fs-trav) #fsdem{display:none!important}html body.fsdemain #fstrav
   if(ok()||Date.now()-t0>2500){document.body.classList.remove('fsboot');return}setTimeout(go,40)};setTimeout(go,0)}catch(e){document.body.classList.remove('fsboot')}})();
 /* ===== PARCOURS « A » (son choix 16/12 18:14) : Quiz 1 · Coloriage 1 · Ranges 6 · Préflop 6 · Descente 1 série · Post-flop 4
    (Ranges et Préflop : +1 par erreur, max 8 ; plus de « Confirmation »). Les parcours déjà commencés gardent l'ancien déroulé. ===== */
-const PCA={pre:9,preMax:11,tp:8,max:10,duo:1,tb:6,tbMax:8};/* 16/12 18:31 : Préflop 8 (max 10) *//* 16/12 18:26 : Ranges 9, Post-flop 6 */
+const PCA={pre:9,preMax:11,tp:8,max:10,duo:1,tb:8,tbMax:10};/* 16/12 22:25 : Post-flop 8 (max 10), son ask *//* 16/12 18:31 : Préflop 8 (max 10) *//* 16/12 18:26 : Ranges 9, Post-flop 6 */
 {const s0=pcStart;pcStart=function(){const x=s0.apply(this,arguments);try{if(PC&&!PC.pre.n&&PC.step==='quiz'){PC.vA=1;PC.pre.max=PCA.pre;PC.pre.ko=0;if(PC.tb&&!PC.tb.n)PC.tb.max=PCA.tb;pcSave()}}catch(e){}return x}}
 function pcTpShow(){if(!pcOn('tp'))return;try{rgDuoSet(false);rgColSet(false);rgTpSet(true);RGmode='ranges';TBlast='ranges';localStorage.setItem('quizpoker.tbmode','ranges')}catch(e){}
  pcNav('[data-rgnav]');setTimeout(()=>{try{if(!pcOn('tp'))return;if(!RGd||RGd.duo){RGd=rgDeal();RGans=null}rgR();pcBar()}catch(e){console.warn(e)}},120)}
