@@ -1578,7 +1578,7 @@ function mvTh(c){let u='';try{if(window.MV3D)u=MV3D.thumb(c)}catch(e){}if(u&&MVT
 function mvGoCard(){const g=document.getElementById('pcgo')||document.getElementById('pcres')||document.getElementById('fsres');let c=document.getElementById('mvgo');if(!g){if(c)c.remove();document.getElementById('mvnx2')?.remove();return}
  if(!c){c=document.createElement('button');c.type='button';c.id='mvgo';c.className='card';c.dataset.mvopen='1';g.after(c)}else if(c.previousElementSibling!==g)g.after(c);c.style.display='';
  let st={hab:0,recette:0,places:0,pot:0,moy:0},F={lo:0,hi:0,moy:0};try{mvLibreInit();st=mvStats();F=mvFourch(st)}catch(e){}const f=x=>x.toLocaleString('fr-FR'),n=mvCasN()||1;
- const h=`<span class="mvgi">${(u=>u?`<img src="${u}" alt="">`:MVI.coin)(mvTh(mvCC(n)))}</span><span class="mvgt"><b>≈ ${mvFmt(F.moy+MVGAIN.parcours)} par session</b><small>${st.plein?`<b class="mvplein">Casino plein${typeof mvCasPeut==='function'&&mvCasPeut()?' · agrandis-le':' · des joueurs repartent'}</b>`:typeof mvCasPeut==='function'&&mvCasPeut()?'<b>Agrandissement possible</b>':''}</small><small>Jackpot 10 sessions/jour : <b>${mvFmt(MVGAIN.objectif)}</b></small>${mvBarre()}</span><span class="mvga">›</span>`;if(c.dataset.h!==h){c.innerHTML=h;c.dataset.h=h}
+ const h=`<span class="mvgi">${(u=>u?`<img src="${u}" alt="">`:MVI.coin)(mvTh(mvCC(n)))}</span><span class="mvgt"><small class="mvpl">Progression</small><b class="mvpc">${mvPctTxt()} %</b><small>${st.plein?`<b class="mvplein">Casino plein${typeof mvCasPeut==='function'&&mvCasPeut()?' · agrandis-le':' · des joueurs repartent'}</b>`:typeof mvCasPeut==='function'&&mvCasPeut()?'<b>Agrandissement possible</b>':''}</small>${mvBarre()}</span><span class="mvga">›</span>`;if(c.dataset.h!==h){c.innerHTML=h;c.dataset.h=h}
  let x=document.getElementById('mvnx2');const hx=mvProchains();if(!hx){if(x)x.remove()}else{if(!x){x=document.createElement('div');x.id='mvnx2';x.dataset.mvopen='1'}if(x.previousElementSibling!==c)c.after(x);if(x.dataset.h!==hx){x.innerHTML=hx;x.dataset.h=hx}}}
 /* BARRE DE PROGRESSION de l'île (son ask 12:03) : valeur / valeur max (île de Luca, jeu fini), échelle en puissance 0,5 (0,35 trop rapide au début, son avis 12:49) :
    lente au début, de plus en plus rapide, et un gratte-ciel pèse bien plus qu'une tente */
@@ -1598,7 +1598,10 @@ function mvProchains(){try{if(MVVIS)return'';const e=MVS.e,n=mvCasN()||1,TER='<s
  return h}catch(x){return''}}
 setTimeout(()=>{const f=()=>{try{if(document.getElementById('mvgo'))mvLoad3D().then(()=>MV3D.prep&&MV3D.prep()).catch(()=>{})}catch(e){}};window.requestIdleCallback?requestIdleCallback(f,{timeout:6000}):f()},3500);
 let MVMAX=0;function mvMax(){if(MVMAX)return MVMAX;try{const s0=MVS;if(!MVVIS){MVS=mvLuca();try{MVMAX=mvValeur()}finally{MVS=s0}}else MVMAX=mvValeur()}catch(e){MVMAX=8e10}return MVMAX}
-function mvPct(){const v=MVVIS?mvValeur():mvValeur();return Math.min(100,100*Math.pow(Math.max(0,v)/mvMax(),.5))}
+/* PROGRESSION QUI NE RECULE JAMAIS (son ask 16/12 12:07) : on garde la plus haute valeur d'île atteinte (quizpoker.valmax) ; une vente ou un remboursement du casino ne fait pas baisser le % */
+function mvValMax(){let v=0;try{v=mvValeur()}catch(e){}let m=0;try{m=+localStorage.getItem('quizpoker.valmax')||0}catch(e){}if(v>m){m=v;try{localStorage.setItem('quizpoker.valmax',String(m))}catch(e){}}return m}
+function mvPctTxt(){let p=0;try{p=mvPct()}catch(e){}return p<1?p.toFixed(2).replace('.',','):p<10?p.toFixed(1).replace('.',','):String(Math.floor(p))}
+function mvPct(){const v=MVVIS?mvValeur():mvValMax();return Math.min(100,100*Math.pow(Math.max(0,v)/mvMax(),.5))}
 function mvBarre(){let p=0;try{p=MVVIS?0:mvPct()}catch(e){}const t=p<1?p.toFixed(2).replace('.',','):p<10?p.toFixed(1).replace('.',','):Math.floor(p);return `<span class="mvpb"><i style="width:${p.toFixed(2)}%"></i></span><small class="mvpt">Progression <b>${t} %</b></small>`}
 setInterval(mvGoCard,800);
 /* carte stable (son retour 15:21 : elle apparaît/disparaît) : remise aussitôt après chaque affichage de l'onglet, pas 800 ms plus tard */
@@ -3620,6 +3623,10 @@ tbEqHtml=function(){return''};
 {let last=0,n=0;const go=()=>{try{const g=document.getElementById('pcres')||document.getElementById('fsres');if(!g||typeof view==='undefined'||view!=='today'||(typeof fsCur==='function'&&fsCur()!=='trav')||PCpause)return;g.style.visibility='hidden';
   const now=Date.now();if(now-last<400){setTimeout(go,450);return}if(now-last>5000)n=0;if(++n>4)return;last=now;setTimeout(()=>{try{if(document.getElementById('pcres')||document.getElementById('fsres'))pcResume()}catch(e){}},0)}catch(e){}};
  const b0=pcBar;pcBar=function(){const o=b0.apply(this,arguments);go();return o}}
+/* ===== TRAVAIL : CARTE « PROGRESSION » (son choix A, 16/12 12:13) : libellé Progression, gros %, barre ; plus de montant par session ni jackpot ===== */
+(function(){const st=document.createElement('style');st.textContent=`html body #mvgo .mvgt>small.mvpl{display:block!important;font-size:11px!important;letter-spacing:.09em;text-transform:uppercase;opacity:.75;font-weight:600}
+html body #mvgo .mvgt>b.mvpc{font-size:21px!important;font-weight:800;margin:1px 0 5px;color:#f2c46a}
+html body #mvgo .mvpb{display:block!important;height:6px!important;border-radius:3px;margin-top:2px!important}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
