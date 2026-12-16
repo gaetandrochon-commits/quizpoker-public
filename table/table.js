@@ -3151,9 +3151,39 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
    CSS seul, aucune mesure : #app a la même hauteur fixe que Travail et coupe verticalement tout ce qui dépasserait
    (texte plus gros sur son téléphone, cartes inclinées…). Le document ne peut donc jamais être plus haut que l'écran. */
 (function(){const s=document.createElement('style');s.textContent=`
-body.fs-jeux #app{display:flex!important;flex-direction:column;height:calc(var(--fsvh,100dvh) - var(--fshh,60px) - 24px)!important;max-height:calc(var(--fsvh,100dvh) - var(--fshh,60px) - 24px)!important;padding-bottom:6px!important;min-height:0!important;box-sizing:border-box;overflow-x:visible;overflow-y:clip}
-body.fs-jeux #fsjeux{flex:1 1 auto;height:auto!important;min-height:0!important;max-height:100%;overflow-y:clip;overflow-x:visible}
+body.fs-jeux #app{display:flex!important;flex-direction:column;height:calc(var(--fsvh,100dvh) - var(--fshh,60px) - 24px)!important;max-height:calc(var(--fsvh,100dvh) - var(--fshh,60px) - 24px)!important;padding-bottom:6px!important;min-height:0!important;box-sizing:border-box;overflow:clip}
+body.fs-jeux #fsjeux{flex:1 1 auto;height:auto!important;min-height:0!important;max-height:100%;overflow:clip}
 `;document.head.appendChild(s)})();
+/* ===== CHAQUE PAGE GARDE SA PLACE (son 16/12 01:29 : « faut que ça me remette sur le jeu… pourquoi un bouton Reprendre le travail ? ») =====
+   - Jeux (depuis une autre page, ou en rouvrant l'appli) : retour direct dans le dernier jeu, à l'écran exact (question, correction…).
+     Toucher « Jeux » quand on est déjà dans un jeu = retour au choix des jeux. Jeu terminé (écran de blocage) : on montre le choix des jeux.
+   - Travail pendant un parcours : retour direct à l'étape en cours (quiz, coloriage, 10 mains, table), sans bouton intermédiaire.
+   Tout est en un seul passage par geste, aucune boucle. */
+const FSGK='quizpoker.fsgame';
+function fsGameMem(){try{if(typeof view==='undefined'||view!=='table')return;if(typeof pcOn==='function'&&pcOn()&&['pre','table'].includes(PC.step))return;
+ const k=fcGame();if(!k)return;if(document.querySelector('#app .fclock'))localStorage.removeItem(FSGK);else localStorage.setItem(FSGK,k)}catch(e){}}
+{const g2=fsGo;fsGo=function(s){try{
+  const v=typeof view!=='undefined'?view:'today',par=typeof pcOn==='function'&&pcOn()&&['pre','table'].includes(PC.step);
+  if(v==='table'&&!par)fsGameMem();
+  if(s==='jeux'){
+   if(v==='table'&&!par){try{localStorage.removeItem(FSGK)}catch(e){}return g2.apply(this,arguments)} // déjà dans un jeu → choix des jeux
+   const k=localStorage.getItem(FSGK);if(k&&typeof FCSEL!=='undefined'&&FCSEL[k]&&!par){fcGo(k);return}}
+  if(s==='trav'&&typeof pcOn==='function'&&pcOn()){window.FSaway=false;FSsub='trav';
+   if(v==='today'){if(!document.getElementById('pccol'))pcResume();return}
+   const o=g2.apply(this,arguments);let n=0;const go=()=>{if(typeof view!=='undefined'&&view==='today'){pcResume();return}if(n++<15)setTimeout(go,30)};setTimeout(go,30);return o}
+ }catch(e){}return g2.apply(this,arguments)}}
+{const h0=fsHd;fsHd=function(cur){try{if(view==='table'&&pcOn()&&['pre','table'].includes(PC.step))cur='trav'}catch(e){}return h0.call(this,cur)}}
+addEventListener('visibilitychange',()=>{if(document.visibilityState!=='hidden')return;fsGameMem();try{localStorage.setItem('quizpoker.fslastv',typeof view!=='undefined'&&view==='table'?'game':'other')}catch(e){}});
+addEventListener('pagehide',()=>{fsGameMem();try{localStorage.setItem('quizpoker.fslastv',typeof view!=='undefined'&&view==='table'?'game':'other')}catch(e){}});
+/* réouverture de l'appli : parcours en cours → déjà géré ; sinon, s'il était dans un jeu → on le remet dedans (une seule fois) */
+setTimeout(()=>{try{if(FSOFF)return;if(typeof pcOn==='function'&&pcOn())return;if(view!=='today')return;if(typeof sess!=='undefined'&&sess&&!sess.over)return;
+ if(localStorage.getItem('quizpoker.fslastv')!=='game')return;const k=localStorage.getItem(FSGK);if(k&&FCSEL[k])fcGo(k)}catch(e){}},1000);
+/* ===== PAS DE ZOOM DU NAVIGATEUR, RIEN DE PLUS LARGE QUE L'ÉCRAN (son 16/12 01:31 : « sur Jeux ça me zoome, le menu s'enfonce ») =====
+   Cause : la carte de derrière de la pile Jeux (inclinée) dépassait de ~20 px à droite → la page devenait plus large que l'écran et Chrome zoomait.
+   - Tout ce qui dépasse sur les côtés est coupé (overflow-x: clip, ne bloque pas « tirer pour actualiser »).
+   - Zoom au pincement du navigateur coupé (son souhait). Le lecteur PDF des cours garde son propre zoom à deux doigts. */
+(function(){try{const m=document.querySelector('meta[name="viewport"]');const c='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';if(m){if(m.content!==c)m.content=c}else{const n=document.createElement('meta');n.name='viewport';n.content=c;document.head.appendChild(n)}}catch(e){}
+ const s=document.createElement('style');s.textContent=`html,body.fson{overflow-x:clip}#fsjeux .fsstack{overflow:clip}`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
