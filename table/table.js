@@ -3857,6 +3857,12 @@ html body #fsfort{display:block;margin:auto 2px 0;padding:16px 18px 14px;border-
 #fsfort .ftk span{font-size:9.5px;color:#6f7782;white-space:nowrap}#fsfort .ftk.d i{background:#e7b84f;border-color:#e7b84f}#fsfort .ftk.d span{color:#c9a95f}
 #fsfort .ftk.cur i{background:radial-gradient(circle at 35% 30%,#fff2c4,#e7b84f 60%,#a8741c);border-color:#ffe29a;box-shadow:0 0 10px rgba(242,196,90,.7)}#fsfort .ftk.cur span{color:#f2c45a;font-weight:700}
 #fsfort .ftnx{display:flex;align-items:baseline;gap:6px;margin-top:12px;font-size:13px;color:#9aa3ae}#fsfort .ftnx i{flex:1;border-bottom:2px dotted rgba(231,184,79,.35);transform:translateY(-3px)}#fsfort .ftnx b{font-size:15px}#fsfort .ftnx b{color:#f2c45a}`;document.head.appendChild(st)})();
+/* ===== TRAVAIL : PLUS DE FORTUNE, JUSTE « PROGRESSION ···· X % » + BARRE (sa décision 16/12 14:45 : pas d'argent, tout simple) ===== */
+ftHTML=function(){let p=0;try{p=Math.max(0,Math.min(100,mvPct()))}catch(e){}const t=(p<1?p.toFixed(2):p<10?p.toFixed(1):String(Math.floor(p))).replace('.',',');
+ return`<div class="ftnx"><span>Progression</span><i></i><b>${t} %</b></div><div class="ftbar"><u style="width:${Math.max(.6,p).toFixed(2)}%"></u></div>`};
+(function(){const st=document.createElement('style');st.textContent=`html body #fsfort{border:0!important;background:none!important;box-shadow:none!important;padding:6px 6px 4px!important}
+#fsfort .ftnx{margin-top:0!important}#fsfort .ftbar{height:6px;border-radius:4px;background:#1a2230;margin-top:10px;overflow:hidden}#fsfort .ftbar u{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#c88f2a,#ffd77a);box-shadow:0 0 8px rgba(242,196,90,.45)}`;document.head.appendChild(st)})();
+[0,300].forEach(d=>setTimeout(()=>{try{mvGoCard()}catch(e){}},d));
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
