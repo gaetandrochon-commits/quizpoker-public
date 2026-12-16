@@ -3032,7 +3032,7 @@ body.fs-jeux #app .trues.tbpf,#app .trues.tbpf:has(+.rgcolw){min-height:0!import
 </style>`);
 /* ===== PASSE DE FINITION DES 5 PAGES (son ask 16/12 00:59 : « plein de petits problèmes éparpillés ») ===== */
 /* bouton Travailler : texte à jour (le parcours commence par un coloriage) */
-{const b0=pcBtn;pcBtn=function(){return String(b0.apply(this,arguments)).replace('1 question · préflop · table · ~10 min','Quiz · coloriage · préflop · table · ~10 min')}}
+{const b0=pcBtn;pcBtn=function(){return String(b0.apply(this,arguments)).replace('1 question · préflop · table · ~10 min','7 étapes · ~10 min')}}
 /* Travail : statut sous l'anneau, toujours présent */
 {const t0=fsTravHTML;fsTravHTML=function(){let h=t0.apply(this,arguments);try{if(!/class="fsnx"/.test(h)&&!pcOn())h+=`<p class="fsnx fsok">${pcJour()>=PCOBJ?'Objectif du jour atteint':'C\'est l\'heure !'}</p>`}catch(e){}return h}}
 /* Stats : courbe 14 jours sur TOUTES tes réponses (préflop du journal + post-flop), jours vides en gris */
