@@ -2391,7 +2391,7 @@ function pcColTq(errs){const set=new Set(errs),out=[],seen=new Set(),add=k=>{if(
   L.forEach(([a,b])=>{if(a>=0&&b>=0&&a<13&&b<13&&(r===c?a===b:c>r?b>a:a>b)&&!set.has(a+','+b))nb.push(a+','+b)})});sh(nb);let fr=[];try{const id=PC&&PC.col&&PC.col.id,g=RG[id];if(g){const A=[],B=[];for(let r=0;r<13;r++)for(let c=0;c<13;c++){const k=r+','+c;if(set.has(k)||!rgFront(g,r,c))continue;(rgDur(id,r,c)?A:B).push(k)}fr=sh(A).concat(sh(B))}}catch(e){}
   for(let i=0;out.length<10&&(i<nb.length||i<fr.length);i++){if(i<nb.length)add(nb[i]);if(out.length<10&&i<fr.length)add(fr[i])}return out.slice(0,10)}
 {const b0=rgCbBoard;rgCbBoard=function(w,S){let h=b0.apply(this,arguments);try{if(w==='pc'&&S&&S.v3){const n=S.n||1;
-  h=h.replace('<div class="cbh"><div>',`<div class="cbh"><div><small class="cbess">Parcours · ${S.r2?'coloriage final':'coloriage'} · essai ${n}/${PCCOLMAX}</small>`);
+  h=h.replace('<div class="cbh"><div>',`<div class="cbh"><div><small class="cbess">Parcours · ${S.r2?'confirmation':'coloriage'} · essai ${n}/${PCCOLMAX}</small>`);
   if(S.res&&n===1&&S.p1==null){S.p1=S.res.p;pcSave()}
   if(S.res&&S.r2&&PC.colDeb!=null)h=h.replace('<div class="cbr">',`<div class="cbprog"><span>Début du parcours</span><b>${PC.colDeb} %</b><i>→</i><span>Maintenant</span><b class="${S.res.p>=100?'ok':''}">${S.res.p} %</b></div><div class="cbr">`);
   if(S.res){const fin=S.res.p>=100||n>=PCCOLMAX;h=h.replace(/<button data-cba="next"[^>]*>[^<]*<\/button>/,fin?`<button data-cba="next" class="cbmain">${S.res.p>=100?'Bravo ! ':''}Continuer : ${S.r2?'post-flop':'10 mains ciblées'}</button>`:`<button data-cba="again" class="cbmain">Recommencer (essai ${n+1}/${PCCOLMAX})</button><div class="cbhint2">Objectif : 100 % avant de passer aux mains.</div>`)}}}catch(e){}return h}}
