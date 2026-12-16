@@ -3224,7 +3224,7 @@ body.fs-trav #fsstp,body.fsquiz #fsstp{order:-3}
    puis le casino en UNE ligne fine (image, valeur · gain par session, badge vert « 1 achat possible »). La carte des constructions est fondue dans ce badge. */
 fsTravHTML=function(){let n=0,r=0,run=false;try{n=pcJour();r=pcReste();run=pcOn()}catch(e){}
  const C=2*Math.PI*88,p=Math.min(1,n/PCOBJ);
- const sub=n>=PCOBJ?'Objectif du jour atteint ✓':r>0&&!run?`Prochain à <b>${pcHm(Date.now()+r)}</b>`:run?'Parcours en cours':`<b>C'est l'heure !</b>`;
+ const sub=n>=PCOBJ?'Objectif du jour atteint ✓':r>0&&!run?'':run?'Parcours en cours':`<b>C'est l'heure !</b>`;
  return`<p class="fak">${run?'Parcours en cours':'Parcours du jour'}</p><div class="farw"><svg viewBox="0 0 190 190"><circle cx="95" cy="95" r="88" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="8"/>${p>0?`<circle cx="95" cy="95" r="88" fill="none" stroke="#f2b84b" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(C*p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 95 95)"/>`:''}</svg><div><b>${n}</b><span>sur ${PCOBJ}</span></div></div><p class="fasub">${sub}</p>`};
 {const m0=mvGoCard;mvGoCard=function(){const o=m0.apply(this,arguments);try{const c=document.getElementById('mvgo');if(!c)return o;const x=document.getElementById('mvnx2'),k=x?x.querySelectorAll('.mvpx.ok').length:0;
  const t=k?`${k} achat${k>1?'s':''} possible${k>1?'s':''}`:'';let bd=c.querySelector('.fabdg');if(!t){if(bd)bd.remove()}else{if(!bd){bd=document.createElement('em');bd.className='fabdg';const a=c.querySelector('.mvga');a?c.insertBefore(bd,a):c.appendChild(bd)}if(bd.textContent!==t)bd.textContent=t}}catch(e){}return o}}
@@ -3245,14 +3245,7 @@ body.fs-trav #pcgo .pcgo:not(.wait)::after{content:'';}
 body.fs-trav #pcgo:not(:has(.wait))::after{content:'Quiz · coloriage · 10 mains · table · ~10 min';display:block;text-align:center;font-size:12px;opacity:.45;margin:8px 0 0}
 body.fs-trav #pcgo .pcgo.wait{background:transparent!important;color:inherit!important;box-shadow:none!important;border:1.5px solid rgba(255,255,255,.14)!important}
 body.fs-trav #pcgo .pcgo.wait small{font-size:12px!important;opacity:.6}
-body.fson.fs-trav #mvnx2{display:none!important}
-body.fson.fs-trav #mvgo{background:none!important;box-shadow:none!important;border-radius:0!important;border-top:1px solid rgba(255,255,255,.08)!important;margin:14px 4px 0!important;width:calc(100% - 8px)!important;padding:12px 2px 2px!important;gap:12px!important;color:inherit!important}
-body.fson.fs-trav #mvgo .mvgi{width:42px!important;height:42px!important;border-radius:11px}
-body.fson.fs-trav #mvgo b{font-size:14px!important;color:inherit!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body.fson.fs-trav #mvgo small{font-size:12px!important;opacity:.55!important}body.fson.fs-trav #mvgo small b{font-size:12px!important;color:inherit!important}
-body.fson.fs-trav #mvgo .mvpb,body.fson.fs-trav #mvgo .mvpt{display:none!important}
-body.fson.fs-trav #mvgo .mvga{font-size:22px!important;color:inherit!important;opacity:.35}
-#mvgo .fabdg{display:none}body.fson.fs-trav #mvgo .fabdg{display:block;flex:none;font-style:normal;font-size:11px;font-weight:700;color:#7fd99a;background:rgba(63,191,127,.12);padding:4px 9px;border-radius:999px;white-space:nowrap}
+#mvgo .fabdg{display:none!important}
 `;document.head.appendChild(s)})();
 /* ===== COLORIAGE IDENTIQUE JEU LIBRE / PARCOURS + ÉTAPES VISIBLES PENDANT LE COLORIAGE DU PARCOURS (son 16/12 02:19) =====
    - Boutons d'action dans leurs vraies couleurs (plus de filtre qui les ternissait), choisi = anneau blanc, partout pareil.
@@ -3267,6 +3260,19 @@ body.fson.fs-trav #mvgo .mvga{font-size:22px!important;color:inherit!important;o
 .fsstpc span{font-size:10px;opacity:.6;text-align:center;line-height:1.1;white-space:nowrap}.fsstpc .c span{opacity:1;color:#f2b84b;font-weight:700}
 .fsstpc hr{flex:1;border:0;height:2px;min-width:4px;background:rgba(255,255,255,.12);margin:14px -8px 0}.fsstpc hr.d{background:#f2b84b}
 .fsstpc .c b{box-shadow:inset 0 0 0 3px #f2b84b}
+`;document.head.appendChild(s)})();
+/* ===== TRAVAIL FINI : MOINS DE TEXTE (son 16/12 02:21 : « trop de texte… le compte à rebours pourrait remplacer le texte ») =====
+   - Le compte à rebours (qui défile déjà) devient le seul texte : grand, doré, sous l'anneau. Plus de phrase « se débloque à… ».
+   - « lancer quand même » = petit lien discret. Rappel = petite cloche ronde en haut à droite (🔔 activé / 🔕 coupé).
+   - Le casino reprend son bandeau complet + la construction possible en dessous (place libérée). */
+(function(){const s=document.createElement('style');s.textContent=`
+body.fs-trav #pcgo .pcgo.wait{border:0!important;background:none!important;padding:4px!important;font:600 40px/1.1 Fraunces,Georgia,serif!important;color:#f2b84b!important;font-variant-numeric:tabular-nums;letter-spacing:.01em;flex-direction:row!important;justify-content:center;align-items:center;gap:8px}
+body.fs-trav #pcgo .pcgo.wait small{display:none!important}
+body.fs-trav #pcgo .pclk[data-pc="force"]{display:block;margin:2px auto 0!important;background:none!important;border:0!important;box-shadow:none!important;padding:4px 10px!important;font-size:12.5px!important;opacity:.45;text-decoration:underline;text-underline-offset:3px;color:inherit!important;width:auto!important}
+body.fs-trav #pcgo .pclk[data-pc^="push"]{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:30;width:34px!important;height:34px!important;padding:0!important;margin:0!important;border-radius:50%!important;border:1px solid rgba(255,255,255,.12)!important;background:rgba(255,255,255,.05)!important;font-size:0!important;color:transparent!important;box-shadow:none!important;opacity:.7}
+body.fs-trav #pcgo .pclk[data-pc="pushoff"]::before{content:'🔔';font-size:15px;color:#fff}
+body.fs-trav #pcgo .pclk[data-pc="push"]::before{content:'🔕';font-size:15px;color:#fff;opacity:.6}
+body.fs-trav #fstrav .fasub:empty{display:none}
 `;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
