@@ -2822,7 +2822,7 @@ function fsGo(s){if(!FS5.includes(s))return;fsMemo.c={};const v=typeof view!=='u
  setTimeout(()=>{fsMount();scrollTo(0,0)},0)}
 const FSIMG=k=>FCTH+k+'-g.webp';
 /* anneau des mini-jeux (son ask 16/12 16:28) : 1-3 séries = vert qui se remplit ; 4e, 5e, 6e série = or par-dessus le vert plein (perfectionnement, pas un objectif) */
-function fsRingJ(n,sz,w){if(n<=FCOBJ)return fsRing(n/FCOBJ,sz,w,'#3fae6c');const r=(sz-w)/2,C=2*Math.PI*r,g=Math.min(1,(n-FCOBJ)/FCOBJ);
+function fsRingJ(n,sz,w){/* son choix 16/12 16:35 : pas d'or au-delà de 3, l'anneau reste vert plein */return fsRing(Math.min(1,n/FCOBJ),sz,w,'#3fae6c');const r=(sz-w)/2,C=2*Math.PI*r,g=Math.min(1,(n-FCOBJ)/FCOBJ);
  return fsRing(1,sz,w,'#3fae6c').replace('</svg>',`<circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="#f2b84b" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(C*g).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${sz/2} ${sz/2})"/></svg>`)}
 function fsRing(p,sz,w,col){const r=(sz-w)/2,C=2*Math.PI*r;return`<svg class="fsrg" viewBox="0 0 ${sz} ${sz}" width="${sz}" height="${sz}"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="${w}"/>${p>0?`<circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${col||'#f2b84b'}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(C*Math.min(1,p)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${sz/2} ${sz/2})"/>`:''}</svg>`}
 function fsHd(cur){return FS5.map(s=>`<button data-fs="${s}" class="${s===cur?'on':''}">${FS5N[s]}</button>`).join('')}
