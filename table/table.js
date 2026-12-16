@@ -4878,3 +4878,7 @@ function prg3Pose(n,q){PRG.x+=n;(PRG.log=PRG.log||[]).push({t:Date.now(),v:+n.to
 /* ===== PROGRESSION : OBJECTIF 8 PARCOURS (son ask 16/12 18:26 « 8 comptent comme 10 ») : la valeur réellement utilisée est PRG3_P (bloc 3 ANS),
    pas PRG_PARC → parcours ×10/8 ici aussi (0,0090935 %, sans faute ×2). Rythme inchangé : 3 ans. ===== */
 {const v0=prgVal;prgVal=function(q){const n=v0(q);return /^parcours/.test(String(q||''))?n*1.25:n}}
+
+/* ===== PROGRESSION : 6 JEUX (Focus ajouté 16/12 19:33) : 18 défis/jour au lieu de 15 → défi ×15/18 pour garder 3 ans.
+   Tour sans faute (les 6 jeux) = toujours +5 anciens défis = 6 nouveaux défis, donc toujours « compte double ». ===== */
+{const v0=prgVal;prgVal=function(q){const n=v0(q);return /^défi/.test(String(q||''))?n*15/18:n}}
