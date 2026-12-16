@@ -3102,6 +3102,10 @@ body.fson.fs-trav #fstrav .fslots{gap:6px}
 body.fson.fs-trav #fstrav .fsl{padding:5px 5px}body.fson.fs-trav #fstrav .fsl b{line-height:1.15;font-size:10.5px}
 @media (max-height:700px){body.fson.fs-trav #mvnx2{display:none!important}body.fson.fs-trav #fstrav .fstd{margin:8px 0!important;padding:8px 12px!important}}
 `;document.head.appendChild(s)})();
+/* ===== PAGES SANS SAUT (son 16/12 01:15 : « tout saute un peu ») =====
+   En changeant de page, les cartes ajoutées « un peu après » (catalogue des ranges, bandeau casino, barre du parcours) arrivaient 1-2 images plus tard → petit saut.
+   Maintenant elles sont posées tout de suite, avant que l'écran soit redessiné. Un seul passage par changement de page (pas de boucle). */
+{const g1=fsGo;fsGo=function(s){const o=g1.apply(this,arguments);try{if(typeof pcBar==='function')pcBar();if(typeof view!=='undefined'){if(view==='list'&&typeof rgCatCard==='function')rgCatCard();if(view==='today'&&typeof mvGoCard==='function')mvGoCard()}fsMount()}catch(e){}return o}}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
