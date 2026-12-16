@@ -3377,7 +3377,7 @@ document.addEventListener('click',e=>{if(FSOFF||!(e.target.closest&&e.target.clo
    2) « Arrêter » dans le quiz d'un parcours arrête tout le parcours (avant : finissait le quiz et passait à la suite). Seul un parcours fini compte. */
 var PCpause=null;const PCPK='quizpoker.pcpause';
 {const s0=pcSave;pcSave=function(){if(!PC&&PCpause){try{localStorage.setItem(PCK,JSON.stringify(PCpause));localStorage.setItem(PCHK,JSON.stringify(PCH.slice(-500)))}catch(e){}return}return s0.apply(this,arguments)}}
-function pcPause(){if(window.PCduoGo||!(pcOn()&&['pre','table','duo'].includes(PC.step)))return;if(PC.step==='table'){try{pcRestore()}catch(e){}}PCpause=PC;PC=null;try{localStorage.setItem(PCPK,'1')}catch(e){}pcSave();document.getElementById('pcbar')?.remove();document.getElementById('fsstp')?.remove()}
+function pcPause(){if(window.PCduoGo||!(pcOn()&&['pre','table','duo','quiz','color'].includes(PC.step)))return;if(PC.step==='table'){try{pcRestore()}catch(e){}}PCpause=PC;PC=null;try{localStorage.setItem(PCPK,'1')}catch(e){}pcSave();document.getElementById('pcbar')?.remove();document.getElementById('fsstp')?.remove()}
 function pcUnpause(){if(!PCpause)return false;if(!PC){PC=PCpause}PCpause=null;try{localStorage.removeItem(PCPK)}catch(e){}pcSave();return true}
 /* au rechargement de l'app, le parcours redevient actif (règle : il se rouvre tout seul) */
 try{localStorage.removeItem(PCPK)}catch(e){}
@@ -3563,6 +3563,17 @@ document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest
 .fspfm{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}.fspfm:last-child{border-bottom:0}
 .fspff{font-size:14px;font-weight:600;line-height:1.35}.fspff i{font-style:normal;opacity:.5;margin:0 2px}.fspff b{color:#f2b84b}
 .fspfs{font-size:11.5px;opacity:.75;margin-top:3px}.fspfs b{color:#fff;font-weight:700}`;document.head.appendChild(s)})();
+/* ===== TEMPS DE RÉPONSE PRÉCIS (son 16/12 10:07 : « il faut vraiment que ce soit précis ») =====
+   - Le temps passé appli en arrière-plan ou fermée est retiré de chaque mesure (intervalles cachés gardés dans quizpoker.hid, o.h = ms retirées).
+   - Descente : le chrono de la 1re profondeur part quand la main s'AFFICHE (avant : au dernier tirage interne, parfois après l'affichage). */
+var TMHID=(()=>{try{return JSON.parse(localStorage.getItem('quizpoker.hid'))||[]}catch(e){return[]}})();
+(function(){const sv=()=>{try{localStorage.setItem('quizpoker.hid',JSON.stringify(TMHID.slice(-40)))}catch(e){}};
+ try{const h=+localStorage.getItem('quizpoker.hidT');if(h&&h<Date.now()){TMHID.push([h,Date.now()]);sv()}localStorage.removeItem('quizpoker.hidT')}catch(e){}
+ const hide=()=>{try{if(!localStorage.getItem('quizpoker.hidT'))localStorage.setItem('quizpoker.hidT',String(Date.now()))}catch(e){}};
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')hide();else{try{const h=+localStorage.getItem('quizpoker.hidT');localStorage.removeItem('quizpoker.hidT');if(h){TMHID.push([h,Date.now()]);sv()}}catch(e){}}});
+ addEventListener('pagehide',hide)})();
+{const a0=tmAdd;tmAdd=function(o){try{if(o&&o.ms>0){const n=Date.now(),s0=n-o.ms;let h=0;TMHID.forEach(([a,b])=>{const x=Math.max(a,s0),y=Math.min(b,n);if(y>x)h+=y-x});if(h>0){o.ms=Math.max(0,o.ms-h);o.h=Math.round(h)}}}catch(e){}return a0.apply(this,arguments)}}
+{let last=null;const r0=rgR;rgR=function(){const x=r0.apply(this,arguments);try{if(RGd&&RGd.duo&&RGd!==last){last=RGd;if(!RGd.duo.ans||!RGd.duo.ans.length)TMduo=Date.now()}}catch(e){}return x}}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
