@@ -3160,6 +3160,7 @@ body.fs-jeux #fsjeux{flex:1 1 auto;height:auto!important;min-height:0!important;
    - Travail pendant un parcours : retour direct à l'étape en cours (quiz, coloriage, 10 mains, table), sans bouton intermédiaire.
    Tout est en un seul passage par geste, aucune boucle. */
 const FSGK='quizpoker.fsgame';
+function fsResume(k){try{if(k==='col'){if(typeof rgColSet==='function'&&!RGcolOn)rgColSet(true);RGmode='ranges';TBlast='ranges';localStorage.setItem('quizpoker.tbmode','ranges')}}catch(e){}fcGo(k)}
 function fsGameMem(){try{if(typeof view==='undefined'||view!=='table')return;if(typeof pcOn==='function'&&pcOn()&&['pre','table'].includes(PC.step))return;
  const k=fcGame();if(!k)return;if(document.querySelector('#app .fclock'))localStorage.removeItem(FSGK);else localStorage.setItem(FSGK,k)}catch(e){}}
 {const g2=fsGo;fsGo=function(s){try{
@@ -3167,7 +3168,7 @@ function fsGameMem(){try{if(typeof view==='undefined'||view!=='table')return;if(
   if(v==='table'&&!par)fsGameMem();
   if(s==='jeux'){
    if(v==='table'&&!par){try{localStorage.removeItem(FSGK)}catch(e){}return g2.apply(this,arguments)} // déjà dans un jeu → choix des jeux
-   const k=localStorage.getItem(FSGK);if(k&&typeof FCSEL!=='undefined'&&FCSEL[k]&&!par){fcGo(k);return}}
+   const k=localStorage.getItem(FSGK);if(k&&typeof FCSEL!=='undefined'&&FCSEL[k]&&!par){fsResume(k);return}}
   if(s==='trav'&&typeof pcOn==='function'&&pcOn()){window.FSaway=false;FSsub='trav';
    if(v==='today'){if(!document.getElementById('pccol'))pcResume();return}
    const o=g2.apply(this,arguments);let n=0;const go=()=>{if(typeof view!=='undefined'&&view==='today'){pcResume();return}if(n++<15)setTimeout(go,30)};setTimeout(go,30);return o}
@@ -3176,8 +3177,8 @@ function fsGameMem(){try{if(typeof view==='undefined'||view!=='table')return;if(
 addEventListener('visibilitychange',()=>{if(document.visibilityState!=='hidden')return;fsGameMem();try{localStorage.setItem('quizpoker.fslastv',typeof view!=='undefined'&&view==='table'?'game':'other')}catch(e){}});
 addEventListener('pagehide',()=>{fsGameMem();try{localStorage.setItem('quizpoker.fslastv',typeof view!=='undefined'&&view==='table'?'game':'other')}catch(e){}});
 /* réouverture de l'appli : parcours en cours → déjà géré ; sinon, s'il était dans un jeu → on le remet dedans (une seule fois) */
-setTimeout(()=>{try{if(FSOFF)return;if(typeof pcOn==='function'&&pcOn())return;if(view!=='today')return;if(typeof sess!=='undefined'&&sess&&!sess.over)return;
- if(localStorage.getItem('quizpoker.fslastv')!=='game')return;const k=localStorage.getItem(FSGK);if(k&&FCSEL[k])fcGo(k)}catch(e){}},1000);
+setTimeout(()=>{try{if(FSOFF)return;if(typeof pcOn==='function'&&pcOn())return;if(view!=='today'&&view!=='table')return;if(typeof sess!=='undefined'&&sess&&!sess.over)return;
+ if(localStorage.getItem('quizpoker.fslastv')!=='game')return;const k=localStorage.getItem(FSGK);if(k&&FCSEL[k]&&fcGame()!==k)fsResume(k)}catch(e){}},1000);
 /* ===== PAS DE ZOOM DU NAVIGATEUR, RIEN DE PLUS LARGE QUE L'ÉCRAN (son 16/12 01:31 : « sur Jeux ça me zoome, le menu s'enfonce ») =====
    Cause : la carte de derrière de la pile Jeux (inclinée) dépassait de ~20 px à droite → la page devenait plus large que l'écran et Chrome zoomait.
    - Tout ce qui dépasse sur les côtés est coupé (overflow-x: clip, ne bloque pas « tirer pour actualiser »).
