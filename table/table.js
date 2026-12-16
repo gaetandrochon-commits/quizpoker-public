@@ -3660,7 +3660,7 @@ const FCTK_COIN='<svg viewBox="0 0 40 40" width="54" height="54"><defs><radialGr
 function fcTicket(k){try{if(FSOFF||document.getElementById('fctk'))return;
  const r=Math.random();let a=0;const j=window.FCTK.find(z=>(a+=z.p)>r)||null;const g=j?Math.max(100,mvNice(mvSessMoy()*j.x)):0;
  const o=document.createElement('div');o.id='fctk';const G=z=>mvFmt(Math.max(100,mvNice(mvSessMoy()*z.x))),F=z=>'1 / '+Math.round(1/z.p).toLocaleString('fr-FR');
- o.innerHTML=`<div class="fctkt ${j?'win fctk-'+j.k:'lose'}"><div class="fctkh"><span>Ticket du casino</span><div class="fctkg">${window.FCTK.slice().reverse().map(z=>`<i class="g-${z.k}"><small>${z.t.replace(' jackpot','')}</small><b>${G(z)}</b><em>${F(z)}</em></i>`).join('')}</div></div><div class="fctkz"><div class="fctkin">${j?`<b>${j.t.toUpperCase()}</b><em>+ ${mvFmt(g)}</em>`:`<b class="fctkl">PERDU</b><em>Pas cette fois</em>`}</div><canvas></canvas></div></div><div class="fctkc">${FCTK_COIN}</div>`;
+ o.innerHTML=`<div class="fctkt ${j?'win fctk-'+j.k:'lose'}"><div class="fctkh"><span>Ticket du casino</span><div class="fctkg">${window.FCTK.slice().reverse().map(z=>`<i class="g-${z.k}"><small>${z.t.replace(' jackpot','')}</small><b>${G(z)}</b><em>${F(z)}</em></i>`).join('')}</div></div><div class="fctkz"><div class="fctkin">${j?`<b>JACKPOT !</b><em>+ 0 €</em><strong class="fctkn"></strong>`:`<b class="fctkl">PERDU</b><em>Pas cette fois</em>`}</div><canvas></canvas></div></div><div class="fctkc">${FCTK_COIN}</div>`;
  document.body.appendChild(o);const t=o.querySelector('.fctkt'),cv=o.querySelector('canvas'),coin=o.querySelector('.fctkc'),R=o.querySelector('.fctkz').getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
  cv.width=R.width*dpr;cv.height=R.height*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);
  const gr=c.createLinearGradient(0,0,R.width,R.height);gr.addColorStop(0,'#aeb6c0');gr.addColorStop(.5,'#d9dee4');gr.addColorStop(1,'#9aa3ad');c.fillStyle=gr;c.fillRect(0,0,R.width,R.height);
@@ -3672,8 +3672,15 @@ function fcTicket(k){try{if(FSOFF||document.getElementById('fctk'))return;
  const pct=()=>{const d=c.getImageData(0,0,cv.width,cv.height).data;let z=0,m=0;for(let i=3;i<d.length;i+=4*24){m++;if(d[i]<40)z++}return z/m};
  const reveal=()=>{if(done)return;done=true;cv.classList.add('fctkoff');coin.classList.add('fctkoff');try{navigator.vibrate&&navigator.vibrate(j?[40,50,40,50,160]:20)}catch(e){}
   if(j){t.classList.add('fctkgo');MVS.jp=MVS.jp||{};MVS.jp[j.k]=(MVS.jp[j.k]||0)+1;window.MVnoToast=1;try{mvGain(g,'· '+j.t.toLowerCase()+' (ticket '+(FCN[k]||k)+')')}finally{window.MVnoToast=0}
-   setTimeout(()=>{try{mvJackpotFete(Object.assign({g:k},j),g)}catch(e){}},900);setTimeout(close,1600)}else setTimeout(close,1300)};
- const close=()=>{o.classList.add('out');setTimeout(()=>{o.remove();const b=document.querySelector('#fcdone .fcdb');if(b){b.style.animation='none';void b.offsetWidth;b.style.animation=''}},300)};
+   try{const em=t.querySelector('.fctkin em'),nm=t.querySelector('.fctkn'),D=j.k==='mini'?2600:j.k==='grand'?4200:6000,t0=performance.now()+500;let lastC=0;
+   /* suspense (son 12:56) : le compteur part très lentement puis accélère ; on ne sait pas jusqu'où il va monter. Le nom du jackpot n'apparaît qu'à la fin */
+   const coin=()=>{const c=document.createElement('i');c.className='fctkpc';c.innerHTML=FCTK_COIN;c.style.left=(10+Math.random()*80)+'%';c.style.animationDuration=(.9+Math.random()*.6)+'s';o.appendChild(c);setTimeout(()=>c.remove(),1600)};
+   const fin=()=>{if(nm){nm.textContent=j.t;nm.classList.add('on')}t.classList.add('fctkend');try{navigator.vibrate&&navigator.vibrate(j.k==='mini'?[60,40,120]:[80,50,80,50,80,50,260])}catch(e){}
+    const f=document.createElement('div');f.className='pcconf';f.style.zIndex='10060';const K=['#f2b84b','#00a2c0','#e0577f','#6ac46a','#ffffff','#f47230'],N=j.k==='mega'?150:j.k==='grand'?100:40;
+    for(let i=0;i<N;i++){const z=document.createElement('i');z.style.left=Math.random()*100+'%';z.style.background=K[i%K.length];z.style.animationDelay=(Math.random()*.8)+'s';z.style.animationDuration=(2+Math.random()*1.4)+'s';z.style.setProperty('--dx',(Math.random()*160-80)+'px');z.style.setProperty('--r',(Math.random()*900-450)+'deg');if(i%3==0)z.style.borderRadius='50%';f.appendChild(z)}
+    document.body.appendChild(f);setTimeout(()=>f.remove(),4200);o.addEventListener('click',()=>close());setTimeout(close,2600)};
+   const stp=q=>{const u=Math.max(0,Math.min(1,(q-t0)/D)),e=Math.pow(u,2.8);if(em)em.textContent='+ '+mvFmt(Math.round(g*e));if(q-lastC>Math.max(60,420*(1-u))&&u>0&&u<1){lastC=q;coin()}if(u<1)requestAnimationFrame(stp);else fin()};requestAnimationFrame(stp)}catch(e){setTimeout(close,2500)}}else setTimeout(close,1300)};
+ let shut=0;const close=()=>{if(shut)return;shut=1;o.classList.add('out');setTimeout(()=>{o.remove();const b=document.querySelector('#fcdone .fcdb');if(b){b.style.animation='none';void b.offsetWidth;b.style.animation=''}},300)};
  const draw=e=>{const p=pos(e);c.beginPath();if(last){c.moveTo(last[0],last[1]);c.lineTo(p[0],p[1])}else{c.arc(p[0],p[1],37,0,7)}last?c.stroke():c.fill();last=p;if(++n%5===0&&pct()>.33)reveal()};
  cv.addEventListener('pointerdown',e=>{if(done)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}last=null;mvc(e);draw(e)});
  cv.addEventListener('pointermove',e=>{mvc(e);if(done||!(e.buttons||e.pressure>0||e.pointerType==='touch'))return;draw(e)});
@@ -3703,6 +3710,11 @@ function fcTicket(k){try{if(FSOFF||document.getElementById('fctk'))return;
    Plus d'ajustement à la hauteur de l'écran (c'est lui qui faisait sauter et rétrécir la grille) : largeur fixe comme dans le parcours (368 px max), la page peut défiler un peu. */
 fsColFit=function(){try{document.querySelectorAll('#app .cb .cbg').forEach(x=>{if(x.style.maxWidth)x.style.removeProperty('max-width')})}catch(e){}};
 (function(){const st=document.createElement('style');st.textContent=`html body #app .cb .cbg{max-width:min(368px,100%)!important;margin-left:auto;margin-right:auto}`;document.head.appendChild(st)})();
+(function(){const st=document.createElement('style');st.textContent=`.fctkn{display:block;height:0;overflow:hidden;font:800 15px system-ui;color:#7a1a2e;text-transform:uppercase;letter-spacing:.1em;opacity:0;transition:opacity .3s}
+.fctkn.on{height:auto;opacity:1;animation:fctkPop .5s cubic-bezier(.2,1.6,.4,1)}.fctkend .fctkin em{animation:fctkPop .5s cubic-bezier(.2,1.6,.4,1)}
+.fctkin em{font-variant-numeric:tabular-nums}
+.fctkpc{position:fixed;top:-60px;z-index:10055;pointer-events:none;animation:fctkFall 1.2s linear forwards}
+@keyframes fctkFall{to{transform:translateY(calc(100vh + 120px)) rotate(540deg)}}@keyframes fctkPop{0%{transform:scale(.6)}100%{transform:scale(1)}}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
