@@ -3120,7 +3120,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 .cb .cbg.res i{position:relative}
 .cb .cbg.res i.okc,.cb .cbg.rv2 i.okc{opacity:1!important}
 .cb .cberr{display:none!important}
-.cb .cbg.res i.bad{transform:none!important;z-index:auto!important;font-weight:inherit!important;box-shadow:inset 0 0 0 2px #ff2b4a!important}
+.cb .cbg.res i.bad{transform:none!important;z-index:auto!important;font-weight:inherit!important;box-shadow:none!important;outline:1px solid rgba(255,43,74,.55)!important;outline-offset:0;z-index:1!important}
 .cb .cbg.res i.bad::after{display:block!important;content:'✕'!important;position:absolute;top:1px;right:1px;width:9px;height:9px;border-radius:50%;background:#ff2b4a;color:#fff!important;font-size:7px!important;line-height:9px!important;text-align:center;text-shadow:none!important;font-weight:900}
 `;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
