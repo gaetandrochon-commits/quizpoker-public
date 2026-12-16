@@ -4794,3 +4794,7 @@ function prg3Pose(n,q){PRG.x+=n;(PRG.log=PRG.log||[]).push({t:Date.now(),v:+n.to
  let b=0;P.forEach(p=>{if(p&&p.fin&&p.fin<t)b+=PRG3_P});H.forEach(h=>{if(h&&h.t1&&h.t1<t)b+=PRG3_B});b+=(PRG.ancien||0)*PRG3_B;
  let x=0;(PRG.log||[]).forEach(z=>{z.v=+prgVal(z.q).toFixed(7);x+=z.v});PRG.log=(PRG.log||[]).filter(z=>z.v>0);
  PRG.b3=[PRG.b,PRG.x];PRG.b=b;PRG.x=x;PRG.v=4;localStorage.setItem(PRG_K,JSON.stringify(PRG))}catch(e){}})();
+
+/* ===== PROGRESSION : OBJECTIF 8 PARCOURS (son ask 16/12 18:26 « 8 comptent comme 10 ») : la valeur réellement utilisée est PRG3_P (bloc 3 ANS),
+   pas PRG_PARC → parcours ×10/8 ici aussi (0,0090935 %, sans faute ×2). Rythme inchangé : 3 ans. ===== */
+{const v0=prgVal;prgVal=function(q){const n=v0(q);return /^parcours/.test(String(q||''))?n*1.25:n}}
