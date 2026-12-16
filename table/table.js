@@ -3875,7 +3875,8 @@ function fsCircHTML(){const S=[['q','Quiz'],['col','Coloriage'],['tp','Préflop'
   if(!d){d=document.createElement('div');d.id='fscirc';g.after(d)}else if(d.parentNode!==g.parentNode)g.after(d);const h=fsCircHTML();if(d.dataset.h!==h){d.innerHTML=h;d.dataset.h=h}}catch(e){}return o}}
 [0,300].forEach(t=>setTimeout(()=>{try{mvGoCard()}catch(e){}},t));
 (function(){const st=document.createElement('style');st.textContent=`html body #fscirc{display:block;position:relative;width:min(300px,86vw);height:min(200px,calc(var(--fsvh,100vh) * .27));margin:auto auto;flex:none}
-html body:not(.fs-trav) #fscirc{display:none!important}
+html body #fsghost#fsghost#fsghost .gid-mvgo,html body #fsghost#fsghost#fsghost .gid-pcbar{display:none!important}
+html body.fs-jeux #fscirc,html body.fs-stats #fscirc,html body.fs-list #fscirc,html body.fs-jeux #fsfort,html body.fs-stats #fsfort,html body.fs-list #fsfort{display:none!important}
 #fscirc svg{position:absolute;inset:0;width:100%;height:100%}
 #fscirc .fcst{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:5px}
 #fscirc .fcth{position:relative;width:clamp(44px,7.4vh,58px);height:clamp(44px,7.4vh,58px);border-radius:50%;overflow:hidden;background:#141b26;box-shadow:0 0 0 2px rgba(231,184,79,.55),0 6px 14px rgba(0,0,0,.4)}
