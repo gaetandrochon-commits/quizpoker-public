@@ -11,7 +11,7 @@ const lire=async p=>{const j=await api(p);return j&&j.content?{v:JSON.parse(Buff
  let dernier=0;const jeux={};for(const f of (await api('ranges/journal'))||[])if(f.name.endsWith('.json')){const j=await lire('ranges/journal/'+f.name);for(const p of (j&&j.v.parcours)||[])dernier=Math.max(dernier,p.fin||0);for(const h of (j&&j.v.flashcards&&j.v.flashcards.h)||[])jeux[h.g]=Math.max(jeux[h.g]||0,h.t1||0)}
  const now=Date.now();
  /* JEUX LIBRES (son ask 16/12 09:52) : UNE notif quand les 5 jeux libres sont tous redevenus disponibles (3 h après le dernier défi validé), seulement s'ils sont tous en attente. */
- try{const T=Math.max(...['col','tp','tb','rg','duo'].map(k=>(jeux[k]||0)+3*3600e3));const EJ=await lire('notif/etat.json'),ej=EJ?EJ.v:{};
+ try{const T=Math.max(...['col','tp','tb','rg','duo','fo'].map(k=>(jeux[k]||0)+3*3600e3));const EJ=await lire('notif/etat.json'),ej=EJ?EJ.v:{};
   if(now>=T&&now-T<3*3600e3&&(ej.jeux||0)<T){for(const f of (await api('notif/abonnements'))||[])if(f.name.endsWith('.json')){const a=await lire('notif/abonnements/'+f.name);if(!a||!a.v.sub||a.v.off)continue;
     try{await wp.sendNotification(a.v.sub,JSON.stringify({title:'🃏 Jeux libres prêts',body:'Les 5 défis sont de nouveau disponibles.',url:'/',tag:'jeux'}),{TTL:3000,urgency:'high'})}catch(e){console.log('Envoi refusé',e.statusCode||'')}}
    await api('notif/etat.json',{method:'PUT',body:JSON.stringify({message:'Rappels : jeux libres',content:Buffer.from(JSON.stringify(Object.assign({},ej,{jeux:T}))).toString('base64'),...(EJ?{sha:EJ.sha}:{})})});console.log('OK, rappel jeux envoyé')}}catch(e){console.log('Erreur jeux',e.name)}
