@@ -2008,7 +2008,7 @@ function pcTbFocus(){if(PC.tbFocus)return PC.tbFocus;const dispo=tbRuesDispo(),R
 const FPK='quizpoker.fpause';let FP=(()=>{try{return JSON.parse(localStorage.getItem(FPK))||{}}catch(e){return{}}})();
 function fpRep(ok){try{if(PC&&PC.step&&PC.step!=='fin')return;const now=Date.now();if(!FP.t0||now-(FP.last||0)>10*60e3){FP={t0:now,last:now,s:0,prop:now+10*60e3}}
  FP.last=now;FP.s=ok?(FP.s||0)+1:0;localStorage.setItem(FPK,JSON.stringify(FP));if(ok&&FP.s>=3&&now>=FP.prop)fpShow()}catch(e){}}
-function fpShow(){if(document.getElementById('fpause'))return;FP.prop=Date.now()+10*60e3;localStorage.setItem(FPK,JSON.stringify(FP));const m=Math.max(1,Math.round((Date.now()-FP.t0)/60e3));
+function fpShow(){return;/* carte pause retirée (son 16/12 12:35 « je comprends rien », redondante avec les défis) */if(document.getElementById('fpause'))return;FP.prop=Date.now()+10*60e3;localStorage.setItem(FPK,JSON.stringify(FP));const m=Math.max(1,Math.round((Date.now()-FP.t0)/60e3));
  const d=document.createElement('div');d.id='fpause';d.innerHTML=`<div class="fpt"><b>${m} min, et tu finis sur une série de ${FP.s} ✓</b><span>Bon moment pour une pause : ton cerveau range ce que tu viens d'apprendre pendant que tu souffles.</span></div><div class="fpb"><button data-fp="p">Pause</button><button data-fp="c">Continuer</button></div>`;
  document.body.appendChild(d);d.addEventListener('click',e=>{const b=e.target.closest('[data-fp]');if(!b)return;e.stopPropagation();d.remove();if(b.dataset.fp==='p'){FP.t0=0;localStorage.setItem(FPK,JSON.stringify(FP));pcNav('[data-tab="today"]')}})}
 {const r0=rgRecord;rgRecord=function(q){const x=r0.apply(this,arguments);try{const e=RGev;fpRep(!!(e&&e.a===e.g&&q>0))}catch(e){}return x}}
