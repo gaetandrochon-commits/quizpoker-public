@@ -4683,3 +4683,10 @@ window.FCTK.forEach(z=>{z.x={mini:.1,grand:1,mega:10}[z.k]});
 /* « pour ton casino » → « pour ta fortune » sur les cartes de gain */
 (function(){const f=()=>{document.querySelectorAll('#mvcf *,#pcfin *').forEach(e=>{if(e.childNodes.length&&[...e.childNodes].some(n=>n.nodeType===3&&/ton casino/.test(n.nodeValue)))e.childNodes.forEach(n=>{if(n.nodeType===3)n.nodeValue=n.nodeValue.replace('pour ton casino','pour ta fortune').replace('ton casino','ta fortune')})})};
  new MutationObserver(m=>{if(m.some(r=>[...r.addedNodes].some(n=>n.id==='mvcf'||n.id==='pcfin'||(n.closest&&n.closest('#mvcf,#pcfin')))))f()}).observe(document.body,{childList:true,subtree:true})})();
+
+/* ===== PLUS D'ARGENT NI DE JACKPOTS (son ask 16/12 14:45 : « on retire tout, on garde la barre de progression ») : plus de cartes de pièces,
+   de tickets à gratter, de bandeau jackpot des 10 sessions, de « +X € » en fin de parcours. L'économie de l'île tourne encore en coulisse (invisible).
+   Progression recalée sans les jackpots : défi ×1,343 (0,00186 %), parcours ×1,343 (0,0109 %) → toujours ≈ 0,137 %/jour = 2 ans. ===== */
+mvCoinFete=function(){};fcTicket=function(){};mvToast=function(){};pcObjFete=function(){};
+{const a0=prgAdd;prgAdd=function(v,q){q=String(q||'');if(/^ticket|^jackpot/.test(q))return;return a0.call(this,/^parcours|^défi/.test(q)?v*1.343:v,q)}}
+(function(){const s=document.createElement('style');s.textContent=`#pcfin .mvfin,#mvcf,#fctk,#mvjp,#pcfin .pcobj{display:none!important}`;document.head.appendChild(s)})();
