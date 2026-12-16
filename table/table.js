@@ -3781,6 +3781,27 @@ function fsRgMatHTML(){const now=Date.now(),D=864e5,L=(typeof RGLOG!=='undefined
 .fsrm i small{font-weight:400;font-size:9px;opacity:.9}.fsrm i.e{border:1px dashed rgba(255,255,255,.1)}.fsrm i.z{background:rgba(255,255,255,.07);color:rgba(255,255,255,.4)}
 .fsrm i.f{box-shadow:0 0 0 2px #fff inset}
 .fsrml{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:11px;color:var(--muted,#999);margin-top:10px}.fsrml b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.fsrml b.f{box-shadow:0 0 0 2px #fff inset;background:#333}`;document.head.appendChild(st)})();
+/* ===== TRAVAIL : BANDEAU « TON ÎLE EN VRAI » (son choix C, 16/12 13:45) =====
+   À chaque ouverture de l'île, une photo aérienne dézoomée est prise (caméra déplacée 2 images, canvas masqué, puis remise en place)
+   et gardée dans localStorage quizpoker.ileimg (JPEG). Le bandeau de la page Travail l'affiche en fond : « Mon île », gros %, barre. */
+function mvPhoto(){try{if(!window.MV3D||!MV3D._cam)return;const cv=document.querySelector('#mvmap canvas');if(!cv||!cv.width)return;const {cam,ctl}=MV3D._cam();
+ const P0=cam.position.clone(),T0=ctl.target.clone(),dp=ctl.enableDamping;ctl.enableDamping=false;
+ try{MV3D.recentrer()}catch(e){}const v=cam.position.clone().sub(ctl.target);cam.position.copy(ctl.target).add(v.multiplyScalar(1.7));cam.position.y+=v.y*.15;ctl.update();cv.style.visibility='hidden';
+ const back=()=>{cam.position.copy(P0);ctl.target.copy(T0);ctl.update();ctl.enableDamping=dp;cv.style.visibility=''};
+ setTimeout(()=>requestAnimationFrame(()=>setTimeout(()=>requestAnimationFrame(()=>{try{const W=cv.width,Hh=Math.round(W*.36),o=document.createElement('canvas');o.width=Math.min(720,W);o.height=Math.round(o.width*.36);
+  o.getContext('2d').drawImage(cv,0,Math.round(cv.height*.5-Hh/2),W,Hh,0,0,o.width,o.height);const u=o.toDataURL('image/jpeg',.72);if(u.length>2000){localStorage.setItem('quizpoker.ileimg',u);window.MVIMG=null}}catch(e){}back()}),40)),60)}catch(e){}}
+{const f0=mvLoad3D;mvLoad3D=function(){return f0.apply(this,arguments).then(r=>{try{if(window.MV3D&&!MV3D.__ph){const m0=MV3D.mount;MV3D.mount=async function(){const E=await m0.apply(this,arguments);setTimeout(mvPhoto,700);return E};MV3D.__ph=1}}catch(e){}return r})}}
+{const f0=mvGoCard;mvGoCard=function(){const o=f0.apply(this,arguments);try{const c=document.getElementById('mvgo');if(!c)return o;if(window.MVIMG==null)try{window.MVIMG=localStorage.getItem('quizpoker.ileimg')||''}catch(e){window.MVIMG=''}
+  const u=window.MVIMG,k=u?u.length+':'+u.slice(-24):'';if(c.dataset.img!==k){c.dataset.img=k;c.style.setProperty('--mvimg',u?`url("${u}")`:'none');c.classList.toggle('mvph',!!u)}
+  const t=c.querySelector('.mvpl>span');if(t&&t.textContent!=='Mon île')t.textContent='Mon île'}catch(e){}return o}}
+(function(){const st=document.createElement('style');st.textContent=`html body #mvgo .mvgi{display:none!important}
+html body #mvgo{position:relative;min-height:92px;padding:14px 16px!important;border:1px solid rgba(242,196,90,.35)!important;background-color:#2a1520;background-image:linear-gradient(90deg,rgba(14,18,26,.94) 0%,rgba(14,18,26,.6) 50%,rgba(14,18,26,.08)),var(--mvimg,none)!important;background-size:cover!important;background-position:center!important;overflow:hidden}
+html body #mvgo:not(.mvph){background-image:linear-gradient(90deg,#3c1420,#6a1626)!important}
+html body #mvgo .mvgt>small.mvpl{display:flex!important;flex-direction:column;align-items:flex-start!important;gap:0!important}
+html body #mvgo .mvgt>small.mvpl>span{color:#e8e8ea!important;opacity:.9!important}
+html body #mvgo .mvgt>small.mvpl>b.mvpc{font-size:26px!important;line-height:1.1}
+html body #mvgo .mvpb{width:55%!important;height:6px!important;margin-top:8px!important}
+html body #mvgo .mvgt>small.mvpt{display:none!important}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
