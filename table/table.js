@@ -3274,6 +3274,27 @@ body.fs-trav #pcgo .pclk[data-pc="pushoff"]::before{content:'🔔';font-size:15p
 body.fs-trav #pcgo .pclk[data-pc="push"]::before{content:'🔕';font-size:15px;color:#fff;opacity:.6}
 body.fs-trav #fstrav .fasub:empty{display:none}
 `;document.head.appendChild(s)})();
+/* ===== DOS DE CARTE CASINO BORDEAUX + COMPTE À REBOURS EN DIRECT (son choix « A » 16/12 02:22) =====
+   Jeu fait : la carte du dessus est retournée (dos bordeaux à losanges dorés, cadre or), médaillon doré avec H:MM:SS qui défile chaque seconde,
+   « Coloriage · fait ✓ » + « Revient à 15:42 ». Le HTML généré reste identique d'une seconde à l'autre (le chiffre est écrit à part, sans redessiner la page). */
+const fsHms=ms=>{const t=Math.max(0,Math.ceil(ms/1e3)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return(h?h+':'+String(m).padStart(2,'0'):String(m))+':'+String(x).padStart(2,'0')};
+{const j0=fsJeuxHTML;fsJeuxHTML=function(){let h=j0.apply(this,arguments);try{h=h.replace(/<div class="fssc fsfr fslk"><div class="fsdos">[\s\S]*?<\/span><\/div><\/div>/,()=>{
+  const top=FCORD.find(k=>fcLocked(k)&&h.includes(FCN[k]+' ✓'))||'';const s=fcSt(top);if(!top||!s.lock)return'$&';
+  return`<div class="fssc fsfr fslk fsbkA"><div class="fr"><div class="med"><span class="sp">♠</span><b data-fscd="${s.lock}">·</b><small>avant de rejouer</small></div><div class="nm">${FCN[top]} · fait ✓</div><div class="tm">Revient à ${fcHeure(s.lock)}</div></div></div>`})}catch(e){}return h}}
+function fsCdFill(){try{let fin=false;document.querySelectorAll('[data-fscd]').forEach(b=>{const l=+b.dataset.fscd-Date.now(),t=l>0?fsHms(l):'0:00';if(l<=0)fin=true;const n=b.firstChild;if(n&&n.nodeType===3){if(n.nodeValue!==t)n.nodeValue=t}else b.textContent=t});
+ if(fin&&!fsCdFill.d){fsCdFill.d=1;setTimeout(()=>{fsCdFill.d=0;try{fsMemo.c={};fsMount()}catch(e){}},1200)}}catch(e){}}
+setInterval(fsCdFill,1000);{const f0=fsMount;fsMount=function(){const o=f0.apply(this,arguments);fsCdFill();return o}}
+(function(){const lat=`url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22"><path d="M11 0L22 11L11 22L0 11Z" fill="none" stroke="#d9a441" stroke-opacity=".35" stroke-width="1"/><circle cx="11" cy="11" r="1.6" fill="#d9a441" fill-opacity=".45"/></svg>')}")`;
+ const s=document.createElement('style');s.textContent=`
+.fssc.fsbkA{background:${lat},radial-gradient(circle at 50% 40%,#7a1a2e,#3a0c17)!important;color:#f5e6c8;display:flex;align-items:center;justify-content:center}
+.fsbkA .fr{position:absolute;inset:12px;border:2px solid rgba(217,164,65,.7);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.fsbkA .med{width:min(170px,52%);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#4a0f1d,#2a0810);border:3px solid #d9a441;box-shadow:0 0 0 6px rgba(217,164,65,.18);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.fsbkA .sp{font-size:28px;color:#d9a441;line-height:1}
+.fsbkA .med b{font:600 32px/1.15 Fraunces,Georgia,serif;color:#fff;font-variant-numeric:tabular-nums}
+.fsbkA .med small{font-size:11px;opacity:.7}
+.fsbkA .nm{margin-top:12px;font:600 22px Fraunces,Georgia,serif;color:#fff;text-align:center}
+.fsbkA .tm{font-size:13px;color:#d9a441}
+`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
