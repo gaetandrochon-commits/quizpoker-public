@@ -3308,20 +3308,21 @@ function fsStat2HTML(){const now=Date.now(),D=864e5,T=(typeof TMLOG!=='undefined
   if(k==='col'){const v=E.map(x=>+x.ok).filter(x=>!isNaN(x));p=v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null}else p=pct(E.filter(x=>x.ok).length,E.length);
   return`<div><b style="color:${col(p)}">${p==null?'–':p+'%'}</b><span>${l}</span><small>${E.length} ${k==='col'?'grille'+(E.length>1?'s':''):'rép.'}</small></div>`}).join('');
  let h=sec('Par jeu','7 derniers jours',`<div class="fs2g">${G}</div>`);
+ const row3=(t,p,n,i,u)=>`<div class="fs2f"><em>${i+1}</em><span>${t}<small style="display:block;opacity:.55;font-size:11px">${n} ${u||'main'}${n>1?'s':''} jouée${n>1?'s':''}</small></span><b style="color:${col(p)}">${p} %<small style="display:block;font-size:11px;font-weight:500;opacity:.55;color:#fff">juste</small></b></div>`;
  /* ranges les plus fragiles (toutes les erreurs préflop de tous les jeux + erreurs de coloriage au 1er essai), 30 j */
  const R30=L.filter(x=>x.id&&now-x.t<30*D),by={};R30.forEach(x=>{const o=by[x.id]=by[x.id]||{n:0,e:0};o.n++;if(x.a!==x.g)o.e++});
  try{((RGcol&&RGcol.log)||[]).filter(x=>x.ess===1&&now-x.t<30*D&&x.id).forEach(x=>{const o=by[x.id]=by[x.id]||{n:0,e:0};o.e+=(x.e||0)})}catch(e){}
  const lab=id=>{const b=id.replace(/\d+$/,'');return(FSPN[b]||b)+' · '+id.slice(b.length)+' BB'};
  const fr=Object.entries(by).filter(([,o])=>o.n>=10).map(([id,o])=>{const k=o.n-R30.filter(x=>x.id===id&&x.a!==x.g).length;return[id,pct(k,o.n),o.n]}).filter(x=>x[1]<100).sort((a,b)=>a[1]-b[1]||b[2]-a[2]).slice(0,3);
- h+=sec('Ranges les plus fragiles','tous les jeux · 30 j',fr.length?fr.map(([id,p,n],i)=>`<div class="fs2f"><em>${i+1}</em><span>${lab(id)}<small style="display:block;opacity:.55;font-size:11px">${n} main${n>1?'s':''} jouée${n>1?'s':''}</small></span><b style="color:${col(p)}">${p} %<small style="display:block;font-size:11px;font-weight:500;opacity:.55;color:#fff">juste</small></b></div>`).join(''):'<p class="fs2m">Pas encore assez de mains pour en tirer quelque chose.</p>');
+ h+=sec('Ranges les plus fragiles','tous les jeux · 30 j',fr.length?fr.map(([id,p,n],i)=>row3(lab(id),p,n,i)).join(''):'<p class="fs2m">Pas encore assez de mains pour en tirer quelque chose.</p>');
  /* préflop par spot, tous tapis confondus */
- const sp=Object.keys(FSPN).map(b=>{const E=R30.filter(x=>x.id.replace(/\d+$/,'')===b);return[b,pct(E.filter(x=>x.a===x.g).length,E.length),E.length]}).filter(x=>x[2]>=5).sort((a,b)=>a[1]-b[1]).slice(0,3).map(([b,p,n])=>`<div class="fs2r"><span>${FSPN[b]}</span><div class="fs2b"><i style="width:${p}%;background:${col(p)}"></i></div><b>${p} %</b><small>${n}</small></div>`).join('');
+ const sp=Object.keys(FSPN).map(b=>{const E=R30.filter(x=>x.id.replace(/\d+$/,'')===b);return[b,pct(E.filter(x=>x.a===x.g).length,E.length),E.length]}).filter(x=>x[2]>=5).sort((a,b)=>a[1]-b[1]).slice(0,3).map(([b,p,n],i)=>row3(FSPN[b],p,n,i)).join('');
  h+=sec('Préflop : à retravailler','3 spots les moins maîtrisés · tous tapis · 30 j',sp||'<p class="fs2m">Pas encore assez de mains préflop.</p>');
  /* post-flop : 3 spots les plus fragiles */
  const st={},d0=new Date(now-30*D).toLocaleDateString('sv-SE');try{Object.entries((TB&&TB.js)||{}).forEach(([d,e])=>{if(d<d0)return;Object.entries(e).forEach(([k,x])=>{const y=st[k]=st[k]||{ok:0,ko:0};y.ok+=x.ok;y.ko+=x.ko})})}catch(e){}
  const nm=k=>{try{const s=TBR&&TBR.spots.find(x=>x.id===k);if(s)return(s.rue?s.rue+' · ':'')+(s.titre||s.nom||k)}catch(e){}return k};
  const pf=Object.entries(st).filter(([,x])=>x.ok+x.ko>=3).map(([k,x])=>[k,pct(x.ok,x.ok+x.ko),x.ok+x.ko]).sort((a,b)=>a[1]-b[1]).slice(0,3);
- h+=sec('Post-flop : à retravailler','3 spots les plus fragiles · 30 j',pf.length?pf.map(([k,p,n])=>`<div class="fs2r"><span>${nm(k)}</span><div class="fs2b"><i style="width:${p}%;background:${col(p)}"></i></div><b>${p} %</b><small>${n}</small></div>`).join(''):'<p class="fs2m">Pas encore assez de mains post-flop.</p>');
+ h+=sec('Post-flop : à retravailler','3 spots les plus fragiles · 30 j',pf.length?pf.map(([k,p,n],i)=>row3(nm(k),p,n,i,'décision')).join(''):'<p class="fs2m">Pas encore assez de mains post-flop.</p>');
  /* régularité 4 semaines */
  const days=[];for(let i=27;i>=0;i--){const a=new Date();a.setHours(0,0,0,0);a.setDate(a.getDate()-i);const b=+a+D;days.push([T.filter(x=>x.t>=+a&&x.t<b).length+L.filter(x=>x.t>=+a&&x.t<b&&!T.length).length,i===0])}
  const mx=Math.max(1,...days.map(x=>x[0]));const act=days.filter(x=>x[0]).length;
