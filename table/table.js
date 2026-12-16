@@ -3805,6 +3805,9 @@ html body #mvgo .mvgt>small.mvpl>span{color:#e8e8ea!important;opacity:.9!importa
 html body #mvgo .mvgt>small.mvpl>b.mvpc{font-size:26px!important;line-height:1.1}
 html body #mvgo .mvpb{width:55%!important;height:6px!important;margin-top:8px!important}
 html body #mvgo .mvgt>small.mvpt{display:none!important}`;document.head.appendChild(st)})();
+/* ===== TRAVAIL : PLUS DE VUE AÉRIENNE NI D'ENTRÉE VERS L'ÎLE (sa décision 16/12 13:59 : île retirée, on garde « Ma progression ») ===== */
+mvPhoto=function(){};
+(function(){const st=document.createElement('style');st.textContent=`html body #mvgo,html body #mvgo.mvph{background-image:linear-gradient(90deg,#3c1420,#6a1626)!important;pointer-events:none;cursor:default}html body #mvgo .mvga{display:none!important}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
