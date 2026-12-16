@@ -3951,6 +3951,9 @@ function pcTpGo(){PC.tp={n:0,ok:0,max:PCA.tp,ko:0};PC.step='tp';RGB=null;RGq=[];
 {const i0=fcInPc;fcInPc=function(){try{if(PC&&PC.step==='tp')return RGmode==='ranges'}catch(e){}return i0.apply(this,arguments)}}
 {const r0=pcResume;pcResume=function(){try{if(PCpause&&!PC&&PCpause.step==='tp')pcUnpause();if(pcOn('tp')){pcTpShow();return}}catch(e){}return r0.apply(this,arguments)}}
 {const e0=pcEnd;pcEnd=function(){let tp=null;try{if(PC&&PC.tp)tp={n:PC.tp.n,ok:PC.tp.ok}}catch(e){}const x=e0.apply(this,arguments);try{if(tp){const L=PCH[PCH.length-1];if(L&&!L.tp){L.tp=tp;try{localStorage.setItem('quizpoker.pch',JSON.stringify(PCH))}catch(e){}}}}catch(e){}return x}}
+/* ===== TRAVAIL : LE MOT « PARCOURS » (son choix A, 16/12 18:37) : « Parcours du jour », « 5 / 8 parcours », « N restants », bouton « Lancer le parcours » ===== */
+{const t0=fsTravHTML;fsTravHTML=function(){let h=t0.apply(this,arguments);try{h=h.replace(`<p class="fbk">Aujourd'hui</p>`,'<p class="fbk">Parcours du jour</p>').replace(/(<div class="fbn">\d+<span> \/ \d+)(<\/span>)/,'$1 parcours$2').replace(/(\d+) restante(s?)</,'$1 restant$2<')}catch(e){}return h}}
+{const b0=pcBar;pcBar=function(){const o=b0.apply(this,arguments);try{const b=document.querySelector('#pcgo .pcgo');const t=b&&b.firstChild;if(t&&t.nodeType===3&&/Travailler/.test(t.nodeValue))t.nodeValue='▶ Lancer le parcours'}catch(e){}return o}}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
