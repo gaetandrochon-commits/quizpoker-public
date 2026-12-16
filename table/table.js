@@ -3615,6 +3615,11 @@ document.addEventListener('click',ev=>{try{const t=ev.target.closest&&ev.target.
 (function(){const s=document.createElement('style');s.textContent='body .cb .cbg i[style*="#ecc94b"],body .cb .cbg i[style*="#e08238"],body .cb .cbg i[style*="#f5e08e"],body .cb .cbg i[style*="#9aa2ae"],body .cb .cbg i[style*="#e88ab8"],body .cb .cbg i[style*="#b8983a"],body .cb .cbpal button[style*="#ecc94b"],body .cb .cbpal button[style*="#e08238"],body .cb .cbpal button[style*="#f5e08e"],body .cb .cbpal button[style*="#9aa2ae"],body .cb .cbpal button[style*="#e88ab8"],body .cb .cbpal button[style*="#b8983a"]{color:#141414!important;text-shadow:none!important}';document.head.appendChild(s)})();
 /* Post-flop : plus de ligne « Équité » dans la correction (son 16/12 11:48 : « ça fait pas partie du cours ») */
 tbEqHtml=function(){return''};
+/* ===== PAS DE BOUTON « REPRENDRE LE TRAVAIL » : ON Y RETOURNE DIRECTEMENT (son 16/12 11:51) =====
+   Si la page Travail allait afficher « Reprendre le travail » (#pcres / #fsres), on rouvre tout de suite l'étape où il s'était arrêté. */
+{let last=0,n=0;const go=()=>{try{const g=document.getElementById('pcres')||document.getElementById('fsres');if(!g||typeof view==='undefined'||view!=='today'||(typeof fsCur==='function'&&fsCur()!=='trav')||PCpause)return;g.style.visibility='hidden';
+  const now=Date.now();if(now-last<400){setTimeout(go,450);return}if(now-last>5000)n=0;if(++n>4)return;last=now;setTimeout(()=>{try{if(document.getElementById('pcres')||document.getElementById('fsres'))pcResume()}catch(e){}},0)}catch(e){}};
+ const b0=pcBar;pcBar=function(){const o=b0.apply(this,arguments);go();return o}}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
