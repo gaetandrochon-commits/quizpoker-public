@@ -3771,7 +3771,7 @@ function fsRgMatHTML(){const now=Date.now(),D=864e5,L=(typeof RGLOG!=='undefined
  const deps=[25,20,15,10,8,7,6],col=p=>p>=90?'#2f9e6a':p>=80?'#c9a227':p>=70?'#d9773a':'#c8453c';
  let h=`<table class="fsrm"><tr><th></th>${deps.map(d=>`<th>${d}</th>`).join('')}</tr>`;
  Object.keys(FSPN).forEach(b=>{h+=`<tr><td class="l">${FSPN[b].replace(' vs ','<br>vs ')}</td>`;deps.forEach(d=>{const id=b+d,o=by[id];
-  if(!ids.includes(id)&&!o){h+='<td><i class="e"></i></td>';return}
+  if(!ids.includes(id)){h+='<td></td>';return}
   if(!o){h+='<td><i class="z">–</i></td>';return}
   const p=Math.round(100*o.k/o.n),f=p<85&&o.n<15;h+=`<td><i class="${f?'f':''}" style="background:${col(p)}">${o.n}<small>${p} %</small></i></td>`});h+='</tr>'});
  h+=`</table><div class="fsrml"><span><b style="background:#2f9e6a"></b>≥ 90 %</span><span><b style="background:#c9a227"></b>80-89</span><span><b style="background:#d9773a"></b>70-79</span><span><b style="background:#c8453c"></b>&lt; 70</span><span><b class="f"></b>galère + peu travaillée</span></div>`;
@@ -3888,6 +3888,21 @@ html body.fs-jeux #fscirc,html body.fs-stats #fscirc,html body.fs-list #fscirc,h
 html body #fsfort{margin-top:0!important}`;document.head.appendChild(st)})();
 /* ===== PARCOURS : PLUS DE BARRE TEXTE « Travail ▸ Quiz · Préflop · Post-flop » (son ask 16/12 14:59 : doublon avec les bulles) ===== */
 (function(){const st=document.createElement('style');st.textContent=`html body #pcbar{display:none!important}`;document.head.appendChild(st)})();
+/* ===== GLISSER SANS ÉCRAN NOIR (son ask 16/12 16:02) : aperçus Stats/Cours gardés entre deux ouvertures de l'app, préparés au calme ===== */
+(function(){const K='quizpoker.fssnap',V=2;
+ try{const o=JSON.parse(localStorage.getItem(K)||'null');if(o&&o.v===V&&Date.now()-o.t<3*864e5){for(const k of ['stats','list'])if(o[k]&&!FSsnap[k])FSsnap[k]=o[k]}}catch(e){}
+ let tS=0;const save=()=>{clearTimeout(tS);tS=setTimeout(()=>{try{localStorage.setItem(K,JSON.stringify({v:V,t:Date.now(),stats:FSsnap.stats||'',list:FSsnap.list||''}))}catch(e){}},1500)};
+ const snapNow=()=>{try{const v=typeof view!=='undefined'?view:'';if((v==='stats'||v==='list')&&!fsQuiz()){fsSnap();save()}}catch(e){}};
+ /* photo de la page réelle une fois qu'elle est affichée et remplie */
+ {const g0=fsGo;fsGo=function(s){const r=g0.apply(this,arguments);if(s==='stats'||s==='list'){setTimeout(snapNow,900);setTimeout(snapNow,2500)}return r}}
+ /* aperçu de secours plus riche la toute première fois (avant toute photo) */
+ const rich=s=>{try{if(s==='stats')return`<main class="gid-app"><div class="fsscr gid-fsstat">${fsStatHTML()}</div><div class="gid-fsstat2">${typeof fsStat2HTML==='function'?fsStat2HTML():''}</div></main>`;
+  if(s==='list')return`<main class="gid-app"><div class="fsscr gid-fscours">${fsCoursHTML()}</div>${typeof rList==='function'?rList():''}</main>`}catch(e){}return''};
+ const fill=()=>{for(const s of ['stats','list'])if(!FSsnap[s]){const h=rich(s);if(h)FSsnap[s]=h.replace(/^<main class="gid-app">|<\/main>$/g,'')}};
+ /* CSS de l'aperçu calculé au calme, pas au premier glisser */
+ const idle=f=>(window.requestIdleCallback?requestIdleCallback(f,{timeout:4000}):setTimeout(f,1500));
+ setTimeout(()=>idle(()=>{try{fsGhostCSS()}catch(e){}try{fill()}catch(e){}}),2500);
+ addEventListener('pagehide',()=>{snapNow()});})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
