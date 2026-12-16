@@ -3647,6 +3647,10 @@ html body.flon #app .trues,html body.flon #app .trues.tbpf{padding-right:0!impor
 (function(){const lat=`url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22"><path d="M11 0L22 11L11 22L0 11Z" fill="none" stroke="#d9a441" stroke-opacity=".35" stroke-width="1"/><circle cx="11" cy="11" r="1.6" fill="#d9a441" fill-opacity=".45"/></svg>')}")`;const st=document.createElement('style');st.textContent=`#fcdone .fcdb.fsbkA{position:relative;width:min(170px,44vw);aspect-ratio:5/7;border:0;border-radius:16px;padding:0;background:${lat},radial-gradient(circle at 50% 40%,#7a1a2e,#3a0c17)!important;color:#f5e6c8}
 #fcdone .fcdb.fsbkA .fr{inset:9px;border-radius:12px}#fcdone .fcdb.fsbkA .med{width:82%;background:radial-gradient(circle,#4a0f1d,#2a0810);color:#f5e6c8;font:inherit;border:3px solid #d9a441;aspect-ratio:1;border-radius:50%}
 #fcdone .fcdb.fsbkA .med b{font-size:clamp(22px,7vw,28px)}#fcdone .fcdb.fsbkA .med small{font-size:9.5px}#fcdone .fcdb.fsbkA .sp{font-size:22px;width:auto;border:0;background:none;aspect-ratio:auto}`;document.head.appendChild(st)})();
+/* ===== FIN DE DÉFI : LE JEU RESTE EN ARRIÈRE-PLAN (son retour 16/12 12:37 « 2 écrans de fin de défi, ça fait bizarre ») =====
+   Tant que la carte « Défi validé » est affichée (et pendant son apparition), l'écran du jeu n'est pas remplacé par l'écran « bloc terminé ». */
+var FCdoneT=0;{const i2=fcInc;fcInc=function(k){const av=fcSt(k).lock;const x=i2.apply(this,arguments);try{if(!av&&fcSt(k).lock)FCdoneT=Date.now()}catch(e){}return x}}
+{const t9=rTable;rTable=function(){const hold=document.getElementById('fcdone')||Date.now()-FCdoneT<2000;if(!hold)return t9.apply(this,arguments);const l=fcLocked;fcLocked=function(){return false};try{return t9.apply(this,arguments)}finally{fcLocked=l}}}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
