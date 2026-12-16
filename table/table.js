@@ -1986,7 +1986,7 @@ function rgDur(id,r,c){const g=RG[id];if(!g||!rgFront(g,r,c))return false;const 
 {const d0=rgDeal;rgDeal=function(){const q0=RGq.slice(),now=Date.now(),ln=JSON.stringify(RGM.ln||{});RGprobLast='';const x=d0.apply(this,arguments);
  try{if(!x||x.duo||!RG||!RG[x.id])return x;const k=x.id+'|'+x.r+','+x.c,it=RGM.it[k];
   const garde=RGprobLast||q0.some(q=>q.id===x.id&&q.r===x.r&&q.c===x.c)||(it&&it.d<=now)||JSON.stringify(RGM.ln||{})!==ln||(RGM.cib&&RGM.cib[x.id]);
-  if(garde||!rgDur(x.id,x.r,x.c)||Math.random()>=.8){RGfac.n++;if(!rgDur(x.id,x.r,x.c))RGfac.f++;return x}
+  if(garde||!rgDur(x.id,x.r,x.c)||Math.random()>=(window.RGfacP==null?.8:window.RGfacP)){RGfac.n++;if(!rgDur(x.id,x.r,x.c))RGfac.f++;return x}
   const g=RG[x.id],c=[];let t=0;for(let r=0;r<13;r++)for(let k2=0;k2<13;k2++){if(rgDur(x.id,r,k2)||(RGd&&RGd.id===x.id&&RGd.r===r&&RGd.c===k2))continue;
    const i2=RGM.it[x.id+'|'+r+','+k2];let w=rgFront(g,r,k2)?1.5:g[r][k2]==='W'?.3:1;if(i2&&i2.d>now)w*=.4;c.push([r,k2,w]);t+=w}
   let z=Math.random()*t;for(const[r,k2,w]of c){z-=w;if(z<=0){RGfac.n++;RGfac.f++;return{id:x.id,r,c:k2}}}}catch(e){console.warn(e)}return x}}
@@ -2552,8 +2552,8 @@ const fcSess=c=>Math.min(...FCORD.map(k=>c[k]||0));
 const fcLeft=ms=>{const m=Math.max(1,Math.ceil(ms/60e3));return m>=60?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'):m+' min'};
 const fcHeure=t=>{const d=new Date(t);return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
 /* comptage : préflop = chaque nouvelle main répondue (pas les révisions), Descente = série, Postflop = main entière */
-{const r0=rgRecord;rgRecord=function(q){const d=RGd;const x=r0.apply(this,arguments);try{if(d&&!fcInPc()&&!(typeof pcOn==='function'&&pcOn('pre'))&&!RGduoOn&&RGmode==='ranges'&&!RGcolOn){const e=RGev,bon=!!(e&&e.a===e.g&&e.self!==0&&q>0);/* 16/12 03:43 : révisions comprises ; Ranges = 3 BONNES réponses */if(RGtpOn)fcInc('tp',bon);else if(bon)fcInc('rg',true)}}catch(e){}return x}}
-{const a0=flAdd;flAdd=function(k,win){const x=a0.apply(this,arguments);try{if((k==='duo'||k==='tb')&&!fcInPc())fcInc(k,!!win)}catch(e){}return x}}
+{const r0=rgRecord;rgRecord=function(q){const d=RGd;const x=r0.apply(this,arguments);try{if(d&&!fcInPc()&&!(typeof pcOn==='function'&&pcOn('pre'))&&!RGduoOn&&RGmode==='ranges'&&!RGcolOn){const e=RGev,bon=!!(e&&e.a===e.g&&e.self!==0&&q>0);/* 16/12 03:43 : révisions comprises ; Ranges = 3 BONNES réponses */if(bon)fcInc(RGtpOn?'tp':'rg',true)}}catch(e){}return x}}
+{const a0=flAdd;flAdd=function(k,win){const x=a0.apply(this,arguments);try{if((k==='duo'||k==='tb')&&!fcInPc()&&win)fcInc(k,true)}catch(e){}return x}}
 /* révisions dues d'abord (Ranges et Préflop, jeu libre) : groupées par range pour ne pas sauter de spot en spot */
 {const d0=rgDeal;rgDeal=function(){const x=d0.apply(this,arguments);try{if(!x||x.duo||RGduoOn||RGcolOn||(typeof pcOn==='function'&&pcOn('pre'))||fcInPc())return x;
  const du=fcDues();if(!du.length){if(x)x.rev=0;return x}const cur=RGd&&RGd.id;du.sort((a,b)=>((a[0].split('|')[0]===cur?0:1)-(b[0].split('|')[0]===cur?0:1))||(a[1].b-b[1].b)||(a[1].d-b[1].d));
@@ -2571,7 +2571,7 @@ function fcColFin(S,p){const n=S.n||1;if(p>=100&&n===1&&RGprio[S.id]){delete RGp
 addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('[data-cba="gagain"]');if(!t)return;ev.stopImmediatePropagation();ev.preventDefault();
  RGcol.n=(RGcol.n||1)+1;RGcol.k=Array(169).fill('');RGcol.res=null;RGcol.gom=0;rgColSave();rgR();scrollTo(0,0)},true);
 addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('[data-cba="ok"]');if(!t)return;const box=t.closest('[data-cbw]');if(!box)return;const w=box.dataset.cbw;
- setTimeout(()=>{try{const S=w==='pc'?PC&&PC.col:RGcol;if(!S||!S.res)return;fcColFin(S,S.res.p);if(w==='game'&&(S.res.p>=100||(S.n||1)>=3))fcInc('col',S.res.p>=100)}catch(e){}},0)},true);
+ setTimeout(()=>{try{const S=w==='pc'?PC&&PC.col:RGcol;if(!S||!S.res)return;fcColFin(S,S.res.p);if(w==='game'&&S.res.p>=100)fcInc('col',true)}catch(e){}},0)},true);
 /* priorité : coloriage (jeu et parcours) et rotation des blocs */
 {const p0=rgColPick;rgColPick=function(){try{if(RGcol.mode==='faible'){const ids=Object.keys(RGprio).filter(id=>RG&&RG[id]&&id!==RGcol.id);if(ids.length)return ids.sort((a,b)=>RGprio[a]-RGprio[b])[0]}}catch(e){}return p0.apply(this,arguments)}}
 {const p0=pcColPick;pcColPick=function(){try{const ids=Object.keys(RGprio).filter(id=>RG&&RG[id]);if(ids.length)return ids.sort((a,b)=>RGprio[a]-RGprio[b])[0]}catch(e){}return p0.apply(this,arguments)}}
@@ -2596,7 +2596,7 @@ function fcGo(k){fcFab(0);fcView('table');
  let n=0;const tr=()=>{const b=document.querySelector('#app '+FCSEL[k]);if(b){if(fcGame()!==k||!b.classList.contains('on'))b.click();scrollTo(0,0)}else if(n++<20)setTimeout(tr,60)};setTimeout(tr,60)}
 function fcNav(t){fcFab(0);fcView(t);scrollTo(0,0)}
 function fcTiles(){const c=fcToday(),du=fcDues().length;return FCORD.map(k=>{const s=fcSt(k),lk=fcLocked(k),rev=(k==='rg'||k==='tp')&&s.lock>Date.now()&&du;
- const sub=lk?`Fait ✓ · revient à ${fcHeure(s.lock)}`:rev?`${du} révision${du>1?'s':''}`:s.n?`${s.n}/${FCQ[k]}`:k==='col'?'1 range · 3 essais':`${FCQ[k]} ${k==='duo'?(FCQ.duo>1?'séries':'série'):(k==='tb'||k==='tp')?'mains':'bonnes réponses'}`;
+ const sub=lk?`Fait ✓ · revient à ${fcHeure(s.lock)}`:rev?`${du} révision${du>1?'s':''}`:s.n?`${s.n}/${FCQ[k]}`:k==='col'?'1 range à 100 %':`${fcQLab(k)}`;
  return`<button class="fct${lk?' lk':''}${rev?' rev':''}" data-fcgo="${k}" style="--d:${FCORD.indexOf(k)*35}ms"><span class="fcti">${fcIco(k)}</span><span class="fctn">${FCN[k]}<small>${sub}</small></span>${lk?`<span class="fctm">${fcLeft(s.lock-Date.now())}</span>`:`<span class="fctc">${'●'.repeat(Math.min(FCOBJ,c[k]||0))}${'○'.repeat(Math.max(0,FCOBJ-(c[k]||0)))}</span>`}</button>`}).join('')}
 function fcFab(on){const r=document.getElementById('fcsheet');if(!r)return;if(on){r.querySelector('.fcsl').innerHTML=fcTiles();const c=fcToday(),du=fcDues().length;
  r.querySelector('.fcsh').innerHTML=`<b>Flashcards</b><span>Sessions aujourd'hui <b>${fcSess(c)}/${FCOBJ}</b>${du?` · ${du} révision${du>1?'s':''} à faire`:''}</span>`}
@@ -2693,7 +2693,7 @@ function fcRoll(){if(FCroll)return;const av=FCORD.filter(k=>!fcLocked(k));if(!av
  const land=()=>{const[ax,ay]=FCANG[k],nx=ax+360*Math.ceil((rx-ax)/360+1),ny=ay+360*Math.ceil((ry-ay)/360+1);
   const cx=W/2-S/2,cy=H*.38-S/2;w.style.transition='transform .55s cubic-bezier(.2,.9,.3,1.15)';cube.style.transition='transform .55s cubic-bezier(.2,.9,.3,1.1)';
   w.style.transform=`translate(${cx}px,${cy}px) scale(1.5)`;cube.style.transform=`rotateX(${nx}deg) rotateY(${ny}deg)`;
-  setTimeout(()=>{try{navigator.vibrate&&navigator.vibrate([20,40,30])}catch(e){}const lb=ov.querySelector('.fdlab');lb.innerHTML=`<b>${FCN[k]}</b><small>${k==='col'?'1 range · 3 essais':FCQ[k]+' '+(k==='duo'?(FCQ.duo>1?'séries':'série'):(k==='tb'||k==='tp')?'mains':'bonnes réponses')}</small>`;lb.style.top=(H*.38+S)+'px';ov.classList.add('done')},560);
+  setTimeout(()=>{try{navigator.vibrate&&navigator.vibrate([20,40,30])}catch(e){}const lb=ov.querySelector('.fdlab');lb.innerHTML=`<b>${FCN[k]}</b><small>${k==='col'?'1 range à 100 %':fcQLab(k)}</small>`;lb.style.top=(H*.38+S)+'px';ov.classList.add('done')},560);
   setTimeout(()=>{ov.classList.add('out');fcGo(k);setTimeout(()=>{ov.remove();FCroll=0},350)},1700)};
  requestAnimationFrame(step)}
 addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('#fcfab,[data-fclist]');if(!t)return;ev.preventDefault();ev.stopImmediatePropagation();
@@ -2750,7 +2750,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>#fcfab{background:none!impo
    Sous la carte « Mon casino », un carrousel horizontal de bannières (une par jeu) ; un jeu fait est grisé avec son
    compte à rebours. La barre du bas = Stats · Casino (pile de jetons, ramène à l'accueil) · Cours. */
 function fcCarHTML(){const du=fcDues().length,c=fcToday();return FCORD.slice().sort((a,b)=>(fcLocked(a)?1:0)-(fcLocked(b)?1:0)).map(k=>{const s=fcSt(k),l=fcLocked(k),rev=(k==='rg'||k==='tp')&&s.lock>Date.now()&&du;
- const sub=l?`Revient dans <b data-fcleft="${s.lock}">${fcLeft(s.lock-Date.now())}</b>`:rev?`<b>${du} révision${du>1?'s':''}</b> à faire`:s.n?`En cours · ${s.n}/${FCQ[k]}`:k==='col'?'1 range · 3 essais':`${FCQ[k]} ${k==='duo'?(FCQ.duo>1?'séries':'série'):(k==='tb'||k==='tp')?'mains':'bonnes réponses'}`;
+ const sub=l?`Revient dans <b data-fcleft="${s.lock}">${fcLeft(s.lock-Date.now())}</b>`:rev?`<b>${du} révision${du>1?'s':''}</b> à faire`:s.n?`En cours · ${s.n}/${FCQ[k]}`:k==='col'?'1 range à 100 %':`${fcQLab(k)}`;
  return`<button class="fcb${l?' lk':''}" data-fcgo="${k}"><span class="fcbi">${fcIco(k)}</span><span class="fcbt"><b>${FCN[k]}</b><small>${sub}</small></span><span class="fcbd">${'●'.repeat(Math.min(FCOBJ,c[k]||0))}${'○'.repeat(Math.max(0,FCOBJ-(c[k]||0)))}</span>${l?'<span class="fcbl">✓</span>':''}</button>`}).join('')}
 function fcCar(){try{if(typeof view==='undefined'||view!=='today')return;const go=document.getElementById('mvgo');if(!go)return;let c=document.getElementById('fcca');
  if(!c){go.insertAdjacentHTML('afterend','<div id="fcca" style=""><div class="fcch"><b>Flashcards</b><span></span></div><div class="fccs"></div></div>');c=document.getElementById('fcca')}
@@ -2783,7 +2783,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 const FCTH='https://raw.githubusercontent.com/gaetandrochon-commits/quizpoker-public/main/jeux/';
 fcIco=k=>`<img class="fcth" src="${FCTH}${k}.webp" alt="" loading="lazy">`;
 fcCarHTML=function(){const du=fcDues().length;return'<div class="fcl">'+FCORD.map(k=>{const s=fcSt(k),l=fcLocked(k),rev=(k==='rg'||k==='tp')&&s.lock>Date.now()&&du;
- const q=k==='col'?'1 range · 3 essais':`${FCQ[k]} ${k==='duo'?(FCQ.duo>1?'séries':'série'):(k==='tb'||k==='tp')?'mains':'bonnes réponses'}`,sub=rev?`${du} révision${du>1?'s':''} à faire`:s.n&&!l?`En cours · ${s.n}/${FCQ[k]}`:q;
+ const q=k==='col'?'1 range à 100 %':`${fcQLab(k)}`,sub=rev?`${du} révision${du>1?'s':''} à faire`:s.n&&!l?`En cours · ${s.n}/${FCQ[k]}`:q;
  return`<button class="fclr${l?' lk':''}" data-fcgo="${k}"><span class="fcli2">${fcIco(k)}</span><span class="fcln"><b>${FCN[k]}</b><small>${sub}</small></span>${l?`<span class="fclt">⏳ <b data-fcleft="${s.lock}">${fcLeft(s.lock-Date.now())}</b></span>`:'<span class="fclg">Jouer</span>'}</button>`}).join('')+'</div>'};
 document.head.insertAdjacentHTML('beforeend',`<style>
 body.fchomev #app{display:flex;flex-direction:column}body.fchomev #app>*{order:5}body.fchomev #pcbar{order:0}body.fchomev #pcgo,body.fchomev #pcres{order:1}body.fchomev #fcca{order:2}body.fchomev #mvgo{order:3}body.fchomev #mvnx2{order:4}#fcca{margin:0 0 14px!important}#fcca .fcch{padding:0 4px 8px!important}#fcca .fccs{display:block!important;overflow:visible!important;padding:0!important}
@@ -2814,7 +2814,7 @@ const FSIMG=k=>FCTH+k+'-g.webp';
 function fsRing(p,sz,w,col){const r=(sz-w)/2,C=2*Math.PI*r;return`<svg class="fsrg" viewBox="0 0 ${sz} ${sz}" width="${sz}" height="${sz}"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="${w}"/>${p>0?`<circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${col||'#f2b84b'}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(C*Math.min(1,p)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${sz/2} ${sz/2})"/>`:''}</svg>`}
 function fsHd(cur){return FS5.map(s=>`<button data-fs="${s}" class="${s===cur?'on':''}">${FS5N[s]}</button>`).join('')}
 function fsSub(k){const s=fcSt(k),du=fcDues().length;if(fcLocked(k))return`Fait ✓ · revient à ${fcHeure(s.lock)}`;if((k==='rg'||k==='tp')&&s.lock>Date.now()&&du)return`${du} révision${du>1?'s':''}`;
- if(s.n)return`${s.n}/${FCQ[k]} · en cours`;return k==='col'?'1 range · 3 essais':`${FCQ[k]} ${k==='duo'?(FCQ.duo>1?'séries':'série'):(k==='tb'||k==='tp')?'mains':'bonnes réponses'}`}
+ if(s.n)return`${s.n}/${FCQ[k]} · en cours`;return k==='col'?'1 range à 100 %':`${fcQLab(k)}`}
 /* --- Travail --- */
 function fsTravHTML(){let n=0,r=0,run=false;try{n=pcJour();r=pcReste();run=pcOn()}catch(e){}const rest=Math.max(0,PCOBJ-n);
  const st=[['q','Quiz'],['col','Coloriage'],['tp','10 mains'],['tb','Table']].map(([k,l])=>`<div class="fsst"><span>${k==='q'?'<i>?</i>':`<img src="${FCTH}${k}.webp" alt="">`}</span>${l}</div>`).join('');
@@ -3391,7 +3391,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 /* ===== DÉFI VALIDÉ : LA CARTE SE RETOURNE (son choix B 16/12 08:49, sur tous les jeux libres) =====
    À la fin d'un bloc (Ranges, Préflop, Postflop, Descente, Coloriage) : voile + dos de carte bordeaux qui se retourne avec ✓,
    « Défi validé ! », ce qui a été fait, « tu peux t'arrêter là », bouton « Voir les autres jeux » et lien « Revoir la correction ». */
-function fcDoneTxt(k){return k==='col'?'1 range coloriée':k==='rg'?FCQ.rg+' bonnes réponses':k==='duo'?FCQ.duo+' série'+(FCQ.duo>1?'s':''):FCQ[k]+' mains'}
+function fcDoneTxt(k){return fcQLab(k)}
 function fcDone(k){if(FSOFF)return;document.getElementById('fcdone')?.remove();const s=fcSt(k),o=document.createElement('div');o.id='fcdone';
  o.innerHTML=`<div class="fcdc"><div class="fcdb"><span>✓</span></div></div><h2>Défi validé !</h2><p>${FCN[k]} · ${fcDoneTxt(k)}</p><p class="fcdl">Tu peux t'arrêter là, la carte revient à ${fcHeure(s.lock)}</p><button class="fcdgo" data-fcd="go">Voir les autres jeux</button>`;
  document.body.appendChild(o);try{navigator.vibrate&&navigator.vibrate([15,40,25])}catch(e){}}
@@ -3423,6 +3423,18 @@ function fcProgHTML(){try{if(FSOFF||typeof view==='undefined'||view!=='table'||f
 #fcprog i.d{background:#f2b84b;color:#1a1a1a}
 #fcprog i.c{background:none;box-shadow:inset 0 0 0 2.5px #f2b84b;color:#f2b84b}
 @media (max-height:700px){#fcprog:has(.fcpgcol){display:none!important}}`;document.head.appendChild(st)})();
+/* ===== DÉFIS = BONNES RÉPONSES, DU PLUS DUR AU PLUS FACILE (son ask 16/12 09:06) =====
+   Tous les jeux libres comptent seulement les réussites : Préflop 10 mains justes, Ranges 3 bonnes réponses, Postflop 3 mains justes,
+   Descente 1 série sans faute, Coloriage 1 range à 100 %. Ranges / Préflop : le début du défi sert des mains dures (frontières, mains
+   qui changent selon le tapis, anciennes erreurs), puis de plus en plus faciles jusqu'à la fin. Révisions dues toujours servies d'abord. */
+function fcQLab(k){const q=FCQ[k];return k==='col'?'1 range à 100 %':k==='duo'?q+' série'+(q>1?'s':'')+' sans faute':k==='rg'?q+' bonne'+(q>1?'s':'')+' réponse'+(q>1?'s':''):q+' main'+(q>1?'s':'')+' juste'+(q>1?'s':'')}
+{const d0=rgDeal;rgDeal=function(){let on=false;try{on=!FSOFF&&RGmode==='ranges'&&!RGduoOn&&!RGcolOn&&!fcInPc()&&!(typeof pcOn==='function'&&pcOn('pre'))}catch(e){}
+ if(!on)return d0.apply(this,arguments);const k=RGtpOn?'tp':'rg',q=FCQ[k]||1,pr=Math.min(1,(fcSt(k).n||0)/Math.max(1,q-1)),a=window.RGfacP,b=RGdosP;
+ window.RGfacP=.1+.85*pr;RGdosP=.85-.75*pr;const q0=(RGq||[]).slice(),L0=RGM.ln||{},ld={},now=Date.now();for(const z in L0)ld[z]=L0[z].d;let x;try{x=d0.apply(this,arguments)}finally{window.RGfacP=a;RGdosP=b}
+ try{if(!x||x.duo||x.rev||!RG[x.id])return x;const it=RGM.it[x.id+'|'+x.r+','+x.c];if(q0.some(z=>z.id===x.id&&z.r===x.r&&z.c===x.c)||(it&&it.d<=now)||Object.keys(ld).some(z=>RGM.ln&&RGM.ln[z]&&RGM.ln[z].d!==ld[z]))return x;
+  const dur=rgDur(x.id,x.r,x.c),want=Math.random()<(.9-.8*pr);/* want = main dure voulue */if(dur===want)return x;
+  const c=[];for(let r=0;r<13;r++)for(let k2=0;k2<13;k2++){if(RGd&&RGd.id===x.id&&RGd.r===r&&RGd.c===k2)continue;if(rgDur(x.id,r,k2)===want)c.push([r,k2])}
+  if(!c.length)return x;const[r,k2]=c[Math.floor(Math.random()*c.length)];return{id:x.id,r,c:k2}}catch(e){return x}}}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
