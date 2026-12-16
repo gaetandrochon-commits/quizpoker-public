@@ -4085,11 +4085,13 @@ function foPick(F){const g=RG[F];if(!g)return null;const now=Date.now(),L=((type
 /* ===== RÉGLAGES DES JEUX TOUJOURS ACCESSIBLES (son report 16/12 20:45 : bloqués après les compteurs minuit / Focus) ===== */
 {const l0=fcLocked;fcLocked=function(k){if(document.body&&document.body.classList.contains('fsreg'))return false;return l0.apply(this,arguments)}}
 /* ===== 8/8 = PARCOURS BLOQUÉ + SYNCHRO IMMÉDIATE (son report 16/12 21:24 : notif reçue à 8/8, le 8e parcours n'était pas encore envoyé au serveur) ===== */
-{const s0=pcStart;pcStart=function(){try{if(pcJour()>=PCOBJ&&!(PC&&PC.step&&PC.step!=='fin')&&!(typeof PCpause!=='undefined'&&PCpause)){try{fsGo('trav')}catch(e){}return}}catch(e){}return s0.apply(this,arguments)}}
+{const s0=pcStart;pcStart=function(){try{if(pcJour()>=PCOBJ){pcTrop();try{fsGo('trav')}catch(e){}return}}catch(e){}return s0.apply(this,arguments)}}
 {const e0=pcEnd;pcEnd=function(){const x=e0.apply(this,arguments);try{clearTimeout(rgSyT);setTimeout(rgSync,1500)}catch(e){}return x}}
 /* parcours lancé par erreur à 8/8 (ancienne version, clic sur notif) : s'il n'a encore aucune réponse, on l'annule et on revient sur Travail */
-function pcTrop(){try{if(PC&&PC.step&&PC.step!=='fin'&&pcJour()>=PCOBJ&&(()=>{const d0=new Date();d0.setHours(0,0,0,0);const F=PCH.filter(p=>p.fin>=+d0).map(p=>p.fin).sort((x,y)=>x-y);return PC.t>=F[PCOBJ-1]})()){/* 16/12 22:20 (son ask) : tout parcours commencé APRÈS le 8e du jour est annulé (réponses gardées dans les stats) */PC=null;try{localStorage.removeItem('quizpoker.pc')}catch(e){}document.getElementById('pccol')?.remove();document.getElementById('pcfin')?.remove();document.body.classList.remove('pcwait');try{fsMemo.c={}}catch(e){}try{pcBar()}catch(e){}try{fsGo('trav')}catch(e){}}}catch(e){}}
-setTimeout(pcTrop,900);setTimeout(pcTrop,2500);setInterval(pcTrop,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(pcTrop,600)});
+function pcTrop(){try{if(pcJour()<PCOBJ)return;/* 16/12 23:25 : à 8/8, tout parcours en cours OU en pause est annulé (un seul parcours à la fois, donc forcément commencé après le 8e) */
+ if(typeof PCpause!=='undefined'&&PCpause){PCpause=null;try{localStorage.removeItem(PCPK)}catch(e){}}
+ if(PC&&PC.step&&PC.step!=='fin'){PC=null;try{localStorage.removeItem('quizpoker.pc')}catch(e){}document.getElementById('pccol')?.remove();document.getElementById('pcfin')?.remove();document.getElementById('pcbar')?.remove();document.body.classList.remove('pcwait');try{fsMemo.c={}}catch(e){}try{pcBar()}catch(e){}try{fsGo('trav')}catch(e){}}}catch(e){}}
+setTimeout(pcTrop,900);setTimeout(pcTrop,2500);setInterval(pcTrop,5000);{const r9=pcResume;pcResume=function(){try{if(pcJour()>=PCOBJ){pcTrop();return}}catch(e){}return r9.apply(this,arguments)}}document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(pcTrop,600)});
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */

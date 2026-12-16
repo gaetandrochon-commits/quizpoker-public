@@ -18,6 +18,7 @@ const lire=async p=>{const j=await api(p);return j&&j.content?{v:JSON.parse(Buff
    await api('notif/etat.json',{method:'PUT',body:JSON.stringify({message:'Rappels : jeux libres',content:Buffer.from(JSON.stringify(Object.assign({},ej,{jeux:T}))).toString('base64'),...(EJ?{sha:EJ.sha}:{})})});console.log('OK, rappel jeux envoyé')}}catch(e){if(e.name!=='tous faits')console.log('Erreur jeux',e.name)}
  const ech=dernier+3600e3;if(now<ech){console.log('OK, compteur en cours');return}
  const slot=ech+Math.floor((now-ech)/3600e3)*3600e3,E=await lire('notif/etat.json'),etat=E?E.v:{};
+ if((etat.stop||0)>now){console.log('OK, rappels coupés pour aujourd\'hui');return}/* 16/12 23:25 : arrêt manuel du jour (son 8/8 non synchronisé) */
  if((etat.envoye||0)>=slot){console.log('OK, déjà envoyé pour ce créneau');return}
  const pa=Date.parse(new Date(now).toLocaleString('en-US',{timeZone:'Europe/Paris'})+' UTC'),minuit=now-(pa%864e5);let nb=0;
  for(const f of (await api('ranges/journal'))||[])if(f.name.endsWith('.json')){const j=await lire('ranges/journal/'+f.name);for(const p of (j&&j.v.parcours)||[])if(p.fin>=minuit)nb++}
