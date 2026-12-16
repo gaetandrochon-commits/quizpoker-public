@@ -3772,12 +3772,16 @@ function fsRgMatHTML(){const now=Date.now(),D=864e5,L=(typeof RGLOG!=='undefined
  L.forEach(x=>{if(!x||!x.id||now-x.t>30*D)return;const o=by[x.id]=by[x.id]||{n:0,k:0};o.n++;if(x.a===x.g)o.k++});
  const ids=(typeof RG!=='undefined'&&RG&&typeof RG==='object'&&!Array.isArray(RG))?Object.keys(RG):'btn25 btn20 btn15 btn10 sbbb20 sbbb15 sbbb10 sblimp20 sblimp15 sblimp10 bbbtn20 bbbtn15 bbbtn10 bbsb20 bbsb15 bbsb10 bbsb7 husb20 husb15 husb10 husb8 husb6 hubb20 hubb15 hubb10 hubb8 hubb6'.split(' ');
  const deps=[25,20,15,10,8,7,6],col=p=>p>=90?'#2f9e6a':p>=80?'#c9a227':p>=70?'#d9773a':'#c8453c';
+ let W={},C={};try{const due=id=>Object.entries((RGM&&RGM.it)||{}).filter(([k,v])=>v&&v.d<=now&&k.startsWith(id+'|')).length;
+  ids.map(id=>{const x=rgAcc(id),d=due(id);return[id,(x.n>=5?100-x.p:25)+Math.min(30,2*d),x,d]}).sort((x,y)=>y[1]-x[1]).forEach((r,i)=>{if(i<3||(typeof RGprio!=='undefined'&&RGprio&&RGprio[r[0]]))W[r[0]]={p:r[2].n?r[2].p:null,d:r[3]}});
+  C=(RGM&&RGM.cib)||{}}catch(e){}
+ const mk=(id,inner,cl,st)=>{const w=W[id],c=C[id];return`<td><i class="${cl}${w?' w':''}"${w?` data-fsw="${id}"`:''}${st?` style="${st}"`:''}>${inner}${c?'<em class="fsrmc">♥</em>':''}</i></td>`};
  let h=`<table class="fsrm"><tr><th></th>${deps.map(d=>`<th>${d}</th>`).join('')}</tr>`;
  Object.keys(FSPN).forEach(b=>{h+=`<tr><td class="l">${FSPN[b].replace(' vs ','<br>vs ')}</td>`;deps.forEach(d=>{const id=b+d,o=by[id];
   if(!ids.includes(id)){h+='<td></td>';return}
-  if(!o){h+='<td><i class="z">–</i></td>';return}
-  const p=Math.round(100*o.k/o.n),f=p<85&&o.n<15;h+=`<td><i class="${f?'f':''}" style="background:${col(p)}">${o.n}<small>${p} %</small></i></td>`});h+='</tr>'});
- h+=`</table><div class="fsrml"><span><b style="background:#2f9e6a"></b>≥ 90 %</span><span><b style="background:#c9a227"></b>80-89</span><span><b style="background:#d9773a"></b>70-79</span><span><b style="background:#c8453c"></b>&lt; 70</span><span><b class="f"></b>galère + peu travaillée</span></div>`;
+  if(!o){h+=mk(id,'–','z');return}
+  const p=Math.round(100*o.k/o.n),f=p<85&&o.n<15;h+=mk(id,`${o.n}<small>${p} %</small>`,f?'f':'','background:'+col(p))});h+='</tr>'});
+ h+=`</table><div class="fsrml"><span><b style="background:#2f9e6a"></b>≥ 90 %</span><span><b style="background:#c9a227"></b>80-89</span><span><b style="background:#d9773a"></b>70-79</span><span><b style="background:#c8453c"></b>&lt; 70</span><span><b class="f"></b>galère + peu travaillée</span><span><b class="w"></b>en travail (algorithme)</span><span><em class="fsrmc0">♥</em>ciblée par toi</span></div><div id="fsrmw"></div>`;
  return`<div class="fs2c"><h3>Ranges travaillées<small>mains jouées et réussite · tapis effectif · 30 j</small></h3>${h}</div>`}
 {const s0=fsStat2HTML;fsStat2HTML=function(){let h=s0.apply(this,arguments);try{const k='<div class="fs2c"><h3>Régularité',i=h.indexOf(k),m=fsRgMatHTML();h=i<0?h+m:h.slice(0,i)+m+h.slice(i)}catch(e){}return h}}
 (function(){const st=document.createElement('style');st.textContent=`.fsrm{border-collapse:separate;border-spacing:3px;width:100%;table-layout:fixed;margin:4px -3px 0}
@@ -3786,6 +3790,9 @@ function fsRgMatHTML(){const now=Date.now(),D=864e5,L=(typeof RGLOG!=='undefined
 .fsrm i{display:flex;flex-direction:column;justify-content:center;align-items:center;height:36px;border-radius:7px;font-style:normal;font-weight:700;font-size:13px;color:#fff;line-height:1.05}
 .fsrm i small{font-weight:400;font-size:9px;opacity:.9}.fsrm i.e{border:1px dashed rgba(255,255,255,.1)}.fsrm i.z{background:rgba(255,255,255,.07);color:rgba(255,255,255,.4)}
 .fsrm i.f{box-shadow:0 0 0 2px #fff inset}
+.fsrm i{position:relative}.fsrm i.w{outline:2.5px solid #f2b84b;outline-offset:1.5px;cursor:pointer}
+.fsrmc{position:absolute;top:-6px;right:-5px;font-size:11px;font-style:normal;color:#e0577f;text-shadow:0 0 3px #000}.fsrmc0{font-style:normal;color:#e0577f;margin-right:4px}
+.fsrml b.w{background:transparent;outline:2px solid #f2b84b;outline-offset:1px}#fsrmw{font-size:12px;color:var(--ink,#ddd);min-height:0;margin-top:6px}#fsrmw:not(:empty){padding:7px 10px;border-radius:9px;background:rgba(242,184,75,.12);border:1px solid rgba(242,184,75,.35)}
 .fsrml{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:11px;color:var(--muted,#999);margin-top:10px}.fsrml b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.fsrml b.f{box-shadow:0 0 0 2px #fff inset;background:#333}`;document.head.appendChild(st)})();
 /* ===== TRAVAIL : BANDEAU « TON ÎLE EN VRAI » (son choix C, 16/12 13:45) =====
    À chaque ouverture de l'île, une photo aérienne dézoomée est prise (caméra déplacée 2 images, canvas masqué, puis remise en place)
@@ -3975,6 +3982,13 @@ function pcTpGo(){PC.tp={n:0,ok:0,max:PCA.tp,ko:0};PC.step='tp';RGB=null;RGq=[];
 })();
 /* ===== CATALOGUE : UN TOUCHER SUR LE MENU LE FERME (son ask 16/12 18:54 : « Cours » depuis le catalogue = retour à la liste des cours) ===== */
 {const g0=fsGo;fsGo=function(s){try{const c=document.getElementById('rgcat');if(c&&!document.getElementById('pccol')){c.remove();document.body.classList.remove('pgon');scrollTo(0,0)}}catch(e){}return g0.apply(this,arguments)}}
+/* ===== STATS : RANGES « EN TRAVAIL » (toucher = détail) ===== */
+document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-fsw]');const out=document.getElementById('fsrmw');if(!out)return;
+ if(!c){if(!e.target.closest('.fsrm'))return;out.textContent='';return}
+ try{const id=c.dataset.fsw,x=rgAcc(id),now=Date.now(),d=Object.entries((RGM&&RGM.it)||{}).filter(([k,v])=>v&&v.d<=now&&k.startsWith(id+'|')).length;
+  const b=id.replace(/\d+$/,''),dp=id.slice(b.length),nm=((typeof FSPN!=='undefined'&&FSPN[b])||b)+' · '+dp+' BB';
+  const t=nm+' · '+(x.n>=5?'sûr à '+x.p+' %':'peu jouée')+' · '+(d?d+(d>1?' mains':' main')+' à revoir':'rien à revoir')+((typeof RGprio!=='undefined'&&RGprio&&RGprio[id])?' · coloriage raté':'');
+  out.textContent=out.dataset.id===id&&out.textContent?'':t;out.dataset.id=id}catch(_){}});
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
