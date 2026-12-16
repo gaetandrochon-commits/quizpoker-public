@@ -3214,7 +3214,7 @@ setTimeout(()=>{try{if(FSOFF)return;if(typeof pcOn==='function'&&pcOn())return;i
    Étapes faites = pastille dorée ✓, étape en cours = petit anneau qui se remplit (ex. 4/10), à venir = numéro gris.
    Posé une seule fois après #pcbar, réécrit seulement si le contenu change (pas de boucle). */
 function fsStpHTML(){if(!PC||PC.step==='fin')return'';const col=PC.col||null,v3=!!(col&&col.v3)||PC.step==='color'||PC.step==='quiz'||PC.step==='duo'||!!PC.col2res||!(PC.pre&&PC.pre.n>0&&!col);/* 16/12 13:27 : pendant le quiz, le coloriage n'existe pas encore → afficher quand même les 6 étapes */
- const L=PC.vA?[['q','Quiz'],['c1','Coloriage'],['pre','Ranges'],['tp','Préflop'],['duo','Descente'],['tb','Post-flop']]:v3?[['q','Quiz'],['c1','Coloriage'],['pre','Préflop'],['c2','Confirmation'],['duo','Descente'],['tb','Post-flop']]:[['q','Quiz'],['pre','Préflop'],['tb','Post-flop']];
+ const L=PC.vA?[['q','Quiz'],['c1','Coloriage'],['pre','Ranges'],['tp','Préflop'],['c2','Confirmation'],['duo','Descente'],['tb','Post-flop']]:v3?[['q','Quiz'],['c1','Coloriage'],['pre','Préflop'],['c2','Confirmation'],['duo','Descente'],['tb','Post-flop']]:[['q','Quiz'],['pre','Préflop'],['tb','Post-flop']];
  const cur=PC.step==='quiz'?'q':PC.step==='duo'?'duo':PC.step==='tp'?'tp':PC.step==='color'?(col&&col.r2?'c2':'c1'):PC.step==='pre'?'pre':'tb',ci=L.findIndex(x=>x[0]===cur);
  const ring=(p,t)=>{const C=2*Math.PI*14;return`<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="none" stroke="rgba(255,255,255,.13)" stroke-width="3.5"/>${p>0?`<circle cx="17" cy="17" r="14" fill="none" stroke="#f2b84b" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${(C*Math.min(1,p)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 17 17)"/>`:''}</svg>${t?`<em>${t}</em>`:''}`};
  return L.map(([k,l],i)=>{let o;if(i<ci)o='✓';else if(i===ci){const pr=k==='pre'?[PC.pre.n,PC.pre.max]:k==='tp'&&PC.tp?[PC.tp.n,PC.tp.max]:k==='duo'&&PC.duo?[PC.duo.n,PC.duo.max]:k==='tb'?[PC.tb.n,PC.tb.max]:null;o=ring(pr?pr[0]/pr[1]:0,pr?pr[0]+'/'+pr[1]:'')}else o=i+1;
@@ -3869,11 +3869,11 @@ ftHTML=function(){let p=0;try{p=Math.max(0,Math.min(100,mvPct()))}catch(e){}cons
 /* ===== TRAVAIL : LE PARCOURS EN ILLUSTRATION (son choix A « chemin en S », 16/12 14:50) =====
    6 étapes en serpentin (3 en haut, 3 en bas) avec les vraies vignettes des jeux : Quiz · Coloriage · Préflop / Post-flop · Descente · Final.
    Pendant une session : faites = ✓ or, en cours = halo doré, à venir = grisées ; hors session toutes en couleur. */
-function fsCircHTML(){const old=!!(PC&&PC.step&&PC.step!=='fin'&&!PC.vA&&PC.col&&PC.col.v3);const S=old?[['q','Quiz'],['col','Coloriage'],['rg','Ranges'],['col','Confirmation'],['duo','Descente'],['tb','Post-flop']]:[['q','Quiz'],['col','Coloriage'],['rg','Ranges'],['tp','Préflop'],['duo','Descente'],['tb','Post-flop']];let ci=-1;
- try{if(PC&&PC.step&&PC.step!=='fin'){const col=PC.col||null;ci=PC.step==='quiz'?0:PC.step==='color'?(col&&col.r2?3:1):PC.step==='pre'?2:PC.step==='tp'?3:PC.step==='duo'?4:5}}catch(e){}
- const P=[[16,24],[50,24],[84,24],[84,76],[50,76],[16,76]];
+function fsCircHTML(){const old=!!(PC&&PC.step&&PC.step!=='fin'&&!PC.vA&&PC.col&&PC.col.v3);const S=old?[['q','Quiz'],['col','Coloriage'],['rg','Ranges'],['col','Confirmation'],['duo','Descente'],['tb','Post-flop']]:[['q','Quiz'],['col','Coloriage'],['rg','Ranges'],['tp','Préflop'],['col','Confirmation'],['duo','Descente'],['tb','Post-flop']];let ci=-1;
+ try{if(PC&&PC.step&&PC.step!=='fin'){const col=PC.col||null;ci=old?(PC.step==='quiz'?0:PC.step==='color'?(col&&col.r2?3:1):PC.step==='pre'?2:PC.step==='duo'?4:5):(PC.step==='quiz'?0:PC.step==='color'?(col&&col.r2?4:1):PC.step==='pre'?2:PC.step==='tp'?3:PC.step==='duo'?5:6)}}catch(e){}
+ const P=S.length===7?[[12,24],[37,24],[63,24],[88,24],[75,76],[50,76],[25,76]]:[[16,24],[50,24],[84,24],[84,76],[50,76],[16,76]];
  const nd=S.map(([k,n],i)=>{const st=ci<0?'':i<ci?'d':i===ci?'c':'u';return`<div class="fcst ${st}" style="left:${P[i][0]}%;top:${P[i][1]}%"><div class="fcth">${k==='q'?'<b>?</b>':`<img src="${FCTH}${k}.webp" alt="">`}${st==='d'?'<em>✓</em>':''}</div><span>${n}</span></div>`}).join('');
- const prog=ci<0?0:ci;return`<svg viewBox="0 0 300 200" preserveAspectRatio="none"><path d="M48 48 L252 48 C300 48 300 152 252 152 L48 152" fill="none" stroke="rgba(231,184,79,.28)" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>${nd}`}
+ const prog=ci<0?0:ci;return`<svg viewBox="0 0 300 200" preserveAspectRatio="none"><path d="${S.length===7?'M36 48 L264 48 C306 48 306 152 264 152 L75 152':'M48 48 L252 48 C300 48 300 152 252 152 L48 152'}" fill="none" stroke="rgba(231,184,79,.28)" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>${nd}`}
 {const f0=mvGoCard;mvGoCard=function(){const o=f0.apply(this,arguments);try{const g=document.getElementById('pcgo')||document.getElementById('fsres');let d=document.getElementById('fscirc');if(!g){if(d)d.remove();return o}
   if(!d){d=document.createElement('div');d.id='fscirc';g.after(d)}else if(d.parentNode!==g.parentNode)g.after(d);const h=fsCircHTML();if(d.dataset.h!==h){d.innerHTML=h;d.dataset.h=h}}catch(e){}return o}}
 [0,300].forEach(t=>setTimeout(()=>{try{mvGoCard()}catch(e){}},t));
@@ -3882,7 +3882,7 @@ html body #fsghost#fsghost#fsghost .gid-mvgo,html body #fsghost#fsghost#fsghost 
 html body.fs-jeux #fscirc,html body.fs-stats #fscirc,html body.fs-list #fscirc,html body.fs-jeux #fsfort,html body.fs-stats #fsfort,html body.fs-list #fsfort{display:none!important}
 #fscirc svg{position:absolute;inset:0;width:100%;height:100%}
 #fscirc .fcst{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:5px}
-#fscirc .fcth{position:relative;width:clamp(44px,7.4vh,58px);height:clamp(44px,7.4vh,58px);border-radius:50%;overflow:hidden;background:#141b26;box-shadow:0 0 0 2px rgba(231,184,79,.55),0 6px 14px rgba(0,0,0,.4)}
+#fscirc .fcth{position:relative;width:clamp(44px,7.4vh,58px);height:clamp(44px,7.4vh,58px);border-radius:50%;overflow:hidden;background:#141b26;box-shadow:0 0 0 2px rgba(231,184,79,.55),0 6px 14px rgba(0,0,0,.4)}#fscirc:has(.fcst:nth-of-type(7)) .fcth{width:clamp(40px,6.4vh,50px);height:clamp(40px,6.4vh,50px)}
 #fscirc .fcth img{width:100%;height:100%;object-fit:cover}#fscirc .fcth b{display:grid;place-items:center;height:100%;font:700 24px Georgia,serif;color:#e7b84f}
 #fscirc span{font-size:11px;color:#9aa3ae;white-space:nowrap}
 #fscirc .u .fcth{box-shadow:0 0 0 2px #2a3442}#fscirc .u img{filter:grayscale(.7) brightness(.55)}#fscirc .u b{color:#5d6773}
@@ -3939,9 +3939,10 @@ function pcTpShow(){if(!pcOn('tp'))return;try{rgDuoSet(false);rgColSet(false);rg
  pcNav('[data-rgnav]');setTimeout(()=>{try{if(!pcOn('tp'))return;if(!RGd||RGd.duo){RGd=rgDeal();RGans=null}rgR();pcBar()}catch(e){console.warn(e)}},120)}
 function pcTpGo(){PC.tp={n:0,ok:0,max:PCA.tp,ko:0};PC.step='tp';RGB=null;RGq=[];RGd=null;RGans=null;pcSave();pcTpShow()}
 {const s0=pcStep;pcStep=function(s){try{if(PC&&PC.vA&&s==='table'){
-  if(PC.step==='pre'){pcTpGo();return}
-  if(PC.step==='tp'&&!PC.duo){try{rgTpSet(false)}catch(e){}if(PC.col&&PC.col.id&&RG&&RG[PC.col.id]){pcDuoGo();if(PC.duo){PC.duo.max=PCA.duo;pcSave();pcBar()}return}}
- }}catch(e){console.warn(e)}return s0.apply(this,arguments)}}
+  if(PC.step==='pre'&&!PC.tp){pcTpGo();return}
+  /* 16/12 18:29 : la Confirmation revient, après le Préflop */
+  if(PC.step==='tp'){try{rgTpSet(false)}catch(e){}PC.step='pre';pcSave()}
+ }}catch(e){console.warn(e)}const r=s0.apply(this,arguments);try{if(PC&&PC.vA&&PC.duo&&!PC.duo.n&&PC.duo.max!==PCA.duo){PC.duo.max=PCA.duo;pcSave();pcBar()}}catch(e){}return r}}
 {const r0=rgRecord;rgRecord=function(q){const x=r0.apply(this,arguments);try{if(PC&&PC.vA){
   if(pcOn('pre')){if(!(q>=.75))PC.pre.ko=(PC.pre.ko||0)+1;PC.pre.max=Math.min(PCA.preMax,PCA.pre+(PC.pre.ko||0));pcSave();pcBar()}
   else if(pcOn('tp')&&!RGduoOn){const t=PC.tp;t.n++;if(q>=.75)t.ok++;else{t.ko++;t.max=Math.min(PCA.max,PCA.tp+t.ko)}pcSave();pcBar()}}}catch(e){}return x}}
