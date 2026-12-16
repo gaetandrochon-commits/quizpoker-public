@@ -481,7 +481,7 @@ RSET=new Set();RCH=[];roadNet(put,glows,own);
  {const rr=(MVS.rec||[]).filter(r=>r.t>Date.now()-5000);if(rr.length){clearTimeout(build.tm);build.tm=setTimeout(()=>{if(running&&!picks.length)window.MV3D.refresh(true)},Math.max(...rr.map(r=>r.t))+5500-Date.now())}}
  return E}
 function focus(E){let x=0,z=0,n=0;E.own.forEach(k=>{const [i,j]=k.split(',').map(Number);x+=-HALF+i*8+4;z+=-HALF+j*8+4;n++});if(!n){x=-HALF+(6+OF)*8+4;z=x;n=1}else{x/=n;z/=n}
- const d=Math.min(120,16+Math.sqrt(n)*9);ctl.target.set(x,0,z);cam.position.set(x+d*.5,d*.75,z+d*.75);ctl.update()}
+ const d=Math.min(140,30+Math.sqrt(n)*11);ctl.target.set(x,0,z);cam.position.set(x+d*.5,d*.75,z+d*.75);ctl.update()}
 const sky=new THREE.Color(),DAY=new THREE.Color(0x87c6e8),NIGHT=new THREE.Color(0x0b1430),SUN=new THREE.Color(0xfff2d6),MOON=new THREE.Color(0x8fa8ff),v3=new THREE.Vector3();
 function loop(){if(!running)return;const now=performance.now(),dt=Math.min(.05,(now-tPrev)/1000||0);tPrev=now;t+=dt;
  const dh=new Date(),hh=dh.getHours()+dh.getMinutes()/60,nt=hh<12?1-ss(6,8,hh):ss(19,21,hh);

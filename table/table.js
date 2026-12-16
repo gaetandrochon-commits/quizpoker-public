@@ -3928,3 +3928,15 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-sg]');if
 .sgtile.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}.sgn{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.sgtile.on .sgn{color:var(--gold)}
 .sgp{font-size:24px;font-weight:800;line-height:1.15}.sgs{font-size:11.5px;color:var(--muted);min-height:14px}`;document.head.appendChild(st)})();
 try{if(view==='stats')rgR()}catch(e){console.error(e)}
+
+/* ===== CHIFFRES DU HAUT DE L'ÎLE COHÉRENTS (son ask 16/12 01:29 : « 12 personnes × 144 € ≠ 3 600 € ») =====
+   Le compteur de personnes montre les JOUEURS d'une session (habitants + joueurs de passage), pas seulement les habitants.
+   Recette affichée = joueurs × mise moyenne (exactement le produit). La vraie recette d'une session varie un peu (chance ±, bonus régularité du jour) : dit dans l'info. Économie inchangée. */
+function mvJoueurs(ST){return Math.round(ST.clients||0)}
+function mvRecBase(ST){return mvJoueurs(ST)*Math.round(ST.moy||0)}
+{const pJ=mvPanel;mvPanel=function(){const x=pJ.apply(this,arguments);try{const hd=document.querySelector('#mv #mvhud');if(hd&&!MVVIS){const ST=mvStats(),h=hd.querySelector('[data-mvinfo="hab"] em'),r=hd.querySelector('[data-mvinfo="rec"] em'),m=hd.querySelector('[data-mvinfo="mise"] em');
+ if(h)h.textContent=f0(mvJoueurs(ST));if(m)m.textContent=mvK(Math.round(ST.moy||0));if(r)r.textContent=mvK(mvRecBase(ST))}}catch(e){}return x}}
+mvEvoVal=function(){const ST=mvStats(),F=mvFourch(ST);return{e:MVS.e,hab:mvJoueurs(ST),mise:Math.round(ST.moy||0),rec:mvRecBase(ST),jour:mvJour(F.moy||0)}};
+{const iJ=mvInfo;mvInfo=function(k,ST){ST=ST||mvStats();if(k==='hab'||k==='mise'||k==='rec'){const j=mvJoueurs(ST),pc=Math.round(ST.passants||0),hb=Math.max(0,j-pc),mo=Math.round(ST.moy||0),F=mvFourch(ST),bo=Math.round((F.b-1)*100);
+  return`<b>${MVI.coin}${f0(j)} joueurs × ${mvFmt(mo)} = ${mvFmt(j*mo)} par session</b><p>À chaque session de travail finie, <b>${f0(j)} personnes</b> viennent jouer dans ton casino : ${f0(hb)} habitant${hb>1?'s':''} de ton île et ${f0(pc)} joueur${pc>1?'s':''} de passage. Chacun mise en moyenne <b>${mvFmt(mo)}</b>.</p><p>Pour gagner plus : des logements (plus d'habitants, et les beaux logements misent plus) et un casino plus grand (plus de places, joueurs de passage plus riches).</p><p class="mvdim">Chaque session varie un peu (affluence et chance)${bo>0?`, + ${bo} % de bonus régularité aujourd'hui`:', + 1,5 % de bonus par session déjà faite dans la journée'}.</p>`}
+ return iJ.apply(this,arguments)}}
