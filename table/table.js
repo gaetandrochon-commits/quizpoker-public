@@ -1035,7 +1035,7 @@ function pcJours(nj){const out=[];for(let i=nj-1;i>=0;i--){const a=new Date();a.
   const TL=(typeof TMLOG!=='undefined'&&TMLOG||[]).filter(x=>!x.pc&&x.t>=+a&&x.t<b),FB=(typeof FCH!=='undefined'&&FCH||[]).filter(x=>x.t1>=+a&&x.t1<b),FG={pre:['rg','tp','duo'],tb:['tb']};
   PCC.forEach(([k])=>{const F=TL.filter(x=>FG[k].includes(x.g)),n=L.reduce((s,p)=>s+(p[k]?p[k].n:0),0)+F.length,ok=L.reduce((s,p)=>s+(p[k]?p[k].ok:0),0)+F.filter(x=>x.ok).length;o[k]=n?Math.round(ok/n*100):null;o[k+'n']=n});
   /* travail du jour (son ask 16/12 13:49) = moyenne de (sessions/10) et (blocs de jeux libres / 15 : 5 jeux × 3) */
-  const fc={};FB.forEach(x=>{fc[x.g]=(fc[x.g]||0)+1});o.fb=Object.values(fc).reduce((s,v)=>s+Math.min(FCOBJ,v),0);o.w=Math.round(50*Math.min(1,o.n/PCOBJ)+50*Math.min(1,o.fb/(FCORD.length*FCOBJ)));out.push(o)}return out}
+  const fc={};FB.forEach(x=>{fc[x.g]=(fc[x.g]||0)+1});o.fb=Object.values(fc).reduce((s,v)=>s+Math.min(FCOBJ,v),0);o.w=Math.round(50*Math.min(1,o.n/PCOBJ)+50*Math.min(1,o.fb/(((+a)<(window.FODEB||0)?FCORD.length-1:FCORD.length)*FCOBJ)));out.push(o)}return out}
 function pcStats(){const J=pcJours(14),W=320,H=162,l=26,r=8,t=8,b=34,iw=W-l-r,ih=H-t-b,x=i=>l+iw*(i+.5)/J.length,y=v=>t+ih*(1-v/100),mx=Math.max(PCOBJ,...J.map(j=>j.n));
  let g='';[0,50,90,100].forEach(v=>{g+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" style="stroke:${v==90?'#2f8f5b':'var(--line)'}" stroke-width="1"${v==90?' stroke-dasharray="4 3"':''}/><text x="${l-4}" y="${y(v)+3}" font-size="8" text-anchor="end" style="fill:var(--muted)">${v}</text>`});
  {const i0=J.findIndex(j=>j.n||j.fb);if(i0>=0){const pts=J.slice(i0).map((j,i)=>[x(i+i0),y(j.w)]);
@@ -2558,7 +2558,7 @@ function fcInc(k,ok){const s=fcSt(k),now=Date.now();if(s.lock>now)return;if(!s.n
  if(s.n>=FCQ[k]){FCH.push({g:k,t0:s.t0,t1:now,n:s.n,ok:s.ok});s.n=0;s.ok=0;s.lock=now+FCCD}fcSave();fcBar()}
 const fcDay=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 function fcToday(){const td=fcDay(Date.now()),c={};FCORD.forEach(k=>c[k]=0);FCH.forEach(h=>{if(fcDay(h.t1)===td)c[h.g]=(c[h.g]||0)+1});return c}
-const fcSess=c=>Math.min(FCOBJ,...FCORD.map(k=>c[k]||0)); /* plafonné à 3 (son règle 16/12 16:40) */
+const fcSess=c=>Math.min(FCOBJ,...FCORD.filter(k=>k!=='fo'||!(Date.now()<(window.FODEB||0))).map(k=>c[k]||0)); /* plafonné à 3 (son règle 16/12 16:40) */
 const fcLeft=ms=>{const m=Math.max(1,Math.ceil(ms/60e3));return m>=60?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'):m+' min'};
 const fcHeure=t=>{const d=new Date(t);return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
 /* comptage : préflop = chaque nouvelle main répondue (pas les révisions), Descente = série, Postflop = main entière */
@@ -3769,7 +3769,7 @@ const pcActTxt=s=>{s=Math.round(s||0);const m=Math.floor(s/60),x=s%60;return m?m
    Une ligne par spot (ordre de la table), une colonne par tapis effectif. Case = mains jouées (tous les jeux préflop, 30 j)
    + % juste en couleur. Contour blanc = tu galères (< 85 %) et tu l'as peu travaillée (< 15 mains). */
 function fsRgMatHTML(){const now=Date.now(),D=864e5,L=(typeof RGLOG!=='undefined'&&RGLOG)||[],by={};
- L.forEach(x=>{if(!x||!x.id||now-x.t>30*D)return;const o=by[x.id]=by[x.id]||{n:0,k:0};o.n++;if(x.a===x.g)o.k++});
+ L.forEach(x=>{if(!x||!x.id||now-x.t>30*D)return;const o=by[x.id]=by[x.id]||{n:0,k:0,m:0};o.n++;if(x.fo)return;o.m++;if(x.a===x.g)o.k++});
  const ids=(typeof RG!=='undefined'&&RG&&typeof RG==='object'&&!Array.isArray(RG))?Object.keys(RG):'btn25 btn20 btn15 btn10 sbbb20 sbbb15 sbbb10 sblimp20 sblimp15 sblimp10 bbbtn20 bbbtn15 bbbtn10 bbsb20 bbsb15 bbsb10 bbsb7 husb20 husb15 husb10 husb8 husb6 hubb20 hubb15 hubb10 hubb8 hubb6'.split(' ');
  const deps=[25,20,15,10,8,7,6],col=p=>p>=90?'#2f9e6a':p>=80?'#c9a227':p>=70?'#d9773a':'#c8453c';
  let W={},C={};try{const due=id=>Object.entries((RGM&&RGM.it)||{}).filter(([k,v])=>v&&v.d<=now&&k.startsWith(id+'|')).length;
@@ -3781,7 +3781,8 @@ function fsRgMatHTML(){const now=Date.now(),D=864e5,L=(typeof RGLOG!=='undefined
  Object.keys(FSPN).forEach(b=>{h+=`<tr><td class="l">${FSPN[b].replace(' vs ','<br>vs ')}</td>`;deps.forEach(d=>{const id=b+d,o=by[id];
   if(!ids.includes(id)){h+='<td></td>';return}
   if(!o){h+=mk(id,'–','z');return}
-  const p=Math.round(100*o.k/o.n),f=p<85&&o.n<15;h+=mk(id,`${o.n}<small>${p} %</small>`,f?'f':'','background:'+col(p))});h+='</tr>'});
+  if(!o.m){h+=mk(id,`${o.n}<small>focus</small>`,'z');return}
+  const p=Math.round(100*o.k/o.m),f=p<85&&o.m<15;h+=mk(id,`${o.n}<small>${p} %</small>`,f?'f':'','background:'+col(p))});h+='</tr>'});
  h+=`</table><div class="fsrml"><span><b style="background:#2f9e6a"></b>≥ 90 %</span><span><b style="background:#c9a227"></b>80-89</span><span><b style="background:#d9773a"></b>70-79</span><span><b style="background:#c8453c"></b>&lt; 70</span><span><b class="f"></b>galère + peu travaillée</span><span><b class="w"></b>en travail (algorithme)</span><span><em class="fsrmc0">♥</em>ciblée par toi</span><span><b class="fo"></b>focus Spin Pro</span></div><div id="fsrmw"></div>`;
  return`<div class="fs2c"><h3>Ranges travaillées<small>mains jouées et réussite · tapis effectif · 30 j</small></h3>${h}</div>`}
 {const s0=fsStat2HTML;fsStat2HTML=function(){let h=s0.apply(this,arguments);try{const k='<div class="fs2c"><h3>Régularité',i=h.indexOf(k),m=fsRgMatHTML();h=i<0?h+m:h.slice(0,i)+m+h.slice(i)}catch(e){}return h}}
@@ -4008,7 +4009,7 @@ function fsFocus(){const now=Date.now(),D=864e5;let F={};try{F=JSON.parse(localS
 /* ===== JEU FOCUS (son idée 16/12 19:24) : 6e mini-jeu = Préflop à la table (son 19:29) sur la SEULE range focus (fsFocus, cadre noir dans Stats).
    Défi = 50 bonnes réponses (répétitions comprises : c'est du par cœur), 3 défis / jour, 3 h entre deux comme les autres.
    Révisions dues : seulement celles de la range focus. Compte comme un jeu dans les sessions et la courbe Travail. */
-FCQ.fo=50;FCN.fo='Focus';FCORD.push('fo');FCSEL.fo='[data-rgtpm]';
+FCQ.fo=50;FCN.fo='Focus';window.FODEB=+new Date(2026,11,17);/* son ask 19:36 : Focus compte à partir du 17/12 (pas aujourd'hui) */FCORD.push('fo');FCSEL.fo='[data-rgtpm]';
 let RGfoOn=false;try{RGfoOn=localStorage.getItem('quizpoker.rgfo')==='1'}catch(e){}
 function rgFoSet(v){RGfoOn=!!v;try{localStorage.setItem('quizpoker.rgfo',v?'1':'0')}catch(e){}}
 function fcFoOn(){try{return RGfoOn&&RGmode==='ranges'&&!RGduoOn&&RGtpOn&&!RGcolOn&&!fcInPc()&&!(typeof pcOn==='function'&&pcOn('pre'))}catch(e){return false}}
@@ -4033,6 +4034,23 @@ document.addEventListener('click',e=>{if(!RGfoOn||Date.now()-FOgo<2500)return;co
 /* ===== 3 DÉFIS FAITS = BLOQUÉ JUSQU'À MINUIT (son ask 16/12 19:33 : un vrai stop, pas de pousse à en faire plus) ===== */
 {const i0=fcInc;fcInc=function(k,ok){const x=i0.apply(this,arguments);try{const s=fcSt(k),now=Date.now();if(s.lock>now&&(fcToday()[k]||0)>=FCOBJ){const m=new Date(now);m.setHours(24,0,0,0);if(s.lock<+m){s.lock=+m;fcSave();fcBar()}}}catch(e){}return x}}
 {const j0=fsJeuxHTML;fsJeuxHTML=function(){return j0.apply(this,arguments).replace(/(Revien[st]) à 0:00/g,'$1 à minuit')}}
+/* ===== FOCUS HORS DU % DE RÉUSSITE (son ask 16/12 19:35) : mains Focus marquées fo:1 dans RGLOG, comptées dans le nombre de mains
+   du tableau Stats mais jamais dans les % (Stats, courbes, algorithme rgAcc) ; temps TMLOG g:'fo'. ===== */
+{const l0=rgLog;rgLog=function(){try{if(RGev&&fcFoOn())RGev.fo=1}catch(e){}return l0.apply(this,arguments)}}
+{const r0=rgRecord;rgRecord=function(q){let id=null,h0=null;try{if(fcFoOn()&&RGd&&!RGd.duo){id=RGd.id;h0=(RGM.h[id]||[]).slice()}}catch(e){}
+ const x=r0.apply(this,arguments);if(id){try{RGM.h[id]=h0;localStorage.setItem(RGMK,JSON.stringify(RGM))}catch(e){}}return x}}
+{const t0=tmAdd;tmAdd=function(o){try{if(o&&(o.g==='tp'||o.g==='rg')&&fcFoOn())o.g='fo'}catch(e){}return t0.apply(this,arguments)}}
+{const sans=f=>function(){const L0=RGLOG;try{RGLOG=(L0||[]).filter(x=>!x||!x.fo)}catch(e){}try{return f.apply(this,arguments)}finally{RGLOG=L0}};fsStatHTML=sans(fsStatHTML);fsStat2HTML=sans(fsStat2HTML)}
+/* ===== FOCUS SE DÉBLOQUE APRÈS LES 5 AUTRES JEUX (son ask 16/12 19:35) : tant qu'un autre jeu est jouable, Focus a un cadenas ===== */
+function fcFoAtt(){try{return FCORD.some(k=>k!=='fo'&&!fcLocked(k))}catch(e){return false}}
+{const l0=fcLocked;fcLocked=function(k){if(k==='fo'&&fcFoAtt())return true;return l0.apply(this,arguments)}}
+{const g0=fcGo;fcGo=function(k){if(k==='fo'&&fcFoAtt()){try{fsGo('jeux')}catch(e){}return}return g0.apply(this,arguments)}}
+{const j0=fsJeuxHTML;fsJeuxHTML=function(){try{if(FSsel==='fo'&&fcFoAtt())FSsel=null}catch(e){}let h=j0.apply(this,arguments);try{if(fcFoAtt()){const lock='<svg class="fsfol" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="#f2c94c"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5" fill="none" stroke="#f2c94c" stroke-width="2.2"/><circle cx="12" cy="15.3" r="1.5" fill="#13202c"/></svg>';
+ h=h.replace(/(<button class="fsmi[^"]*" data-fssel="fo">[\s\S]*?<\/span>)<small>[^<]*<\/small>/,(m0,a)=>a.replace(/<b class="fsmt"[^>]*>[^<]*<\/b>/,'').replace(/<\/span>$/,lock+'</span>')+'<small>Focus</small>').replace('data-fssel="fo"','data-fssel="fo" data-fsfol="1"')}}catch(e){}return h}}
+window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fsfol]');if(!b)return;e.preventDefault();e.stopPropagation();
+ let t=document.getElementById('fsfot');if(!t){t=document.createElement('div');t.id='fsfot';document.body.appendChild(t)}t.textContent='Focus s\u2019ouvre quand les 5 autres jeux sont en pause.';t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)},true);
+(function(){const st=document.createElement('style');st.textContent=`.fsmi .fsmr svg.fsfol{position:absolute;inset:auto;width:24px!important;height:24px!important;left:50%;top:50%;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 3px #000);pointer-events:none}
+#fsfot{position:fixed;left:50%;bottom:215px;transform:translate(-50%,10px);background:rgba(20,28,38,.96);color:#fff;font:600 13px system-ui;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:.2s;z-index:99;width:max-content;max-width:86vw;text-align:center}#fsfot.on{opacity:1;transform:translate(-50%,0)}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
