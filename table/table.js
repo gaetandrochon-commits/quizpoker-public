@@ -4564,3 +4564,7 @@ setTimeout(()=>{try{const a=mvAuto();if(a.length)try{mvPanel()}catch(e){}}catch(
  if(MVpop.t==='lot'){const c=(MVS.lots[MVpop.k]||[])[MVpop.l];if(!c||!MV_ITEM[c]||/\d/.test(c))return r;const H=MV_HAB[c],s=H?mvSuivant(c,MVpop.k,MVpop.l):null;
   pp.innerHTML=X+`<div class="mvmini">${th(c)}<div><small>Bâtiment</small><b>${MV_ITEM[c][0]}</b></div></div><div class="mvcard mvdlc">${R('Valeur',mvFmt(MV_ITEM[c][1]))+(H?R('Personnes',f0(H[0]))+R('Mise moyenne',mvFmt(H[1])):'')}</div>`+(s?`<div class="mvupg">${th(s)}<div style="flex:1"><small>Prochain</small><b>${MV_ITEM[s][0]}</b><div class="mvcag"><span>coût : ${mvFmt(MV_ITEM[s][1]-MV_ITEM[c][1])}</span></div></div></div>`:'')}
  else if(MVpop.t==='ter'){const x=(mvAchetables()||[]).find(a=>a.k===MVpop.k);if(x)pp.innerHTML=X+`<div class="mvmini"><div><small>Terrain à vendre</small><b>${mvFmt(x.prix)}</b></div></div>`}}catch(e){}return r}}
+
+/* ===== PLUS D'ACCÈS À L'ÎLE (son ask 16/12 12:59 : « on retire l'accès, on garde juste Ma progression ») : mvOpen ne fait plus rien, boutons d'entrée masqués. Les gains et achats continuent en coulisse. ===== */
+mvOpen=function(){};
+(function(){const s=document.createElement('style');s.textContent=`[data-mvopen],[data-mvnav],[data-mvcasopen]{display:none!important}`;document.head.appendChild(s)})();
