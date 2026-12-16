@@ -3661,8 +3661,8 @@ var FCdoneT=0;{const i2=fcInc;fcInc=function(k){const av=fcSt(k).lock;const x=i2
 setTimeout(()=>{try{MV_JP.forEach(j=>{j.p=0})}catch(e){}},0);
 window.FCTK=[{k:'mega',p:2e-4,x:100,t:'Méga jackpot'},{k:'grand',p:8e-3,x:10,t:'Grand jackpot'},{k:'mini',p:.1,x:.33,t:'Mini jackpot'}];
 const FCTK_COIN='<svg viewBox="0 0 40 40" width="54" height="54"><defs><radialGradient id="fctkg" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff3c4"/><stop offset=".55" stop-color="#f2b84b"/><stop offset="1" stop-color="#b9780e"/></radialGradient></defs><circle cx="20" cy="20" r="18" fill="url(#fctkg)" stroke="#8a5a08" stroke-width="2"/><circle cx="20" cy="20" r="13" fill="none" stroke="#a86d0b" stroke-width="1.2" stroke-dasharray="2 2"/><text x="20" y="26" font-size="16" font-weight="800" text-anchor="middle" fill="#7a4d00" font-family="Georgia,serif">€</text></svg>';
-function fcTicket(k){try{if(FSOFF||document.getElementById('fctk'))return;
- const r=Math.random();let a=0;const j=window.FCTK.find(z=>(a+=z.p)>r)||null;const g=j?Math.max(100,mvNice(mvSessMoy()*j.x)):0;
+function fcTicket(k,force){try{if(FSOFF||document.getElementById('fctk'))return;const demo=force!==undefined;
+ const r=Math.random();let a=0;const j=demo?force:(window.FCTK.find(z=>(a+=z.p)>r)||null);const g=j?Math.max(100,mvNice(mvSessMoy()*j.x)):0;
  const o=document.createElement('div');o.id='fctk';const G=z=>mvFmt(Math.max(100,mvNice(mvSessMoy()*z.x))),F=z=>'1 / '+Math.round(1/z.p).toLocaleString('fr-FR');
  o.innerHTML=`<div class="fctkt ${j?'win fctk-'+j.k:'lose'}"><div class="fctkh"><span>Ticket du casino</span><div class="fctkg">${window.FCTK.slice().reverse().map(z=>`<i class="g-${z.k}"><small>${z.t.replace(' jackpot','')}</small><b>${G(z)}</b><em>${F(z)}</em></i>`).join('')}</div></div><div class="fctkz"><div class="fctkin">${j?`<b>GAGNÉ !</b>`:`<b class="fctkl">PERDU</b><em>Pas cette fois</em>`}</div><canvas></canvas></div></div><div class="fctkc">${FCTK_COIN}</div>`;
  document.body.appendChild(o);const t=o.querySelector('.fctkt'),cv=o.querySelector('canvas'),coin=o.querySelector('.fctkc'),R=o.querySelector('.fctkz').getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
@@ -3675,7 +3675,7 @@ function fcTicket(k){try{if(FSOFF||document.getElementById('fctk'))return;
  const mvc=e=>{coin.style.transform=`translate(${e.clientX-27}px,${e.clientY-27}px)`};mvc({clientX:R.left+R.width*.8,clientY:R.bottom-10});
  const pct=()=>{const d=c.getImageData(0,0,cv.width,cv.height).data;let z=0,m=0;for(let i=3;i<d.length;i+=4*24){m++;if(d[i]<40)z++}return z/m};
  const reveal=()=>{if(done)return;done=true;cv.classList.add('fctkoff');coin.classList.add('fctkoff');try{navigator.vibrate&&navigator.vibrate(j?[40,50,40,50,160]:20)}catch(e){}
-  if(j){t.classList.add('fctkgo');MVS.jp=MVS.jp||{};MVS.jp[j.k]=(MVS.jp[j.k]||0)+1;window.MVnoToast=1;try{mvGain(g,'· '+j.t.toLowerCase()+' (ticket '+(FCN[k]||k)+')')}finally{window.MVnoToast=0}
+  if(j){t.classList.add('fctkgo');if(!demo){MVS.jp=MVS.jp||{};MVS.jp[j.k]=(MVS.jp[j.k]||0)+1;window.MVnoToast=1;try{mvGain(g,'· '+j.t.toLowerCase()+' (ticket '+(FCN[k]||k)+')')}finally{window.MVnoToast=0}}
    try{/* son 12:59 : le ticket dit juste « GAGNÉ ! », puis la carte jackpot (comme avant) avec le compteur qui monte très doucement puis accélère ; le nom du jackpot à la fin */
    document.getElementById('mvjp')?.remove();const d=document.createElement('div');d.id='mvjp';const C='<svg viewBox="0 0 20 20" width="22" height="22"><circle cx="10" cy="10" r="9" fill="#f2b84b" stroke="#c98a12" stroke-width="1.5"/><text x="10" y="14" font-size="10" font-weight="800" text-anchor="middle" fill="#7a4d00">€</text></svg>';
    d.innerHTML=`<div class="pcobj mvjpc mvjp-${j.k}"><div class="mvjpco">${C.repeat(3)}</div><div class="pcot">Jackpot !</div><div class="pcos">Ticket · ${FCN[k]||''}</div><div class="pcob"><small>Gagné</small><b>+0 €</b></div></div>`;d.style.zIndex='10070';
@@ -3732,6 +3732,9 @@ fsColFit=function(){try{document.querySelectorAll('#app .cb .cbg').forEach(x=>{i
 #app .rgtpchp b{display:block;font:800 20px system-ui;white-space:nowrap}#app .rgtpchp.bb{border-color:#4fb3c9}#app .rgtpchp.bb small{color:#7fd3e6}
 @keyframes rgtpChp{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}22%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0}}
 @keyframes rgtpEffX{0%,100%{transform:scale(1)}20%,60%{transform:scale(1.3);color:#fff;text-shadow:0 0 12px #f2c94c}40%{transform:scale(1.1)}}`;document.head.appendChild(st)})();
+/* ===== TESTER LE TICKET (son ask 16/12 13:02) : adresse du site + #ticket (mini), #ticket-grand, #ticket-mega ou #ticket-perdu. Démo : rien n'est gagné pour de vrai ===== */
+(function(){const go=()=>{const h=location.hash.match(/^#ticket(?:-(mini|grand|mega|perdu))?$/);if(!h)return;const w=h[1]||'mini';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ setTimeout(()=>{const j=w==='perdu'?null:window.FCTK.find(z=>z.k===w);fcTicket('tp',j)},1500)};addEventListener('hashchange',go);setTimeout(go,0)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
