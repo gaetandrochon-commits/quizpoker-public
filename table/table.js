@@ -3448,6 +3448,9 @@ window.PCwT=0;
 {const f1=finish;finish=function(){const q=typeof pcOn==='function'&&pcOn('quiz');if(q){window.PCwT=Date.now();setTimeout(()=>{try{fsMount()}catch(e){}},3100)}const x=f1.apply(this,arguments);if(q){try{fsMount()}catch(e){}}return x}}
 {const fm2=fsMount;fsMount=function(){const o=fm2.apply(this,arguments);try{const w=!FSOFF&&!window.FSaway&&Date.now()-window.PCwT<3000&&PC&&(PC.step==='pre'||PC.step==='color')&&!document.getElementById('pccol')&&typeof view!=='undefined'&&view==='today';document.body.classList.toggle('pcwait',!!w)}catch(e){}return o}}
 (function(){const st=document.createElement('style');st.textContent='body.pcwait #app{visibility:hidden!important}';document.head.appendChild(st)})();
+/* ===== COLORIAGE : COULEURS PLUS VIVES (son ask 16/12 09:23, capture spinpro en modèle) : mêmes teintes, plus saturées et lumineuses, grille ET boutons ===== */
+(function(){const st=document.createElement('style');st.textContent=`body .cb .cbg i:not(.vide){filter:saturate(1.45) brightness(1.12)!important}
+body .cb .cbpal button:not(.cbgom){filter:saturate(1.45) brightness(1.12)!important}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
