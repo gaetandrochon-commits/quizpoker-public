@@ -3821,6 +3821,42 @@ html body #mvgo#mvgo#mvgo:before{content:"";position:absolute;inset:0;border-rad
 #mvgo .mpb{position:relative;height:6px;border-radius:4px;background:#0a0f16;margin:0 10px}#mvgo .mpb u{position:absolute;left:0;top:0;bottom:0;min-width:2px;border-radius:4px;background:linear-gradient(90deg,#c88f2a,#ffd77a);box-shadow:0 0 8px rgba(242,196,90,.5)}
 #mvgo .mpb b{position:absolute;top:-8px;margin-left:-10px;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2c4,#e7b84f 60%,#a8741c);color:#3a2408;font-size:11px;line-height:20px;text-align:center;box-shadow:0 0 10px rgba(242,196,90,.7)}
 #mvgo .mpl{display:flex;justify-content:space-between;font-size:9.5px;color:#5d6773;margin:6px 4px 0}`;document.head.appendChild(st)})();
+/* ===== PAGE TRAVAIL « FORTUNE + RANGS » (son choix B, 16/12 14:23) =====
+   Carte verre « Aujourd'hui » (n / 10 + « N restantes » + segments + bouton) et carte « Ma fortune » : solde abrégé, rang de richesse,
+   échelle 1 M · 100 M · 1 Md · 10 Md · 50 Md · 200 Md (Luca = 100 %), prochain palier. Solde = window.prgSolde() (fil île) sinon mvPct × 200 Md€. */
+window.FTRANG=[[1e6,'Millionnaire','1 M'],[1e8,'Centi-millionnaire','100 M'],[1e9,'Milliardaire','1 Md'],[1e10,'Multi-milliardaire','10 Md'],[5e10,'Magnat','50 Md'],[2e11,'Luca','200 Md']];
+function ftSolde(){try{if(typeof window.prgSolde==='function')return Math.max(0,+window.prgSolde()||0)}catch(e){}let p=0;try{p=mvPct()}catch(e){}return Math.max(0,p)/100*2e11}
+function ftFmt(v){const f=(x,d)=>x.toFixed(d).replace('.',',').replace(/,0+$/,'');v=Math.max(0,v);
+ if(v>=1e9)return f(v/1e9,v<1e10?2:v<1e11?1:0)+' Md€';if(v>=1e6)return f(v/1e6,v<1e7?1:0)+' M€';if(v>=1e3)return f(v/1e3,0)+' k€';return Math.round(v)+' €'}
+function ftHTML(){const v=ftSolde(),R=window.FTRANG;let i=-1;while(i<R.length-1&&v>=R[i+1][0])i++;
+ const nom=i>=0?R[i][1]:'Débutant',nx=R[i+1];let fill=0;
+ if(i>=R.length-1)fill=100;else{const lo=i>=0?R[i][0]:0,hi=nx[0],fr=lo>0?Math.log(Math.max(v,lo)/lo)/Math.log(hi/lo):v/hi;fill=Math.max(0,(i+Math.min(1,Math.max(0,fr))))/(R.length-1)*100}
+ const lad=R.map((r,k)=>`<div class="ftk${k<i?' d':k===i?' cur':''}"><i></i><span>${r[2]}</span></div>`).join('');
+ return`<div class="fth"><div><div class="ftl">Ma fortune</div><div class="ftv">${ftFmt(v)}</div></div><div class="ftr"><div class="ftl ftg">Rang</div><div class="ftn">${nom}</div></div></div>
+ <div class="ftlad"><div class="ftln"><u style="width:${fill.toFixed(1)}%"></u></div>${lad}</div>
+ <div class="ftnx">${nx?`Prochain : <b>${nx[1]}</b> à ${ftFmt(nx[0])} · encore ${ftFmt(nx[0]-v)}`:'<b>Île de Luca atteinte</b> · jeu terminé'}</div>`}
+{const f0=mvGoCard;mvGoCard=function(){const o=f0.apply(this,arguments);try{const c=document.getElementById('mvgo');let d=document.getElementById('fsfort');if(!c){if(d)d.remove();return o}if(!d){d=document.createElement('div');d.id='fsfort';c.after(d)}else if(d.parentNode!==c.parentNode)c.after(d);const h=ftHTML();if(d.dataset.ft!==h){d.innerHTML=h;d.dataset.ft=h}}catch(e){}return o}}
+{const t0=fsTravHTML;fsTravHTML=function(){let h=t0.apply(this,arguments);try{let n=0;try{n=pcJour()}catch(e){}const N=typeof PCOBJ!=='undefined'?PCOBJ:10,r=Math.max(0,N-n);
+  h=h.replace(/<p class="fbk">Aujourd'hui<\/p><div class="fbn">([\s\S]*?)<\/div>/,(a,b)=>`<div class="ftrow"><div><p class="fbk">Aujourd'hui</p><div class="fbn">${b}</div></div>${r?`<span class="ftpill">${r} restante${r>1?'s':''}</span>`:''}</div>`)}catch(e){}return h}}
+try{if(fsMemo.c)delete fsMemo.c.trav}catch(e){}
+[0,300,1200].forEach(d=>setTimeout(()=>{try{mvGoCard()}catch(e){}},d));setInterval(()=>{try{if(document.getElementById('mvgo')&&typeof fsCur==='function'&&fsCur()==='trav')mvGoCard()}catch(e){}},5000);
+(function(){const st=document.createElement('style');st.textContent=`
+html body.fs-trav #fstrav#fstrav{margin:8px 2px 0!important;padding:18px 18px 4px!important;border-radius:22px 22px 0 0;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.08);border-bottom:0;flex:none!important;justify-content:flex-start!important}
+html body.fs-trav #fstrav .fbk{color:#c9a95f;opacity:1!important}html body.fs-trav #fstrav .fbn{margin-top:6px!important}html body.fs-trav #fstrav .fbs{display:none}html body.fs-trav #fstrav .fbseg{margin-top:16px!important}
+#fstrav .ftrow{display:flex;justify-content:space-between;align-items:flex-start}#fstrav .ftpill{font-size:12px;color:#e7b84f;border:1px solid rgba(231,184,79,.4);border-radius:20px;padding:4px 10px;margin-top:22px;white-space:nowrap}
+html body.fs-trav #pcgo#pcgo{margin:0 2px!important;padding:16px 18px 18px!important;border-radius:0 0 22px 22px!important;background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.02))!important;border:1px solid rgba(255,255,255,.08)!important;border-top:0!important;box-shadow:0 14px 30px rgba(0,0,0,.35)!important}
+html body #mvgo#mvgo#mvgo{display:none!important}
+html body #fsfort{display:block;margin:auto 2px 0;padding:16px 18px 14px;border-radius:22px;border:1px solid rgba(231,184,79,.38);background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02));box-shadow:0 12px 30px rgba(0,0,0,.35);text-align:left;color:#eee}
+#fsfort .fth{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#fsfort .ftl{font:700 10.5px system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#c9a95f}#fsfort .ftg{color:#6f7782;text-align:right}
+#fsfort .ftv{font:700 34px/1.05 Georgia,'Times New Roman',serif;margin-top:5px;background:linear-gradient(180deg,#ffe7a8,#e9b44c 55%,#b98222);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+#fsfort .ftr{text-align:right}#fsfort .ftn{font:700 16px Georgia,serif;color:#f2c45a;margin-top:5px}
+#fsfort .ftlad{position:relative;display:flex;justify-content:space-between;margin-top:16px}
+#fsfort .ftln{position:absolute;left:16px;right:16px;top:8px;height:3px;background:#1a2230;border-radius:2px}#fsfort .ftln u{display:block;height:100%;background:#e7b84f;border-radius:2px}
+#fsfort .ftk{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;width:34px}#fsfort .ftk i{width:18px;height:18px;border-radius:50%;background:#141b26;border:2px solid #2a3442;box-sizing:border-box}
+#fsfort .ftk span{font-size:9.5px;color:#6f7782;white-space:nowrap}#fsfort .ftk.d i{background:#e7b84f;border-color:#e7b84f}#fsfort .ftk.d span{color:#c9a95f}
+#fsfort .ftk.cur i{background:radial-gradient(circle at 35% 30%,#fff2c4,#e7b84f 60%,#a8741c);border-color:#ffe29a;box-shadow:0 0 10px rgba(242,196,90,.7)}#fsfort .ftk.cur span{color:#f2c45a;font-weight:700}
+#fsfort .ftnx{margin-top:10px;font-size:12px;color:#7d8794}#fsfort .ftnx b{color:#f2c45a}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
