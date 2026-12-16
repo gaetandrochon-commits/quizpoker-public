@@ -2468,9 +2468,9 @@ new MutationObserver(()=>setTimeout(rgCatCard,0)).observe(document.getElementByI
 /* ===== ANIMATION AU CHANGEMENT DE SPOT (préflop : Ranges, Préflop, Descente, parcours) =====
    Quand une nouvelle main arrive sur un autre spot (ou un autre tapis) que la précédente, la carte s'anime
    pour qu'on remarque le changement. Rien quand on reste sur le même spot. */
-var RGspD=null,RGspK=null;
+var RGspD=null,RGspK=null;try{RGspK=localStorage.getItem('quizpoker.lastsp')||null}catch(e){}/* 16/12 23:36 (son ask) : mémorisé entre les jeux et les rechargements */
 new MutationObserver(()=>{try{if(typeof RGd==='undefined'||!RGd||RGd===RGspD)return;const card=document.querySelector('#app .rgcard');if(!card)return;
- const id=RGd.id;if(!id)return;const base=id.replace(/\d+$/,''),prev=RGspK;RGspD=RGd;RGspK=id;if(!prev||prev===id)return;
+ const id=RGd.id;if(!id)return;const base=id.replace(/\d+$/,''),prev=RGspK;RGspD=RGd;RGspK=id;try{localStorage.setItem('quizpoker.lastsp',id)}catch(e){}if(!prev||prev===id)return;
  const sp=prev.replace(/\d+$/,'')!==base;
  if(card.classList.contains('rgtpc')){/* plus visible (son retour 16/12 13:00 « je me fais trop avoir ») : bandeau doré au centre de la table + secousse + tapis qui clignote */
   const c2=sp?'rgtpsp':'rgtpbb';card.classList.remove('rgtpsp','rgtpbb','rgtpx');void card.offsetWidth;card.classList.add(c2,'rgtpx');card.querySelector('.rgtpchp')?.remove();
@@ -4099,6 +4099,9 @@ function pcSortir(){try{if(!/sortir/.test(location.hash))return;PC=null;try{loca
  try{sess=null;saveSess()}catch(e){}document.getElementById('pccol')?.remove();document.getElementById('pcfin')?.remove();document.getElementById('pcbar')?.remove();document.body.classList.remove('pcwait');
  try{history.replaceState(null,'',location.pathname)}catch(e){}try{fsMemo.c={}}catch(e){}try{pcBar()}catch(e){}try{fsGo('trav')}catch(e){}}catch(e){}}
 pcSortir();setTimeout(pcSortir,800);window.addEventListener('hashchange',pcSortir);
+/* ===== LE COLORIAGE COMPTE COMME « DERNIER SPOT VU » (son ask 16/12 23:36 : bandeau « Nouveau spot » entre n'importe quels jeux) ===== */
+setInterval(()=>{try{let id=null;if(document.getElementById('pccol')&&PC&&PC.col&&PC.col.id)id=PC.col.id;else if(typeof RGcolOn!=='undefined'&&RGcolOn&&typeof RGcol!=='undefined'&&RGcol&&RGcol.id&&document.querySelector('#app .cb'))id=RGcol.id;
+ if(id&&id!==RGspK){RGspK=id;localStorage.setItem('quizpoker.lastsp',id)}}catch(e){}},700);
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
