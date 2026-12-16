@@ -1578,7 +1578,7 @@ function mvTh(c){let u='';try{if(window.MV3D)u=MV3D.thumb(c)}catch(e){}if(u&&MVT
 function mvGoCard(){const g=document.getElementById('pcgo')||document.getElementById('pcres')||document.getElementById('fsres');let c=document.getElementById('mvgo');if(!g){if(c)c.remove();document.getElementById('mvnx2')?.remove();return}
  if(!c){c=document.createElement('button');c.type='button';c.id='mvgo';c.className='card';c.dataset.mvopen='1';g.after(c)}else if(c.previousElementSibling!==g)g.after(c);c.style.display='';
  let st={hab:0,recette:0,places:0,pot:0,moy:0},F={lo:0,hi:0,moy:0};try{mvLibreInit();st=mvStats();F=mvFourch(st)}catch(e){}const f=x=>x.toLocaleString('fr-FR'),n=mvCasN()||1;
- const h=`<span class="mvgi">${(u=>u?`<img src="${u}" alt="">`:MVI.coin)(mvTh(mvCC(n)))}</span><span class="mvgt"><small class="mvpl">Progression</small><b class="mvpc">${mvPctTxt()} %</b><small>${st.plein?`<b class="mvplein">Casino plein${typeof mvCasPeut==='function'&&mvCasPeut()?' · agrandis-le':' · des joueurs repartent'}</b>`:typeof mvCasPeut==='function'&&mvCasPeut()?'<b>Agrandissement possible</b>':''}</small>${mvBarre()}</span><span class="mvga">›</span>`;if(c.dataset.h!==h){c.innerHTML=h;c.dataset.h=h}
+ const h=`<span class="mvgi">${(u=>u?`<img src="${u}" alt="">`:MVI.coin)(mvTh(mvCC(n)))}</span><span class="mvgt"><small class="mvpl"><span>Progression de l'île</span><b class="mvpc">${mvPctTxt()} %</b></small><small>${st.plein?`<b class="mvplein">Casino plein${typeof mvCasPeut==='function'&&mvCasPeut()?' · agrandis-le':' · des joueurs repartent'}</b>`:typeof mvCasPeut==='function'&&mvCasPeut()?'<b>Agrandissement possible</b>':''}</small>${mvBarre()}</span><span class="mvga">›</span>`;if(c.dataset.h!==h){c.innerHTML=h;c.dataset.h=h}
  let x=document.getElementById('mvnx2');const hx=mvProchains();if(!hx){if(x)x.remove()}else{if(!x){x=document.createElement('div');x.id='mvnx2';x.dataset.mvopen='1'}if(x.previousElementSibling!==c)c.after(x);if(x.dataset.h!==hx){x.innerHTML=hx;x.dataset.h=hx}}}
 /* BARRE DE PROGRESSION de l'île (son ask 12:03) : valeur / valeur max (île de Luca, jeu fini), échelle en puissance 0,5 (0,35 trop rapide au début, son avis 12:49) :
    lente au début, de plus en plus rapide, et un gratte-ciel pèse bien plus qu'une tente */
@@ -3624,9 +3624,12 @@ tbEqHtml=function(){return''};
   const now=Date.now();if(now-last<400){setTimeout(go,450);return}if(now-last>5000)n=0;if(++n>4)return;last=now;setTimeout(()=>{try{if(document.getElementById('pcres')||document.getElementById('fsres'))pcResume()}catch(e){}},0)}catch(e){}};
  const b0=pcBar;pcBar=function(){const o=b0.apply(this,arguments);go();return o}}
 /* ===== TRAVAIL : CARTE « PROGRESSION » (son choix A, 16/12 12:13) : libellé Progression, gros %, barre ; plus de montant par session ni jackpot ===== */
-(function(){const st=document.createElement('style');st.textContent=`html body #mvgo .mvgt>small.mvpl{display:block!important;font-size:11px!important;letter-spacing:.09em;text-transform:uppercase;opacity:.75;font-weight:600}
-html body #mvgo .mvgt>b.mvpc{font-size:21px!important;font-weight:800;margin:1px 0 5px;color:#f2c46a}
-html body #mvgo .mvpb{display:block!important;height:6px!important;border-radius:3px;margin-top:2px!important}`;document.head.appendChild(st)})();
+(function(){const st=document.createElement('style');st.textContent=`html body #mvgo{padding:9px 14px!important;gap:12px!important;align-items:center!important}
+html body #mvgo .mvgi,html body #mvgo .mvgi img{width:30px!important;height:30px!important;flex:none}
+html body #mvgo .mvgt>small.mvpl{display:flex!important;align-items:baseline;justify-content:space-between;gap:10px;opacity:1!important;overflow:visible!important}
+html body #mvgo .mvgt>small.mvpl>span{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:#e6d3d8;opacity:.85}
+html body #mvgo .mvgt>small.mvpl>b.mvpc{display:inline!important;font-size:17px!important;font-weight:800;color:#f2c46a!important;letter-spacing:0}
+html body #mvgo .mvpb{display:block!important;height:5px!important;border-radius:3px;margin-top:7px!important}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
