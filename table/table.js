@@ -2558,7 +2558,7 @@ function fcInc(k,ok){const s=fcSt(k),now=Date.now();if(s.lock>now)return;if(!s.n
  if(s.n>=FCQ[k]){FCH.push({g:k,t0:s.t0,t1:now,n:s.n,ok:s.ok});s.n=0;s.ok=0;s.lock=now+FCCD}fcSave();fcBar()}
 const fcDay=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 function fcToday(){const td=fcDay(Date.now()),c={};FCORD.forEach(k=>c[k]=0);FCH.forEach(h=>{if(fcDay(h.t1)===td)c[h.g]=(c[h.g]||0)+1});return c}
-const fcSess=c=>Math.min(...FCORD.map(k=>c[k]||0));
+const fcSess=c=>Math.min(FCOBJ,...FCORD.map(k=>c[k]||0)); /* plafonné à 3 (son règle 16/12 16:40) */
 const fcLeft=ms=>{const m=Math.max(1,Math.ceil(ms/60e3));return m>=60?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'):m+' min'};
 const fcHeure=t=>{const d=new Date(t);return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
 /* comptage : préflop = chaque nouvelle main répondue (pas les révisions), Descente = série, Postflop = main entière */
@@ -2630,7 +2630,7 @@ new MutationObserver(()=>{if(!document.getElementById('fcbar'))fcBar();else{cons
 /* stats : carte Flashcards */
 function fcStatsHTML(){const c=fcToday(),days=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(fcDay(d.getTime()))}
  const per={};days.forEach(d=>per[d]={n:0,ok:0,b:{}});FCH.forEach(h=>{const d=fcDay(h.t1);if(per[d]){per[d].n+=h.n;per[d].ok+=h.ok;per[d].b[h.g]=(per[d].b[h.g]||0)+1}});
- const ses=d=>Math.min(...FCORD.map(k=>per[d].b[k]||0));
+ const ses=d=>Math.min(FCOBJ,...FCORD.map(k=>per[d].b[k]||0));
  return`<div class="card" id="fcstats"><div style="display:flex;justify-content:space-between;align-items:baseline"><h3 style="margin:0">Flashcards</h3><span class="muted" style="font-size:13px">Sessions aujourd'hui <b style="color:${fcSess(c)>=FCOBJ?'#2f8f5b':'var(--ink)'}">${fcSess(c)}/${FCOBJ}</b></span></div>
  <div class="fcsg">${FCORD.map(k=>{const H=FCH.filter(h=>h.g===k).slice(-10),p=H.reduce((a,h)=>a+h.n,0)?Math.round(100*H.reduce((a,h)=>a+h.ok,0)/H.reduce((a,h)=>a+h.n,0)):null;return`<div><span class="fcti">${fcIco(k)}</span><b>${FCN[k]}</b><small>${c[k]||0} bloc${(c[k]||0)>1?'s':''} aujourd'hui${p!=null?` · ${p} % (10 derniers)`:''}</small></div>`}).join('')}</div>
  <div class="fcdays">${days.map(d=>{const P=per[d],p=P.n?Math.round(100*P.ok/P.n):null,s=ses(d);return`<div title="${d}"><i style="height:${p==null?0:Math.max(6,p*.5)}px;background:${p==null?'transparent':p>=90?'#2f8f5b':p>=70?'var(--gold,#e0a81e)':'#e0574f'}"></i><b class="${s>=FCOBJ?'ok':''}">${P.n?s:'·'}</b><small>${d.split('-')[2]}</small></div>`}).join('')}</div>
@@ -4699,12 +4699,12 @@ mvPct=function(){return Math.min(100,PRG.b+PRG.x)};
 /* parcours fini : sans faute = quiz, préflop, post-flop, descente justes et coloriage à 100 % du 1er coup */
 {const e0=pcEnd;pcEnd=function(){let on=false,sf=false,obj=false;try{if(PC){on=true;const q=PC.q||{},p=PC.pre||{},t=PC.tb||{},d=PC.duo;
  sf=q.ok===q.n&&p.ok===p.n&&t.ok===t.n&&(!d||d.ok===d.n)&&(PC.colDeb==null||PC.colDeb>=100);obj=pcJour()===PCOBJ-1}}catch(e){}
- const x=e0.apply(this,arguments);try{if(on){prgAdd(PRG_PARC*(sf?1+PRG_SF:1),sf?'parcours sans faute':'parcours');if(obj)prgAdd(PRG_OBJ,'jackpot 10 sessions')}}catch(e){}return x}}
+ const x=e0.apply(this,arguments);try{if(on&&pcJour()<=PCOBJ){prgAdd(PRG_PARC*(sf?1+PRG_SF:1),sf?'parcours sans faute':'parcours');if(obj)prgAdd(PRG_OBJ,'jackpot 10 sessions')}}catch(e){}return x}}
 /* erreurs des jeux libres Postflop et Descente (Ranges/Préflop table ont déjà fcSt(k).ko) */
 {const a0=flAdd;flAdd=function(k,win){const x=a0.apply(this,arguments);try{if((k==='duo'||k==='tb')&&!win&&!fcInPc()&&!fcSt(k).lock){const s=fcSt(k);s.ko=(s.ko||0)+1;fcSave()}}catch(e){}return x}}
 /* défi validé */
 {const i0=fcInc;fcInc=function(k){let av=0,ko=0;try{const s=fcSt(k);av=s.lock>Date.now();ko=s.ko||0}catch(e){}const x=i0.apply(this,arguments);
- try{if(!av&&fcSt(k).lock>Date.now()){let sf=ko===0;if(k==='col'){const L=((RGcol&&RGcol.log)||[]).filter(z=>!z.pc).slice(-1)[0];sf=!!(L&&L.ess===1&&L.p>=100)}prgAdd(PRG_BLOC*(sf?1+PRG_SF:1),(sf?'défi sans faute ':'défi ')+k)}}catch(e){}return x}}
+ try{if(!av&&fcSt(k).lock>Date.now()&&(fcToday()[k]||0)<=FCOBJ){/* son règle 16/12 16:40 : au-delà de 3 séries par jeu et par jour, rien ne compte en plus */let sf=ko===0;if(k==='col'){const L=((RGcol&&RGcol.log)||[]).filter(z=>!z.pc).slice(-1)[0];sf=!!(L&&L.ess===1&&L.p>=100)}prgAdd(PRG_BLOC*(sf?1+PRG_SF:1),(sf?'défi sans faute ':'défi ')+k)}}catch(e){}return x}}
 /* ticket gagnant */
 {const m0=mvGain;mvGain=function(g,why){const x=m0.apply(this,arguments);try{const w=String(why||''),j=/ticket/i.test(w)&&(/méga/i.test(w)?'mega':/grand/i.test(w)?'grand':/mini/i.test(w)?'mini':'');if(j)prgAdd(PRG_JP[j],'ticket '+j)}catch(e){}return x}}
 
