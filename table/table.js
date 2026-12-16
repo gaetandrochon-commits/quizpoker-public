@@ -3808,6 +3808,19 @@ html body #mvgo .mvgt>small.mvpt{display:none!important}`;document.head.appendCh
 /* ===== TRAVAIL : PLUS DE VUE AÉRIENNE NI D'ENTRÉE VERS L'ÎLE (sa décision 16/12 13:59 : île retirée, on garde « Ma progression ») ===== */
 mvPhoto=function(){};
 (function(){const st=document.createElement('style');st.textContent=`html body #mvgo,html body #mvgo.mvph{background-image:linear-gradient(90deg,#3c1420,#6a1626)!important;pointer-events:none;cursor:default}html body #mvgo .mvga{display:none!important}`;document.head.appendChild(st)})();
+/* ===== TRAVAIL : « MA PROGRESSION » CADRE OR GRAVÉ (son choix C v3, 16/12 14:09) =====
+   Bordure or métal, titre « — MA PROGRESSION — », gros % doré centré, barre avec jeton ♠ qui avance, repères 0 / 50 / 100. */
+{const f0=mvGoCard;mvGoCard=function(){const o=f0.apply(this,arguments);try{const c=document.getElementById('mvgo');if(!c)return o;let p=0;try{p=Math.max(0,Math.min(100,mvPct()))}catch(e){}
+  const t=(typeof mvPctTxt==='function')?mvPctTxt():String(Math.floor(p));
+  const h=`<div class="mpk">— Ma progression —</div><div class="mpv">${t}<span> %</span></div><div class="mpb"><u style="width:${p.toFixed(2)}%"></u><b style="left:${p.toFixed(2)}%">♠</b></div><div class="mpl"><span>0</span><span>50</span><span>100</span></div>`;
+  if(!c.querySelector('.mpk')||c.dataset.mp!==h){c.innerHTML=h;c.dataset.mp=h}}catch(e){}return o}}
+(function(){const st=document.createElement('style');st.textContent=`html body #mvgo#mvgo#mvgo{display:block!important;position:relative;padding:12px 20px 10px!important;border-radius:18px!important;border:0!important;background:linear-gradient(160deg,#1a2230,#0e141d)!important;box-shadow:0 10px 28px rgba(0,0,0,.4)!important;min-height:0!important;color:#eee;text-align:left;overflow:visible!important;pointer-events:none}
+html body #mvgo#mvgo#mvgo:before{content:"";position:absolute;inset:0;border-radius:18px;padding:1.5px;background:linear-gradient(135deg,#ffe29a,#8a6420 40%,#ffd77a 60%,#7a5518);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+#mvgo .mpk{text-align:center;font:700 10.5px system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#c9a95f}
+#mvgo .mpv{text-align:center;font:700 42px Georgia,'Times New Roman',serif;line-height:1;margin:3px 0 10px;background:linear-gradient(180deg,#ffe7a8,#e9b44c 55%,#b98222);-webkit-background-clip:text;background-clip:text;color:transparent}#mvgo .mpv span{font-size:20px}
+#mvgo .mpb{position:relative;height:6px;border-radius:4px;background:#0a0f16;margin:0 10px}#mvgo .mpb u{position:absolute;left:0;top:0;bottom:0;min-width:2px;border-radius:4px;background:linear-gradient(90deg,#c88f2a,#ffd77a);box-shadow:0 0 8px rgba(242,196,90,.5)}
+#mvgo .mpb b{position:absolute;top:-8px;margin-left:-10px;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2c4,#e7b84f 60%,#a8741c);color:#3a2408;font-size:11px;line-height:20px;text-align:center;box-shadow:0 0 10px rgba(242,196,90,.7)}
+#mvgo .mpl{display:flex;justify-content:space-between;font-size:9.5px;color:#5d6773;margin:6px 4px 0}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
