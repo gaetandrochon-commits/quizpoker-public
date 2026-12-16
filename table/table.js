@@ -3748,6 +3748,14 @@ fsColFit=function(){try{document.querySelectorAll('#app .cb .cbg').forEach(x=>{i
 (function(){const st=document.createElement('style');st.textContent=`.fsmi .fsmr{position:relative}.fsmi.lk .fsmr img{filter:grayscale(1) brightness(.45)!important;opacity:1!important}
 .fsmi .fsmt{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font:800 12px system-ui;color:#f2c94c;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000;pointer-events:none}
 .fsmi.lk small{opacity:.6}`;document.head.appendChild(st)})();
+/* ===== FIN DU PARCOURS : TEMPS VRAIMENT PASSÉ À JOUER (son ask 16/12 13:23) =====
+   Compté seconde par seconde pendant le parcours : appli visible, parcours pas en pause, et une action de sa part dans les 30 dernières secondes.
+   Les pauses, l'appli fermée et les jeux libres entre deux étapes ne comptent pas. Gardé dans PC.act (secondes). */
+{let lastI=Date.now(),k=0;['pointerdown','keydown','touchstart'].forEach(e=>addEventListener(e,()=>{lastI=Date.now()},{capture:true,passive:true}));
+ setInterval(()=>{try{if(document.visibilityState!=='visible'||typeof PC==='undefined'||!PC||!PC.step||PC.step==='fin'||PCpause||Date.now()-lastI>30e3)return;PC.act=(PC.act||0)+1;if(++k%10===0)localStorage.setItem(PCK,JSON.stringify(PC))}catch(e){}},1000)}
+{const e9=pcEnd;pcEnd=function(){const a=PC&&PC.act;const x=e9.apply(this,arguments);try{const L=PCH[PCH.length-1];if(a&&L&&!L.act){L.act=a;localStorage.setItem(PCHK,JSON.stringify(PCH.slice(-500)))}}catch(e){}return x}}
+const pcActTxt=s=>{s=Math.round(s||0);const m=Math.floor(s/60),x=s%60;return m?m+' min'+(x?' '+String(x).padStart(2,'0'):''):x+' s'};
+{const f9=pcFin;pcFin=function(r){const x=f9.apply(this,arguments);try{if(r&&r.act){const p=document.querySelector('#pcfin .card p');if(p)p.innerHTML=p.innerHTML.replace(/^\d+ min/,'⏱ '+pcActTxt(r.act))}}catch(e){}return x}}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
