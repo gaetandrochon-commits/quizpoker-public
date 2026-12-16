@@ -3775,13 +3775,14 @@ function fsRgMatHTML(){const now=Date.now(),D=864e5,L=(typeof RGLOG!=='undefined
  let W={},C={};try{const due=id=>Object.entries((RGM&&RGM.it)||{}).filter(([k,v])=>v&&v.d<=now&&k.startsWith(id+'|')).length;
   ids.map(id=>{const x=rgAcc(id),d=due(id);return[id,(x.n>=5?100-x.p:25)+Math.min(30,2*d),x,d]}).sort((x,y)=>y[1]-x[1]).forEach((r,i)=>{if(i<3||(typeof RGprio!=='undefined'&&RGprio&&RGprio[r[0]]))W[r[0]]={p:r[2].n?r[2].p:null,d:r[3]}});
   C=(RGM&&RGM.cib)||{}}catch(e){}
- const mk=(id,inner,cl,st)=>{const w=W[id],c=C[id];return`<td><i class="${cl}${w?' w':''}"${w?` data-fsw="${id}"`:''}${st?` style="${st}"`:''}>${inner}${c?'<em class="fsrmc">♥</em>':''}</i></td>`};
+ let FO=null;try{FO=fsFocus()}catch(e){}
+ const mk=(id,inner,cl,st)=>{const w=W[id],c=C[id];return`<td><i class="${cl}${w?' w':''}${FO===id?' fo':''}"${w?` data-fsw="${id}"`:''}${st?` style="${st}"`:''}>${inner}${c?'<em class="fsrmc">♥</em>':''}</i></td>`};
  let h=`<table class="fsrm"><tr><th></th>${deps.map(d=>`<th>${d}</th>`).join('')}</tr>`;
  Object.keys(FSPN).forEach(b=>{h+=`<tr><td class="l">${FSPN[b].replace(' vs ','<br>vs ')}</td>`;deps.forEach(d=>{const id=b+d,o=by[id];
   if(!ids.includes(id)){h+='<td></td>';return}
   if(!o){h+=mk(id,'–','z');return}
   const p=Math.round(100*o.k/o.n),f=p<85&&o.n<15;h+=mk(id,`${o.n}<small>${p} %</small>`,f?'f':'','background:'+col(p))});h+='</tr>'});
- h+=`</table><div class="fsrml"><span><b style="background:#2f9e6a"></b>≥ 90 %</span><span><b style="background:#c9a227"></b>80-89</span><span><b style="background:#d9773a"></b>70-79</span><span><b style="background:#c8453c"></b>&lt; 70</span><span><b class="f"></b>galère + peu travaillée</span><span><b class="w"></b>en travail (algorithme)</span><span><em class="fsrmc0">♥</em>ciblée par toi</span></div><div id="fsrmw"></div>`;
+ h+=`</table><div class="fsrml"><span><b style="background:#2f9e6a"></b>≥ 90 %</span><span><b style="background:#c9a227"></b>80-89</span><span><b style="background:#d9773a"></b>70-79</span><span><b style="background:#c8453c"></b>&lt; 70</span><span><b class="f"></b>galère + peu travaillée</span><span><b class="w"></b>en travail (algorithme)</span><span><em class="fsrmc0">♥</em>ciblée par toi</span><span><b class="fo"></b>focus Spin Pro</span></div><div id="fsrmw"></div>`;
  return`<div class="fs2c"><h3>Ranges travaillées<small>mains jouées et réussite · tapis effectif · 30 j</small></h3>${h}</div>`}
 {const s0=fsStat2HTML;fsStat2HTML=function(){let h=s0.apply(this,arguments);try{const k='<div class="fs2c"><h3>Régularité',i=h.indexOf(k),m=fsRgMatHTML();h=i<0?h+m:h.slice(0,i)+m+h.slice(i)}catch(e){}return h}}
 (function(){const st=document.createElement('style');st.textContent=`.fsrm{border-collapse:separate;border-spacing:3px;width:100%;table-layout:fixed;margin:4px -3px 0}
@@ -3793,6 +3794,7 @@ function fsRgMatHTML(){const now=Date.now(),D=864e5,L=(typeof RGLOG!=='undefined
 .fsrm i{position:relative}.fsrm i.w{outline:2.5px solid #f2b84b;outline-offset:1.5px;cursor:pointer}
 .fsrmc{position:absolute;top:-6px;right:-5px;font-size:11px;font-style:normal;color:#e0577f;text-shadow:0 0 3px #000}.fsrmc0{font-style:normal;color:#e0577f;margin-right:4px}
 .fsrml b.w{background:transparent;outline:2px solid #f2b84b;outline-offset:1px}#fsrmw{font-size:12px;color:var(--ink,#ddd);min-height:0;margin-top:6px}#fsrmw:not(:empty){padding:7px 10px;border-radius:9px;background:rgba(242,184,75,.12);border:1px solid rgba(242,184,75,.35)}
+.fsrm i.fo{outline:3px solid #000;outline-offset:1px;box-shadow:0 0 0 5.5px #fff}.fsrm i.fo.f{box-shadow:0 0 0 2px #fff inset,0 0 0 5.5px #fff}.fsrml b.fo{background:#000;box-shadow:0 0 0 2px #fff}
 .fsrml{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:11px;color:var(--muted,#999);margin-top:10px}.fsrml b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.fsrml b.f{box-shadow:0 0 0 2px #fff inset;background:#333}`;document.head.appendChild(st)})();
 /* ===== TRAVAIL : BANDEAU « TON ÎLE EN VRAI » (son choix C, 16/12 13:45) =====
    À chaque ouverture de l'île, une photo aérienne dézoomée est prise (caméra déplacée 2 images, canvas masqué, puis remise en place)
@@ -3989,6 +3991,20 @@ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest
   const b=id.replace(/\d+$/,''),dp=id.slice(b.length),nm=((typeof FSPN!=='undefined'&&FSPN[b])||b)+' · '+dp+' BB';
   const t=nm+' · '+(x.n>=5?'sûr à '+x.p+' %':'peu jouée')+' · '+(d?d+(d>1?' mains':' main')+' à revoir':'rien à revoir')+((typeof RGprio!=='undefined'&&RGprio&&RGprio[id])?' · coloriage raté':'');
   out.textContent=out.dataset.id===id&&out.textContent?'':t;out.dataset.id=id}catch(_){}});
+/* ===== FOCUS SPIN PRO : UNE RANGE À MARTELER (250 mains) =====
+ score = fréquence du spot × fréquence du tapis × (manque + révisions dues) ; reste fixe
+ jusqu'à 250 mains jouées dessus dans l'app ou 7 jours ; la range faite passe derrière 5 jours. */
+function fsFocus(){const now=Date.now(),D=864e5;let F={};try{F=JSON.parse(localStorage.getItem('quizpoker.focus'))||{}}catch(e){}
+ if(typeof RG==='undefined'||!RG||typeof RG!=='object'||Array.isArray(RG))return F.id||null;
+ const L=(typeof RGLOG!=='undefined'&&RGLOG)||[];
+ if(F.id&&RG[F.id]){const n=L.filter(x=>x&&x.id===F.id&&x.t>=F.t).length;if(n<250&&now-F.t<7*D)return F.id}
+ const WD={25:.6,20:1,15:1,10:.9,8:.7,7:.6,6:.5},WS={btn:1,sbbb:1,sblimp:.5,bbbtn:.6,bbsb:.7,husb:1,hubb:1},past=F.past||{};
+ if(F.id)past[F.id]=now;
+ let best=null,bs=-1;Object.keys(RG).forEach(id=>{const b=id.replace(/\d+$/,''),d=+id.slice(b.length),a=rgAcc(id),
+  due=Object.entries((RGM&&RGM.it)||{}).filter(([k,v])=>v&&v.d<=now&&k.startsWith(id+'|')).length;
+  let sc=(WS[b]||.5)*(WD[d]||.5)*((a.n>=5?100-a.p:40)+Math.min(25,due));if(past[id]&&now-past[id]<5*D)sc*=.2;if(sc>bs){bs=sc;best=id}});
+ Object.keys(past).forEach(k=>{if(now-past[k]>30*D)delete past[k]});
+ try{localStorage.setItem('quizpoker.focus',JSON.stringify({id:best,t:now,past}))}catch(e){}return best}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */

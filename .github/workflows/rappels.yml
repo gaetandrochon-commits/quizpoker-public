@@ -21,12 +21,13 @@ jobs:
     timeout-minutes: 358
     steps:
       - uses: actions/checkout@v4
-        with: { sparse-checkout: rappels }
+        with: { sparse-checkout: rappels, fetch-depth: 0 }
       - run: npm i --no-save --no-audit --no-fund --silent web-push@3 >/dev/null 2>&1
       - name: Boucle (chaque minute pendant ~5 h 50)
         run: |
           fin=$(( $(date +%s) + 350*60 ))
           while [ $(date +%s) -lt $fin ]; do
+            git pull -q --ff-only origin main >/dev/null 2>&1 || true  # prend tout de suite la dernière version du texte
             node rappels/envoyer.js || true
             sleep 60
           done
