@@ -3670,7 +3670,7 @@ function fcTicket(k,force){try{if(FSOFF||document.getElementById('fctk'))return;
  const gr=c.createLinearGradient(0,0,R.width,R.height);gr.addColorStop(0,'#aeb6c0');gr.addColorStop(.5,'#d9dee4');gr.addColorStop(1,'#9aa3ad');c.fillStyle=gr;c.fillRect(0,0,R.width,R.height);
  c.strokeStyle='rgba(255,255,255,.25)';c.lineWidth=3;for(let x=-R.height;x<R.width;x+=12){c.beginPath();c.moveTo(x,0);c.lineTo(x+R.height,R.height);c.stroke()}
  c.fillStyle='rgba(90,22,38,.55)';c.font='700 46px Georgia,serif';c.textAlign='center';c.textBaseline='middle';c.fillText('♠',R.width/2,R.height/2);
- c.globalCompositeOperation='destination-out';c.strokeStyle=c.fillStyle='#000';c.lineCap='round';c.lineJoin='round';c.lineWidth=74;
+ c.globalCompositeOperation='destination-out';c.strokeStyle=c.fillStyle='#000';c.lineCap='round';c.lineJoin='round';c.lineWidth=56;
  let last=null,n=0,done=false;const pos=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
  const mvc=e=>{coin.style.transform=`translate(${e.clientX-27}px,${e.clientY-27}px)`};mvc({clientX:R.left+R.width*.8,clientY:R.bottom-10});
  const pct=()=>{const d=c.getImageData(0,0,cv.width,cv.height).data;let z=0,m=0;for(let i=3;i<d.length;i+=4*24){m++;if(d[i]<40)z++}return z/m};
@@ -3680,17 +3680,18 @@ function fcTicket(k,force){try{if(FSOFF||document.getElementById('fctk'))return;
    document.getElementById('mvjp')?.remove();const d=document.createElement('div');d.id='mvjp';const C='<svg viewBox="0 0 20 20" width="22" height="22"><circle cx="10" cy="10" r="9" fill="#f2b84b" stroke="#c98a12" stroke-width="1.5"/><text x="10" y="14" font-size="10" font-weight="800" text-anchor="middle" fill="#7a4d00">€</text></svg>';
    d.innerHTML=`<div class="pcobj mvjpc mvjp-${j.k}"><div class="mvjpco">${C.repeat(3)}</div><div class="pcot">Jackpot !</div><div class="pcos">Ticket · ${FCN[k]||''}</div><div class="pcob"><small>Gagné</small><b>+0 €</b></div></div>`;d.style.zIndex='10070';
    setTimeout(()=>{document.body.appendChild(d);const b=d.querySelector('.pcob b'),D=j.k==='mini'?2600:j.k==='grand'?4200:6000,t0=performance.now()+400;let lastC=0;
-    const coin=()=>{const c=document.createElement('i');c.className='fctkpc';c.innerHTML=FCTK_COIN;c.style.left=(10+Math.random()*80)+'%';c.style.animationDuration=(.9+Math.random()*.6)+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),1600)};
+    const KC=j.k==='mega'?6:j.k==='grand'?4:2;/* son 13:05 : plus de pièces, et de plus en plus à mesure que le compteur monte ; plus le jackpot est gros, plus il y en a */
+    const coin=u=>{const n=1+Math.floor(u*u*KC+Math.random()*u*KC*.5);for(let q=0;q<n;q++){const c=document.createElement('i');c.className='fctkpc';c.innerHTML=FCTK_COIN;const sc=.55+Math.random()*.6;c.style.left=(Math.random()*92)+'%';c.style.setProperty('--sc',sc);c.style.animationDuration=(.8+Math.random()*.7)+'s';c.style.animationDelay=(Math.random()*.12)+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),1800)}};
     const fin=()=>{b.classList.add('mvpop');const tt=d.querySelector('.pcot');if(tt)tt.textContent=j.t+' !';const co=d.querySelector('.mvjpco');if(co)co.innerHTML=C.repeat(j.k==='mega'?7:j.k==='grand'?5:3);try{navigator.vibrate&&navigator.vibrate(j.k==='mini'?[60,40,120]:[80,50,80,50,80,50,260])}catch(e){}
      const f=document.createElement('div');f.className='pcconf';f.style.zIndex='10080';const K=['#f2b84b','#00a2c0','#e0577f','#6ac46a','#ffffff','#f47230'],N=j.k==='mega'?150:j.k==='grand'?100:40;
      for(let i=0;i<N;i++){const z=document.createElement('i');z.style.left=Math.random()*100+'%';z.style.background=K[i%K.length];z.style.animationDelay=(Math.random()*.8)+'s';z.style.animationDuration=(2+Math.random()*1.4)+'s';z.style.setProperty('--dx',(Math.random()*160-80)+'px');z.style.setProperty('--r',(Math.random()*900-450)+'deg');if(i%3==0)z.style.borderRadius='50%';f.appendChild(z)}
      document.body.appendChild(f);setTimeout(()=>f.remove(),4200);const out=()=>{d.classList.add('out');setTimeout(()=>d.remove(),400);close()};d.addEventListener('click',out);o.addEventListener('click',out);setTimeout(out,2800)};
-    const stp=q=>{const u=Math.max(0,Math.min(1,(q-t0)/D)),e=Math.pow(u,2.8);b.textContent='+'+mvFmt(Math.round(g*e));if(q-lastC>Math.max(60,420*(1-u))&&u>0&&u<1){lastC=q;coin()}if(u<1)requestAnimationFrame(stp);else fin()};requestAnimationFrame(stp)},700)}catch(e){setTimeout(close,2500)}}else setTimeout(close,1300)};
+    const stp=q=>{const u=Math.max(0,Math.min(1,(q-t0)/D)),e=Math.pow(u,2.8);b.textContent='+'+mvFmt(Math.round(g*e));if(q-lastC>Math.max(45,380*(1-u))&&u>0&&u<1){lastC=q;coin(u)}if(u<1)requestAnimationFrame(stp);else fin()};requestAnimationFrame(stp)},700)}catch(e){setTimeout(close,2500)}}else setTimeout(close,1300)};
  let shut=0;const close=()=>{if(shut)return;shut=1;o.classList.add('out');setTimeout(()=>{o.remove();const b=document.querySelector('#fcdone .fcdb');if(b){b.style.animation='none';void b.offsetWidth;b.style.animation=''}},300)};
- const draw=e=>{const p=pos(e);c.beginPath();if(last){c.moveTo(last[0],last[1]);c.lineTo(p[0],p[1])}else{c.arc(p[0],p[1],37,0,7)}last?c.stroke():c.fill();last=p;if(++n%5===0&&pct()>.33)reveal()};
+ const draw=e=>{const p=pos(e);c.beginPath();if(last){c.moveTo(last[0],last[1]);c.lineTo(p[0],p[1])}else{c.arc(p[0],p[1],28,0,7)}last?c.stroke():c.fill();last=p;if(++n%5===0&&pct()>.5)reveal()};
  cv.addEventListener('pointerdown',e=>{if(done)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}last=null;mvc(e);draw(e)});
  cv.addEventListener('pointermove',e=>{mvc(e);if(done||!(e.buttons||e.pressure>0||e.pointerType==='touch'))return;draw(e)});
- cv.addEventListener('pointerup',()=>{last=null;if(!done&&pct()>.22)reveal()});
+ cv.addEventListener('pointerup',()=>{last=null;if(!done&&pct()>.42)reveal()});
  ['touchstart','touchmove','touchend'].forEach(ev=>o.addEventListener(ev,e=>{e.stopPropagation()},{passive:true}));
  o.addEventListener('click',e=>{if(done&&!j)close()})}catch(e){console.warn(e)}}
 {const d1=fcDone;fcDone=function(k){const r=d1.apply(this,arguments);try{if(document.getElementById('fcdone'))setTimeout(()=>fcTicket(k),250)}catch(e){}return r}}
@@ -3720,7 +3721,7 @@ fsColFit=function(){try{document.querySelectorAll('#app .cb .cbg').forEach(x=>{i
 .fctkn.on{height:auto;opacity:1;animation:fctkPop .5s cubic-bezier(.2,1.6,.4,1)}.fctkend .fctkin em{animation:fctkPop .5s cubic-bezier(.2,1.6,.4,1)}
 .fctkin em{font-variant-numeric:tabular-nums}
 .fctkpc{position:fixed;top:-60px;z-index:10055;pointer-events:none;animation:fctkFall 1.2s linear forwards}
-@keyframes fctkFall{to{transform:translateY(calc(100vh + 120px)) rotate(540deg)}}@keyframes fctkPop{0%{transform:scale(.6)}100%{transform:scale(1)}}`;document.head.appendChild(st)})();
+@keyframes fctkFall{from{transform:scale(var(--sc,1))}to{transform:translateY(calc(100vh + 120px)) rotate(540deg) scale(var(--sc,1))}}@keyframes fctkPop{0%{transform:scale(.6)}100%{transform:scale(1)}}`;document.head.appendChild(st)})();
 /* ===== JEUX : PLUS DE TROU EN HAUT (son retour 16/12 12:58, capture) : la rangée du haut (boutons de jeux, filtres) est vide depuis que les réglages sont sur la page Jeux ; elle gardait ~50 px. Masquée hors mode Réglages ===== */
 (function(){const st=document.createElement('style');st.textContent=`html body.fson:not(.fsreg) #app>.trues.tbpf{display:none!important}`;document.head.appendChild(st)})();
 /* ===== PRÉFLOP TABLE : CHANGEMENT DE SPOT / TAPIS BIEN VISIBLE + TAPIS EFFECTIF PLUS GROS (son retour 16/12 13:00) ===== */
