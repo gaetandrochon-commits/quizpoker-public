@@ -3219,6 +3219,41 @@ function fsStpHTML(){if(!PC||PC.step==='fin')return'';const col=PC.col||null,v3=
 #fsstp hr{flex:1;border:0;height:2px;min-width:4px;background:rgba(255,255,255,.12);margin:14px -8px 0}#fsstp hr.d{background:#f2b84b}
 body.fs-trav #fsstp,body.fsquiz #fsstp{order:-3}
 `;document.head.appendChild(s)})();
+/* ===== PAGE TRAVAIL « A · ÉPURÉE » (son choix 16/12 02:15 : « trop surchargée, belle à être légère et aérée ») =====
+   Sans cadre : petit titre centré, grand anneau doré (n sur 10), une ligne d'état, de l'air, bouton pilule dorée + rappel discret,
+   puis le casino en UNE ligne fine (image, valeur · gain par session, badge vert « 1 achat possible »). La carte des constructions est fondue dans ce badge. */
+fsTravHTML=function(){let n=0,r=0,run=false;try{n=pcJour();r=pcReste();run=pcOn()}catch(e){}
+ const C=2*Math.PI*88,p=Math.min(1,n/PCOBJ);
+ const sub=n>=PCOBJ?'Objectif du jour atteint ✓':r>0&&!run?`Prochain à <b>${pcHm(Date.now()+r)}</b>`:run?'Parcours en cours':`<b>C'est l'heure !</b>`;
+ return`<p class="fak">${run?'Parcours en cours':'Parcours du jour'}</p><div class="farw"><svg viewBox="0 0 190 190"><circle cx="95" cy="95" r="88" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="8"/>${p>0?`<circle cx="95" cy="95" r="88" fill="none" stroke="#f2b84b" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(C*p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 95 95)"/>`:''}</svg><div><b>${n}</b><span>sur ${PCOBJ}</span></div></div><p class="fasub">${sub}</p>`};
+{const m0=mvGoCard;mvGoCard=function(){const o=m0.apply(this,arguments);try{const c=document.getElementById('mvgo');if(!c)return o;const x=document.getElementById('mvnx2'),k=x?x.querySelectorAll('.mvpx.ok').length:0;
+ const t=k?`${k} achat${k>1?'s':''} possible${k>1?'s':''}`:'';let bd=c.querySelector('.fabdg');if(!t){if(bd)bd.remove()}else{if(!bd){bd=document.createElement('em');bd.className='fabdg';const a=c.querySelector('.mvga');a?c.insertBefore(bd,a):c.appendChild(bd)}if(bd.textContent!==t)bd.textContent=t}}catch(e){}return o}}
+(function(){const s=document.createElement('style');s.textContent=`
+#fstrav .fsk,#fstrav .fsh1,#fstrav .fstd,#fstrav .fslots,#fstrav .fsbig,#fstrav .fsnx{display:none!important}
+#fstrav{display:flex!important;flex-direction:column;align-items:center;justify-content:center;padding:0!important}
+#fstrav .fak{margin:0 0 18px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;opacity:.5}
+#fstrav .farw{position:relative;width:min(200px,30vh,62vw);aspect-ratio:1}
+#fstrav .farw svg{position:absolute;inset:0;width:100%;height:100%}
+#fstrav .farw div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#fstrav .farw b{font:600 clamp(48px,9vh,68px)/1 Fraunces,Georgia,serif}
+#fstrav .farw span{font-size:13px;opacity:.5;margin-top:4px}
+#fstrav .fasub{margin:18px 0 0;font-size:15px;opacity:.8;text-align:center}#fstrav .fasub b{color:#f2b84b}
+body.fs-trav #pcgo,body.fs-trav #fsres{padding:0 4px!important}
+body.fs-trav #pcgo .pcgo,body.fs-trav #fsres .pcgo,body.fs-trav #pcres .pcgo{border-radius:999px!important;padding:16px!important;font-size:18px!important;font-weight:700!important;color:#10202a!important;background:linear-gradient(135deg,#f5cf7a,#e0a83c)!important;box-shadow:0 12px 30px rgba(242,184,75,.22)!important}
+body.fs-trav #pcgo .pcgo small,body.fs-trav #fsres .pcgo small{font-size:0!important}
+body.fs-trav #pcgo .pcgo:not(.wait)::after{content:'';}
+body.fs-trav #pcgo:not(:has(.wait))::after{content:'Quiz · coloriage · 10 mains · table · ~10 min';display:block;text-align:center;font-size:12px;opacity:.45;margin:8px 0 0}
+body.fs-trav #pcgo .pcgo.wait{background:transparent!important;color:inherit!important;box-shadow:none!important;border:1.5px solid rgba(255,255,255,.14)!important}
+body.fs-trav #pcgo .pcgo.wait small{font-size:12px!important;opacity:.6}
+body.fson.fs-trav #mvnx2{display:none!important}
+body.fson.fs-trav #mvgo{background:none!important;box-shadow:none!important;border-radius:0!important;border-top:1px solid rgba(255,255,255,.08)!important;margin:14px 4px 0!important;width:calc(100% - 8px)!important;padding:12px 2px 2px!important;gap:12px!important;color:inherit!important}
+body.fson.fs-trav #mvgo .mvgi{width:42px!important;height:42px!important;border-radius:11px}
+body.fson.fs-trav #mvgo b{font-size:14px!important;color:inherit!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.fson.fs-trav #mvgo small{font-size:12px!important;opacity:.55!important}body.fson.fs-trav #mvgo small b{font-size:12px!important;color:inherit!important}
+body.fson.fs-trav #mvgo .mvpb,body.fson.fs-trav #mvgo .mvpt{display:none!important}
+body.fson.fs-trav #mvgo .mvga{font-size:22px!important;color:inherit!important;opacity:.35}
+#mvgo .fabdg{display:none}body.fson.fs-trav #mvgo .fabdg{display:block;flex:none;font-style:normal;font-size:11px;font-weight:700;color:#7fd99a;background:rgba(63,191,127,.12);padding:4px 9px;border-radius:999px;white-space:nowrap}
+`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
