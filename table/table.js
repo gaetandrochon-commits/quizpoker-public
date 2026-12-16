@@ -2821,6 +2821,9 @@ function fsGo(s){if(!FS5.includes(s))return;fsMemo.c={};const v=typeof view!=='u
  if(s==='stats'||s==='list'){if(v!==s)fcView(s)}else{FSsub=s;try{localStorage.setItem('quizpoker.fs',s)}catch(e){}if(v!=='today')fcView('today')}
  setTimeout(()=>{fsMount();scrollTo(0,0)},0)}
 const FSIMG=k=>FCTH+k+'-g.webp';
+/* anneau des mini-jeux (son ask 16/12 16:28) : 1-3 séries = vert qui se remplit ; 4e, 5e, 6e série = or par-dessus le vert plein (perfectionnement, pas un objectif) */
+function fsRingJ(n,sz,w){if(n<=FCOBJ)return fsRing(n/FCOBJ,sz,w,'#3fae6c');const r=(sz-w)/2,C=2*Math.PI*r,g=Math.min(1,(n-FCOBJ)/FCOBJ);
+ return fsRing(1,sz,w,'#3fae6c').replace('</svg>',`<circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="#f2b84b" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(C*g).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${sz/2} ${sz/2})"/></svg>`)}
 function fsRing(p,sz,w,col){const r=(sz-w)/2,C=2*Math.PI*r;return`<svg class="fsrg" viewBox="0 0 ${sz} ${sz}" width="${sz}" height="${sz}"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="${w}"/>${p>0?`<circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${col||'#f2b84b'}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(C*Math.min(1,p)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${sz/2} ${sz/2})"/>`:''}</svg>`}
 function fsHd(cur){return FS5.map(s=>`<button data-fs="${s}" class="${s===cur?'on':''}">${FS5N[s]}</button>`).join('')}
 function fsSub(k){const s=fcSt(k),du=fcDues().length;if(fcLocked(k))return`Revient à ${fcHeure(s.lock)}`;if((k==='rg'||k==='tp')&&s.lock>Date.now()&&du)return`${du} révision${du>1?'s':''}`;
@@ -2838,8 +2841,8 @@ function fsJeuxHTML(){const c=fcToday(),ses=fcSess(c),du=fcDues().length,av=FCOR
  const lk=fcLocked(top),s=fcSt(top),cn=Math.min(FCOBJ,c[top]||0),rev=(top==='rg'||top==='tp')&&du;
  const back=others.map((k,i)=>`<div class="fssc fsbk${i}"><img src="${FSIMG(k)}" alt=""></div>`).reverse().join('');
  const front=lk?`<div class="fssc fsfr fslk"><div class="fsdos"><em>♠</em><b data-fcleft="${s.lock}">${fcLeft(s.lock-Date.now())}</b><span>${FCN[top]} ✓ · revient à ${fcHeure(s.lock)}</span></div></div>`
-  :`<div class="fssc fsfr"><img src="${FSIMG(top)}" alt="">${rev?`<span class="fsrev">${du} révision${du>1?'s':''}</span>`:''}<span class="fsprg">${fsRing(cn/FCOBJ,46,5)}<b>${cn}/${FCOBJ}</b></span><div class="fsb"><h4>${FCN[top]}</h4><p>${fsSub(top)}</p><button class="fsplay" data-fcgo="${top}">Jouer</button></div></div>`;
- const mini=FCORD.map(k=>{const l=fcLocked(k),n=Math.min(FCOBJ,c[k]||0);return`<button class="fsmi${l?' lk':''}${k===top?' on':''}" data-fssel="${k}"><span class="fsmr">${fsRing(n/FCOBJ,64,4,n>=FCOBJ?'#5fd08a':'#f2b84b')}<img src="${FCTH}${k}.webp" alt=""></span><small>${l?fcLeft(fcSt(k).lock-Date.now()).replace(' h ','h'):FCN[k]}</small></button>`}).join('');
+  :`<div class="fssc fsfr"><img src="${FSIMG(top)}" alt="">${rev?`<span class="fsrev">${du} révision${du>1?'s':''}</span>`:''}<span class="fsprg">${fsRingJ(c[top]||0,46,5)}<b>${cn}/${FCOBJ}</b></span><div class="fsb"><h4>${FCN[top]}</h4><p>${fsSub(top)}</p><button class="fsplay" data-fcgo="${top}">Jouer</button></div></div>`;
+ const mini=FCORD.map(k=>{const l=fcLocked(k),n=Math.min(FCOBJ,c[k]||0);return`<button class="fsmi${l?' lk':''}${k===top?' on':''}" data-fssel="${k}"><span class="fsmr">${fsRingJ(c[k]||0,64,4)}<img src="${FCTH}${k}.webp" alt=""></span><small>${l?fcLeft(fcSt(k).lock-Date.now()).replace(' h ','h'):FCN[k]}</small></button>`}).join('');
  return`<span class="fsk">Flashcards · ${ses}/${FCOBJ} sessions aujourd'hui</span><h1 class="fsh1">${ses>=FCOBJ?'Tout est fait pour aujourd\'hui':av.length?'À toi de jouer':'Reviens à '+fcHeure(Math.min(...FCORD.map(k=>fcSt(k).lock||Infinity)))}</h1>
  <div class="fsstack">${back}${front}</div><div class="fsmini">${mini}</div><p class="fsleg">Le contour de chaque jeu se remplit à chaque bloc fini : 3 blocs = objectif du jour.</p>`}
 /* --- Casino --- */
@@ -3908,6 +3911,11 @@ html body #fsfort{margin-top:0!important}`;document.head.appendChild(st)})();
 {const g0=fcGo;fcGo=function(k){try{if(k==='col'&&typeof RGcol!=='undefined'&&RGcol&&RGcol.res&&!(typeof fcLocked==='function'&&fcLocked('col'))){
   if(RGcol.res.p<100&&(RGcol.n||1)<3&&RGcol.id){RGcol.n=(RGcol.n||1)+1;RGcol.k=Array(169).fill('');RGcol.res=null;RGcol.gom=0;RGcol.t0=Date.now();rgColSave()}else rgColNew()}}catch(e){}
  return g0.apply(this,arguments)}}
+/* ===== TRAVAIL : 10/10 → « REVIENS DEMAIN » (son ask 16/12 16:28) : le bouton laisse la place au message, pas d'11e parcours ===== */
+{const t0=fsTravHTML;fsTravHTML=function(){let h=t0.apply(this,arguments);try{if(pcJour()>=PCOBJ&&!pcOn()){document.body.classList.add('fsdemain');h+='<div id="fsdem"><b>Objectif atteint ✓</b><span>Reviens demain pour faire le parcours</span></div>'}else document.body.classList.remove('fsdemain')}catch(e){}return h}}
+document.head.insertAdjacentHTML('beforeend',`<style>html body.fsdemain #pcgo{display:none!important}
+#fsdem{text-align:center;padding:14px 10px 4px;display:flex;flex-direction:column;gap:4px}#fsdem b{color:#f2b84b;font-family:Fraunces,Georgia,serif;font-size:19px;font-weight:700}#fsdem span{font-size:15px;opacity:.75}
+html body:not(.fs-trav) #fsdem{display:none!important}html body.fsdemain #fstrav#fstrav{border-radius:22px!important;border-bottom:1px solid rgba(255,255,255,.08)!important;padding-bottom:18px!important;box-shadow:0 14px 30px rgba(0,0,0,.35)}</style>`);
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
