@@ -3796,7 +3796,7 @@ function mvPhoto(){try{if(!window.MV3D||!MV3D._cam)return;const cv=document.quer
 {const f0=mvLoad3D;mvLoad3D=function(){return f0.apply(this,arguments).then(r=>{try{if(window.MV3D&&!MV3D.__ph){const m0=MV3D.mount;MV3D.mount=async function(){const E=await m0.apply(this,arguments);setTimeout(mvPhoto,700);return E};MV3D.__ph=1}}catch(e){}return r})}}
 {const f0=mvGoCard;mvGoCard=function(){const o=f0.apply(this,arguments);try{const c=document.getElementById('mvgo');if(!c)return o;if(window.MVIMG==null)try{window.MVIMG=localStorage.getItem('quizpoker.ileimg')||''}catch(e){window.MVIMG=''}
   const u=window.MVIMG,k=u?u.length+':'+u.slice(-24):'';if(c.dataset.img!==k){c.dataset.img=k;c.style.setProperty('--mvimg',u?`url("${u}")`:'none');c.classList.toggle('mvph',!!u)}
-  const t=c.querySelector('.mvpl>span');if(t&&t.textContent!=='Mon île')t.textContent='Mon île'}catch(e){}return o}}
+  const t=c.querySelector('.mvpl>span');if(t&&t.textContent!=='Ma progression')t.textContent='Ma progression'}catch(e){}return o}}
 (function(){const st=document.createElement('style');st.textContent=`html body #mvgo .mvgi{display:none!important}
 html body #mvgo{position:relative;min-height:92px;padding:14px 16px!important;border:1px solid rgba(242,196,90,.35)!important;background-color:#2a1520;background-image:linear-gradient(90deg,rgba(14,18,26,.94) 0%,rgba(14,18,26,.6) 50%,rgba(14,18,26,.08)),var(--mvimg,none)!important;background-size:cover!important;background-position:center!important;overflow:hidden}
 html body #mvgo:not(.mvph){background-image:linear-gradient(90deg,#3c1420,#6a1626)!important}
