@@ -4078,6 +4078,9 @@ function foPick(F){const g=RG[F];if(!g)return null;const now=Date.now(),L=((type
 {const j0=fsJeuxHTML;fsJeuxHTML=function(){let h=j0.apply(this,arguments);try{if(!fcLocked('fo')&&(fcToday().fo||0)<FCOBJ)h=h.replace("Tout est fait pour aujourd'hui","À toi de jouer")}catch(e){}return h}}
 /* ===== RÉGLAGES DES JEUX TOUJOURS ACCESSIBLES (son report 16/12 20:45 : bloqués après les compteurs minuit / Focus) ===== */
 {const l0=fcLocked;fcLocked=function(k){if(document.body&&document.body.classList.contains('fsreg'))return false;return l0.apply(this,arguments)}}
+/* ===== 8/8 = PARCOURS BLOQUÉ + SYNCHRO IMMÉDIATE (son report 16/12 21:24 : notif reçue à 8/8, le 8e parcours n'était pas encore envoyé au serveur) ===== */
+{const s0=pcStart;pcStart=function(){try{if(pcJour()>=PCOBJ&&!(PC&&PC.step&&PC.step!=='fin')&&!(typeof PCpause!=='undefined'&&PCpause)){try{fsGo('trav')}catch(e){}return}}catch(e){}return s0.apply(this,arguments)}}
+{const e0=pcEnd;pcEnd=function(){const x=e0.apply(this,arguments);try{clearTimeout(rgSyT);setTimeout(rgSync,1500)}catch(e){}return x}}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
