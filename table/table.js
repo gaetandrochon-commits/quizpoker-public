@@ -4042,7 +4042,7 @@ document.addEventListener('click',e=>{if(!RGfoOn||Date.now()-FOgo<2500)return;co
 {const t0=tmAdd;tmAdd=function(o){try{if(o&&(o.g==='tp'||o.g==='rg')&&fcFoOn())o.g='fo'}catch(e){}return t0.apply(this,arguments)}}
 {const sans=f=>function(){const L0=RGLOG;try{RGLOG=(L0||[]).filter(x=>!x||!x.fo)}catch(e){}try{return f.apply(this,arguments)}finally{RGLOG=L0}};fsStatHTML=sans(fsStatHTML);fsStat2HTML=sans(fsStat2HTML)}
 /* ===== FOCUS SE DÉBLOQUE APRÈS LES 5 AUTRES JEUX (son ask 16/12 19:35) : tant qu'un autre jeu est jouable, Focus a un cadenas ===== */
-function fcFoAtt(){try{return FCORD.some(k=>k!=='fo'&&!fcLocked(k))}catch(e){return false}}
+function fcFoAtt(){try{if(document.body&&document.body.classList.contains('fsreg'))return false;return FCORD.some(k=>k!=='fo'&&!fcLocked(k))}catch(e){return false}}
 {const l0=fcLocked;fcLocked=function(k){if(k==='fo'&&fcFoAtt())return true;return l0.apply(this,arguments)}}
 {const g0=fcGo;fcGo=function(k){if(k==='fo'&&fcFoAtt()){try{fsGo('jeux')}catch(e){}return}return g0.apply(this,arguments)}}
 {const j0=fsJeuxHTML;fsJeuxHTML=function(){try{if(FSsel==='fo'&&fcFoAtt())FSsel=null}catch(e){}let h=j0.apply(this,arguments);try{if(fcFoAtt()){const lock='<svg class="fsfol" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="#f2c94c"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5" fill="none" stroke="#f2c94c" stroke-width="2.2"/><circle cx="12" cy="15.3" r="1.5" fill="#13202c"/></svg>';
@@ -4076,6 +4076,8 @@ function foPick(F){const g=RG[F];if(!g)return null;const now=Date.now(),L=((type
 /* ===== JEUX : PAS DE « TOUT EST FAIT » TANT QUE FOCUS EST JOUABLE (son report 16/12 20:41) ===== */
 {const t0=fcTiles;fcTiles=function(){return t0.apply(this,arguments).replace(/ à 0:00/g,' à minuit')}}
 {const j0=fsJeuxHTML;fsJeuxHTML=function(){let h=j0.apply(this,arguments);try{if(!fcLocked('fo')&&(fcToday().fo||0)<FCOBJ)h=h.replace("Tout est fait pour aujourd'hui","À toi de jouer")}catch(e){}return h}}
+/* ===== RÉGLAGES DES JEUX TOUJOURS ACCESSIBLES (son report 16/12 20:45 : bloqués après les compteurs minuit / Focus) ===== */
+{const l0=fcLocked;fcLocked=function(k){if(document.body&&document.body.classList.contains('fsreg'))return false;return l0.apply(this,arguments)}}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
