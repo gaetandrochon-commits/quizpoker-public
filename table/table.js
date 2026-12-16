@@ -4294,7 +4294,7 @@ mvUpg=(function(g0){return function(k,l){const c0=(MVS.lots[k]||[])[l],e0=MVS.e;
    Lignes à petits points : capacité maximum, joueurs par session, mise moyenne, recette par session. Agrandir : capacité du niveau suivant seulement. */
 {const pC=mvPanel;mvPanel=function(){const x=pC.apply(this,arguments);try{const pp=document.querySelector('#mv #mvpop');if(!pp||MVVIS)return x;const cd=pp.querySelector('.mvcard');if(!cd||!/Recette par session/.test(cd.textContent))return x;
  const ST=mvStats(),n=mvCasN()||1,j=Math.round(ST.clients||0),mo=Math.round(ST.moy||0),R=(a,b)=>`<div class="mvdl"><span>${a}</span><i></i><b>${b}</b></div>`;
- cd.innerHTML=R('Capacité maximum',f0(ST.places)+' personnes')+R('Joueurs par session',f0(j))+R('Mise moyenne',mvFmt(mo))+R('Recette par session',mvFmt(j*mo));cd.classList.add('mvdlc');
+ cd.innerHTML=R('Capacité maximum',f0(ST.places)+' personnes')+R('Mise moyenne',mvFmt(mo))+R('Recette par session',mvFmt(j*mo));cd.classList.add('mvdlc');
  const cg=pp.querySelector('.mvcag');if(cg&&MV_CAS[n+1])cg.innerHTML=`<span>Capacité : ${f0(MV_CAS[n+1][0])} personnes</span>`;
  pp.querySelectorAll('.mvdeb>small:first-child,.mvdeb .mvgn').forEach(e=>e.remove())}catch(e){}return x}}
 (function(){const s=document.createElement('style');s.textContent=`#mvpop .mvdlc{padding:8px 12px}#mvpop .mvdl{display:flex;align-items:baseline;gap:6px;font-size:14px;line-height:1.9}
