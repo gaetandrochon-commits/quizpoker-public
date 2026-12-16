@@ -3543,7 +3543,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#mv'))return;let q;
 function mvJour(m){const x=Math.round(m*15.675);return typeof mvNice==="function"?mvNice(x):x}
 /* ===== CASINO RÉALISTE (son ask 2026-12-14 03:16, réglé 03:22) : affluence ±15 % par session ; chance de la soirée ×0,9 à ×1,1
    + BONUS RÉGULARITÉ +1,5 % par session déjà faite aujourd'hui (max +15 %). Agrandissement = chiffre d'affaires des 7 DERNIERS JOURS ≥ seuil, + le prix. ===== */
-const MV_VAR=.06,MV_LUCK=.04;
+const MV_VAR=.09,MV_LUCK=.07; /* son ask 16/12 08:39 : fourchette un peu plus large (avant .06/.04) */
 function mvSeuilCA(n){return MV_CAS[n]?MV_CAS[n][0]*120*35:Infinity}
 function mvReg(){try{return Math.min(10,pcJour())*.015}catch(e){return 0}}
 function mvCA7(){const t0=Date.now()-7*864e5;MVS.cah=(MVS.cah||[]).filter(x=>x.t>=t0);return MVS.cah.reduce((a,x)=>a+x.r,0)}
