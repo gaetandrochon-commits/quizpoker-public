@@ -4062,3 +4062,18 @@ mvUpg=(function(g0){return function(k,l){const c0=(MVS.lots[k]||[])[l],e0=MVS.e;
    Mise par habitant revue pour que chaque logement plus cher rapporte plus (habitants × mise croissant avec le prix),
    et que chaque amélioration rapporte toujours plus. Nombre d'habitants par logement inchangé (tente 1, cabane 2…). */
 {const MZ={t:30,y:30,c:60,a:70,θ:80,h:90,k:110,v:150,e:400,ι:70,κ:200,o:75,M:450,i:80,P:130,S:100,ψ:116,ω:124};for(const c in MZ)if(MV_HAB[c])MV_HAB[c][1]=MZ[c]}
+
+/* ===== FICHE DU CASINO ALLÉGÉE (son ask 16/12 02:15 : « trop de blabla ; mets plutôt Capacité maximum …… et nombre de personnes ») =====
+   Lignes à petits points : capacité maximum, joueurs par session, mise moyenne, recette par session. Agrandir : capacité du niveau suivant seulement. */
+{const pC=mvPanel;mvPanel=function(){const x=pC.apply(this,arguments);try{const pp=document.querySelector('#mv #mvpop');if(!pp||MVVIS)return x;const cd=pp.querySelector('.mvcard');if(!cd||!/Recette par session/.test(cd.textContent))return x;
+ const ST=mvStats(),n=mvCasN()||1,j=Math.round(ST.clients||0),mo=Math.round(ST.moy||0),R=(a,b)=>`<div class="mvdl"><span>${a}</span><i></i><b>${b}</b></div>`;
+ cd.innerHTML=R('Capacité maximum',f0(ST.places)+' personnes')+R('Joueurs par session',f0(j))+R('Mise moyenne',mvFmt(mo))+R('Recette par session',mvFmt(j*mo));cd.classList.add('mvdlc');
+ const cg=pp.querySelector('.mvcag');if(cg&&MV_CAS[n+1])cg.innerHTML=`<span>Capacité : ${f0(MV_CAS[n+1][0])} personnes</span>`;
+ pp.querySelectorAll('.mvdeb>small:first-child,.mvdeb .mvgn').forEach(e=>e.remove())}catch(e){}return x}}
+(function(){const s=document.createElement('style');s.textContent=`#mvpop .mvdlc{padding:8px 12px}#mvpop .mvdl{display:flex;align-items:baseline;gap:6px;font-size:14px;line-height:1.9}
+#mvpop .mvdl span{opacity:.85;white-space:nowrap}#mvpop .mvdl i{flex:1;border-bottom:2px dotted rgba(255,255,255,.28);transform:translateY(-4px)}#mvpop .mvdl b{white-space:nowrap}`;document.head.appendChild(s)})();
+/* casino plein (son ask 16/12 02:16) : la priorité est d'agrandir le casino → les constructions possibles n'affichent QUE l'agrandissement */
+mvProchains=(function(p0){return function(){try{if(MVVIS)return p0.apply(this,arguments);const ST=mvStats(),n=mvCasN()||1;if(!(ST.plein||ST.pot>ST.places)||!MV_CAS[n+1])return p0.apply(this,arguments);
+ const c=mvCC(n+1),p=MV_ITEM[c][1],e=MVS.e,u=mvTh(c),im=u?`<img src="${u}" alt="">`:`<i class="mvpq">${MVI.coin}</i>`;
+ const bas=p<=e?`<em><span>tu peux l'agrandir</span><span class="pk">${mvFmt(p)}</span></em>`:`<u><s style="width:${Math.min(100,e/p*100).toFixed(1)}%"></s></u><em><span>il manque ${mvFmt(p-e)}</span><span>${mvFmt(p)}</span></em>`;
+ return`<div class="mvsol"><span>Casino plein : agrandis-le</span><b>${MVI.coin}${mvFmt(e)}</b></div><div class="mvpx ${p<=e?'ok':'nx'}">${im}<div class="mvpm"><b>${MV_ITEM[c][0]}</b>${bas}</div></div>`}catch(x){return p0.apply(this,arguments)}}})(mvProchains);
