@@ -3994,11 +3994,14 @@ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest
   out.textContent=out.dataset.id===id&&out.textContent?'':t;out.dataset.id=id}catch(_){}});
 /* ===== FOCUS SPIN PRO : UNE RANGE À MARTELER (250 mains) =====
  score = fréquence du spot × fréquence du tapis × (manque + révisions dues) ; reste fixe
- jusqu'à 250 mains jouées dessus dans l'app ou 7 jours ; la range faite passe derrière 5 jours. */
+ jusqu'à 90 % sur un défi Focus deux jours différents (max 5 jours) ; la range faite passe derrière 5 jours. */
 function fsFocus(){const now=Date.now(),D=864e5;let F={};try{F=JSON.parse(localStorage.getItem('quizpoker.focus'))||{}}catch(e){}
  if(typeof RG==='undefined'||!RG||typeof RG!=='object'||Array.isArray(RG))return F.id||null;
  const L=(typeof RGLOG!=='undefined'&&RGLOG)||[];
- if(F.id&&RG[F.id]){const n=L.filter(x=>x&&x.id===F.id&&x.t>=F.t).length;if(n<250&&now-F.t<7*D)return F.id}
+ if(F.id&&RG[F.id]){/* 16/12 21:39 (son oui) : reste en Focus jusqu'à ≥ 90 % sur un défi Focus deux jours différents (50 dernières réponses Focus du jour, min 50), max 5 jours ; jamais changé au milieu d'un défi */
+  const J={};L.forEach(x=>{if(x&&x.fo&&x.id===F.id&&x.t>=F.t){const d=new Date(x.t).toDateString();(J[d]=J[d]||[]).push(x.a===x.g?1:0)}});
+  const ok=Object.values(J).filter(a=>{if(a.length<50)return false;const z=a.slice(-50);return z.reduce((s,v)=>s+v,0)/z.length>=.9}).length;
+  let mid=false;try{mid=(fcSt('fo').n||0)>0}catch(e){}if(mid||(ok<2&&now-F.t<5*D))return F.id}
  const WD={25:.6,20:1,15:1,10:.9,8:.7,7:.6,6:.5},WS={btn:1,sbbb:1,sblimp:.5,bbbtn:.6,bbsb:.7,husb:1,hubb:1},past=F.past||{};
  if(F.id)past[F.id]=now;
  let best=null,bs=-1;Object.keys(RG).forEach(id=>{const b=id.replace(/\d+$/,''),d=+id.slice(b.length),a=rgAcc(id),
