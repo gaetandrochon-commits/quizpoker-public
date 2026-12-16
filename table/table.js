@@ -3162,14 +3162,14 @@ body.fs-jeux #fsjeux{flex:1 1 auto;height:auto!important;min-height:0!important;
    Tout est en un seul passage par geste, aucune boucle. */
 const FSGK='quizpoker.fsgame';
 function fsResume(k){try{if(k==='col'){if(typeof rgColSet==='function'&&!RGcolOn)rgColSet(true);RGmode='ranges';TBlast='ranges';localStorage.setItem('quizpoker.tbmode','ranges')}}catch(e){}fcGo(k)}
-function fsGameMem(){try{if(typeof view==='undefined'||view!=='table')return;if(typeof pcOn==='function'&&pcOn()&&['pre','table','duo'].includes(PC.step))return;
+function fsGameMem(){try{if(typeof view==='undefined'||view!=='table')return;if(typeof PC!=='undefined'&&PC&&PC.step==='fin')return;try{const L=PCH[PCH.length-1];if(L&&L.fin&&Date.now()-L.fin<5000)return}catch(e){}if(typeof pcOn==='function'&&pcOn()&&['pre','table','duo'].includes(PC.step))return;
  const k=fcGame();if(!k)return;if(document.querySelector('#app .fclock'))localStorage.removeItem(FSGK);else localStorage.setItem(FSGK,k)}catch(e){}}
 {const g2=fsGo;fsGo=function(s){try{
   const v=typeof view!=='undefined'?view:'today',par=typeof pcOn==='function'&&pcOn()&&['pre','table','duo'].includes(PC.step);
   if(v==='table'&&!par)fsGameMem();
   if(s==='jeux'){
    if(v==='table'&&!par){try{localStorage.removeItem(FSGK)}catch(e){}return g2.apply(this,arguments)} // déjà dans un jeu → choix des jeux
-   const k=localStorage.getItem(FSGK);if(k&&typeof FCSEL!=='undefined'&&FCSEL[k]&&!par){fsResume(k);return}}
+   const k=localStorage.getItem(FSGK);if(k&&typeof fcLocked==='function'&&fcLocked(k)){try{localStorage.removeItem(FSGK)}catch(e){}}else if(k&&typeof FCSEL!=='undefined'&&FCSEL[k]&&!par){fsResume(k);return}}
   if(s==='trav'&&typeof pcOn==='function'&&pcOn()){window.FSaway=false;FSsub='trav';
    if(v==='today'){if(!document.getElementById('pccol'))pcResume();return}
    const o=g2.apply(this,arguments);let n=0;const go=()=>{if(typeof view!=='undefined'&&view==='today'){pcResume();return}if(n++<15)setTimeout(go,30)};setTimeout(go,30);return o}
