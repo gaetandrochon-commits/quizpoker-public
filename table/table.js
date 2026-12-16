@@ -4605,3 +4605,10 @@ mvPct=function(){return Math.min(100,PRG.b+PRG.x)};
  try{if(!av&&fcSt(k).lock>Date.now()){let sf=ko===0;if(k==='col'){const L=((RGcol&&RGcol.log)||[]).filter(z=>!z.pc).slice(-1)[0];sf=!!(L&&L.ess===1&&L.p>=100)}prgAdd(PRG_BLOC*(sf?1+PRG_SF:1),(sf?'défi sans faute ':'défi ')+k)}}catch(e){}return x}}
 /* ticket gagnant */
 {const m0=mvGain;mvGain=function(g,why){const x=m0.apply(this,arguments);try{const w=String(why||''),j=/ticket/i.test(w)&&(/méga/i.test(w)?'mega':/grand/i.test(w)?'grand':/mini/i.test(w)?'mini':'');if(j)prgAdd(PRG_JP[j],'ticket '+j)}catch(e){}return x}}
+
+/* ===== PROGRESSION : DÉPART À 0 (son ask 16/12 14:12 : l'ancien % venait aussi du capital de départ). Le point de départ = uniquement
+   le travail déjà fait (parcours finis + défis validés de l'historique, avant la mise en place), aux mêmes valeurs, sans bonus. ===== */
+(function(){try{if(PRG.v>=2)return;const t=PRG.t||Date.now();let b=0;
+ ((typeof PCH!=='undefined'&&PCH)||[]).forEach(p=>{if(p&&p.fin&&p.fin<t)b+=PRG_PARC});
+ ((typeof FCH!=='undefined'&&FCH)||[]).forEach(h=>{if(h&&h.t1&&h.t1<t)b+=PRG_BLOC});
+ PRG.b0=PRG.b;PRG.b=b;PRG.v=2;localStorage.setItem(PRG_K,JSON.stringify(PRG))}catch(e){}})();
