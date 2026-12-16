@@ -3537,7 +3537,7 @@ body.fs-trav #mvgo .mvpb{margin-top:4px!important}body.fs-trav #mvgo .mvga{font-
    Cause : la synchro en arrière-plan (toutes les minutes) redessinait toute la page. Sur Stats, ce redessin est sauté ; les nouvelles données s'affichent au prochain passage. */
 try{if(typeof pullData==='function'){const p0=pullData;pullData=function(){window.FSbg=(window.FSbg||0)+1;let r;try{r=p0.apply(this,arguments)}catch(e){window.FSbg--;throw e}Promise.resolve(r).finally(()=>{window.FSbg=Math.max(0,window.FSbg-1)});return r}}
  if(typeof loadPublic==='function'){const l0=loadPublic;loadPublic=function(){window.FSbg=(window.FSbg||0)+1;let r;try{r=l0.apply(this,arguments)}catch(e){window.FSbg--;throw e}Promise.resolve(r).finally(()=>{window.FSbg=Math.max(0,window.FSbg-1)});return r}}
- {const r0=render;render=function(){if(window.FSbg&&typeof view!=='undefined'&&view==='stats'&&location.hash!=='#synchro')return;return r0.apply(this,arguments)}}}catch(e){}
+ {const r0=render;render=function(){if(window.FSbg&&typeof view!=='undefined'&&(view==='stats'||view==='table'||view==='list')&&location.hash!=='#synchro')return;return r0.apply(this,arguments)}}}catch(e){}
 /* ===== POST-FLOP : MOTIF EXACT DES ERREURS DANS STATS (son 16/12 10:01 : « le motif exact de pourquoi je rate ce spot ») =====
    Chaque règle de la fiche (table/regles.json) a une formule courte (TBMOT, clé = sa condition « si »). Toucher un spot fragile dans Stats
    déplie ses règles ratées sur 30 j (TB.jk[jour][spot][n° de règle]) : formule, % juste, erreurs, et la réponse qu'il donne le plus (TB.ja, noté à partir du 16/12). */
