@@ -4612,3 +4612,11 @@ mvPct=function(){return Math.min(100,PRG.b+PRG.x)};
  ((typeof PCH!=='undefined'&&PCH)||[]).forEach(p=>{if(p&&p.fin&&p.fin<t)b+=PRG_PARC});
  ((typeof FCH!=='undefined'&&FCH)||[]).forEach(h=>{if(h&&h.t1&&h.t1<t)b+=PRG_BLOC});
  PRG.b0=PRG.b;PRG.b=b;PRG.v=2;localStorage.setItem(PRG_K,JSON.stringify(PRG))}catch(e){}})();
+
+/* ===== PROGRESSION : RATTRAPAGE DU JEU LIBRE D'AVANT LES DÉFIS (son ask 16/12 14:14 « mets-moi à niveau ») : avant le 15/12 22:47 les défis
+   n'existaient pas. Réponses libres de cette période (préflop RGLOG hors parcours, post-flop TB.st hors parcours) = 1 défi pour 5 réponses. ===== */
+(function(){try{if(PRG.v>=3)return;const lim=Date.parse('2026-12-15T21:47:00Z'),P=(typeof PCH!=='undefined'&&PCH)||[];
+ let pre=(RGLOG||[]).filter(x=>x&&x.t<lim).length,tb=0;P.forEach(p=>{if(p&&p.fin&&p.fin<lim){pre-=(p.pre&&p.pre.n)||0}});
+ try{Object.values(TB.st||{}).forEach(x=>tb+=(x.ok||0)+(x.ko||0));Object.entries(TB.js||{}).forEach(([d,e])=>{if(d>='2026-12-16')Object.values(e).forEach(x=>tb-=(x.ok||0)+(x.ko||0))});
+  P.forEach(p=>{if(p&&p.fin&&p.fin<Date.parse('2026-12-15T23:00:00Z'))tb-=(p.tb&&p.tb.n)||0})}catch(e){tb=0}
+ const n=Math.floor((Math.max(0,pre)+Math.max(0,tb))/5);PRG.ancien=n;PRG.b+=n*PRG_BLOC;PRG.v=3;localStorage.setItem(PRG_K,JSON.stringify(PRG))}catch(e){}})();
