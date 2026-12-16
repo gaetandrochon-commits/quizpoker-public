@@ -1575,7 +1575,7 @@ setInterval(mvNomNav,1500);mvNomNav();
 /* vignettes 3D gardées en mémoire du téléphone (son ask 15/12 00:11 : le bandeau doit apparaître tout de suite, comme le reste) */
 let MVTC={};try{MVTC=JSON.parse(localStorage.getItem('quizpoker.mvthumb'))||{}}catch(e){}
 function mvTh(c){let u='';try{if(window.MV3D)u=MV3D.thumb(c)}catch(e){}if(u&&MVTC[c]!==u){MVTC[c]=u;try{localStorage.setItem('quizpoker.mvthumb',JSON.stringify(MVTC))}catch(e){}}return u||MVTC[c]||''}
-function mvGoCard(){const g=document.getElementById('pcgo');let c=document.getElementById('mvgo');if(!g){if(c)c.remove();document.getElementById('mvnx2')?.remove();return}
+function mvGoCard(){const g=document.getElementById('pcgo')||document.getElementById('pcres')||document.getElementById('fsres');let c=document.getElementById('mvgo');if(!g){if(c)c.remove();document.getElementById('mvnx2')?.remove();return}
  if(!c){c=document.createElement('button');c.type='button';c.id='mvgo';c.className='card';c.dataset.mvopen='1';g.after(c)}else if(c.previousElementSibling!==g)g.after(c);c.style.display='';
  let st={hab:0,recette:0,places:0,pot:0,moy:0},F={lo:0,hi:0,moy:0};try{mvLibreInit();st=mvStats();F=mvFourch(st)}catch(e){}const f=x=>x.toLocaleString('fr-FR'),n=mvCasN()||1;
  const h=`<span class="mvgi">${(u=>u?`<img src="${u}" alt="">`:MVI.coin)(mvTh(mvCC(n)))}</span><span class="mvgt"><b>Mon casino · ${MV_ITEM[mvCC(n)][0]}</b><small>Valeur de l'île <b>${mvFmt(mvValeur())}</b>${typeof mvCasPeut==='function'&&mvCasPeut()?' · <b>agrandissement possible</b>':''}</small><small>≈ ${mvFmt(F.moy+MVGAIN.parcours)} par session</small>${mvBarre()}</span><span class="mvga">›</span>`;if(c.dataset.h!==h){c.innerHTML=h;c.dataset.h=h}
@@ -2802,7 +2802,7 @@ body.fchomev #app{display:flex;flex-direction:column}body.fchomev #app>*{order:5
 /* ===== 5 ÉCRANS À GLISSER : Stats · Travail · Jeux · Casino · Cours (son choix 15/12 23:44, maquette « A ») =====
    Plus de menu du bas : un titre en haut (écran courant + voisins), on glisse ou on touche un nom. Travail / Jeux / Casino = sous-écrans de l'accueil.
    Jeux = paquet de cartes (vraies captures) + contour de progression vers les 3 sessions du jour sur chaque jeu (son idée 23:44). */
-const FS5=['stats','cas','trav','jeux','list'],FS5N={stats:'Stats',trav:'Travail',jeux:'Jeux',cas:'Casino',list:'Cours'};
+const FS5=['stats','trav','jeux','list'],/* page Casino supprimée (son 16/12 01:13) */FS5N={stats:'Stats',trav:'Travail',jeux:'Jeux',cas:'Casino',list:'Cours'};
 let FSsub='trav',FSsel=null;
 const fsQuiz=()=>{try{return view==='today'&&typeof sess!=='undefined'&&sess&&!sess.over&&!window.FSaway}catch(e){return false}};
 function fsCur(){const v=typeof view!=='undefined'?view:'today';return v==='stats'?'stats':v==='list'?'list':v==='table'?'jeux':FSsub}
@@ -3090,6 +3090,17 @@ body.fs-trav #fsres .pcgo{width:100%;border-radius:22px!important;padding:18px!i
 #fstrav .fsl.ok{background:linear-gradient(160deg,rgba(242,184,75,.30),rgba(242,184,75,.10));border:1px solid rgba(242,184,75,.45)}#fstrav .fsl.ok i{opacity:.8;color:#f2b84b}
 #fstrav .fsl.cur{border:1.5px solid #f2b84b;background:rgba(242,184,75,.06);animation:fslp 2s ease-in-out infinite}#fstrav .fsl.cur b{color:#f2b84b}
 @keyframes fslp{50%{box-shadow:0 0 0 3px rgba(242,184,75,.15)}}
+`;document.head.appendChild(s)})();
+/* ===== BANDEAU « MON CASINO » SUR TRAVAIL, PLUS DE PAGE CASINO (son 16/12 01:13 : « une page entière pour le casino, ridicule ») =====
+   Menu = Stats · Travail · Jeux · Cours. L'ancien bandeau #mvgo (+ 1 construction possible) revient en bas de Travail ; les 10 cases se tassent pour laisser la place (pas de défilement). */
+(function(){const s=document.createElement('style');s.textContent=`
+#fshd{grid-template-columns:repeat(4,1fr)!important}
+body.fson.fs-trav #mvgo{display:flex!important;order:1!important;flex:none;margin:10px 6px 0!important;width:calc(100% - 12px)!important;border-radius:18px!important;padding:9px 12px!important;box-shadow:0 10px 26px rgba(0,0,0,.25)}
+body.fson.fs-trav #mvnx2{display:block!important;order:2!important;flex:none;margin:6px 6px 0!important;border-radius:14px!important}
+body.fson.fs-trav #mvnx2 .mvpx+.mvpx{display:none!important}
+body.fson.fs-trav #fstrav .fslots{gap:6px}
+body.fson.fs-trav #fstrav .fsl{padding:5px 5px}body.fson.fs-trav #fstrav .fsl b{line-height:1.15;font-size:10.5px}
+@media (max-height:700px){body.fson.fs-trav #mvnx2{display:none!important}body.fson.fs-trav #fstrav .fstd{margin:8px 0!important;padding:8px 12px!important}}
 `;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
