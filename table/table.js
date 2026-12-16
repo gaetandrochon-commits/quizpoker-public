@@ -3440,6 +3440,14 @@ function fcQLab(k){const q=FCQ[k];return k==='col'?'1 range à 100 %':k==='duo'?
 {const m1=mvGoCard;mvGoCard=function(){const o=m1.apply(this,arguments);try{const x=document.getElementById('mvnx2');if(x&&x.dataset.mvopen)delete x.dataset.mvopen}catch(e){}return o}}
 (function(){const st=document.createElement('style');st.textContent=`body.fson #mvnx2{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;cursor:default!important;padding:6px 16px 0!important;margin:4px 6px 0!important}
 body.fson #mvnx2 .mvsol{border-bottom:0!important;padding-bottom:2px!important}`;document.head.appendChild(st)})();
+/* ===== QUIZ → COLORIAGE SANS FLASH DE LA PAGE TRAVAIL (son retour 16/12 09:14) =====
+   Les grilles se chargent dès le début du parcours ; pendant le passage quiz → coloriage (max 3 s), la page est masquée au lieu d'afficher Travail. */
+{const s1=pcStart;pcStart=function(){const x=s1.apply(this,arguments);try{if(!RG&&typeof rgLoad==='function')rgLoad()}catch(e){}return x}}
+setTimeout(()=>{try{if(PC&&PC.step==='quiz'&&!RG&&typeof rgLoad==='function')rgLoad()}catch(e){}},1500);
+window.PCwT=0;
+{const f1=finish;finish=function(){const q=typeof pcOn==='function'&&pcOn('quiz');if(q){window.PCwT=Date.now();setTimeout(()=>{try{fsMount()}catch(e){}},3100)}const x=f1.apply(this,arguments);if(q){try{fsMount()}catch(e){}}return x}}
+{const fm2=fsMount;fsMount=function(){const o=fm2.apply(this,arguments);try{const w=!FSOFF&&!window.FSaway&&Date.now()-window.PCwT<3000&&PC&&(PC.step==='pre'||PC.step==='color')&&!document.getElementById('pccol')&&typeof view!=='undefined'&&view==='today';document.body.classList.toggle('pcwait',!!w)}catch(e){}return o}}
+(function(){const st=document.createElement('style');st.textContent='body.pcwait #app{visibility:hidden!important}';document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
