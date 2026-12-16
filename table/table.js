@@ -2827,7 +2827,7 @@ function fsSub(k){const s=fcSt(k),du=fcDues().length;if(fcLocked(k))return`Revie
  if(s.n)return`${s.n}/${FCQ[k]} · en cours`;return k==='col'?'1 range à 100 %':`${fcQLab(k)}`}
 /* --- Travail --- */
 function fsTravHTML(){let n=0,r=0,run=false;try{n=pcJour();r=pcReste();run=pcOn()}catch(e){}const rest=Math.max(0,PCOBJ-n);
- const st=[['q','Quiz'],['col','Coloriage'],['tp','10 mains'],['tb','Table']].map(([k,l])=>`<div class="fsst"><span>${k==='q'?'<i>?</i>':`<img src="${FCTH}${k}.webp" alt="">`}</span>${l}</div>`).join('');
+ const st=[['q','Quiz'],['col','Coloriage'],['tp','Préflop'],['tb','Table']].map(([k,l])=>`<div class="fsst"><span>${k==='q'?'<i>?</i>':`<img src="${FCTH}${k}.webp" alt="">`}</span>${l}</div>`).join('');
  return`<span class="fsk">Parcours du jour</span><h1 class="fsh1">${run?'Parcours<br>en cours':n>=PCOBJ?'Objectif<br>atteint ✓':`Encore ${rest}<br>parcours`}</h1>
  <div class="fsbig">${fsRing(n/PCOBJ,220,16)}<div><b>${n}</b><span>sur ${PCOBJ}</span></div></div>
  ${!run&&r>0?`<p class="fsnx">Prochain à <b>${pcHm(Date.now()+r)}</b></p>`:''}`}
@@ -3029,7 +3029,7 @@ body.fs-jeux #app .trues.tbpf,#app .trues.tbpf:has(+.rgcolw){min-height:0!import
 </style>`);
 /* ===== PASSE DE FINITION DES 5 PAGES (son ask 16/12 00:59 : « plein de petits problèmes éparpillés ») ===== */
 /* bouton Travailler : texte à jour (le parcours commence par un coloriage) */
-{const b0=pcBtn;pcBtn=function(){return String(b0.apply(this,arguments)).replace('1 question · préflop · table · ~10 min','Quiz · coloriage · 10 mains · table · ~10 min')}}
+{const b0=pcBtn;pcBtn=function(){return String(b0.apply(this,arguments)).replace('1 question · préflop · table · ~10 min','Quiz · coloriage · préflop · table · ~10 min')}}
 /* Travail : statut sous l'anneau, toujours présent */
 {const t0=fsTravHTML;fsTravHTML=function(){let h=t0.apply(this,arguments);try{if(!/class="fsnx"/.test(h)&&!pcOn())h+=`<p class="fsnx fsok">${pcJour()>=PCOBJ?'Objectif du jour atteint':'C\'est l\'heure !'}</p>`}catch(e){}return h}}
 /* Stats : courbe 14 jours sur TOUTES tes réponses (préflop du journal + post-flop), jours vides en gris */
@@ -3077,7 +3077,7 @@ window.FSaway=false;
 setTimeout(()=>{try{if(pcOn()&&PC.step!=='quiz'&&view==='today')pcResume()}catch(e){}},900);
 fsTravHTML=function(){let n=0,r=0,run=false;try{n=pcJour();r=pcReste();run=pcOn()}catch(e){}const rest=Math.max(0,PCOBJ-n);
  const d0=new Date();d0.setHours(0,0,0,0);let L=[];try{L=PCH.filter(p=>p.fin>=+d0).map(p=>p.fin)}catch(e){}
- const stp={quiz:'Quiz',color:'Coloriage',pre:'10 mains',table:'Table'}[run&&PC?PC.step:'']||'En cours';
+ const stp={quiz:'Quiz',color:'Coloriage',pre:'Préflop',table:'Table'}[run&&PC?PC.step:'']||'En cours';
  let sl='';for(let i=0;i<Math.max(PCOBJ,n+(run?1:0));i++){const done=i<n,cur=!done&&run&&i===n;
   sl+=`<div class="fsl${done?' ok':''}${cur?' cur':''}"><i>${i+1}</i><b>${done?pcHm(L[i]):cur?stp:''}</b></div>`}
  const sub=run?`Étape : <b>${stp}</b>`:n>=PCOBJ?'Objectif du jour atteint':r>0?`Prochain à <b>${pcHm(Date.now()+r)}</b>`:`<b class="fsok">C'est l'heure !</b>`;
@@ -3211,7 +3211,7 @@ setTimeout(()=>{try{if(FSOFF)return;if(typeof pcOn==='function'&&pcOn())return;i
    Étapes faites = pastille dorée ✓, étape en cours = petit anneau qui se remplit (ex. 4/10), à venir = numéro gris.
    Posé une seule fois après #pcbar, réécrit seulement si le contenu change (pas de boucle). */
 function fsStpHTML(){if(!PC||PC.step==='fin')return'';const col=PC.col||null,v3=!!(col&&col.v3)||PC.step==='color'||PC.step==='quiz'||PC.step==='duo'||!!PC.col2res||!(PC.pre&&PC.pre.n>0&&!col);/* 16/12 13:27 : pendant le quiz, le coloriage n'existe pas encore → afficher quand même les 6 étapes */
- const L=v3?[['q','Quiz'],['c1','Coloriage'],['pre','10 mains'],['c2','Final'],['duo','Descente'],['tb','Post-flop']]:[['q','Quiz'],['pre','Préflop'],['tb','Post-flop']];
+ const L=v3?[['q','Quiz'],['c1','Coloriage'],['pre','Préflop'],['c2','Final'],['duo','Descente'],['tb','Post-flop']]:[['q','Quiz'],['pre','Préflop'],['tb','Post-flop']];
  const cur=PC.step==='quiz'?'q':PC.step==='duo'?'duo':PC.step==='color'?(col&&col.r2?'c2':'c1'):PC.step==='pre'?'pre':'tb',ci=L.findIndex(x=>x[0]===cur);
  const ring=(p,t)=>{const C=2*Math.PI*14;return`<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="none" stroke="rgba(255,255,255,.13)" stroke-width="3.5"/>${p>0?`<circle cx="17" cy="17" r="14" fill="none" stroke="#f2b84b" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${(C*Math.min(1,p)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 17 17)"/>`:''}</svg>${t?`<em>${t}</em>`:''}`};
  return L.map(([k,l],i)=>{let o;if(i<ci)o='✓';else if(i===ci){const pr=k==='pre'?[PC.pre.n,PC.pre.max]:k==='duo'&&PC.duo?[PC.duo.n,PC.duo.max]:k==='tb'?[PC.tb.n,PC.tb.max]:null;o=ring(pr?pr[0]/pr[1]:0,pr?pr[0]+'/'+pr[1]:'')}else o=i+1;
@@ -3252,7 +3252,7 @@ body.fs-trav #pcgo,body.fs-trav #fsres{padding:0 4px!important}
 body.fs-trav #pcgo .pcgo,body.fs-trav #fsres .pcgo,body.fs-trav #pcres .pcgo{border-radius:999px!important;padding:16px!important;font-size:18px!important;font-weight:700!important;color:#10202a!important;background:linear-gradient(135deg,#f5cf7a,#e0a83c)!important;box-shadow:0 12px 30px rgba(242,184,75,.22)!important}
 body.fs-trav #pcgo .pcgo small,body.fs-trav #fsres .pcgo small{font-size:0!important}
 body.fs-trav #pcgo .pcgo:not(.wait)::after{content:'';}
-body.fs-trav #pcgo:not(:has(.wait))::after{content:'Quiz · coloriage · 10 mains · table · ~10 min';display:block;text-align:center;font-size:12px;opacity:.45;margin:8px 0 0}
+body.fs-trav #pcgo:not(:has(.wait))::after{content:'Quiz · coloriage · préflop · table · ~10 min';display:block;text-align:center;font-size:12px;opacity:.45;margin:8px 0 0}
 body.fs-trav #pcgo .pcgo.wait{background:transparent!important;color:inherit!important;box-shadow:none!important;border:1.5px solid rgba(255,255,255,.14)!important}
 body.fs-trav #pcgo .pcgo.wait small{font-size:12px!important;opacity:.6}
 #mvgo .fabdg{display:none!important}
@@ -3863,6 +3863,28 @@ ftHTML=function(){let p=0;try{p=Math.max(0,Math.min(100,mvPct()))}catch(e){}cons
 (function(){const st=document.createElement('style');st.textContent=`html body #fsfort{border:0!important;background:none!important;box-shadow:none!important;padding:6px 6px 4px!important}
 #fsfort .ftnx{margin-top:0!important}#fsfort .ftbar{height:6px;border-radius:4px;background:#1a2230;margin-top:10px;overflow:hidden}#fsfort .ftbar u{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#c88f2a,#ffd77a);box-shadow:0 0 8px rgba(242,196,90,.45)}`;document.head.appendChild(st)})();
 [0,300].forEach(d=>setTimeout(()=>{try{mvGoCard()}catch(e){}},d));
+/* ===== TRAVAIL : LE PARCOURS EN ILLUSTRATION (son choix A « chemin en S », 16/12 14:50) =====
+   6 étapes en serpentin (3 en haut, 3 en bas) avec les vraies vignettes des jeux : Quiz · Coloriage · Préflop / Post-flop · Descente · Final.
+   Pendant une session : faites = ✓ or, en cours = halo doré, à venir = grisées ; hors session toutes en couleur. */
+function fsCircHTML(){const S=[['q','Quiz'],['col','Coloriage'],['tp','Préflop'],['col','Final'],['duo','Descente'],['tb','Post-flop']];let ci=-1;
+ try{if(PC&&PC.step&&PC.step!=='fin'){const col=PC.col||null;ci=PC.step==='quiz'?0:PC.step==='color'?(col&&col.r2?3:1):PC.step==='pre'?2:PC.step==='duo'?4:5}}catch(e){}
+ const P=[[16,24],[50,24],[84,24],[84,76],[50,76],[16,76]];
+ const nd=S.map(([k,n],i)=>{const st=ci<0?'':i<ci?'d':i===ci?'c':'u';return`<div class="fcst ${st}" style="left:${P[i][0]}%;top:${P[i][1]}%"><div class="fcth">${k==='q'?'<b>?</b>':`<img src="${FCTH}${k}.webp" alt="">`}${st==='d'?'<em>✓</em>':''}</div><span>${n}</span></div>`}).join('');
+ const prog=ci<0?0:ci;return`<svg viewBox="0 0 300 200" preserveAspectRatio="none"><path d="M48 48 L252 48 C300 48 300 152 252 152 L48 152" fill="none" stroke="rgba(231,184,79,.28)" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>${nd}`}
+{const f0=mvGoCard;mvGoCard=function(){const o=f0.apply(this,arguments);try{const g=document.getElementById('pcgo')||document.getElementById('fsres');let d=document.getElementById('fscirc');if(!g){if(d)d.remove();return o}
+  if(!d){d=document.createElement('div');d.id='fscirc';g.after(d)}else if(d.parentNode!==g.parentNode)g.after(d);const h=fsCircHTML();if(d.dataset.h!==h){d.innerHTML=h;d.dataset.h=h}}catch(e){}return o}}
+[0,300].forEach(t=>setTimeout(()=>{try{mvGoCard()}catch(e){}},t));
+(function(){const st=document.createElement('style');st.textContent=`html body #fscirc{display:block;position:relative;width:min(300px,86vw);height:min(200px,calc(var(--fsvh,100vh) * .27));margin:auto auto;flex:none}
+html body:not(.fs-trav) #fscirc{display:none!important}
+#fscirc svg{position:absolute;inset:0;width:100%;height:100%}
+#fscirc .fcst{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:5px}
+#fscirc .fcth{position:relative;width:clamp(44px,7.4vh,58px);height:clamp(44px,7.4vh,58px);border-radius:50%;overflow:hidden;background:#141b26;box-shadow:0 0 0 2px rgba(231,184,79,.55),0 6px 14px rgba(0,0,0,.4)}
+#fscirc .fcth img{width:100%;height:100%;object-fit:cover}#fscirc .fcth b{display:grid;place-items:center;height:100%;font:700 24px Georgia,serif;color:#e7b84f}
+#fscirc span{font-size:11px;color:#9aa3ae;white-space:nowrap}
+#fscirc .u .fcth{box-shadow:0 0 0 2px #2a3442}#fscirc .u img{filter:grayscale(.7) brightness(.55)}#fscirc .u b{color:#5d6773}
+#fscirc .d .fcth{box-shadow:0 0 0 2px #e7b84f}#fscirc .d img{opacity:.5}#fscirc .d em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:22px;color:#ffd77a;text-shadow:0 1px 4px #000}
+#fscirc .c .fcth{box-shadow:0 0 0 3px #ffd77a,0 0 16px rgba(242,196,90,.6)}#fscirc .c span{color:#f2c45a;font-weight:700}
+html body #fsfort{margin-top:0!important}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
