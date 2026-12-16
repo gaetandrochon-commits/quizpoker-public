@@ -3633,6 +3633,13 @@ html body #mvgo .mvpb{display:block!important;height:5px!important;border-radius
 /* ===== COLORIAGE : GRILLE JAMAIS MINUSCULE (son retour 16/12 12:21 « le tableau est devenu tout petit ») =====
    Plancher 300 px (au lieu de 220) et recalcul après la fermeture du clavier / tout changement de hauteur visible. */
 (function(){const re=()=>setTimeout(()=>{try{fsColFit()}catch(e){}},450);document.addEventListener('focusout',re);if(window.visualViewport)visualViewport.addEventListener('resize',re);document.addEventListener('visibilitychange',re)})();
+/* ===== RANGES : CHANGER D'ONGLET NE DESCEND PLUS AUX NOTES (son retour 16/12 12:29) =====
+   Cause : après avoir touché l'image mentale une fois, chaque redessin (onglet de tapis…) remettait le curseur dedans, et la page
+   descendait jusqu'à elle. Maintenant, si tu as quitté la zone de texte (elle est toujours là), elle n'est plus reprise. */
+document.addEventListener('focusout',e=>{const t=e.target;if(!t||!t.closest||!t.closest('.rgmnta'))return;const r=e.relatedTarget;if(r&&!(r.closest&&r.closest('.rgmnta'))){RGimgFoc=0;return}setTimeout(()=>{if(t.isConnected&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.rgmnta')))RGimgFoc=0},5)},true);
+/* ===== PLUS DE FLAMMES DE SÉRIE (son ask 16/12 12:30 « ça surcharge pour rien ») : flamme, objectif de série et sa fête masqués partout ; les jackpots restent ===== */
+(function(){const st=document.createElement('style');st.textContent=`#flfix,#flobf,#flobm{display:none!important}
+html body.flon #app .trues,html body.flon #app .trues.tbpf{padding-right:0!important}html body.flon #app .rgf{margin-right:0!important}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
