@@ -3393,7 +3393,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
    « Défi validé ! », ce qui a été fait, « tu peux t'arrêter là », bouton « Voir les autres jeux » et lien « Revoir la correction ». */
 function fcDoneTxt(k){return k==='col'?'1 range coloriée':k==='rg'?FCQ.rg+' bonnes réponses':k==='duo'?FCQ.duo+' série'+(FCQ.duo>1?'s':''):FCQ[k]+' mains'}
 function fcDone(k){if(FSOFF)return;document.getElementById('fcdone')?.remove();const s=fcSt(k),o=document.createElement('div');o.id='fcdone';
- o.innerHTML=`<div class="fcdc"><div class="fcdb"><span>✓</span></div></div><h2>Défi validé !</h2><p>${FCN[k]} · ${fcDoneTxt(k)}</p><p class="fcdl">Tu peux t'arrêter là, la carte revient à ${fcHeure(s.lock)}</p><button class="fcdgo" data-fcd="go">Voir les autres jeux</button><button class="fcdrv" data-fcd="rv">Revoir la correction</button>`;
+ o.innerHTML=`<div class="fcdc"><div class="fcdb"><span>✓</span></div></div><h2>Défi validé !</h2><p>${FCN[k]} · ${fcDoneTxt(k)}</p><p class="fcdl">Tu peux t'arrêter là, la carte revient à ${fcHeure(s.lock)}</p><button class="fcdgo" data-fcd="go">Voir les autres jeux</button>`;
  document.body.appendChild(o);try{navigator.vibrate&&navigator.vibrate([15,40,25])}catch(e){}}
 {const i1=fcInc;fcInc=function(k){const av=fcSt(k).lock;const x=i1.apply(this,arguments);try{if(!av&&fcSt(k).lock)setTimeout(()=>fcDone(k),650)}catch(e){}return x}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#fcdone [data-fcd]');if(!b)return;e.preventDefault();e.stopPropagation();document.getElementById('fcdone')?.remove();
