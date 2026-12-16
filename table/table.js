@@ -3885,6 +3885,8 @@ html body:not(.fs-trav) #fscirc{display:none!important}
 #fscirc .d .fcth{box-shadow:0 0 0 2px #e7b84f}#fscirc .d img{opacity:.5}#fscirc .d em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:22px;color:#ffd77a;text-shadow:0 1px 4px #000}
 #fscirc .c .fcth{box-shadow:0 0 0 3px #ffd77a,0 0 16px rgba(242,196,90,.6)}#fscirc .c span{color:#f2c45a;font-weight:700}
 html body #fsfort{margin-top:0!important}`;document.head.appendChild(st)})();
+/* ===== PARCOURS : PLUS DE BARRE TEXTE « Travail ▸ Quiz · Préflop · Post-flop » (son ask 16/12 14:59 : doublon avec les bulles) ===== */
+(function(){const st=document.createElement('style');st.textContent=`html body #pcbar{display:none!important}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
