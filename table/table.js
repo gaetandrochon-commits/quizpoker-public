@@ -3735,6 +3735,12 @@ fsColFit=function(){try{document.querySelectorAll('#app .cb .cbg').forEach(x=>{i
 /* ===== TESTER LE TICKET (son ask 16/12 13:02) : adresse du site + #ticket (mini), #ticket-grand, #ticket-mega ou #ticket-perdu. Démo : rien n'est gagné pour de vrai ===== */
 (function(){const go=()=>{const h=location.hash.match(/^#ticket(?:-(mini|grand|mega|perdu))?$/);if(!h)return;const w=h[1]||'mini';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  setTimeout(()=>{const j=w==='perdu'?null:window.FCTK.find(z=>z.k===w);fcTicket('tp',j)},1500)};addEventListener('hashchange',go);setTimeout(go,0)})();
+/* ===== JEUX : COMPTE À REBOURS DANS LE ROND GRISÉ (son ask 16/12 13:01) : jeu fait = image grisée + temps restant au centre du rond, le nom du jeu reste dessous ===== */
+{const j7=fsJeuxHTML;fsJeuxHTML=function(){let h=j7.apply(this,arguments);try{h=h.replace(/<button class="fsmi lk([^"]*)" data-fssel="(\w+)">([\s\S]*?)<\/span><small>[^<]*<\/small><\/button>/g,(m0,c,k,inner)=>{const s=fcSt(k);if(!s||!s.lock)return m0;
+  return`<button class="fsmi lk${c}" data-fssel="${k}">${inner}<b class="fsmt" data-fscd="${s.lock}">·</b></span><small>${FCN[k]||k}</small></button>`})}catch(e){}return h}}
+(function(){const st=document.createElement('style');st.textContent=`.fsmi .fsmr{position:relative}.fsmi.lk .fsmr img{filter:grayscale(1) brightness(.45)!important;opacity:1!important}
+.fsmi .fsmt{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font:800 12px system-ui;color:#f2c94c;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000;pointer-events:none}
+.fsmi.lk small{opacity:.6}`;document.head.appendChild(st)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
