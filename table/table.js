@@ -3128,7 +3128,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
    Maintenant : 2 chiffres Préflop / Post-flop sur 7 jours, calculés EXACTEMENT comme les tuiles du détail (sgPre / sgTable). */
 {const h0=fsStatHTML;fsStatHTML=function(){let out=h0.apply(this,arguments);try{let P=null,T=null;const per=TB.per;try{TB.per=7;P=sgPre();T=sgTable()}finally{TB.per=per}
  const f=x=>x&&x.p!=null?`${x.p}<small>%</small>`:'–';
- const hero=`<div class="fshero fsh2"><div><b>${f(P)}</b><span>Préflop<br><em>${P?P.n:0} mains</em></span></div><div><b>${f(T)}</b><span>Post-flop<br><em>${T?T.n:0} décisions</em></span></div></div><p class="fshnote">7 derniers jours, même calcul que le détail en bas (« Raté » sur une bonne réponse compte 25 %)</p>`;
+ const hero=`<div class="fshero fsh2"><div><b>${f(P)}</b><span>Préflop<br><em>${P?P.n:0} mains</em></span></div><div><b>${f(T)}</b><span>Post-flop<br><em>${T?T.n:0} décisions</em></span></div></div><p class="fshnote">7 derniers jours, même calcul que le détail en bas (« Hésité » 100, « Raté » 75 moins 10 par case fausse)</p>`;
  out=out.replace(/<div class="fshero">[\s\S]*?<\/span><\/div>/,hero).replace('<div class="fsbars">','<p class="fshnote" style="margin:10px 0 4px">% de bonnes réponses par jour (préflop + post-flop)</p><div class="fsbars">')}catch(e){}return out}}
 (function(){const s=document.createElement('style');s.textContent=`
 .fshero.fsh2{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}
@@ -3350,6 +3350,13 @@ body.fs-stats:not(.fssync) #app>*:not(#fsstat):not(#pcstats):not(#fsstat2){displ
 .fs2h{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.fs2h i{aspect-ratio:1;border-radius:5px;background:#f2b84b}.fs2h i.t{box-shadow:0 0 0 2px #fff}
 .fs2m{margin:0;font-size:13px;opacity:.55}
 `;document.head.appendChild(s)})();
+/* ===== NOTE DES STATS SANS PLAFOND, HÉSITÉ = 100 (son ask 16/12 02:40) =====
+   Stats seulement : « Hésité » compte 100, et le plafond à 50 (ligne ratée récemment) ne s'applique pas.
+   La répétition espacée garde son traitement interne (Hésité = plus fragile, plafond). */
+var RGqRaw=null;
+{const q0=rgQ;rgQ=function(q){const c=q0(q);RGqRaw={c,r:q,t:Date.now()};return c}}
+function sgNote(q){try{const e=RGev;if(e&&e.a!==e.g)return 0;if(e&&e.self===1&&e.a===e.g)return 1;
+ if(RGqRaw&&RGqRaw.c===q&&Date.now()-RGqRaw.t<1500)return RGqRaw.r}catch(x){}return q}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
@@ -3944,7 +3951,7 @@ window.SGC=1;
 const SGK='quizpoker.rgj';let SGJ={};try{SGJ=JSON.parse(localStorage.getItem(SGK))||{}}catch(e){}
 const sgSave=()=>{try{localStorage.setItem(SGK,JSON.stringify(SGJ))}catch(e){}};
 try{if(!localStorage.getItem(SGK+'.init')){const d=today(),e=SGJ[d]=SGJ[d]||{};Object.entries((RGM&&RGM.h)||{}).forEach(([id,h])=>{if(h.length&&!e[id])e[id]={n:h.length,s:h.reduce((a,b)=>a+b,0)}});sgSave();localStorage.setItem(SGK+'.init','1')}}catch(e){}
-if(typeof rgRecord==='function'&&!rgRecord._sg){const r0=rgRecord;rgRecord=function(q){try{if(RGd){const d=today(),e=SGJ[d]=SGJ[d]||{},x=e[RGd.id]=e[RGd.id]||{n:0,s:0};x.n++;x.s+=q;sgSave()}}catch(e){}return r0.apply(this,arguments)};rgRecord._sg=1}
+if(typeof rgRecord==='function'&&!rgRecord._sg){const r0=rgRecord;rgRecord=function(q){try{if(RGd){const d=today(),e=SGJ[d]=SGJ[d]||{},x=e[RGd.id]=e[RGd.id]||{n:0,s:0};x.n++;x.s+=sgNote(q);sgSave()}}catch(e){}return r0.apply(this,arguments)};rgRecord._sg=1}
 const sgPct=(a,n)=>n?Math.round(a/n*100):null;
 const sgBar=(nom,p,ok,n,extra)=>{const w=p<90;return`<div class="thb"><span class="nm2"${w?' style="color:var(--ko);font-weight:700"':''}>${nom}</span><div class="bar"><i style="width:${p}%${w?';background:var(--ko)':''}"></i></div><span class="tpc">${p} % <small>(${ok}/${n})</small></span></div>${extra||''}`};
 function sgPre(){const d0=tbDeb(tbPer()),id={};Object.entries(SGJ).forEach(([d,e])=>{if(d<d0)return;Object.entries(e).forEach(([k,x])=>{const y=id[k]=id[k]||{n:0,s:0};y.n+=x.n;y.s+=x.s})});
@@ -3960,7 +3967,7 @@ const SG_G=[['pre','Préflop','mains'],['table','Post-flop','mains']]; // Quiz r
 function rPreStats(P){const nb=k=>k.match(/\d+$/)[0];
   if(!P.n)return`<div class="card"><h2>Préflop</h2><p class="muted" style="margin:6px 0 0">Aucune main préflop sur cette période.</p></div>`;
   const bases=Object.keys(RGSP).filter(b=>P.base[b]);
-  return`<div class="card"><h2>Préflop</h2><p class="muted" style="margin:2px 0 4px">Par spot, dans l'ordre des ranges. Le % compte « Range sue » 100, « Hésité » 75, « Raté » 25, erreur 0. <b style="color:var(--ko)">En rouge</b> : sous 90 %. Touche un spot pour le détail par tapis.</p>
+  return`<div class="card"><h2>Préflop</h2><p class="muted" style="margin:2px 0 4px">Par spot, dans l'ordre des ranges. Le % compte « Range sue » et « Hésité » 100, « Raté » 75 moins 10 par case fausse, erreur 0. <b style="color:var(--ko)">En rouge</b> : sous 90 %. Touche un spot pour le détail par tapis.</p>
   ${bases.map(b=>{const x=P.base[b],p=sgPct(x.s,x.n),ids=x.ids.sort((u,v)=>nb(v)-nb(u));return`<details class="tdet" data-sp="rg-${b}"${tbDetOpen.has('rg-'+b)?' open':''}><summary>${sgBar(esc(RGSP[b][0]+' · '+RGSP[b][1]),p,Math.round(x.s),x.n)}</summary><div class="tdlist">${ids.map(k=>{const y=P.id[k],q=sgPct(y.s,y.n);return`<div class="tdrow${q<90?' ko':''}"><span class="tdtx">${nb(k)} BB</span><b>${q} % <small>(${Math.round(y.s)}/${y.n})</small></b></div>`}).join('')}</div></details>`}).join('')}
   ${P.weak.length?`<button class="b main xl" style="width:100%;margin-top:12px" data-sg="rgtravail">Travailler ${P.weak.length>1?'ces spots':'ce spot'} en préflop</button>`:''}</div>`}
 function rQuizStats(Q){const streak=streakDays();
