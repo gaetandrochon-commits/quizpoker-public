@@ -3186,6 +3186,16 @@ setTimeout(()=>{try{if(FSOFF)return;if(typeof pcOn==='function'&&pcOn())return;i
    - Zoom au pincement du navigateur coupé (son souhait). Le lecteur PDF des cours garde son propre zoom à deux doigts. */
 (function(){try{const m=document.querySelector('meta[name="viewport"]');const c='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';if(m){if(m.content!==c)m.content=c}else{const n=document.createElement('meta');n.name='viewport';n.content=c;document.head.appendChild(n)}}catch(e){}
  const s=document.createElement('style');s.textContent=`html,body.fson{overflow-x:clip}#fsjeux .fsstack{overflow:clip}`;document.head.appendChild(s)})();
+/* ===== GRILLE DE COLORIAGE PLUS LISIBLE (son 16/12 01:46 : « manque légèrement de lisibilité ») =====
+   Noms des mains plus grands (7,5 px → ~10 px sur son téléphone), police condensée bien grasse, léger relief sous le texte blanc,
+   cases vides plus sombres pour que les couleurs ressortent, coins un peu plus ronds. Couleurs des actions inchangées (il les connaît). */
+(function(){const s=document.createElement('style');s.textContent=`
+.cb .cbg i{font-size:clamp(9px,2.8vw,13px)!important;font-weight:800!important;letter-spacing:-.04em;font-family:"Roboto Condensed","Arial Narrow",system-ui,sans-serif;font-stretch:condensed;border-radius:5px!important}
+.cb .cbg i[style*="color:#fff"]{text-shadow:0 1px 1px rgba(0,0,0,.35)}
+.cb .cbg i.vide{background:#25303d!important;color:rgba(255,255,255,.5)!important;opacity:1!important;box-shadow:none!important}
+.cb .cbg .cbax{font-size:11px;font-weight:700;opacity:.6}
+.cb .cbg{gap:2.5px!important}
+`;document.head.appendChild(s)})();
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
