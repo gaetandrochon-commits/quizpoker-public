@@ -2585,7 +2585,7 @@ addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('[dat
 {const b0=rgBloc;rgBloc=function(pool){const av=RGB,id=b0.apply(this,arguments);try{if(RGB&&RGB!==av&&RGB.n===0&&!fcInPc()&&Math.random()<.35){const pr=pool.filter(x=>RGprio[x]&&x!==(av&&av.id));if(pr.length){RGB.id=pr[Math.floor(Math.random()*pr.length)];RGB.hist[RGB.hist.length-1]=RGB.id;return RGB.id}}}catch(e){}return id}}
 /* écran bloqué */
 function fcLockHTML(k){const s=fcSt(k),c=fcToday(),left=s.lock-Date.now();
- return`<div class="card fclock"><div class="fcli">${fcIco(k)}</div><h3>${FCN[k]} : bloc terminé ✓</h3><p class="muted">Prochain bloc dans <b data-fcleft="${s.lock}">${fcLeft(left)}</b> (à ${fcHeure(s.lock)})</p>
+ return`<div class="card fclock"><div class="fcli">${fcIco(k)}</div><h3>${FCN[k]} : reviens plus tard</h3><p class="muted">Prochain bloc dans <b data-fcleft="${s.lock}">${fcLeft(left)}</b> (à ${fcHeure(s.lock)})</p>
  <div class="fcld">Aujourd'hui : ${c[k]||0} bloc${(c[k]||0)>1?'s':''} · sessions complètes ${fcSess(c)}/${FCOBJ}</div>${k==='rg'||k==='tp'?'<p class="muted" style="font-size:13px">Les révisions à faire rouvrent ce jeu dès qu\'il y en a.</p>':''}
  <div class="fclbs"><button class="fclb" data-fcnav="today">Retour au casino</button><button class="fclb sec" data-fcopen="1">Autres jeux</button></div></div>`}
 {const t0=rTable;rTable=function(){let h=t0.apply(this,arguments);try{if(typeof h!=='string'||fcInPc())return h;const k=fcGame();if(!fcLocked(k))return h;
@@ -2603,7 +2603,7 @@ function fcGo(k){fcFab(0);fcView('table');
  let n=0;const tr=()=>{const b=document.querySelector('#app '+FCSEL[k]);if(b){if(fcGame()!==k||!b.classList.contains('on'))b.click();scrollTo(0,0)}else if(n++<20)setTimeout(tr,60)};setTimeout(tr,60)}
 function fcNav(t){fcFab(0);fcView(t);scrollTo(0,0)}
 function fcTiles(){const c=fcToday(),du=fcDues().length;return FCORD.map(k=>{const s=fcSt(k),lk=fcLocked(k),rev=(k==='rg'||k==='tp')&&s.lock>Date.now()&&du;
- const sub=lk?`Fait ✓ · revient à ${fcHeure(s.lock)}`:rev?`${du} révision${du>1?'s':''}`:s.n?`${s.n}/${FCQ[k]}`:k==='col'?'1 range à 100 %':`${fcQLab(k)}`;
+ const sub=lk?`Revient à ${fcHeure(s.lock)}`:rev?`${du} révision${du>1?'s':''}`:s.n?`${s.n}/${FCQ[k]}`:k==='col'?'1 range à 100 %':`${fcQLab(k)}`;
  return`<button class="fct${lk?' lk':''}${rev?' rev':''}" data-fcgo="${k}" style="--d:${FCORD.indexOf(k)*35}ms"><span class="fcti">${fcIco(k)}</span><span class="fctn">${FCN[k]}<small>${sub}</small></span>${lk?`<span class="fctm">${fcLeft(s.lock-Date.now())}</span>`:`<span class="fctc">${'●'.repeat(Math.min(FCOBJ,c[k]||0))}${'○'.repeat(Math.max(0,FCOBJ-(c[k]||0)))}</span>`}</button>`}).join('')}
 function fcFab(on){const r=document.getElementById('fcsheet');if(!r)return;if(on){r.querySelector('.fcsl').innerHTML=fcTiles();const c=fcToday(),du=fcDues().length;
  r.querySelector('.fcsh').innerHTML=`<b>Flashcards</b><span>Sessions aujourd'hui <b>${fcSess(c)}/${FCOBJ}</b>${du?` · ${du} révision${du>1?'s':''} à faire`:''}</span>`}
@@ -2820,7 +2820,7 @@ function fsGo(s){if(!FS5.includes(s))return;fsMemo.c={};const v=typeof view!=='u
 const FSIMG=k=>FCTH+k+'-g.webp';
 function fsRing(p,sz,w,col){const r=(sz-w)/2,C=2*Math.PI*r;return`<svg class="fsrg" viewBox="0 0 ${sz} ${sz}" width="${sz}" height="${sz}"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="${w}"/>${p>0?`<circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${col||'#f2b84b'}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(C*Math.min(1,p)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${sz/2} ${sz/2})"/>`:''}</svg>`}
 function fsHd(cur){return FS5.map(s=>`<button data-fs="${s}" class="${s===cur?'on':''}">${FS5N[s]}</button>`).join('')}
-function fsSub(k){const s=fcSt(k),du=fcDues().length;if(fcLocked(k))return`Fait ✓ · revient à ${fcHeure(s.lock)}`;if((k==='rg'||k==='tp')&&s.lock>Date.now()&&du)return`${du} révision${du>1?'s':''}`;
+function fsSub(k){const s=fcSt(k),du=fcDues().length;if(fcLocked(k))return`Revient à ${fcHeure(s.lock)}`;if((k==='rg'||k==='tp')&&s.lock>Date.now()&&du)return`${du} révision${du>1?'s':''}`;
  if(s.n)return`${s.n}/${FCQ[k]} · en cours`;return k==='col'?'1 range à 100 %':`${fcQLab(k)}`}
 /* --- Travail --- */
 function fsTravHTML(){let n=0,r=0,run=false;try{n=pcJour();r=pcReste();run=pcOn()}catch(e){}const rest=Math.max(0,PCOBJ-n);
@@ -2837,7 +2837,7 @@ function fsJeuxHTML(){const c=fcToday(),ses=fcSess(c),du=fcDues().length,av=FCOR
  const front=lk?`<div class="fssc fsfr fslk"><div class="fsdos"><em>♠</em><b data-fcleft="${s.lock}">${fcLeft(s.lock-Date.now())}</b><span>${FCN[top]} ✓ · revient à ${fcHeure(s.lock)}</span></div></div>`
   :`<div class="fssc fsfr"><img src="${FSIMG(top)}" alt="">${rev?`<span class="fsrev">${du} révision${du>1?'s':''}</span>`:''}<span class="fsprg">${fsRing(cn/FCOBJ,46,5)}<b>${cn}/${FCOBJ}</b></span><div class="fsb"><h4>${FCN[top]}</h4><p>${fsSub(top)}</p><button class="fsplay" data-fcgo="${top}">Jouer</button></div></div>`;
  const mini=FCORD.map(k=>{const l=fcLocked(k),n=Math.min(FCOBJ,c[k]||0);return`<button class="fsmi${l?' lk':''}${k===top?' on':''}" data-fssel="${k}"><span class="fsmr">${fsRing(n/FCOBJ,64,4,n>=FCOBJ?'#5fd08a':'#f2b84b')}<img src="${FCTH}${k}.webp" alt=""></span><small>${l?fcLeft(fcSt(k).lock-Date.now()).replace(' h ','h'):FCN[k]}</small></button>`}).join('');
- return`<span class="fsk">Flashcards · ${ses}/${FCOBJ} sessions aujourd'hui</span><h1 class="fsh1">${ses>=FCOBJ?'Objectif atteint ✓':av.length?'À toi de jouer':'Tout est fait ✓'}</h1>
+ return`<span class="fsk">Flashcards · ${ses}/${FCOBJ} sessions aujourd'hui</span><h1 class="fsh1">${ses>=FCOBJ?'Tout est fait pour aujourd\'hui':av.length?'À toi de jouer':'Reviens à '+fcHeure(Math.min(...FCORD.map(k=>fcSt(k).lock||Infinity)))}</h1>
  <div class="fsstack">${back}${front}</div><div class="fsmini">${mini}</div><p class="fsleg">Le contour de chaque jeu se remplit à chaque bloc fini : 3 blocs = objectif du jour.</p>`}
 /* --- Casino --- */
 function fsCasHTML(){let e=0,nm='Tripot',im='',val=0,par=0,bar='';try{const n=mvCasN()||1;nm=MV_ITEM[mvCC(n)][0];im=mvTh(mvCC(n));e=MVS.e;val=mvValeur();const ST=mvStats(),F=mvFourch(ST);par=F.moy+MVGAIN.parcours;bar=mvBarre()}catch(x){}
@@ -3287,7 +3287,7 @@ body.fs-trav #fstrav .fasub:empty{display:none}
 const fsHms=ms=>{const t=Math.max(0,Math.ceil(ms/1e3)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return(h?h+':'+String(m).padStart(2,'0'):String(m))+':'+String(x).padStart(2,'0')};
 {const j0=fsJeuxHTML;fsJeuxHTML=function(){let h=j0.apply(this,arguments);try{h=h.replace(/<div class="fssc fsfr fslk"><div class="fsdos">[\s\S]*?<\/span><\/div><\/div>/,()=>{
   const top=FCORD.find(k=>fcLocked(k)&&h.includes(FCN[k]+' ✓'))||'';const s=fcSt(top);if(!top||!s.lock)return'$&';
-  return`<div class="fssc fsfr fslk fsbkA"><div class="fr"><div class="med"><span class="sp">♠</span><b data-fscd="${s.lock}">·</b><small>avant de rejouer</small></div><div class="nm">${FCN[top]} · fait ✓</div><div class="tm">Revient à ${fcHeure(s.lock)}</div></div></div>`})}catch(e){}return h}}
+  return`<div class="fssc fsfr fslk fsbkA"><div class="fr"><div class="med"><span class="sp">♠</span><b data-fscd="${s.lock}">·</b><small>avant de rejouer</small></div><div class="nm">${FCN[top]}</div><div class="tm">Revient à ${fcHeure(s.lock)}</div></div></div>`})}catch(e){}return h}}
 function fsCdFill(){try{let fin=false;document.querySelectorAll('[data-fscd]').forEach(b=>{const l=+b.dataset.fscd-Date.now(),t=l>0?fsHms(l):'0:00';if(l<=0)fin=true;const n=b.firstChild;if(n&&n.nodeType===3){if(n.nodeValue!==t)n.nodeValue=t}else b.textContent=t});
  if(fin&&!fsCdFill.d){fsCdFill.d=1;setTimeout(()=>{fsCdFill.d=0;try{fsMemo.c={};fsMount()}catch(e){}},1200)}}catch(e){}}
 setInterval(fsCdFill,1000);{const f0=fsMount;fsMount=function(){const o=f0.apply(this,arguments);fsCdFill();return o}}
