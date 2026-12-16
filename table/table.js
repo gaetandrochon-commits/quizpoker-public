@@ -4057,6 +4057,22 @@ window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('
 {const g0=fcGo;fcGo=function(k){if(k!=='fo')return g0.apply(this,arguments);document.body.classList.add('fcwait');const t0=Date.now();
  const f=()=>{const ok=document.querySelector('#fcprog .fcfo')&&document.querySelector('#app [data-rgtp="ans"]');if(ok||(fcLocked('fo')&&document.querySelector('#app .fclock'))||Date.now()-t0>2500){requestAnimationFrame(()=>document.body.classList.remove('fcwait'))}else requestAnimationFrame(f)};
  try{const x=g0.apply(this,arguments);requestAnimationFrame(f);return x}catch(e){document.body.classList.remove('fcwait');throw e}}}
+/* ===== FOCUS : MAINS DURES ET VARIÉES + BARRE QUI AVANCE (son report 16/12 20:34 : « que des mains trop faciles », barre bloquée au début)
+   Nouvelle main (hors révisions dues / mains ratées qui reviennent) tirée sur la range focus :
+   frontières (tops/bottoms de chaque action) ×4, actions où il se trompe le plus ×(1+4×taux d'erreur), voisines de ses erreurs récentes ×3,
+   fold loin des frontières presque jamais, pas 3 fois la même action d'affilée. ===== */
+let FOlast=[];
+function foPick(F){const g=RG[F];if(!g)return null;const now=Date.now(),L=((typeof RGLOG!=='undefined'&&RGLOG)||[]).filter(e=>e&&e.id===F&&!e.duo&&now-e.t<30*864e5),st={},near=new Set();
+ L.forEach(e=>{try{const[r,c]=rgRC(e.hd),l=g[r][c],o=st[l]=st[l]||{n:0,k:0};o.n++;if(e.a!==e.g)o.k++}catch(_){}});
+ L.filter(e=>e.a!==e.g).slice(-12).forEach(e=>{try{const[r,c]=rgRC(e.hd);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)near.add((r+a)+','+(c+b))}catch(_){}});
+ const two=FOlast.length>=2&&FOlast[FOlast.length-1]===FOlast[FOlast.length-2]?FOlast[FOlast.length-1]:null,last=RGd&&RGd.id===F?RGd.r+','+RGd.c:'';
+ const C=[];let T=0;for(let r=0;r<13;r++)for(let c=0;c<13;c++){const l=g[r][c],k=r+','+c;if(k===last)continue;const fr=rgFront(g,r,c),o=st[l]||{n:0,k:0};
+  let w=fr?4:(l==='W'?.12:.6);w*=1+4*(o.k+1)/(o.n+3);if(near.has(k))w*=3;if(two&&l===two)w*=.25;C.push([r,c,w]);T+=w}
+ let x=Math.random()*T;for(const z of C){x-=z[2];if(x<=0)return z}return C[C.length-1]}
+{const d0=rgDeal;rgDeal=function(){if(!fcFoOn())return d0.apply(this,arguments);const F=fsFocus(),q0=(RGq||[]).filter(z=>z.id===F).map(z=>z.r+','+z.c),now=Date.now();const x=d0.apply(this,arguments);
+ try{if(x&&x.id===F&&!x.rev&&!x.duo&&!q0.includes(x.r+','+x.c)){const it=RGM.it[F+'|'+x.r+','+x.c];if(!(it&&it.d<=now)){const z=foPick(F);if(z){x.r=z[0];x.c=z[1]}}}
+  if(x&&x.id===F){FOlast.push(RG[F][x.r][x.c]);if(FOlast.length>4)FOlast.shift()}}catch(e){console.warn(e)}return x}}
+{const i0=fcInc;fcInc=function(k){const x=i0.apply(this,arguments);if(k==='fo'){try{const n=Math.min(fcSt('fo').n||0,50),e=document.querySelector('#fcprog .fcfo');if(e){e.querySelector('em').textContent=n+' / 50';e.querySelector('u').style.width=(n*2)+'%'}}catch(_){}}return x}}
 /* ===== BÂTIMENTS AMÉLIORABLES + JAUGES EN HAUT (son ask 2026-12-14 03:11) =====
    Toucher un bâtiment → fiche (valeur, apport) + « Améliorer » en payant la différence (tente → cabane → maison → villa…).
    Haut de l'écran : 4 jauges (habitants / possibles, clients / places, attrait, recette), chacune s'explique au toucher. */
