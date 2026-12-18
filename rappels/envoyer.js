@@ -5,14 +5,14 @@
 //  - le dernier rappel date d'au moins 2 h 30,
 //  - on est entre 9 h et 22 h 30 (heure de Paris),
 //  - moins de 6 rappels aujourd'hui, et sa journée n'est pas complète (son 17/12 21:33 : Cards et Focus comptent autant) :
-//    complète = 5 parcours + 25 séries de Cards + 6 spots Focus validés. Le texte dit ce qui reste.
+//    complète = 6 parcours + 25 séries de Cards + 6 spots Focus validés. Le texte dit ce qui reste.
 // Journée sans jouer : 9 h, 11 h 30, 14 h, 16 h 30, 19 h, 21 h 30 = 6 rappels. S'il joue, il en reçoit moins.
 const wp=require('web-push');
 const T=process.env.DATA_TOKEN,R=process.env.DATA_REPO||'gaetandrochon-commits/quizpoker-data';
 if(!T){console.log('Secret DATA_TOKEN absent');process.exit(1)}
 const api=(p,o={})=>fetch('https://api.github.com/repos/'+R+'/contents/'+p,Object.assign({},o,{headers:{Authorization:'Bearer '+T,'User-Agent':'quizpoker-rappels',Accept:'application/vnd.github+json'}})).then(r=>r.ok?r.json():null);
 const lire=async p=>{const j=await api(p);return j&&j.content?{v:JSON.parse(Buffer.from(j.content,'base64').toString()),sha:j.sha}:null};
-const CARDS=25,FOCUS=6,INACTIF=2*3600e3,ECART=2.5*3600e3,MAXJ=6,PCOBJ=5,H0=9*60,H1=22*60+30;
+const CARDS=25,FOCUS=6,INACTIF=2*3600e3,ECART=2.5*3600e3,MAXJ=6,PCOBJ=6,H0=9*60,H1=22*60+30;
 (async()=>{try{
  const now=Date.now(),pa=Date.parse(new Date(now).toLocaleString('en-US',{timeZone:'Europe/Paris'})+' UTC'),minParis=Math.floor((pa%864e5)/6e4),minuit=now-(pa%864e5),jour=new Date(pa).toISOString().slice(0,10);
  if(minParis<H0||minParis>H1){console.log('OK, hors horaires');return}
