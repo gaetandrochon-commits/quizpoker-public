@@ -2179,7 +2179,7 @@ const FCI={"col": "<svg viewBox=\"0 0 40 40\"><defs><linearGradient id=\"fgc\" x
 let FCIn=0;var fcIco=k=>{const n=++FCIn;return(FCI[k]||'').replace(/id="(fg[cf])"/g,`id="$1${n}"`).replace(/url\(#(fg[cf])\)/g,`url(#$1${n})`)};
 const FCSEL={col:'[data-rgcolm]',tp:'[data-rgtpm]',tb:'[data-pf="Postflop"]',rg:'[data-pf="Préflop"]',duo:'[data-rgduom]'};
 function fcView(t){/* une seule page au-dessus de l'accueil : le retour du téléphone ramène toujours au casino */
- const v=typeof view!=='undefined'?view:'today';if(t===v)return;if(t==='today'){try{if(history.state&&history.state.view&&history.state.view!=='today'){history.back();setTimeout(()=>{if(typeof view!=='undefined'&&view!=='today'){const b=document.querySelector('header nav [data-tab="today"]');if(b)b.click()}},400);return}}catch(e){}}
+ const v=typeof view!=='undefined'?view:'today';if(t===v)return;if(t==='today'){try{/* 21/12 09:25 (son report « un bouton du menu ferme la page » en visiteur) : on ne recule que s'il y a une page de l'appli derrière (d>0) ; sinon history.back() sortait du site */if(history.state&&history.state.view&&history.state.view!=='today'&&(+history.state.d||0)>0){history.back();setTimeout(()=>{if(typeof view!=='undefined'&&view!=='today'){const b=document.querySelector('header nav [data-tab="today"]');if(b)b.click()}},400);return}}catch(e){}}
  if(v!=='today'&&t!=='today'){try{if(t==='table')try{localStorage.setItem('quizpoker.tbmode','table')}catch(e){}view=t;shown=false;history.replaceState({view:t,d:0},'');render();return}catch(e){}}
  const b=document.querySelector(`header nav [data-tab="${t}"]:not([data-rgnav])`);if(b)b.click()}
 function fcGo(k){fcFab(0);fcView('table');
