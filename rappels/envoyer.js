@@ -21,14 +21,21 @@ const CARDS=25,FOCUS=6,INACTIF=2*3600e3,ECART=2.5*3600e3,MAXJ=6,PCOBJ=0/* 18/12 
  const nbj=etat.jour===jour?(etat.nbj||0):0;
  if(nbj>=MAXJ){console.log('OK, maximum du jour atteint');return}
  if(now-(etat.envoye||0)<ECART){console.log('OK, rappel récent');return}
- let act=0,nb=0,nc=0,nf=0,ncT=CARDS,ank=0;
+ let pimDer=0,act=0,nb=0,nc=0,nf=0,ncT=CARDS,ank=0;
  for(const f of (await api('ranges/journal'))||[])if(f.name.endsWith('.json')){const j=await lire('ranges/journal/'+f.name);if(!j)continue;const v=j.v;
   for(const p of v.parcours||[]){act=Math.max(act,p.fin||p.t||0);if((p.fin||0)>=minuit)nb++}
   for(const x of v.journal||[])act=Math.max(act,x.t||0);
   for(const x of v.temps||[])act=Math.max(act,x.t||0);
   for(const h of (v.flashcards&&v.flashcards.h)||[]){act=Math.max(act,h.t1||0);if((h.t1||0)>=minuit)nc++}
   if(v.ankj){act=Math.max(act,v.ankj.t||0);if(v.ankj.d===jour){ank=1;nc=v.ankj.f||0;ncT=v.ankj.tot||0}}
-  if(v.focus&&v.focus.d===jour)nf=Math.max(nf,v.focus.sp||0)}
+  if(v.focus&&v.focus.d===jour)nf=Math.max(nf,v.focus.sp||0);
+  for(const x of (v.progression&&v.progression.pim)||[])pimDer=Math.max(pimDer,x.fin||x.t||0)}
+/* 21/12 (sa demande) : checkpoint de la semaine. Si aucun test « Images par spot » depuis 7 jours et pas de rappel de ce genre depuis 7 jours,
+    UN rappel entre 10 h et 21 h (hors les 2 h après une activité), qui ouvre la feuille du test (/#images). */
+ if(minParis>=600&&minParis<=1260&&now-pimDer>=7*864e5&&now-(etat.pimEnv||0)>=7*864e5&&now-act>=INACTIF){
+  for(const f of (await api('notif/abonnements'))||[])if(f.name.endsWith('.json')){const a=await lire('notif/abonnements/'+f.name);if(!a||!a.v.sub||a.v.off)continue;
+   try{await wp.sendNotification(a.v.sub,JSON.stringify({title:'🧭 Checkpoint de la semaine',body:'Ton tour des images par spot : les 7 spots au hasard, pour voir ton niveau et ton chrono.',url:'/#images',tag:'pim'}),{TTL:3000,urgency:'normal'})}catch(e){console.log('Envoi refusé',e.statusCode||'')}}
+  await api('notif/etat.json',{method:'PUT',body:JSON.stringify({message:'Rappels : checkpoint semaine',content:Buffer.from(JSON.stringify(Object.assign({},etat,{pimEnv:now}))).toString('base64'),...(E?{sha:E.sha}:{})})});console.log('OK, checkpoint envoyé');return}
  if(nb>=PCOBJ&&nc>=ncT&&nf>=FOCUS){console.log('OK, journée faite');return}
  const reste=[nb<PCOBJ?'parcours '+(nb+1)+'/'+PCOBJ:'',nc<ncT?(ank?'Anki '+nc+'/'+ncT:'Anki'):'',nf<FOCUS?'Focus '+nf+'/'+FOCUS:''].filter(Boolean).join(' · ');
  if(now-act<INACTIF){console.log('OK, il a joué récemment');return}
