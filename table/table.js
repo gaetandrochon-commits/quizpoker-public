@@ -70,8 +70,8 @@ function tbMain(hole,board){
     const r=bcnt[h[0]]?h[0]:h[1], k=r===h[0]?h[1]:h[0];
     // règle Spin pro : la paire du board (doublette) compte comme 1ère paire (si vilain a la carte, il a brelan)
     const dbl=B.boardDouble&&!B.boardBrelan, idx=dbl?dist.filter(x=>bcnt[x]<2).indexOf(r)+1:dist.indexOf(r);
-    force='paire';kicker=k;paire=['top','2e','3e','4e'][idx];niveau=[TB_NIV.TOP,TB_NIV.DEUXIEME,TB_NIV.TROISIEME,TB_NIV.QUATRIEME][idx];
-    txt=['Top paire','2e paire','3e paire','4e paire'][idx]+' ('+TB_NOMR[r]+'), kicker '+TB_NOMR[k];
+    force='paire';kicker=k;paire=['top','2e','3e','4e','5e'][idx];niveau=[TB_NIV.TOP,TB_NIV.DEUXIEME,TB_NIV.TROISIEME,TB_NIV.QUATRIEME,TB_NIV.QUATRIEME][idx];
+    txt=['Top paire','2e paire','3e paire','4e paire','5e paire'][idx]+' ('+TB_NOMR[r]+'), kicker '+TB_NOMR[k];
     if(dbl)txt+=' (la paire du board compte comme 1ère paire)';
   }
   else{txt='Hauteur '+(hi===14?'As':TB_NOMR[hi])}
