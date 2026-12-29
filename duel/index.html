@@ -472,7 +472,9 @@ function fiche(x,l){const{L:D,r}=deroule(x);if(!r||!r.over)return null;const sd=
 /* totaux : [mains, gain, CEV, avec showdown, sans showdown, moi…, lui…] ; par joueur 7×[occasions,fait] puis [actions, agressives] */
 const Z0=()=>Array(37).fill(0);
 function ajoute(z,f){z[0]++;z[1]+=f[0];z[2]+=f[2];z[f[1]?3:4]+=f[0];[0,1].forEach(p=>{const b=f[3+3*p],k=5+16*p;for(let i=0;i<7;i++){z[k+2*i]+=b>>2*i&1;z[k+2*i+1]+=b>>2*i+1&1}z[k+14]+=f[5+3*p];z[k+15]+=f[4+3*p]});return z}
-const total=g=>g.z||Object.values(g.h).reduce(ajoute,Z0()),somme=(a,b)=>a.map((x,i)=>x+b[i]);
+const total=g=>g.z||Object.values(g.h).reduce(ajoute,Z0()),
+/* 29/12 20:35, sa demande : chaque partie est ramenée à 500 jetons de départ, sinon une partie à gros tapis fausse tout */
+r5=g=>500/(g.s||500),t500=g=>total(g).map((x,i)=>i>0&&i<5?x*r5(g):x),somme=(a,b)=>a.map((x,i)=>x+b[i]);
 function inscrit(T){if(!T||!T.lu||T.lu===IDA||!(T.h||[]).length)return;const q=T.h.length+'/'+(T.me.ab?1:0)+(T.lui&&T.lui.ab?1:0);if(T.hs===q)return;const k='duel.c.'+T.lu,C=ls.g(k)||{g:{}};if(T.lui&&T.lui.nom)C.nom=T.lui.nom;
   for(const x of T.h){const id=T.id+'-'+x.p,G=C.g[id]=C.g[id]||{t:x.t,s:x.p===1||x.st?Math.round((x.st[0]+x.st[1])/2):500,f:null,h:{}};if(!G.h)continue;if(!G.h[x.n]){const f=fiche(x,x.l||(T.lc||{})[x.n]);if(f)G.h[x.n]=f}
     if(!(x.st[0]+x.d))G.f=0;else if(!(x.st[1]-x.d))G.f=1}
@@ -485,20 +487,20 @@ const sg=x=>{x=Math.round(x);return(x>0?'+':x<0?'−':'')+Math.abs(x).toLocaleSt
 let SV=null;
 function stats(u){inscrit(J);const e=document.getElementById('sta');if(e)e.remove();SV={u,s:0};const n=document.createElement('div');n.id='sta';document.body.appendChild(n);dessine()}
 function dessine(){const e=document.getElementById('sta');if(!e)return;const T=contre(),c=T.find(x=>x.u===SV.u)||T[0];if(!c)return e.remove();SV.u=c.u;
-  const tous=Object.entries(c.g).map(([id,g])=>({id,...g})).sort((a,b)=>a.t-b.t),F=[...new Set(tous.map(g=>g.s))].sort((a,b)=>a-b),G=tous.filter(g=>!SV.s||g.s===SV.s),z=G.reduce((a,g)=>somme(a,total(g)),Z0()),np=G.length,fi=G.filter(g=>g.f!==null).length,ga=G.filter(g=>g.f===1).length;
-  const P=[[0,0,0,0,0]];let n=0;G.forEach(g=>{const l=P[P.length-1];if(g.z){n+=g.z[0];P.push([n,l[1]+g.z[1],l[2]+g.z[2],l[3]+g.z[3],l[4]+g.z[4]])}else Object.keys(g.h).map(Number).sort((a,b)=>a-b).forEach(k=>{const f=g.h[k],y=P[P.length-1];n++;P.push([n,y[1]+f[0],y[2]+f[2],y[3]+(f[1]?f[0]:0),y[4]+(f[1]?0:f[0])])})});SV.P=P;
+  const tous=Object.entries(c.g).map(([id,g])=>({id,...g})).sort((a,b)=>a.t-b.t),F=[...new Set(tous.map(g=>g.s))].sort((a,b)=>a-b),G=tous.filter(g=>!SV.s||g.s===SV.s),z=G.reduce((a,g)=>somme(a,t500(g)),Z0()),np=G.length,fi=G.filter(g=>g.f!==null).length,ga=G.filter(g=>g.f===1).length;
+  const P=[[0,0,0,0,0]];let n=0;G.forEach(g=>{const l=P[P.length-1],q=r5(g);if(g.z){const w=t500(g);n+=w[0];P.push([n,l[1]+w[1],l[2]+w[2],l[3]+w[3],l[4]+w[4]])}else Object.keys(g.h).map(Number).sort((a,b)=>a-b).forEach(k=>{const f=g.h[k],y=P[P.length-1];n++;P.push([n,y[1]+f[0]*q,y[2]+f[2]*q,y[3]+(f[1]?f[0]*q:0),y[4]+(f[1]?0:f[0]*q)])})});SV.P=P;
   const moi=esc(ls.g(MOI)||'Toi'),lui=esc(nomC(c)),pc=(p,i)=>{const k=5+16*p+2*i,o=z[k];return[o,o?Math.round(100*z[k+1]/o):null]},v=([o,x])=>`<b${o<10?' class="pe"':''}>${x===null?'·':x+' %'}</b>`,l=(t,i)=>`<div class="tr"><span>${t}</span>${v(pc(0,i))}${v(pc(1,i))}</div>`,tt=t=>`<div class="tr th"><span>${t}</span><b>${moi}</b><b>${lui}</b></div>`,pm=np||1;
   e.innerHTML=`<div class="st"><div class="hd"><h1>${moi==='Toi'?'Toi':moi} contre ${lui}</h1><button class="x" data-a="sx" aria-label="Fermer">✕</button></div>
   ${T.length>1?`<div class="on2">${T.map(x=>`<button data-su="${x.u}" class="${x.u===c.u?'on':''}">${esc(nomC(x))}</button>`).join('')}</div>`:''}
   ${F.length>1?`<div class="on2 pt2">${[[0,'Tous les tapis'],...F.map(x=>[x,x/20+' BB'])].map(([k,t])=>`<button data-ss="${k}" class="${SV.s===k?'on':''}">${t}</button>`).join('')}</div>`:''}
-  <div class="hr"><div><small>CEV</small><b>${sg(z[2]/pm)}</b><span>jetons par partie</span></div><div class="h2"><small>Résultat réel</small><b>${sg(z[1]/pm)}</b></div></div>
+  <div class="hr"><div><small>CEV</small><b>${sg(z[2]/pm)}</b></div><div class="h2"><small>Résultat réel</small><b>${sg(z[1]/pm)}</b></div></div>
   <p>${np} partie${np>1?'s':''}, ${z[0]} mains. ${fi?`Gagnées : ${moi} ${ga}, ${lui} ${fi-ga}.`:''}</p>
   <div id="cou">${courbe(P)}</div><div class="lg" id="leg"></div>
   ${tt('Préflop')}${l('Mains jouées',0)}${l('Relances',1)}${l('3-bet',2)}
   ${tt('Après le flop')}${l('CBET au flop',3)}${l('Fold face au CBET',4)}${`<div class="tr"><span>Agressivité</span>${[0,1].map(p=>{const o=z[19+16*p];return v([o,o?Math.round(100*z[20+16*p]/o):null])}).join('')}</div>`}
   ${tt('Showdown')}${l('Va au showdown',5)}${l('Gagne au showdown',6)}
   <div class="tr"><span>Jetons avec showdown</span><b>${sg(z[3])}</b><b>${sg(-z[3])}</b></div><div class="tr"><span>Jetons sans showdown</span><b>${sg(z[4])}</b><b>${sg(-z[4])}</b></div>
-  <p class="nt" style="margin:14px 0 0!important">${np<300?'Sur peu de parties, le CEV bouge encore beaucoup : il en faut plusieurs centaines. ':''}En gris : vu moins de 10 fois. Agressivité : part de mises et relances parmi les mises, relances, calls et folds.</p></div>`;legende(P.length-1)}
+  <p class="nt" style="margin:14px 0 0!important">${np<300?'Sur peu de parties, le CEV bouge encore beaucoup : il en faut plusieurs centaines. ':''}Chaque partie est ramenée à 500 jetons de départ. En gris : vu moins de 10 fois. Agressivité : part de mises et relances parmi les mises, relances, calls et folds.</p></div>`;legende(P.length-1)}
 const COU=[['Résultat réel','#2f9e58',1],['CEV','#d9cfc0',2],['Avec showdown','#3987e5',3],['Sans showdown','#d9534a',4]];
 function echelle(P){let a=0,b=0;P.forEach(p=>{for(let i=1;i<5;i++){a=Math.min(a,p[i]);b=Math.max(b,p[i])}});const e=Math.max(b-a,40)/4,k=10**Math.floor(Math.log10(e)),q=[1,2,2.5,5,10].find(x=>x*k>=e)*k;return[Math.floor(a/q)*q,Math.max(q,Math.ceil(b/q)*q),q]}
 function courbe(P){const[a,b,q]=echelle(P),N=Math.max(1,P[P.length-1][0]),x=n=>52+n/N*304,y=v=>8+(b-v)/(b-a)*190,pas=Math.max(1,Math.ceil(P.length/400)),L=P.filter((p,i)=>!(i%pas)||i===P.length-1);let g='';for(let v=a;v<=b+q/9;v+=q)g+=`<line x1="52" x2="356" y1="${y(v)}" y2="${y(v)}" stroke="${Math.abs(v)<q/9?'#6b5f50':'#2b251d'}"/><text x="44" y="${y(v)+4}" text-anchor="end">${sg(v)}</text>`;
