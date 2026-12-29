@@ -48,7 +48,11 @@ button:focus-visible,input:focus-visible{outline:2px solid #e8b04b;outline-offse
 .bt u{width:15px;height:15px;border-radius:50%;background:#e8b04b;border:3px dashed #fff;margin-right:-3px}
 .dl{position:absolute;left:calc(50% + 84px);width:24px;height:24px;border-radius:50%;background:#fff;color:#333;font:italic 700 12px/24px system-ui;text-align:center;box-shadow:0 2px 0 #999;z-index:3}
 #res{position:absolute;left:0;right:0;top:calc(50% + 50px);text-align:center;z-index:4;font-weight:700}#res span{display:inline-block;background:#15110ce6;border-radius:14px;padding:6px 14px}
-#main{text-align:center;font-size:13px;color:#b9ad9c;height:20px;flex:none}
+#main{text-align:center;font-size:13px;color:#b9ad9c;height:24px;flex:none}
+/* 30/12 : vrai badge de la main aussi sur Solver et Nuit ; « Tapis / Call » de l'autre à côté de ses cartes montrées, plus dessus */
+#m1{position:absolute;left:0;right:0;top:calc(7% - 27px);text-align:center;z-index:4;pointer-events:none}.v-gv #m1 span{display:inline-block;font-size:12px;line-height:18px;font-weight:700;color:#fff;background:#17130ed9;border-radius:9px;padding:0 10px;white-space:nowrap}
+body:not(.v-gv) #m1 span,body:not(.v-gv) #main span{display:inline-block;font-size:13px;line-height:18px;font-weight:700;color:#f4ecdf;background:#2e261c;border:1px solid #4a3f30;border-radius:11px;padding:1px 12px;white-space:nowrap}.v-nb #m1 span,.v-nb #main span{background:#1b2940!important;border-color:#3a5073!important}
+body:not(.v-gv) #c1:not(.dos):not(:empty)~#b1{left:auto;right:calc(50% + 60px);top:calc(7% + 60px)}
 #act{height:164px;padding:4px 12px 10px;flex:none;display:flex;flex-direction:column;justify-content:flex-end;gap:8px}
 .tl{display:flex;gap:6px}.tl button{flex:1;height:36px;border-radius:9px;background:#26201a;font-size:13.5px;font-weight:600}.tl button.on{background:#4a3f30;color:#ffd58a}
 .gl{display:flex;align-items:center;gap:10px}.gl button{width:44px;height:36px;font-size:22px;border-radius:9px;background:#26201a;flex:none}
@@ -95,7 +99,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #e8b04b;outline-offse
 @keyframes tb{0%{transform:translateY(-70px) scale(.8);opacity:0}18%{opacity:1}48%{transform:none}66%{transform:scaleX(0)}100%{transform:none}}@keyframes bk{0%,65.9%{opacity:1}66%,100%{opacity:0}}
 .sansan .k.tb,.sansan .k.tb::after,.sansan .th,.sansan .roi{animation:none}
 .bt i.th{background:#ffffffd9;animation:pl 1s ease-in-out infinite}
-.eq{position:absolute;z-index:5;min-width:58px;text-align:center;font:italic 700 14px system-ui;color:#fff;background:linear-gradient(#5aa8ff,#1f6fe0);border:2px solid #dff0ff;border-radius:9px;padding:1px 8px 2px;box-shadow:0 0 10px #3b8cff,0 3px 6px #0006}.eq:empty{display:none}.eq.cent{background:linear-gradient(#ffd25a,#f08a1c);border-color:#fff3c4;box-shadow:0 0 14px #ffb02e}
+.eq{position:absolute;z-index:5;min-width:58px;text-align:center;font:italic 700 14px system-ui;color:#fff;background:linear-gradient(#5aa8ff,#1f6fe0);border:2px solid #dff0ff;border-radius:9px;padding:1px 8px 2px;box-shadow:0 0 10px #3b8cff,0 3px 6px #0006}.eq:empty{display:none}/* 30/12 00:06 (son idée) : bleu = devant, blanc = nettement derrière, gris = serré (40-60 ou moins) */.eq.moins{color:#1d2a3d;background:linear-gradient(#fff,#e9edf2);border-color:#b9c4d2;box-shadow:0 3px 6px #0006}.eq.egal{background:linear-gradient(#8d949e,#666d78);border-color:#d5d9df;box-shadow:0 3px 6px #0006}.eq.cent{background:linear-gradient(#ffd25a,#f08a1c);border-color:#fff3c4;box-shadow:0 0 14px #ffb02e}
 #e0{left:12px;bottom:calc(3% + 70px)}#e1{left:calc(50% + 66px);top:calc(7% + 60px)}
 .pl.roi{animation:gg .6s ease-out}@keyframes gg{30%{box-shadow:0 0 0 3px #f6c94a,0 0 20px #f6c94acc}}
 .pl.roi::before{content:"";position:absolute;left:50%;top:-25px;width:32px;height:24px;margin-left:-16px;z-index:9;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Cpath d='M3 9l8 7 9-13 9 13 8-7-3 18H6z' fill='%23f6c94a' stroke='%237a5600' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E");animation:cr .3s ease-out,tr 2.6s linear .4s infinite}
@@ -332,7 +336,7 @@ function maj(){if(!J)return;document.body.classList.toggle('sansan',!opt('anim')
     const cl=['fin',quit,moi,lui,lui&&L.rj.t,non,!!J.ch,abs,L.nom,N.length,Object.keys(J.lc||{}).length,G.length].join();if(app._p===cl)return;const o=app.querySelector('.ml'),y=o?o.scrollTop:0,ouv=o?[...o.querySelectorAll('details[open]')].map(q=>q.dataset.n):[],F=lignes(J);
     page(cl,`<div class="hd"><h1>${g?'Tu as gagné':'Tu as perdu'}</h1><button class="x" data-a="q">✕</button></div>${av?`<p>${av}</p>`:''}${hs.length&&!(J.ch&&!lui&&!moi)?`<div class="r2"><div><small>CEV sur ce spin</small><b class="cj">${sg(Z)}</b></div>${G.length?`<div><small>CEV contre ${nm}</small><b>${sg(G.reduce((a,x)=>a+t500(x)[2],0)/G.length)}</b></div>`:''}</div>`:''}${J.ch&&!lui&&!moi?'<div style="flex:1"></div>':hs.length?`<div class="mt"><b>${hs.length} main${hs.length>1?'s':''}</b><button class="dlb" data-a="ds">${FLE}<span>Télécharger</span></button></div>${F.tete}<div class="ml">${hs.map((x,i)=>({...x,k:i+1})).reverse().map(x=>F.li(x)).join('')}</div>`:'<div style="flex:1"></div>'}${corps}<div class="bq">${G.length?`<button data-a="sv" data-u="${J.lu}">Stats tracker</button><button data-a="hp" data-u="${J.lu}">Historique</button>`:''}<button data-a="q">Quitter</button></div>`);
     const w=app.querySelector('.ml');if(w){ouv.forEach(n=>{const q=w.querySelector(`details[data-n="${n}"]`);if(q)q.open=true});w.scrollTop=y}return}
-  if(!document.getElementById('jeu')){app.innerHTML=`<div id="jeu">${FOND}<div id="top"><span id="bl"></span><button class="vt" data-a="hi">Mains</button><button class="vt" data-a="vi">Table</button><button class="x" style="margin:0" data-a="qt" aria-label="Quitter">✕</button></div><div id="etat"></div><div id="tb"><div class="ov"></div><div id="c1" class="cs"></div><div id="p1" class="pl"></div><div id="t1" class="tm"><i></i><b></b></div><div id="b1" class="bt"></div><div id="pot"></div><div id="bd"></div><div id="b0" class="bt"></div><div id="res"></div><div id="e0"></div><div id="e1"></div><div id="c0" class="cs"></div><div id="p0" class="pl"></div><div id="t0" class="tm"><i></i><b></b></div><div id="dl" class="dl">D</div></div><div id="main"></div><div id="act"></div></div>`;app._p='';if(CFG.tps)CFG.tps('n')}
+  if(!document.getElementById('jeu')){app.innerHTML=`<div id="jeu">${FOND}<div id="top"><span id="bl"></span><button class="vt" data-a="hi">Mains</button><button class="vt" data-a="vi">Table</button><button class="x" style="margin:0" data-a="qt" aria-label="Quitter">✕</button></div><div id="etat"></div><div id="tb"><div class="ov"></div><div id="c1" class="cs"></div><div id="p1" class="pl"></div><div id="t1" class="tm"><i></i><b></b></div><div id="b1" class="bt"></div><div id="pot"></div><div id="bd"></div><div id="b0" class="bt"></div><div id="res"></div><div id="e0"></div><div id="e1"></div><div id="m1"></div><div id="c0" class="cs"></div><div id="p0" class="pl"></div><div id="t0" class="tm"><i></i><b></b></div><div id="dl" class="dl">D</div></div><div id="main"></div><div id="act"></div></div>`;app._p='';if(CFG.tps)CFG.tps('n')}
   V.tr=r.tour;chrono();
   const tour=r.tour===i&&h[i].length===2,ab=!enLigne();
   pose('etat',!co?'Reconnexion en cours':ab?esc(nomLui())+' n’est plus connecté, la partie l’attend':V.qt?'':'');
@@ -340,7 +344,7 @@ function maj(){if(!J)return;document.body.classList.toggle('sansan',!opt('anim')
   [i,o].forEach((p,z)=>{pose('p'+z,`<em>${pos(p)}</em><span>${z?esc(nomLui()):'Toi'}<b>${B(st[p])}</b></span>`,'pl'+(r.tour===p&&!r.over?' to':'')+(z&&ab?' abs':''));
     const f=r.over==='fold'&&r.gagnant!==p;
     pose('b'+z,(r.lab[p]&&!V.res?`<i class="${{Call:'cl',Relance:'rz',Mise:'rz',Tapis:'rz'}[r.lab[p]]||''}">${r.lab[p]}</i>`:'')+(r.bet[p]?`<u></u>${B(r.bet[p])}`:'')+(z&&r.tour===p&&!r.over&&!ab&&!r.lab[p]?'<i class="th">réfléchit</i>':''));
-    pose('e'+z,V.eq?V.eq[p]+' %':'','eq'+(V.eq&&V.eq[p]===100?' cent':''));document.getElementById('p'+z).classList.toggle('roi',!!(V.res&&sol&&sol.g===p));
+    pose('e'+z,V.eq?V.eq[p]+' %':'','eq'+(V.eq?V.eq[p]===100?' cent':Math.min(...V.eq)>=40?' egal':V.eq[p]<40?' moins':'':''));document.getElementById('p'+z).classList.toggle('roi',!!(V.res&&sol&&sol.g===p));
     if(z)pose('c1',f?'':V.mt?h[o].map(carte).join(''):'<span class="d"></span><span class="d"></span>','cs'+(V.mt?'':' dos'));
     else pose('c0',h[i].map(carte).join(''),'cs'+(f?' pas':''))});
   const dl=document.getElementById('dl');dl.style.cssText=S.btn===i?'bottom:calc(3% + 11px)':'top:calc(7% + 11px)';dl.className='dl'+(S.btn===i?' moi':'');
@@ -350,6 +354,8 @@ function maj(){if(!J)return;document.body.classList.toggle('sansan',!opt('anim')
   pose('res',V.res&&sol?`<span>${sol.g===2?'Pot partagé':(sol.g===i?'Tu gagnes ':esc(nomLui())+' gagne ')+B(r.pot)}${show&&sol.g<2?' · '+force(h[sol.g].concat(bd))[1]:''}</span>`:'');
   document.getElementById('b0').style.visibility=V.res?'hidden':'';
   pose('main',h[i].length===2&&V.b>=3?`<span>${force(h[i].concat(bd.slice(0,V.b)))[1]}</span>`:'');
+  /* 30/12 00:06 (sa demande) : force de la main de l'autre dès que ses cartes sont montrées */
+  pose('m1',V.mt&&show&&V.b>=3?`<span>${force(h[o].concat(bd.slice(0,V.b)))[1]}</span>`:'');
   if(V.neuf==null){V.neuf=!!(V.n===1||S.neuf)&&!M.A[0].length&&!M.A[1].length;if(V.neuf)annonce()}
   anime(r,h,i,B,sol);histo();if(J.cfg.tc)compte(0);
   if(V.qt)pose('act',`<div style="text-align:center">Quitter ? ${esc(nomLui())} gagne la partie.</div><div class="bb"><button data-a="qo">Quitter</button><button class="ck" data-a="qn">Rester</button></div>`);
