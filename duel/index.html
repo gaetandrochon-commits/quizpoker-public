@@ -547,7 +547,11 @@ function inscrit(T){if(!T||!T.lu||T.lu===IDA||!(T.h||[]).length)return;const q=T
   const der=C.g[T.id+'-'+T.h[T.h.length-1].p];if(der.f===null&&(T.me.ab||T.lui&&T.lui.ab))der.f=T.me.ab?0:1;
   C.t=Date.now();const L=Object.values(C.g).sort((a,b)=>b.t-a.t);L.slice(60).forEach(g=>{if(g.h){g.z=total(g);delete g.h}});ls.s(k,C);T.hs=q}
 /* parties jouées avant cette page : retrouvées par le prénom, une seule fois, tant que le téléphone les a encore (2 jours) */
-function reprise(){const n=t=>String(t||'').trim().toLowerCase();if(!J.lu||J.lu===IDA)return;if(n(J.lui&&J.lui.nom))try{Object.keys(localStorage).filter(k=>k.startsWith('duel.t.')&&k!=='duel.t.'+J.code).forEach(k=>{const T=ls.g(k);if(T&&!T.lu&&T.lui&&n(T.lui.nom)===n(J.lui.nom)){T.lu=J.lu;inscrit(T);ls.s(k,T)}})}catch(e){}}
+/* 30/12 00:38 (sa demande : retrouver ses stats sans jouer) : anciennes parties sans identifiant du téléphone de l'autre = rangées sous son pseudo (duel.c.nom-…), puis fondues dans le vrai joueur dès qu'on rejoue contre lui */
+const cleN=t=>'nom-'+encodeURIComponent(String(t||'').trim().toLowerCase());
+function anciennes(){try{Object.keys(localStorage).filter(k=>k.startsWith('duel.t.')).forEach(k=>{const T=ls.g(k);if(!T||T.lu||!T.lui||!T.lui.nom||!(T.h||[]).length)return;const c=contre().find(c=>cleN(c.nom)===cleN(T.lui.nom));T.lu=c?c.u:cleN(T.lui.nom);inscrit(T);ls.s(k,T)})}catch(e){}}
+function fond(u,nom){try{const k='duel.c.'+cleN(nom),A=ls.g(k);if(!A||!u||u.startsWith('nom-'))return;const C=ls.g('duel.c.'+u)||{g:{},nom};C.g={...A.g,...C.g};C.t=Math.max(C.t||0,A.t||0);ls.s('duel.c.'+u,C);ls.x('duel.c.'+cleN(nom));Object.keys(localStorage).filter(x=>x.startsWith('duel.t.')).forEach(x=>{const T=ls.g(x);if(T&&T.lu===cleN(nom)){T.lu=u;ls.s(x,T)}})}catch(e){}}
+function reprise(){fond(J.lu,J.lui&&J.lui.nom);const n=t=>String(t||'').trim().toLowerCase();if(!J.lu||J.lu===IDA)return;if(n(J.lui&&J.lui.nom))try{Object.keys(localStorage).filter(k=>k.startsWith('duel.t.')&&k!=='duel.t.'+J.code).forEach(k=>{const T=ls.g(k);if(T&&!T.lu&&T.lui&&n(T.lui.nom)===n(J.lui.nom)){T.lu=J.lu;inscrit(T);ls.s(k,T)}})}catch(e){}}
 const contre=()=>{try{return Object.keys(localStorage).filter(k=>k.startsWith('duel.c.')).map(k=>({u:k.slice(7),...ls.g(k)})).filter(c=>c.g&&Object.keys(c.g).length).sort((a,b)=>b.t-a.t)}catch(e){return[]}},nomC=c=>c.nom||'ton ami';
 const sg=x=>{x=Math.round(x);return(x>0?'+':x<0?'−':'')+Math.abs(x).toLocaleString('fr-FR')};
 let SV=null;
@@ -566,7 +570,7 @@ function dessine(){const e=document.getElementById('sta');if(!e)return;const T=c
   ${tt('Après le flop')}${l('CBET au flop',3)}${l('Fold face au CBET',4)}${`<div class="tr"><span>Agressivité</span>${[0,1].map(p=>{const o=z[19+16*p];return v([o,o?Math.round(100*z[20+16*p]/o):null])}).join('')}</div>`}
   ${tt('Showdown')}${l('Va au showdown',5)}${l('Gagne au showdown',6)}
   <div class="tr"><span>Jetons avec showdown</span><b>${sg(z[3])}</b><b>${sg(-z[3])}</b></div><div class="tr"><span>Jetons sans showdown</span><b>${sg(z[4])}</b><b>${sg(-z[4])}</b></div>
-  <p class="nt" style="margin:14px 0 0!important">${np<300?'Sur peu de parties, le CEV bouge encore beaucoup : il en faut plusieurs centaines. ':''}Chaque partie est ramenée à 500 jetons de départ. En gris : vu moins de 10 fois. Agressivité : part de mises et relances parmi les mises, relances, calls et folds.</p></div>`;legende(P.length-1)}
+  <div class="bq"><button data-a="hp" data-u="${c.u}">Historique des parties</button></div><p class="nt" style="margin:14px 0 0!important">${np<300?'Sur peu de parties, le CEV bouge encore beaucoup : il en faut plusieurs centaines. ':''}Chaque partie est ramenée à 500 jetons de départ. En gris : vu moins de 10 fois. Agressivité : part de mises et relances parmi les mises, relances, calls et folds.</p></div>`;legende(P.length-1)}
 const COU=[['CEV','#f2c14e',2],['Jetons gagnés','#2f9e58',1],['Avec showdown','#3987e5',3],['Sans showdown','#d9534a',4]];
 function echelle(P){let a=0,b=0;P.forEach(p=>{for(let i=1;i<5;i++){a=Math.min(a,p[i]);b=Math.max(b,p[i])}});const e=Math.max(b-a,40)/4,k=10**Math.floor(Math.log10(e)),q=[1,2,2.5,5,10].find(x=>x*k>=e)*k;return[Math.floor(a/q)*q,Math.max(q,Math.ceil(b/q)*q),q]}
 function courbe(P){const[a,b,q]=echelle(P),N=Math.max(1,P[P.length-1][0]),x=n=>52+n/N*304,y=v=>8+(b-v)/(b-a)*190,pas=Math.max(1,Math.ceil(P.length/400)),L=P.filter((p,i)=>!(i%pas)||i===P.length-1);let g='';for(let v=a;v<=b+q/9;v+=q)g+=`<line x1="52" x2="356" y1="${y(v)}" y2="${y(v)}" stroke="${Math.abs(v)<q/9?'#6b5f50':'#2b251d'}"/><text x="44" y="${y(v)+4}" text-anchor="end">${sg(v)}</text>`;
@@ -605,7 +609,7 @@ document.addEventListener('click',async e=>{if(e.target.id==='sel'||e.target.id=
   if(D.o){O[D.o]=+D.v;ls.s('duel.perso',{st:O.st,min:O.min,tc:O.tc});ls.s('duel.reg3',O);document.querySelectorAll(`[data-o=${D.o}]`).forEach(x=>x.classList.toggle('on',x===b));return}
   if(D.vi!=null){ls.s('duel.vis',D.vi);visuel(D.vi);document.querySelectorAll('[data-vi]').forEach(x=>x.classList.toggle('on',x.dataset.vi===D.vi));return}
   if(D.op){ls.s('duel.'+D.op,+D.ov);document.querySelectorAll(`[data-op=${D.op}]`).forEach(x=>x.classList.toggle('on',x===b));return}
-  if(a==='sv')return stats(D.u);if(a==='sx'){SV=null;const e=$('sta');return e&&e.remove()}if(D.su){SV.u=D.su;SV.s=0;return dessine()}if(D.ss){SV.s=+D.ss;return dessine()}
+  if(a==='sv')return stats(D.u);if(a==='sx'){if(DIRECT)return quitter();SV=null;const e=$('sta');return e&&e.remove()}if(D.su){SV.u=D.su;SV.s=0;return dessine()}if(D.ss){SV.s=+D.ss;return dessine()}
   if(a==='ds'){enregistre(texte({...J,h:spin(J)}),nomF(spin(J)[0].t));return fait(b)}if(a==='hp')return historique(D.u);if(a==='hx'){HP=null;return $('hp').remove()}if(a==='hr'){HP.p=null;return liste()}if(D.hd)return fichierH(D.hd,b);if(D.hg){HP.y=$('hp').querySelector('.ml').scrollTop;HP.p=D.hg;return liste()}if(D.hu){HP.u=D.hu;return liste()}
   if(a==='vi')return feuille();if(a==='hi')return mains();if(a==='dl'||a==='ch')return sort(a,b);
   if(D.t){taille=+D.t;return maj()}
@@ -632,5 +636,7 @@ let der=Date.now(),bt=0;setInterval(()=>{const n=Date.now(),dt=Math.min(2,(n-der
   if(KEY&&++bt%3===0)publie(false);const l=enLigne();if(l!==maj.l){maj.l=l;maj()}else chrono()},1000);
 const CODE=LIEN[1];
 try{Promise.all(Object.keys(localStorage).filter(k=>k.startsWith('duel.t.')).map(k=>coffre(ls.g(k)))).then(envoie)}catch(e){}
-if(CODE){J=ls.g('duel.t.'+CODE);J?table():invite()}else accueil();
+anciennes();
+/* ouvert depuis la page Stats de l'appli : directement les stats, et la croix y ramène */
+const DIRECT=CFG.hash==='#duel-stats'&&contre().length>0;if(DIRECT){document.getElementById('app').textContent='';stats(contre()[0].u)}else if(CODE){J=ls.g('duel.t.'+CODE);J?table():invite()}else accueil();
 </script></body></html>
