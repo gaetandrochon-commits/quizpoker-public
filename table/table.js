@@ -2,16 +2,16 @@
    La page entière est quizpoker-public/duel/index.html, ouverte par-dessus l'appli (#duel) ; lien d'invitation = adresse du site + #duel-CODE.
    Même bloc dans quizpoker-data et quizpoker-public (l'invité n'a pas le jeton). */
 (function(){try{
- const SRC='https://raw.githubusercontent.com/gaetandrochon-commits/quizpoker-public/main/duel/index.html',H=/^#duel(-[\w-]+)?$/,site=()=>location.origin+location.pathname;let D=null;
- const adr=h=>{try{history.replaceState(history.state,'',location.pathname+location.search+h)}catch(e){}};
+ const SRC='https://raw.githubusercontent.com/gaetandrochon-commits/quizpoker-public/main/duel/index.html',H=/^#duel(-[\w-]+)?$/,site=()=>location.origin+location.pathname;let D=null,vuH='';
+ const adr=h=>{vuH=h;try{history.replaceState(history.state,'',location.pathname+location.search+h)}catch(e){}};
  const ferme=()=>{if(D){D.remove();D=null}adr('')};
- window.duelOuvre=async h=>{if(D)D.remove();const d=D=document.createElement('div');d.id='duel';d.dataset.tps='-';d.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#15110c;color:#b9ad9c;font:15px system-ui,sans-serif;display:grid;place-items:center';d.textContent='Ouverture de la table';document.body.appendChild(d);
+ window.duelOuvre=async h=>{vuH=h||'#duel';if(D)D.remove();const d=D=document.createElement('div');if(!h)adr('#duel');d.id='duel';d.dataset.tps='-';d.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#15110c;color:#b9ad9c;font:15px system-ui,sans-serif;display:grid;place-items:center';d.textContent='Ouverture de la table';document.body.appendChild(d);
   let t=null;for(let i=0;i<3&&!t;i++){try{const r=await fetch(SRC,{cache:'no-cache'});if(r.ok)t=await r.text()}catch(e){}if(!t)await new Promise(r=>setTimeout(r,900))}
   if(d!==D)return;if(!t){d.innerHTML='<div style="text-align:center">La table ne s’ouvre pas : vérifie ta connexion.<br><br><button type="button" style="min-height:44px;padding:0 20px">Fermer</button></div>';d.querySelector('button').onclick=ferme;return}
   window.__duel={hash:h||'',base:site(),ferme,recharge:()=>location.reload(),code:c=>adr(c?'#duel-'+c:'#duel'),tps:x=>{d.dataset.tps=x},touche:()=>window.dispatchEvent(new Event('input'))};
   const f=document.createElement('iframe');f.title='Heads-up';f.allow='clipboard-write; web-share; screen-wake-lock; autoplay';f.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;background:#15110c';f.srcdoc=t.replace('<head>','<head><script>window.DUEL=parent.__duel<\/script>');d.textContent='';d.appendChild(f)};
  const voit=()=>{if(H.test(location.hash))duelOuvre(location.hash)};voit();
- addEventListener('hashchange',()=>{if(!D||/^#duel-/.test(location.hash))voit()});
+ addEventListener('hashchange',()=>{if(!D||location.hash!==vuH&&/^#duel-/.test(location.hash))voit()});
  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-duel]')){e.preventDefault();e.stopPropagation();duelOuvre('')}},true);
  /* visiteurs (29/12 18:35, sa demande) : l'ami peut créer une table lui-même depuis le site */
  setInterval(()=>{const g=document.getElementById('pcgo');if(!g||document.getElementById('duelv'))return;const b=document.createElement('button');b.id='duelv';b.type='button';b.dataset.duel='1';b.textContent='Jouer contre un ami ›';b.style.cssText='display:block;margin:4px auto 0;min-height:40px;border:0;background:none;color:#f2c56b;font:600 14px system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer';g.appendChild(b)},600);
