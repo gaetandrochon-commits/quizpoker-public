@@ -4,11 +4,13 @@
 <title>Heads-up</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#15110c;color:#f4ecdf;font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+html,body{overscroll-behavior:none;margin:0;height:100%;background:#15110c;color:#f4ecdf;font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
 button:focus-visible,input:focus-visible{outline:2px solid #e8b04b;outline-offset:2px}
 [hidden]{display:none!important}
 .pg{position:fixed;inset:0;margin:auto;max-width:460px;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;background:#15110c;overflow:auto}
+/* tirer vers le bas pour réactualiser */
+#tire{position:fixed;left:50%;top:max(0px,env(safe-area-inset-top));z-index:99;width:44px;height:44px;margin:-52px 0 0 -22px;border-radius:50%;background:#fff;color:#1b1f2a;display:grid;place-items:center;box-shadow:0 3px 12px #0007;pointer-events:none}#tire svg{width:24px;height:24px}#tire.ok{background:#e8b04b}#tire.va{transition:transform .18s}#tire.va svg{animation:tou .8s linear infinite}#tire.fin{transition:transform .2s}@keyframes tou{to{transform:rotate(360deg)}}
 .pg h1{font-size:19px;margin:0 0 4px}.pg p{margin:0 0 18px;color:#b9ad9c;font-size:14px}
 .hd{display:flex;align-items:center;gap:10px;margin-bottom:22px}.hd h1{margin:0;flex:1}
 .x{width:44px;height:44px;margin:-10px -10px -10px 0;font-size:20px;color:#b9ad9c}
@@ -113,12 +115,12 @@ body:not(.v-gv,.v-nb) #c1:not(.dos):not(:empty)~#b1{left:auto;right:calc(50% + 6
 :is(.v-gv,.v-nb) .gl{right:8px;bottom:146px;width:40px;height:88px}:is(.v-gv,.v-nb) .gl button{width:40px}
 /* menu du jeu (30/12 01:24, son choix : la toute première maquette, sans « Ma table ») : la table choisie en dessin, Jouer, Statistiques, Historique */
 .me0{padding:0 24px max(30px,env(safe-area-inset-bottom))}.me0 .x{position:absolute;right:8px;top:max(8px,env(safe-area-inset-top));margin:0}.me0 h1{font-size:38px;font-weight:800;letter-spacing:.3px;line-height:1;text-align:center;margin:max(46px,env(safe-area-inset-top)) 0 20px;flex:none}
-.me0{--t:104px;--b:#15110c;z-index:0}.v-gv .me0{--b:#123016}.v-nb .me0{--b:#0d0c26}.me0:has(.cpm){--t:122px}.me0 .tb0{flex:1 1 0;min-height:120px;margin:0 -14px}.me0 .sc0{display:block;width:100%;height:100%;overflow:visible;font-family:inherit}
+.me0{--t:104px;--b:#15110c;z-index:0}.v-gv .me0{--b:#123016}.v-nb .me0{--b:#0d0c26}.me0 .tb0{flex:1 1 0;min-height:120px;margin:0 -14px}.me0 .sc0{display:block;width:100%;height:100%;overflow:visible;font-family:inherit}
 .me0 .f0{position:absolute;inset:0;overflow:hidden;z-index:-1}.me0 .f0 .ov{left:-62px!important;right:-62px!important;top:calc(var(--t) - 12px)!important;bottom:auto!important;height:max(600px,88%)}body:not(.v-gv,.v-nb) .me0 .ov{border-radius:190px 190px 0 0;border-width:16px}.me0 .f0::after{content:"";position:absolute;inset:auto 0 0;height:min(320px,46%);background:linear-gradient(transparent,color-mix(in srgb,var(--b) 93%,transparent) 48%,var(--b))}
 .me0 .m0{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin-top:16px;flex:none}.me0 .m0 button{grid-column:span 2}.me0 .m0 button:nth-last-child(-n+2){grid-column:auto;height:54px;font-size:16px;gap:8px}.me0 .m0 button:nth-last-child(-n+2) svg{width:20px}.me0 .m0 button{height:56px;border-radius:16px;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;background:#241d15;color:#f4ecdf;box-shadow:0 3px 0 #0006}.me0 .m0 svg{width:22px;flex:none}.me0 .m0 .jo{height:66px;font-size:24px;background:linear-gradient(#e3b659,#c08d31);color:#1b1230;box-shadow:0 5px 0 #7d5a1c,0 12px 20px #0005}.me0 .m0 button:active{translate:0 2px}
 .v-nb .me0 .m0 button:not(.jo){background:#2c2750;color:#fff;box-shadow:0 3px 0 #0006,inset 0 0 0 1px #d9a94a66}.v-gv .me0{color:#17130e;background:#eff6df}.v-gv .me0 .x{color:#17130e}.v-nb .me0 .x{color:#fff}.v-gv .me0 .nv{color:#eaf5df}.v-gv .me0 .m0 button:not(.jo){background:linear-gradient(#4a5362,#333b49);color:#fff}.v-gv .me0 .m0 .jo{background:linear-gradient(#e0402f,#b8231c);color:#fff;box-shadow:0 5px 0 #8c1713,0 12px 20px #0005}
 .me0 .nv{display:block;width:100%;color:inherit;text-align:center;font-size:15px;font-weight:600;line-height:44px;margin:8px 0 -18px;flex:none;text-decoration:underline;text-underline-offset:4px}
-@media(max-height:660px){.me0{--t:80px}.me0:has(.cpm){--t:92px}.me0 h1{font-size:32px;margin:max(34px,env(safe-area-inset-top)) 0 14px}.me0 .m0{gap:11px 10px;margin-top:12px}.me0 .m0 button,.me0 .m0 button:nth-last-child(-n+2){height:48px}.me0 .m0 .jo{height:58px}}
+@media(max-height:660px){.me0{--t:80px}.me0 h1{font-size:32px;margin:max(34px,env(safe-area-inset-top)) 0 14px}.me0 .m0{gap:11px 10px;margin-top:12px}.me0 .m0 button,.me0 .m0 button:nth-last-child(-n+2){height:48px}.me0 .m0 .jo{height:58px}}
 /* éléments animés */
 .jt{position:fixed;width:18px;height:18px;border-radius:50%;z-index:20;pointer-events:none;background:radial-gradient(circle,#fff 30%,#e2403a 31%,#e2403a 52%,#fff 53%,#fff 62%,#e2403a 63%);box-shadow:0 1px 3px #0008}
 .k.dv::after,.k.tb::after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid #fff;background:repeating-linear-gradient(45deg,#00819c 0 5px,#0b6a80 5px 10px)}
@@ -731,6 +733,16 @@ async function apporte(t){let D=null;try{D=JSON.parse(new TextDecoder().decode(a
   if(ok)e.querySelector('#impo').onclick=async()=>{const vide=!contre().length;if(vide)ls.s('duel.id',D.id);if(D.moi&&!nom())ls.s(MOI,String(D.moi).slice(0,14));if(vide&&['gv','','nb'].includes(D.vis))ls.s('duel.vis',D.vis);
     Object.entries(D.c).forEach(([u,C])=>{const k='duel.c.'+u,A=ls.g(k)||{g:{}};ls.s(k,{...C,...A,nom:A.nom||C.nom,t:Math.max(A.t||0,C.t||0),g:{...C.g,...A.g},imp:1})});
     await BT(st=>D.h.forEach(o=>{if(o&&typeof o.id==='string'&&Array.isArray(o.H)){const q=st.get(o.id);q.onsuccess=()=>{if(!q.result)st.put(o)}}})).catch(x=>console.warn('apporte',x));location.reload()}}
+/* tirer vers le bas = réactualiser (30/12 03:32, sa demande) : partout sauf à la table (#jeu) et pendant une saisie. La page ouverte (réglages, stats, historique) revient après. */
+{let y0=null,x0,T=null,d=0;const haut=e=>{for(;e&&e!==document.body;e=e.parentElement)if(e.scrollTop>0)return false;return true},lache=()=>{const t=T;T=y0=null;d=0;if(t){t.className='fin';t.style.transform='';setTimeout(()=>t.remove(),220)}};
+addEventListener('touchstart',e=>{const t=e.target;y0=null;if(e.touches.length>1)return lache();if($('jeu')||$('tir')||!t.closest||t.closest('input')||/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'')||!haut(t))return;y0=e.touches[0].clientY;x0=e.touches[0].clientX},{passive:true});
+addEventListener('touchmove',e=>{if(y0==null)return;const y=e.touches[0].clientY-y0,x=Math.abs(e.touches[0].clientX-x0);if($('jeu'))return lache();if(!T){if(y<-6||x>12&&x>y)return y0=null;if(y<12)return;if(!haut(e.target))return y0=null;T=document.createElement('div');T.id='tire';T.innerHTML=IC0('M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6');document.body.appendChild(T)}
+  d=Math.max(0,y-12);T.style.transform=`translateY(${Math.min(110,d*.62)}px) rotate(${Math.min(300,d*1.9)}deg)`;T.classList.toggle('ok',d>105)},{passive:true});
+addEventListener('touchcancel',lache,{passive:true});
+addEventListener('touchend',()=>{if(!T||d<=105)return lache();y0=null;T.className='ok va';T.style.transform='translateY(80px)';const p=$('hp')?['hp',HP&&HP.u,HP&&HP.p]:$('sta')?['sta',SV&&SV.u]:$('mesr')?['reg']:null;try{p?sessionStorage.setItem('duel.ici',JSON.stringify(p)):sessionStorage.removeItem('duel.ici')}catch(e){}setTimeout(()=>CFG.recharge?CFG.recharge():location.reload(),250)},{passive:true});
+/* après le rechargement : rouvre la page d'où l'on vient (une fois, et seulement depuis le menu) */
+setTimeout(()=>{let p=null;try{p=JSON.parse(sessionStorage.getItem('duel.ici'));sessionStorage.removeItem('duel.ici')}catch(e){}if(!p||app._p!=='menu')return;if(p[0]==='reg')return reglages();const hp=p[0]==='hp';if(p[1]==='3'||hp&&!p[1]){const d=document.createElement('button');d.dataset.a=hp?'3hp':'3sv';d.hidden=true;document.body.appendChild(d);d.click();return d.remove()}
+  if(!contre().length)return;if(!hp)return stats(p[1]);historique(p[1]).then(()=>{if(p[2]&&HP){HP.p=p[2];liste()}})})}
 const retourJeu=()=>{for(const q of['#sel .x','#his .x','#hp .x','#sta .x']){const e=document.querySelector(q);if(e)return e.click()}if(app._p==='acc')return accueil();if(app._p&&(app._p==='plein'||app._p.startsWith('al')))return versMenu();const n=document.querySelector('[data-a=qn]');if(n)n.click()};
 CFG.retour=retourJeu;if(CFG.cran)['pointerup','touchend','click'].forEach(t=>addEventListener(t,()=>CFG.cran(),{capture:true,passive:true}));
 if(!CFG.barriere)try{const W=CFG.ferme?parent:window,ici=()=>!barre.off&&(W===window||!!window.frameElement&&window.frameElement.isConnected);let n=0,cw=null,url=W.location.href,saut=0;
