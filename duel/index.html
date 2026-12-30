@@ -43,7 +43,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #e8b04b;outline-offse
 .d{width:31px;height:46px;border-radius:5px;background:repeating-linear-gradient(45deg,#00819c 0 3px,#0b6a80 3px 6px);border:1px solid #fff;display:block}
 .pas{opacity:.35}@keyframes ar{from{opacity:0;transform:translateY(-10px)}}
 #bd{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:grid;--lc:58px;grid-template-columns:repeat(5,var(--lc));justify-content:center;gap:5px;min-height:84px;z-index:2}/* 30/12 18:30 (sa demande) : 5 places fixes, une carte qui arrive ne décale jamais les autres */
-#tb .pl,#tb .bt,#pot{cursor:pointer}#pot{position:absolute;left:0;right:0;top:calc(50% - 74px);text-align:center;font-size:13px;z-index:2}#pot span{background:#0005;border-radius:12px;padding:4px 11px}
+#tb .pl,#tb .bt>*,#pot span{cursor:pointer}#pot{position:absolute;left:0;right:0;top:calc(50% - 74px);text-align:center;font-size:13px;z-index:2}#pot span{background:#0005;border-radius:12px;padding:4px 11px}
 .bt{position:absolute;left:0;right:0;display:flex;gap:8px;justify-content:center;align-items:center;font-weight:700;height:24px;z-index:3}
 #b1{top:calc(50% - 104px)}#b0{top:calc(50% + 50px)}
 .bt i{font:600 12px system-ui;background:#f4ecdf;color:#1b1b1b;border-radius:10px;padding:3px 9px}.bt i.rz{background:#c8312b;color:#fff}.bt i.cl{background:#ecc94b}
@@ -410,7 +410,7 @@ function maj(){if(!J)return;document.body.classList.toggle('sansan',!opt('anim')
   const st=V.res&&sol?sol.st:r.st,pos=p=>p===S.btn?'SB':'BB';
   [i,o].forEach((p,z)=>{pose('p'+z,`<em>${pos(p)}</em><span>${z?esc(nomLui()):'Toi'}<b>${B(st[p])}</b></span>`,'pl'+(r.tour===p&&!r.over?' to':'')+(z&&ab?' abs':''));
     const f=r.over==='fold'&&r.gagnant!==p;
-    pose('b'+z,(r.lab[p]&&!V.res?`<i class="${{Call:'cl',Relance:'rz',Mise:'rz',Tapis:'rz'}[r.lab[p]]||''}">${r.lab[p]}</i>`:'')+(r.bet[p]?`<u></u>${B(r.bet[p])}`:'')+(z&&r.tour===p&&!r.over&&!ab&&!r.lab[p]?'<i class="th">réfléchit</i>':''));
+    pose('b'+z,(r.lab[p]&&!V.res?`<i class="${{Call:'cl',Relance:'rz',Mise:'rz',Tapis:'rz'}[r.lab[p]]||''}">${r.lab[p]}</i>`:'')+(r.bet[p]?`<span style="display:flex;align-items:center;gap:8px"><u></u>${B(r.bet[p])}</span>`:'')+(z&&r.tour===p&&!r.over&&!ab&&!r.lab[p]?'<i class="th">réfléchit</i>':''));
     pose('e'+z,V.eq?V.eq[p]+' %':'','eq'+(V.eq?V.eq[p]===100?' cent':Math.min(...V.eq)>=40?' egal':V.eq[p]<40?' moins':'':''));document.getElementById('p'+z).classList.toggle('roi',!!(V.res&&sol&&sol.g===p));
     if(V.eq)requestAnimationFrame(()=>colle(z));
     if(z)pose('c1',f?'':V.mt?h[o].map(carte).join(''):'<span class="d"></span><span class="d"></span>','cs'+(V.mt?'':' dos'));
@@ -742,7 +742,7 @@ async function table(){if(J.me.bye){J.me.bye=0;J.me.rj=0;J.me.v=(J.me.v||0)+1}V=
   rel=RELAIS.map(u=>new Relais(u,SUJ+(J.role==='a'?'/b':'/a'),recu,()=>publie(true)));if(J.role==='a')prepare=prep();else paquet();avance()}
 const ouvreX=t=>{const n=t.nextElementSibling,o=n&&n.classList.contains('xp');t.classList.toggle('ou',!o);t.setAttribute('aria-expanded',!o);if(o)return n.remove();const p=document.createElement('p');p.className='xp';p.textContent=EXPL[t.firstElementChild.textContent];if(t.dataset.nb){const n=t.dataset.nb.split('|'),e=document.createElement('b'),T=listeC(),c=T.find(x=>x.u===SV.u)||T[0];e.textContent=n.length>1?`${ls.g(MOI)||'Toi'} : ${n[0]}\n${c.u==='*'?'Eux':nomC(c)} : ${n[1]}`:n[0];p.append(e)}t.after(p)};
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.tr.ex')){e.preventDefault();ouvreX(e.target)}});
-document.addEventListener('click',async e=>{const tx=e.target.closest&&e.target.closest('.tr.ex');if(tx)return ouvreX(tx);if(e.target.id==='sel'||e.target.id==='his')return e.target.remove();if(e.target.closest('#tb .pl,#tb .bt,#pot')){son();ls.s('duel.jet',ls.g('duel.jet')?0:1);return window.remaj?remaj():maj()}const b=e.target.closest('button');if(!b||b.disabled)return;son();const D=b.dataset,a=D.a;
+document.addEventListener('click',async e=>{const tx=e.target.closest&&e.target.closest('.tr.ex');if(tx)return ouvreX(tx);if(e.target.id==='sel'||e.target.id==='his')return e.target.remove();if(e.target.closest('#tb .pl,#tb .bt>*,#pot span')){son();ls.s('duel.jet',ls.g('duel.jet')?0:1);return window.remaj?remaj():maj()}const b=e.target.closest('button');if(!b||b.disabled)return;son();const D=b.dataset,a=D.a;
   if(D.f){const cl=O.la&&document.querySelector('[data-a=la]');if(cl){O.la=0;cl.classList.remove('on');cl.setAttribute('aria-checked','false')}const nf=D.f==='p'&&O.f==='p'&&!cl?'n':D.f;O.f=nf;const P=PART[nf];if(P)[,O.st,O.min,O.tc]=P;else{const q=ls.g('duel.perso');if(bonPr(q))[O.min,O.tc]=[q.min,q.tc]}ls.s('duel.reg3',O);document.querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x.dataset.f===nf));const e=$('perso');e.hidden=!!P;e.innerHTML=regl();const ja=document.querySelector('.fix [data-a=as]');if(ja)ja.textContent=jouerEn();return}
   if(D.o){O[D.o]=+D.v;ls.s('duel.perso',{st:O.st,min:O.min,tc:O.tc});ls.s('duel.reg3',O);document.querySelectorAll(`[data-o=${D.o}]`).forEach(x=>x.classList.toggle('on',x===b));return}
   if(D.vi!=null){ls.s('duel.vis',D.vi);visuel(D.vi);document.querySelectorAll('[data-vi]').forEach(x=>x.classList.toggle('on',x.dataset.vi===D.vi));return}
@@ -772,7 +772,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 ['pointerdown','input'].forEach(n=>addEventListener(n,()=>{if(CFG.touche)CFG.touche()},{capture:true,passive:true}));
 addEventListener('online',()=>{rel.forEach(r=>r.reveille());envoie()});
 let der=Date.now(),bt=0;setInterval(()=>{const n=Date.now(),dt=Math.min(2,(n-der)/1000);der=n;if(!J)return;rel.forEach(r=>r.bat());const M=main();
-  if(M&&enLigne()&&!$('tir')&&!(J.me.ab||J.lui.ab)&&!(J.st&&J.me.done&&(!J.st[0]||!J.st[1])))J.el+=dt;if(M&&!(J.me.ab||J.lui.ab))compte(dt);
+  if(M&&enLigne()&&!J.pz&&!$('tir')&&!(J.me.ab||J.lui.ab)&&!(J.st&&J.me.done&&(!J.st[0]||!J.st[1])))J.el+=dt;if(M&&!(J.me.ab||J.lui.ab))compte(J.pz?0:dt);
   if(KEY&&++bt%3===0)publie(false);const l=enLigne();if(l!==maj.l){maj.l=l;maj()}else chrono()},1000);
 /* touche retour du téléphone (30/12 01:35, sa demande) : on reste dans le jeu. Elle ferme ce qui est ouvert, ramène des réglages au menu, sinon rien.
    Dans l'appli de Gaetan, c'est table.js qui reçoit la touche et appelle CFG.retour (CFG.barriere) ; ailleurs, le bloc s'en charge : CloseWatcher + 5 entrées d'historique en réserve. */
