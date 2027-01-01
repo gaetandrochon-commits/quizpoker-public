@@ -1,3 +1,13 @@
+/* ===== OUVRIR SON APPLI SUR UN NOUVEL APPAREIL (01/01/2027) =====
+   Lien #cle-… donné par son compte : la clé est essayée sur le dépôt privé (toujours le même, donc un lien fabriqué par un autre ne fait rien), gardée sur l'appareil,
+   retirée de l'adresse, et la page se recharge avec le code privé, qui va chercher ses données. Un visiteur ne passe jamais ici. */
+(async()=>{const m=location.hash.match(/^#cle-([\w-]+)$/);if(!m||typeof SY==='undefined')return;
+ history.replaceState(history.state,'',location.pathname);let o;try{o=JSON.parse(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))}catch(e){return}
+ if(!/^[\w]{20,255}$/.test(o.t)||!/^[0-9a-f]{64}$/.test(o.s))return;
+ const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#14110d;color:#f4efe2;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font:15px/1.5 system-ui,sans-serif';d.textContent='Ouverture de ton appli…';document.body.appendChild(d);
+ const av=SY;try{SY={repo:'gaetandrochon-commits/quizpoker-data',token:o.t};const r=await gh('data.json',{raw:true});if(!r)throw Error('acces');const D=norm(await r.json());S=D;localStorage.setItem(KEY,JSON.stringify(D));SY.seen=D.updatedAt;saveSY();
+  localStorage.setItem('quizpoker.compte',JSON.stringify({s:o.s,id:o.i,mail:o.m,k:{},neuf:1}));['quizpoker.table.code','quizpoker.table.etag2'].forEach(k=>localStorage.removeItem(k));location.reload()
+ }catch(e){SY=av;d.textContent='L’ouverture n’a pas marché. Vérifie ta connexion, puis rouvre ton appli depuis ton compte. Touche l’écran pour fermer.';d.onclick=()=>d.remove()}})();
 /* ===== JOUER CONTRE UN AMI (29/12, sa demande) : heads-up à deux par lien, sans compte =====
    La page entière est quizpoker-public/duel/index.html, ouverte par-dessus l'appli (#duel) ; lien d'invitation = adresse du site + #duel-CODE.
    Même bloc dans quizpoker-data et quizpoker-public (l'invité n'a pas le jeton). */
