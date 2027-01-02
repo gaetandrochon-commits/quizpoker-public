@@ -391,7 +391,7 @@ function maj(){if(!J)return;document.body.classList.toggle('sansan',!opt('anim')
   if(V.b<cib&&(cib===5||cib===[0,3,4,5][r.rue])){const pr=V.b<3?3:V.b+1;if(r.tapis){if(V.mt)plus(()=>{V.b=pr},V.b?1500:1100)}else V.b=pr<cib?cib:pr}
   V.eq=V.mt&&r.tapis&&!V.res?chances(h,bd.slice(0,V.b)):null;
   let sol=null;const pret=r.over==='fold'||(show&&V.b===5&&V.mt);
-  if(pret){sol=solde(S,r,h,bd);if(!V.res)plus(()=>{V.res=true;J.st=sol.st;note(S,M.A,sol.st,h,bd,i,show,r);garde();const T=J;setTimeout(()=>{inscrit(T);if(T===J)garde()},1200)},r.over==='fold'?250:900);else if(!J.me.done)plus(()=>{J.me.done=1;change();avance()},r.over==='fold'?1500:3600)}
+  if(pret){sol=solde(S,r,h,bd);if(!V.res)plus(()=>{V.res=true;J.st=sol.st;note(S,M.A,sol.st,h,bd,i,show,r);garde();const T=J;setTimeout(()=>{inscrit(T);if(T===J)garde()},1200)},r.over==='fold'?250:900);else if(!J.me.done)plus(()=>{J.me.done=1;change();avance()},J.seul?J.vu1===V.n?200:r.over==='fold'?750:1900:r.over==='fold'?1500:3600)}
   const quit=J.me.ab||J.lui.ab,fin=quit||(J.me.done&&J.st&&(!J.st[0]||!J.st[1]));
   if(fin){devoile();archive();inscrit(J);const g=quit?!J.me.ab:J.st[i]>0,L=J.lui,nm=esc(nomLui());let lui=!quit&&prop(L,J.me),moi=!quit&&prop(J.me,L);
     if(lui&&moi&&!meme(L.rj,J.me.rj)&&J.role==='b'){J.me.rj=0;moi=false;change()}/* deux propositions différentes en même temps : celle de l'autre s'affiche */
